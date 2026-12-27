@@ -12,7 +12,7 @@ out. Research experiments that use the tools live in `../autoresearch/`.
 
 | Folder | Question | Status |
 |---|---|---|
-| `minsky/` | How should an AI agent build, edit and run SFC and system dynamics models: with Minsky, or with something we build? | Compiler, guide, tests and proof are all in the folder; not yet tried by an agent on its own |
+| `minsky/` | How should an AI agent build, edit and run SFC and system dynamics models: with Minsky, or with something we build? | Compiler works and is checked against real Minsky; an agent wrote the demo from the guide alone. Experiments not run |
 | `marco/` | Should an AI agent take its macro econometrics from the BIS's MaRCo@BIS? | Library runs on Python 3.12 with numpy 1.26 and matched three separate checks; agent workflow not tried |
 
 ```

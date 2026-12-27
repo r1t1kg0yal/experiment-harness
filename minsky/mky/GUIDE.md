@@ -52,6 +52,9 @@ without going through Minsky.
 
 `read` lists anything this format cannot express under `unsupported`. `edit`
 leaves those parts of the file alone; `build` would lose them. `read` also
+reports a stock that nothing changes, which is usually a misspelled name and which
+stops the model from running in Minsky. To repair it, use the right name in every formula,
+delete the wrong one and call `edit`. `read` also
 recovers the canvas sections and the connections, which it names `as_drawn`, but
 not the other choices in `canvas`. A table comes back under its `display_name`. `edit` keeps the positions already in the file.
 
@@ -476,6 +479,7 @@ canvas:
   arrange: down          # down or across: how sections follow each other
   columns: 3             # columns of equations; chosen for you if left out
   bookmarks: true        # a Minsky bookmark for each section
+  loops: false           # true draws feedback loops as loops
   sections:
     - title: Credit
       note: Lending drives firms' deposits and so output.
@@ -503,6 +507,38 @@ plots on the right.
   equation of the chain is.
 - Section titles should say what that part of the economy does. About one section
   for every 5 to 10 equations reads well; split one that grows past 12.
+
+### Feedback loops
+
+`loops: true` draws the model's feedback loops as loops: along the top, round the
+end and back along the bottom, with curved wires. Other inputs join from the side.
+It changes the drawing, never the results.
+
+```
+          ┌→ omega → pi_s → inv ─┐
+          │   Loop 1, balancing  │
+          └─ g_w ← lambda ← g ←──┘
+```
+
+- Each loop is labelled reinforcing (a rise comes back as a further rise) or
+  balancing (it comes back as a fall), judged at the opening values.
+- The loop with most equations is drawn first, then any that adds an integral or at
+  least two equations. Each equation is drawn once. A loop of one equation, such as
+  repayment out of loans, stays a straight line.
+- A dashed arrow, such as `- - - Banks - - - >`, stands for a step that is worked
+  out in that Godley table or on another loop, where there is no wire to draw.
+- A loop goes in the section that lists most of its equations.
+- Short equations used only on a loop are joined into it. With a `chain_config`,
+  its connections are used instead, except between equations on loops.
+- In a discrete model, loops run through stocks and lags. Equations solved together
+  within a period can be on a loop only if they are linear and are solved for one variable.
+- After changing a formula, `build` again. `edit` gives the right results but draws
+  the new equation below, which leaves a gap in the loop.
+
+`mky.loops(spec)` lists the loops found, as `{loop, kind, drawn}`, whether or not they
+are drawn. It is a quick way to explain what drives a model. It holds the shortest loop
+through each link between two variables, not every possible one. From a terminal:
+`python mky.py loops model.yml`.
 
 ## 10. Discrete time, data and estimation
 
@@ -1049,6 +1085,7 @@ The compiler stops at the first error. Fix it and compile again.
 | `changes differently in ... and ...` | A stock has two definitions that disagree. Give it the same entries in both tables, and drop its derivative. |
 | `is a column of Godley table ..., so it must be a state variable` | A column is also an equation or parameter. Move it to `state_variables`. |
 | `closes a loop` | The chains form a circle. Leave one link out. |
+| `canvas.loops: nothing to draw` | No loop meets the conditions in section 9. The model is drawn without loops. |
 | `is in two sections` | List it in one canvas section only. |
 | `is not one of the model's` | A canvas section names something that does not exist, or a stock drawn in its table. |
 | `needs smooth formulas` | `Diff` or `implicit: true` reached a comparison, `floor`, `frac` or data. Write the rate of change yourself, or drop `implicit`. |
@@ -1160,6 +1197,9 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
 - Most array functions and any `.mky` that `read` marks `unsupported` are refused.
 - In a chaotic model, or one that explodes, two solvers drift apart. Trust the
   pattern, not the exact values.
+- A flow that cannot be calculated, such as a ratio to a stock of 0, is `nan` at those
+  times if no stock depends on it. Minsky shows some of these as infinite. If a stock does
+  depend on it, the run stops and names it.
 - `the solution cannot be followed past about t = N` means that something grows
   without limit there. That is often a true property of the model. Check for a
   division by something that reaches 0, then look at the path up to N.

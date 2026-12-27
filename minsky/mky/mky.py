@@ -8,6 +8,7 @@ Headless Minsky: model.yml <-> .mky, without the Minsky software.
     edit(text, spec)  .mky text + changed spec   -> .mky text, untouched parts left in place
     check(spec)       model spec                 -> warnings; raises MkyError if it cannot compile
     layouts(spec)     model spec                 -> the ways its equations can be connected on the canvas
+    loops(spec)       model spec                 -> its feedback loops, and which of them canvas: {loops: true} draws
     run(spec)         model spec                 -> {'t': [...], variable: [...]}, solved without Minsky
     sweep(spec, vary) model spec + settings      -> one row of results per combination of settings
     estimates(spec)   model spec                 -> its coefficients, standard errors and fit
@@ -22,7 +23,8 @@ Standard library only, except that running a continuous model needs scipy, and Y
 The same spec always gives the same bytes. Positions come from the spec alone:
 equations are drawn as trees, inputs on the left and result on the right, so
 wires never cross. chain_config chooses which equations are joined into one
-tree, and canvas chooses sections and where tables and plots go.
+tree, and canvas chooses sections, where tables and plots go, and whether feedback
+loops are drawn as loops.
 
 GUIDE.md, beside this file, is the full guide to writing model.yml.
 """
@@ -407,6 +409,11 @@ def display(name):
     return greek[0] + (f'_{sub}' if len(sub) == 1 else f'_{{{sub}}}' if sub else '')
 
 
+def as_shown(label):
+    """Minsky takes names that look the same for one variable, so K_{B is K_{B}."""
+    return re.sub(r'[{}]', '', label)
+
+
 def entries(section, spec):
     """A named section as (name, dict) pairs; accepts a mapping or a list of {name: ...}."""
     block = spec.get(section) or {}
@@ -431,6 +438,7 @@ class Model:
         self.files, self.warnings = files or {}, unused_keys(spec)
         self.spec, low = _lower(spec, self.files)
         spec, self.solved, self.fits = self.spec, low.solved if low else [], low.fits if low else {}
+        self.added = {n for names in low.sections.values() for n in names} if low else set()        # what lower() wrote for itself
         self.stepped = spec.get('type') == 'stepped'                    # Minsky adds each flow once per step
         self.name, self.description = str(spec.get('name') or ''), str(spec.get('description') or '').strip()
         self.info, self.params, self.states, self.eqs, self.derivs = {}, {}, {}, {}, {}
@@ -459,6 +467,10 @@ class Model:
         self.about = {str(k): ', '.join(map(str, v)) if isinstance(v, list) else str(v).strip() for k, v in about.items()}
         self.notes = [str(n) for n in spec.get('notes') or []]
         self.warnings += [f'not carried over: {u}' for u in spec.get('unsupported') or []]
+        self.loops = self.drawn_loops(self.all_loops()) if self.canvas['loops'] else []
+        if self.canvas['loops'] and not self.loops:
+            self.warnings.append('canvas.loops: nothing to draw; a loop needs an integral or two equations of its own, '
+                                 'and cannot run through equations that several variables or repeated correction solve together')
 
     def _variables(self):
         def note(name, d):
@@ -572,7 +584,7 @@ class Model:
     def _labels(self):
         seen = {}
         for n, d in self.info.items():
-            other = seen.setdefault(re.sub(r'[{}]', '', d['label']), n)
+            other = seen.setdefault(as_shown(d['label']), n)
             if other != n:
                 raise MkyError(f"{other} and {n} would both be shown as {d['label']}, which Minsky treats as one variable")
 
@@ -789,7 +801,9 @@ class Model:
 
     def _canvas(self):
         c = self.spec.get('canvas') or {}
-        self.canvas = {'columns': c.get('columns'), 'bookmarks': c.get('bookmarks', True)}
+        self.canvas = {'columns': c.get('columns'), 'bookmarks': c.get('bookmarks', True), 'loops': c.get('loops', False)}
+        if not isinstance(self.canvas['loops'], bool):
+            raise MkyError(f"canvas.loops is {c['loops']!r}; use true or false")
         for key, allowed in (('tables', 'top left right bottom'), ('plots', 'right left bottom top'),
                              ('spacing', 'normal compact wide'), ('arrange', 'down across')):
             v = c.get(key) or allowed.split()[0]
@@ -928,6 +942,99 @@ class Model:
         def up(n):
             return 1 + up(links[n]) if n in links else 0
         return max((up(n) for n in links), default=0)
+
+    # feedback loops -------------------------------------------------------
+    def all_loops(self):
+        """
+        The shortest loop through each link of the model, as lists of names. Ties go to the model's own order.
+        Every loop passes through a stock. Solver steps are passed through only where one variable is solved for exactly.
+        """
+        hidden = self.whole | {n for c in self.solved if not c['exact'] or len(c['by']) > 1 for n in c['steps']}
+        body = {n: a for n, a in {**{n: self.rate(n) for n in self.states}, **self.eqs}.items() if n not in hidden}
+        feeds = {n: [] for n in body}
+        for n, a in body.items():
+            for m in dict.fromkeys(names_in(a)):
+                if m in feeds and m != n:
+                    feeds[m].append(n)
+        place, found = {n: i for i, n in enumerate(body)}, {}
+        for a in feeds:
+            for b in feeds[a]:
+                came, todo = {b: None}, [b]
+                for n in todo:
+                    if n == a:
+                        break
+                    for m in feeds[n]:
+                        if m not in came:
+                            came[m] = n
+                            todo.append(m)
+                if a in came:
+                    path = [a]
+                    while path[-1] != b:
+                        path.append(came[path[-1]])
+                    path.reverse()
+                    k = path.index(min(path, key=place.get))
+                    found[tuple(path[k:] + path[:k])] = True
+        return [list(x) for x in found]
+
+    def drawn_loops(self, found):
+        """
+        The loops worth drawing, as [(loop, the names worked out on it)]: the one with most equations first, then
+        any that adds an integral or two equations. Each equation is worked out once, and tables work out their own stocks.
+        """
+        done, out, place = set(), [], {n: i for i, n in enumerate([*self.states, *self.eqs])}
+        while True:
+            best = None
+            for loop in found:
+                new = [n for n in loop if n not in self.stocks and n not in done]
+                own = [n for n in new if n not in self.added]
+                if len(own) < 2 and not any(n in self.states for n in own):
+                    continue
+                gaps = sum(n not in new and loop[i - 1] in new for i, n in enumerate(loop))
+                key = (-len(new), gaps, len(loop), [place[n] for n in loop])
+                if best is None or key < best[0]:
+                    best = key, loop, set(new)
+            if best is None:
+                return out
+            out.append(best[1:])
+            done |= best[2]
+
+    def loop_kind(self, loop):
+        """Whether a rise anywhere on a loop comes back as a further rise or as a fall, at the opening values."""
+        env = self.start()
+        for n in self.order:
+            try:
+                env[n] = self.calculate(n, env)
+            except (ArithmeticError, ValueError, TypeError, NotImplementedError):
+                env[n] = math.nan
+        sign = 1
+        for a, b in zip(loop, loop[1:] + loop[:1]):
+            f, h = self.eqs.get(b) or self.rate(b), 1e-6 * max(1, abs(env[a]))
+            try:
+                up = evaluate(f, {**env, a: env[a] + h}) - evaluate(f, {**env, a: env[a] - h})
+            except (ArithmeticError, ValueError, TypeError, NotImplementedError):
+                up = 0
+            if not abs(up) > 1e-14:
+                return 'no effect at the start'
+            sign *= 1 if up > 0 else -1
+        return 'reinforcing' if sign > 0 else 'balancing'
+
+    def beside_loops(self):
+        """Short equations with one use, drawn straight into the loop that uses them. As {equation: where it is used}."""
+        on = {n: self.loop_home(new) for _, new in self.loops for n in new}
+        links, size = {}, {}
+        for n in reversed(self.order):
+            uses = self.nodes[n]
+            if n in on or len(uses) != 1 or on.get(uses[0]) != self.section_of[n]:
+                continue
+            size[n] = len(list(names_in(self.eqs[n]))) + size.get(uses[0], 0)
+            if size[n] <= 4:
+                links[n], on[n] = uses[0], self.section_of[n]
+        return links
+
+    def loop_home(self, new):
+        """The section a loop is drawn in: the one that lists most of its equations."""
+        homes = [self.section_of[n] for n in new]
+        return min(set(homes), key=lambda k: (-homes.count(k), k))
 
 
 def parts(a):
@@ -1694,6 +1801,7 @@ class Lowering:
             tears, order = self.tears(group, body)
             linear = all(affine(body[n], set(group)) for n in group)
             put = lambda name, a, tip='': self.put(name, a, 'Solver', tip)
+            before = len(self.sections['Solver'])
             guess = [N(0)] * len(tears)
             if not linear:
                 guess = [self.lag(n, 1) for n in tears]
@@ -1750,7 +1858,8 @@ class Lowering:
             self.out.update({n: body[n] for n in order})
             for n in tears:
                 put(f'{n}_gap', total((V(n),), (body[n],)), f'Should be zero: {n} less its own equation')
-            self.solved.append({'circle': [n for n in group if n in self.eqs] or group, 'by': tears, 'exact': linear})
+            self.solved.append({'circle': [n for n in group if n in self.eqs] or group, 'by': tears, 'exact': linear,
+                                'steps': self.sections['Solver'][before:]})
 
     # result ---------------------------------------------------------------
     def result(self):
@@ -1936,7 +2045,7 @@ KEYS = {k: (set(a.split()), set(b.split())) for k, (a, b) in {
     'pen': ('variable label color width dash pen', ''),
     'chain_config': ('default named_configurations', 'architecture author chains'),
     'chain': ('label description equation_chains chains', ''),
-    'canvas': ('tables plots spacing arrange columns bookmarks sections', ''),
+    'canvas': ('tables plots spacing arrange columns bookmarks loops sections', ''),
     'section': ('title note equations tables plots', ''),
     'simulation': (' '.join(SIM_DEFAULT), 'mode gs_max_iter gs_relax'),
 }.items()}
@@ -2411,8 +2520,8 @@ def moved(placed, dx, dy):
     return [(b, x + dx, y + dy) for b, x, y in placed]
 
 
-def arrange(d, section, links):
-    """One section, laid out from (0, 0): its equations in the middle, tables and plots on the sides asked for."""
+def arrange(d, section, links, rings=()):
+    """One section, laid out from (0, 0): its loops and equations in the middle, tables and plots on the sides asked for."""
     m, c = d.m, d.m.canvas
     gap = SPACING[c['spacing']]
     roots = [n for n in section['equations'] if n not in links]
@@ -2426,6 +2535,9 @@ def arrange(d, section, links):
         body += moved(rest, 0, h + 1.5 * GAP_Y * gap)
     else:
         body = columns(single, 0, 0, 1.3, c['columns'], gap)[0]
+    if rings:
+        top, low = shelves(rings, 0, 0, max(1100, *(b.width for b in rings)), 1.4 * gap)
+        body = top + moved(body, 0, low + 2 * GAP_Y * gap)
     by_name = {t['name']: t for t in m.tables}
     tables = [d.godley(by_name[n]) for n in section['tables']]
     plots = [d.plot(p) for p in m.plots if p['title'] in section['plots']]
@@ -2445,10 +2557,304 @@ def arrange(d, section, links):
     return body
 
 
+# ── Feedback loops ──────────────────────────────────────────────────────────
+# A loop runs left to right along the top and back along the bottom. Icons on the way back are turned
+# round, and Minsky keeps their text upright. Port positions here were measured in Minsky 3.34.2.
+
+LANE, BRANCH, REACH, LINK, CORNER = 46, 36, 52, 34, 62    # distance and row height of side inputs, their run-up, gap between icons, end curves
+SWAPS = ('Operation:add', 'Operation:multiply', 'Operation:min', 'Operation:max')      # x op y is y op x
+LOOP_TIP = 'Feedback loop'
+
+
+LETTERS = {c: w for w, cs in {4: 'fijlt', 5: 'I', 6: 'rsz', 7: 'cekvxyJ1', 9: 'LTYZ', 10: 'ABEFPRVX', 11: 'wCKN', 12: 'mDGHOQU', 13: 'MW'}.items() for c in cs}
+LETTERS.update({'\\' + g: w for w, gs in {4: 'iota', 7: 'tau', 8: 'chi lambda nu xi zeta', 10: 'alpha Gamma', 11: 'omega phi Delta Sigma Upsilon Xi',
+                                          12: 'psi Lambda Omega', 13: 'Phi Psi Theta', 14: 'Pi', 16: 'epsilon'}.items() for g in gs.split()})
+
+
+def shown_width(label):
+    """The width of a variable's box in Minsky, letter by letter."""
+    low, deep, width = False, 0, 24
+    for c in re.findall(r'\\[A-Za-z]+|\\.|.', label):
+        if c in '_^':
+            low = True
+        elif c == '{':
+            deep += 1
+        elif c == '}':
+            deep -= 1
+            low = low and deep > 0
+        else:
+            width += LETTERS.get(c, 9 if len(c) > 2 else 8) * (0.86 if low else 1)
+            low = low and deep > 0
+    return width
+
+
+class Icon:
+    """An icon on or beside a loop, and where its wires meet it. way is 1 pointing right, -1 pointing left."""
+
+    def __init__(self, d, node, way, x=0.0, y=0.0):
+        k, self.node, self.way, self.x, self.y = node.kind, node, way, x, y
+        self.half = 0
+        if k in ('var', 'def', 'IntOp'):
+            self.half = shown_width(d.label(node.data['name'])) / 2
+        elif k == 'VarConstant':
+            v = abs(float(node.data['init']))
+            self.half = 16 if not v or 0.1 <= v < 1000 else 18 if 1000 <= v < 1e4 else 20 if 0.01 <= v < 0.1 else 24 if 0.001 <= v < 0.01 else 33
+        elif k == 'DataOp':
+            self.half = 5 * len(node.data['name']) + 14
+        self.back, self.front = (10, 24 + 2 * self.half) if k == 'IntOp' else (26, 26) if k == 'SwitchIcon' else (self.half,) * 2 if self.half else (10, 14)
+        self.tall = 24 if k == 'SwitchIcon' else 14
+
+    def out(self):
+        """((x, y), direction) of the wire that leaves."""
+        k = self.node.kind
+        return (self.x + self.way * (22 + 2 * self.half if k == 'IntOp' else 16 if k == 'SwitchIcon' else self.half or 12), self.y), (self.way, 0)
+
+    def into(self, port):
+        k = self.node.kind
+        if k == 'SwitchIcon':
+            return ((self.x, self.y - 24), (0, 1)) if port == 1 else ((self.x - 24 * self.way, self.y + (-8 if port == 2 else 8)), (self.way, 0))
+        if k == 'def':
+            return (self.x + self.way * (2 - self.half), self.y), (self.way, 0)
+        single = k == 'DataOp' or k != 'IntOp' and max([p for p, _ in self.node.inputs] or [1]) == 1
+        return (self.x - self.way * (self.half if k == 'DataOp' else 8), self.y + (0 if single else -9 if port == 1 else 9)), (self.way, 0)
+
+    def box(self):
+        ends = self.x - self.way * self.back, self.x + self.way * self.front
+        return min(ends), self.y - self.tall, max(ends), self.y + self.tall
+
+    def draw(self, d, dx, dy):
+        before, x, y = len(d.items), self.x + dx, self.y + dy
+        if self.node.kind == 'IntOp':
+            var, vp = d.variable(self.node.data['name'], x + self.way * (20 + self.half), y, describe=True)
+            e, ports = d.item('IntOp', x, y, [vp[0], d.new_id(), d.new_id()])
+            put(e, 'intVar', var.findtext('id'))
+        else:
+            ports = d.icon(self.node, x, y)
+        for e in d.items[before:] if self.way < 0 else ():
+            replace(e, 'rotation', 180)
+        return ports
+
+
+class Stop:
+    """One icon on a loop with the inputs that join it from the side, or a dashed link through a table or another loop."""
+
+    def __init__(self, d, node=None, port=1, side=(), text=''):
+        self.d, self.node, self.port, self.side, self.text = d, node, port, list(side), text
+        self.back = self.front = 3.3 * len(self.words(1)) + 4
+        if node:
+            icon = Icon(d, node, 1)
+            self.back, self.front = icon.back, icon.front
+        self.plans = {way: self.plan(way) for way in (1, -1)}
+
+    def words(self, way):
+        return f'- - -  {self.text}  - - - >' if way > 0 else f'< - - -  {self.text}  - - -'
+
+    def plan(self, way):
+        """(port the loop enters by, side icons as (node, parent, port, distance back, height), reach back and depth above and below)."""
+        port, side = self.port, self.side
+        if self.node and self.node.kind in SWAPS and len(side) == 1 and len(self.node.inputs) == 2:
+            port, side = (2, [(1, side[0][1])]) if way > 0 else (1, [(2, side[0][1])])       # keeps the middle of the loop clear
+        icons, reach, depth = [], {True: 0, False: 0}, {True: 0, False: 0}
+        for above in (True, False):
+            here = [(p, c) for p, c in side if above == (p == 1 if self.node.kind != 'SwitchIcon' else p < port)]
+            if not here:
+                continue
+            rows, widths, spots = [0], [], []
+
+            def place(node, parent, p, level):
+                while len(widths) <= level:
+                    widths.append(0)
+                icon = Icon(self.d, node, way)
+                widths[level] = max(widths[level], icon.back + icon.front)
+                spot = [node, parent, p, level, 0]
+                spots.append(spot)
+                ys = [place(c, node, q, level + 1) for q, c in sorted(node.inputs, key=lambda x: x[0])]
+                if node.kind == 'SwitchIcon':
+                    rows[0] += 0.4
+                    ys = ys[1:]
+                spot[4] = (ys[0] + ys[-1]) / 2 if ys else rows[0]
+                rows[0] += 0 if ys else 1
+                return spot[4]
+            for p, c in sorted(here, key=lambda x: x[0]):
+                place(c, None, p, 0)
+            last = max(s[4] for s in spots)
+            icons += [(node, parent, p, REACH + sum(widths[:level]) + 30 * level, -LANE - BRANCH * (last - row) if above else LANE + BRANCH * row)
+                      for node, parent, p, level, row in spots]
+            reach[above], depth[above] = REACH + sum(widths) + 30 * (len(widths) - 1), LANE + BRANCH * last + 16
+        return port, icons, reach, depth
+
+
+def bend(start, end, ts=None):
+    """A wire's handles, so that it leaves and arrives in the directions given; or the points at ts along it. No handles if straight will do."""
+    ((x0, y0), (c0, s0)), ((x1, y1), (c1, s1)) = start, end
+    dx, dy = x1 - x0, y1 - y0
+    far, across = math.hypot(dx, dy), abs(dx * s0 - dy * c0)
+    if (c0, s0) == (c1, s1):
+        if across < 2:
+            return [(x0 + t * dx, y0 + t * dy) for t in ts or ()]
+        k0 = k1 = far / 2
+    elif c0 == -c1:                                                     # a half turn
+        ahead = dx * c0
+        k0, k1 = 0.66 * across + max(0, ahead), 0.66 * across + max(0, -ahead)
+    else:                                                               # down into the top of a switch
+        k0, k1 = 0.55 * abs(dx), 0.55 * abs(dy)
+    p = (x0, y0), (x0 + k0 * c0, y0 + k0 * s0), (x1 - k1 * c1, y1 - k1 * s1), (x1, y1)
+    ts = ts or ((0.25, 0.5, 0.75) if far > 45 or c0 == -c1 else (0.33, 0.67))
+    return [tuple((1 - t) ** 3 * a + 3 * t * (1 - t) ** 2 * b + 3 * t * t * (1 - t) * c + t ** 3 * e for a, b, c, e in zip(*p)) for t in ts]
+
+
+def stops(d, loop, new, elsewhere):
+    """
+    The icons along a loop. An equation in new is entered where it uses the one before it. The others are worked
+    out in a table or on another loop, so a dashed link names that place and the last of them follows it.
+    """
+    first = next((i for i, n in enumerate(loop) if n in new and loop[i - 1] not in new), 0)
+    loop, out = loop[first:] + loop[:first], []
+    for i, n in enumerate(loop):
+        before, after = loop[i - 1], loop[(i + 1) % len(loop)]
+        if n not in new:
+            if before in new or elsewhere[before] != elsewhere[n]:
+                out.append(Stop(d, text=elsewhere[n]))
+            if after in new or elsewhere[after] != elsewhere[n]:
+                out.append(Stop(d, Node('var', 0, name=n)))
+            continue
+        level = [[d.defined(n)]]
+        while not (level[0][-1].kind == 'var' and level[0][-1].data['name'] == before):
+            path = level.pop(0)
+            level += [path + [c] for _, c in path[-1].inputs]
+        path = level[0]                                                 # from n back to the one before, by the shortest way
+        for node, source in list(zip(path, path[1:]))[::-1]:
+            k = next(i for i, (_, c) in enumerate(node.inputs) if c is source)
+            out.append(Stop(d, node, node.inputs[k][0], node.inputs[:k] + node.inputs[k + 1:]))
+    return out
+
+
+def racetrack(d, track):
+    """[(stop, x, y, way)] and the middle: the cheapest split into a top and a bottom on which nothing touches."""
+    def lane(part, way):
+        ends, at, lead, deep = {None: -LINK, True: -1e9, False: -1e9}, [], 0, 0
+        for stop in part:
+            _, _, reach, depth = stop.plans[way]
+            s = max([ends[None] + LINK + stop.back] + [ends[k] + 22 + reach[k] for k in reach if reach[k]])
+            for k in reach:
+                if reach[k]:
+                    ends[k] = s - REACH
+                    lead = max(lead, reach[k] - s - (CORNER if k == (way > 0) else 0))        # may hang over the end curve only on the outside
+            ends[None] = s + stop.front
+            deep = max(deep, depth[way < 0])
+            at.append(s)
+        return at, ends[None], lead, deep
+    joints = {i + k for i, stop in enumerate(track) if stop.text for k in (0, 1)}
+    options = []
+    for i in range(1, len(track)):
+        top, bottom = lane(track[:i], 1), lane(track[i:], -1)
+        long = [x[1] + x[2] for x in (top, bottom)]
+        width, height = max(*long, 120), max(top[3] + bottom[3] + 40, 2 * CORNER)
+        cost = 1.5 * (width + height) + abs(long[0] - long[1]) + 0.9 * abs(width - 1.8 * (height - 2 * CORNER))
+        options.append((i in joints, round(cost, 6), i, width, height, top, bottom))         # a dashed link stays level with both its ends
+    options.sort(key=lambda o: o[:3])
+    best = None
+    for grow in range(0, 401, 40):
+        for _, _, i, width, height, *lanes in options:
+            width, height, out = width + grow, height + grow / 2, []
+            for part, way, (at, used, lead, _) in ((track[:i], 1, lanes[0]), (track[i:], -1, lanes[1])):
+                spare = (width - lead - used) / (len(part) + 1)
+                for k, (s, stop) in enumerate(zip(at, part)):
+                    s += lead + spare * (k + 1)
+                    out.append((stop, s, 0, 1) if way > 0 else (stop, width - s, height, -1))
+            bad = clashes(*loop_icons(d, out))
+            if best is None or bad < best[0]:
+                best = bad, out, (width / 2, height / 2)
+            if not bad:
+                return best[1:]
+    return best[1:]
+
+
+def loop_icons(d, placed):
+    """Every icon of a loop, its wires as (from, to, port), and the boxes its dashed links fill."""
+    icons, wires, texts, main = [], [], [], []
+    for stop, x, y, way in placed:
+        if stop.text:
+            texts.append((x - stop.back, y - 10, x + stop.back, y + 10))
+            main.append(None)
+            continue
+        here, made = Icon(d, stop.node, way, x, y), {}
+        for node, parent, port, back, v in stop.plans[way][1]:
+            icon = made[id(node)] = Icon(d, node, way, 0, y + v)
+            icon.x = x - way * (back + icon.front)
+            wires.append((icon, made[id(parent)] if parent else here, port))
+        icons += [here, *made.values()]
+        main.append(here)
+    wires += [(a, b, stop.plans[way][0]) for (stop, _, _, way), a, b in zip(placed, main[-1:] + main[:-1], main) if a and b]
+    return icons, wires, texts
+
+
+def touch(a, b, margin):
+    return a[0] - margin < b[2] and b[0] - margin < a[2] and a[1] - margin < b[3] and b[1] - margin < a[3]
+
+
+def clashes(icons, wires, texts):
+    """How many boxes touch each other, or a wire that is not theirs."""
+    boxes = [(i, i.box()) for i in icons] + [(None, b) for b in texts]
+    bad = sum(touch(p, q, 6) for (_, p), (_, q) in itertools.combinations(boxes, 2))
+    for a, b, port in wires:
+        line = bend(a.out(), b.into(port), [t / 24 for t in range(25)])
+        bad += sum(i is not a and i is not b and any(touch(p, (x, y, x, y), 3) for x, y in line) for i, p in boxes)
+    return bad
+
+
+def loop_blocks(d):
+    """The model's loops as blocks for the layout, by section."""
+    m, out = d.m, {}
+    elsewhere = {c: t['title'] for t in reversed(m.tables) for c, _ in t['cols']}
+    elsewhere.update({n: f'loop {k}' for k, (_, new) in enumerate(m.loops, 1) for n in new})
+    for k, (loop, new) in enumerate(m.loops, 1):
+        title = d.note(f'Loop {k}\n{m.loop_kind(loop)}', f'{LOOP_TIP}: ' + ' -> '.join(loop + loop[:1]), 1.3)
+        out.setdefault(m.loop_home(new), []).append(loop_block(d, stops(d, loop, new, elsewhere), title))
+    return out
+
+
+def loop_block(d, track, title):
+    placed, middle = racetrack(d, track)
+    icons, wires, texts = loop_icons(d, placed)
+    boxes, lines = [i.box() for i in icons] + texts, [(a.out(), b.into(port)) for a, b, port in wires]
+    points = [p for line in lines for p in bend(*line, [t / 24 for t in range(25)])]
+    left, top = min(min(b[0] for b in boxes), min(x for x, _ in points)), min(min(b[1] for b in boxes), min(y for _, y in points))
+    right, bottom = max(max(b[2] for b in boxes), max(x for x, _ in points)), max(max(b[3] for b in boxes), max(y for _, y in points))
+    w, h = title.width / 2, title.height / 2
+
+    def free(at):
+        own = middle[0] + at[0] - w, middle[1] + at[1] - h, middle[0] + at[0] + w, middle[1] + at[1] + h
+        return not any(touch(own, b, 6) for b in boxes) and not any(touch(own, (x, y, x, y), 6) for x, y in points)
+    spots = sorted(itertools.product(range(-600, 601, 20), range(-60, 61, 10)), key=lambda p: (math.hypot(p[0], 3 * p[1]), p))
+    spot = next(filter(free, spots), None)
+    if spot is None:                                                    # no room inside, so above
+        spot = 0, top - 12 - h - middle[1]
+        top -= 12 + 2 * h
+
+    def draw(x0, y0):
+        dx, dy = x0 - left, y0 - top
+        ports = {id(i): i.draw(d, dx, dy) for i in icons}
+        for stop, x, y, way in placed:
+            if stop.text:
+                e, _ = d.item('Item', x + dx, y + dy, 0, 2 * stop.back, 20)
+                put(e, 'detailedText', stop.words(way))
+                put(e, 'tooltip', LOOP_TIP)
+        for (a, b, port), (start, end) in zip(wires, lines):
+            d.wire(ports[id(a)][0], ports[id(b)][port])
+            handles = bend(start, end)
+            if handles:
+                fill(d.wires[-1], 'coords', 'float', [round(c, 2) for x, y in (start[0], *handles, end[0]) for c in (x + dx, y + dy)])
+        title.draw(middle[0] + spot[0] - w + dx, middle[1] + spot[1] - h + dy)
+    return Block(right - left, bottom - top, draw)
+
+
 def canvas(d, links):
     """Everything on the canvas, and a bookmark for each titled section."""
     m, marks = d.m, []
-    d.links = links
+    on = {n for _, new in m.loops for n in new}
+    d.links = links = {a: b for a, b in links.items() if a not in on}
+    rings = loop_blocks(d)
     gap = SPACING[m.canvas['spacing']]
     byline = ' | '.join(x for x in (m.author, m.about.get('version'), m.about.get('date')) if x)
     head = ([d.note(m.name, m.description, 1.6)] if m.name else []) + ([d.note(byline, 'About this model')] if byline else [])
@@ -2459,7 +2865,7 @@ def canvas(d, links):
     used = {n for a in (*m.eqs.values(), *(m.derivs[n] for n in m.derivs if n not in m.stocks)) for n in names_in(a)}
     spare = [d.block(d.tree(('var', n))) for n in m.params if n not in used]
     for i, section in enumerate(m.sections):
-        inside = arrange(d, section, links)
+        inside = arrange(d, {**section, 'equations': [n for n in section['equations'] if n not in on]}, links, rings.get(i, ()))
         if spare and i == len(m.sections) - 1:
             w, h = extent(inside)
             inside += moved(shelves(spare, 0, 0, max(w, 900), gap)[0], 0, h + GAP_Y if inside else 0)
@@ -2487,7 +2893,7 @@ def build(spec, files=None, chains=None):
     """
     m = Model(spec, files)
     d = Drawer(m)
-    placed, marks = canvas(d, m.links if chains is None else m.connect(chains))
+    placed, marks = canvas(d, m.connect(chains) if chains is not None else m.beside_loops() if m.loops and not m.chains.get('default') else m.links)
     for block, x, y in placed:
         block.draw(x + 50, y + 50)
 
@@ -2536,6 +2942,18 @@ def layouts(spec, files=None, every=False):
             continue            # this combination closes a loop
         out.append({'name': name, 'trees': len(m.nodes) - len(links), 'longest': m.longest(links), 'chains': paths(links)})
     return out
+
+
+def loops(spec, files=None):
+    """
+    A model's feedback loops, as [{loop, kind, drawn}]. kind is reinforcing or balancing, judged at the opening
+    values. drawn is its number on the canvas under canvas: {loops: true}, or None. The drawn ones come first.
+    """
+    m = Model(spec, files)
+    found = m.all_loops()
+    shown = [loop for loop, _ in m.drawn_loops(found)]
+    return [{'loop': x, 'kind': m.loop_kind(x), 'drawn': shown.index(x) + 1 if x in shown else None}
+            for x in shown + [x for x in found if x not in shown]]
 
 
 def choices(spec, files=None):
@@ -2745,10 +3163,12 @@ class Reader:
     def spec(self):
         params, states, eqs, derivs, data, extra = {}, {}, {}, [], [], {}
         self.defining = {}
-        integrals = {}
+        self.integrators = {}
         for i in self.items:
             if i.findtext('type') in ('IntOp', 'Operation:integrate') and i.findtext('intVar') in self.by_id:
-                integrals[self.var(self.by_id[i.findtext('intVar')])] = i
+                self.integrators.setdefault(self.var(self.by_id[i.findtext('intVar')]), []).append(i)
+        # Minsky follows the first integrator that has a rate wired in, and ignores any others
+        integrals = {n: next((i for i in found if self.into.get(self.ports(i)[1])), found[0]) for n, found in self.integrators.items()}
         tables = self._godleys()
         columns_ = {c['name'] for t in tables for k in CLASSES.values() for c in t.get(k, [])}
 
@@ -2786,6 +3206,9 @@ class Reader:
                 series = unpack_series(held) if held else None
                 if held and series is None:
                     self.note(f'{n} holds array data')
+                if self.lone_stock(n):
+                    self.note(f'{self.keys[n][1]} is a stock that no Godley table or integrator changes, so Minsky will not run the model; '
+                              'its name may be misspelled')
                 params[n] = {'series': series, **info} if series else {'default': float(init) if _is_number(init) else 0.0, **self._range(copies), **info}
         for n, v in list(states.items()):
             if isinstance(v['initial'], str) and v['initial'] not in params:
@@ -2803,7 +3226,7 @@ class Reader:
                 self.note(f'{n} holds array data')
         notes = [(i.findtext('detailedText'), i.findtext('tooltip') or '') for i in self.items
                  if i.findtext('type') == 'Item' and i.findtext('detailedText')]
-        notes = [n for n in notes if n[1] not in ('About this model', 'Section', 'Section note')]
+        notes = [n for n in notes if n[1] not in ('About this model', 'Section', 'Section note') and not n[1].startswith(LOOP_TIP)]
         title = self.root.findtext('title') or (notes[0][0].split('\n')[0] if notes else 'Minsky model')
         out = {'name': title, 'type': 'continuous'}
         text, facts = split_facts(self.root.findtext('description') or '', None)
@@ -2901,6 +3324,11 @@ class Reader:
             for n, i in things:
                 home(i).setdefault(kind, []).append(n)
         return {**({'arrange': 'across'} if across else {}), 'sections': [s for s in out if s['title'] != 'Other']}
+
+    def lone_stock(self, n):
+        """A stock that nothing changes, under this name or one that looks the same. Files before format 3 are repaired by Minsky."""
+        return (any(self.kind_of([c]) == 'stock' for c in self.copies[n]) and int(self.root.findtext('schemaVersion') or 0) >= 3
+                and not any(m != n and as_shown(self.keys[m][1]) == as_shown(self.keys[n][1]) for m in self.copies))
 
     @staticmethod
     def kind_of(copies):
@@ -3156,10 +3584,11 @@ def edit(text, spec, files=None):
             return
         ports = r.ports(holder)
         if holder.findtext('type') == 'IntOp':
-            var = r.by_id[holder.findtext('intVar')]
-            drop_item(holder, force=True)
-            if not any(w.findtext('from') == ports[0] for w in r.wires):
-                drop_item(var)
+            for op in r.integrators[n]:                 # all of them: Minsky would follow one left behind
+                out = r.ports(op)[0]
+                drop_item(op, force=True)
+                if not any(w.findtext('from') == out for w in r.wires):
+                    drop_item(r.by_id[op.findtext('intVar')])
         else:
             for w in feeding(ports[1]):
                 drop_wire(w)
@@ -3278,7 +3707,9 @@ class Runner:
             if not mentions(m.eqs[n], ('time', 'data')) and all(x in m.params or x in self.fixed for x in names_in(m.eqs[n])):
                 self.fixed.add(n)
         self.constant, self.varying = [n for n in m.order if n in self.fixed], [n for n in m.order if n not in self.fixed]
-        self.moving = [n for n in m._needed(self.rates) if n not in self.fixed]      # worked out at every solver step
+        needed = m._needed(self.rates)
+        self.moving = [n for n in needed if n not in self.fixed]                     # worked out at every solver step
+        self.idle = {*m.order} - {*needed}              # no stock depends on these, so one without a value stops nothing
 
     def _without_diff(self, a):
         if a[:2] == ('fn', 'differentiate'):
@@ -3371,11 +3802,14 @@ class Runner:
         return env
 
     # solving --------------------------------------------------------------
-    def _fill(self, env, names):
+    def _fill(self, env, names, idle=()):
         for n in names:
             try:
                 env[n] = self.m.calculate(n, env)
             except (ArithmeticError, ValueError, TypeError) as e:
+                if n in idle:
+                    env[n] = math.nan
+                    continue
                 raise MkyError(f'{n} cannot be calculated at t = {env[None]:g} ({e}): {brief(self.m.eqs[n])}') from None
         return env
 
@@ -3431,7 +3865,7 @@ class Runner:
         times, rows = [start + i * size for i in range(round((end - start) / size) + 1)], []
         for t in times:
             env[None] = t
-            self._fill(env, self.varying)
+            self._fill(env, self.varying, self.idle)
             for c in self.m.solved:
                 for n in c['by']:
                     if abs(env[f'{n}_gap']) > 1e-6 * max(1.0, abs(env[n])):
@@ -3444,7 +3878,7 @@ class Runner:
         return {'t': times, **{n: [row[n] for row in rows] for n in rows[0]}}
 
     def run(self, settings=None, until=None, every=None):
-        env = self._fill(self.opening(settings or {}), self.constant)
+        env = self._fill(self.opening(settings or {}), self.constant, self.idle)
         start = env[None]
         end = float(self.m.sim['tmax'] if until is None else until)
         if not math.isfinite(end):
@@ -3464,6 +3898,7 @@ class Runner:
         if end - times[-1] > 1e-9 * (end - start):
             times.append(end)
         times[-1] = end
+        self._fill(dict(env), self.moving)              # a stock that cannot even start is reported at the start
         y, rows, stops, tiny = [env[n] for n in self.names], [], [start, *self._turns(env, start, end), end], 1e-12 * (end - start)
         calls = [0]
         for a, b in zip(stops, stops[1:]):
@@ -3492,7 +3927,7 @@ class Runner:
                 rows += [y] * len(wanted)
         out = {'t': times, **{n: [] for n in self.m.info if n not in self.m.whole}}
         for t, y in zip(times, rows):
-            e = self._fill({**env, **dict(zip(self.names, y)), None: t}, self.varying)
+            e = self._fill({**env, **dict(zip(self.names, y)), None: t}, self.varying, self.idle)
             for n in out.keys() - {'t'}:
                 out[n].append(e[n])
         return out
@@ -3541,6 +3976,8 @@ def measure(result, what):
         return x[i - 1] + (x[i] - x[i - 1]) * (at - t[i - 1]) / (t[i] - t[i - 1])
     if len(words) != 2 or words[0] not in MEASURES or words[1] not in result:
         raise MkyError(f"cannot measure {what!r}; write one of {', '.join(MEASURES)} and a variable, or 'at 10 Y'")
+    if any(v != v for v in result[words[1]]) and words[0] not in ('first', 'last'):
+        return math.nan
     try:
         return MEASURES[words[0]](result['t'], result[words[1]])
     except ZeroDivisionError:
@@ -3694,6 +4131,11 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
             print(f"  {n}: {', '.join(t)}")
         for x in found if out else []:
             save(build(spec, files, x['name']), Path(out).expanduser() / f"{Path(source).stem}.{x['name']}.mky")
+    elif command == 'loops':
+        found = loops(*load(source))
+        for x in found:
+            print(f"{x['drawn'] or '-':>3}  {x['kind']:24}{' -> '.join(x['loop'] + x['loop'][:1])}")
+        print(f"{len(found)} loops. A number means canvas: {{loops: true}} draws it." if found else 'no feedback loops')
     elif command == 'check':
         warn(*load(source))
         print('compiles')
@@ -3719,6 +4161,9 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
                 raise MkyError(f'{n} is not in the model')
         rows = list(zip(*(result[n] for n in ['t', *shown])))
         table(['t', *shown], [rows[round(i * (len(rows) - 1) / 10)] for i in range(11)] if len(rows) > 11 else rows)
+        gaps = [n for n, v in result.items() if any(x != x for x in v)]
+        if gaps:
+            print(f"no value at some times (nan), such as a division by zero: {', '.join(gaps)}")
         if out:
             save_csv(list(result), zip(*result.values()), out)
     elif command == 'sweep':
@@ -3742,6 +4187,7 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
 MENU = (('build', 'Build a .mky from a model.yml'), ('read', 'Read a .mky into a model.yml'),
         ('edit', 'Apply a changed model.yml to a .mky'), ('check', 'Check a model.yml or .mky'),
         ('layouts', 'List the ways a model.yml can be connected, and optionally build each'),
+        ('loops', 'List the feedback loops of a model.yml or .mky'),
         ('estimates', 'Show the coefficients a model.yml estimates'), ('run', 'Run a model.yml or .mky without Minsky'), ('sweep', 'Run it over many parameter values'))
 
 
@@ -3776,7 +4222,7 @@ def interactive():
                 print('Those must be numbers.')
                 continue
             more.update(until=float(until) if until else None, every=float(gap) if gap else None)
-        ask = {'check': None, 'estimates': 'Save as CSV (Enter to skip): ', 'layouts': 'Folder to build them in (Enter to only list): ', 'run': 'Save all results as CSV (Enter to skip): ',
+        ask = {'check': None, 'loops': None, 'estimates': 'Save as CSV (Enter to skip): ', 'layouts': 'Folder to build them in (Enter to only list): ', 'run': 'Save all results as CSV (Enter to skip): ',
                'sweep': 'Save as CSV (Enter to skip): '}.get(command, 'Save as (Enter for the default): ')
         out = input(ask).strip().strip('"\'') if ask else None
         try:
@@ -3808,7 +4254,7 @@ def main():
         if name in ('run', 'sweep'):
             p.add_argument('--until', type=float, help='stop time; the model\'s own if left out')
             p.add_argument('--every', type=float, help='time between results; a 200th of the run if left out')
-        if name != 'check':
+        if name not in ('check', 'loops'):
             p.add_argument('-o', '--out', help={'layouts': 'folder to build each one in', 'run': 'CSV file for every variable',
                                                 'sweep': 'CSV file', 'estimates': 'CSV file'}.get(name, 'file to write'))
     a = ap.parse_args()

@@ -47,6 +47,30 @@ while minsky.t() < float(sys.argv[3]):
 print("RESULT" + json.dumps([minsky.t(), {k: minsky.variableValues[k].value() for k in minsky.variableValues.keys()}]))
 '''
 
+PORTS = '''
+import json, math, sys
+import xml.etree.ElementTree as ET
+sys.path.insert(0, sys.argv[1])
+from pyminsky import minsky
+minsky.load(sys.argv[2])
+minsky.renderCanvasToPNG(sys.argv[3])        # sizes are only known once drawn
+placed = [minsky.model.items[k] for k in range(len(minsky.model.items))]
+placed = {(i.classType().split(":")[0], round(i.x()), round(i.y())): i for i in placed}
+root, ns, ports, gaps = ET.parse(sys.argv[2]).getroot(), "{http://minsky.sf.net/minsky}", {}, []
+for i in root.find(ns + "items"):
+    kind = i.findtext(ns + "type").split(":")[0]
+    item = placed.get((kind, round(float(i.findtext(ns + "x"))), round(float(i.findtext(ns + "y")))))
+    for k, p in enumerate(i.find(ns + "ports")):
+        if item is not None and not (kind == "IntOp" and k == 0):  # an integral shares its first port with its variable
+            ports[p.text] = item.portX(k), item.portY(k)
+for w in root.find(ns + "wires"):
+    c = [float(x.text) for x in w.iterfind(ns + "coords/" + ns + "float")]
+    for tag, at in (("from", c[:2]), ("to", c[-2:])) if c else ():
+        if w.findtext(ns + tag) in ports:
+            gaps.append(math.dist(ports[w.findtext(ns + tag)], at))
+print("RESULT" + json.dumps(gaps))
+'''
+
 
 def in_minsky(text, until, version='3.34.2'):
     """Final time and values, in a process of its own because pyminsky keeps global state."""
@@ -93,6 +117,10 @@ def integrate(spec, until, steps=20000):
         y = [v + h / 6 * (p + 2 * q + 2 * r + s) for v, p, q, r, s in zip(y, a, b, c, d)]
         t += h
     return env(until, y)
+
+
+def with_loops(spec):
+    return {**spec, 'canvas': {**(spec.get('canvas') or {}), 'loops': True}}
 
 
 def changed(spec, f):
@@ -242,6 +270,56 @@ class Layouts(unittest.TestCase):
                 got = in_minsky(mky.build({**BANK, 'canvas': c}), 30)[1]
                 self.assertEqual({k: round(v, 6) for k, v in got.items()}, {k: round(v, 6) for k, v in want.items()})
 
+    def test_loops(self):
+        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        for name, spec in {**MODELS, 'demo': demo}.items():
+            with self.subTest(name):
+                text = mky.build(with_loops(spec), FILES)
+                self.assertIn('<rotation>180</rotation>', text)
+                (t, got), (_, want) = in_minsky(text, stop(spec)), in_minsky(mky.build(spec, FILES), stop(spec))
+                self.assertEqual({k for k in got if 'constant' not in k}, {k for k in want if 'constant' not in k})
+                for k, v in want.items():
+                    if 'constant' not in k and v == v:
+                        self.assertLess(abs(got[k] - v), 1e-9 * max(1, abs(v)), k)
+                again = mky.read(text)
+                self.assertNotIn('unsupported', again)
+                self.assertEqual(again.get('notes'), spec.get('notes'))
+                self.assertEqual(mky.edit(text, again), text)
+
+    def test_which_loops_are_drawn(self):
+        found = mky.loops(GOODWIN)
+        self.assertEqual([(set(x['loop']), x['kind'], x['drawn']) for x in found], [({'omega', 'pi_s', 'g', 'lambda', 'g_wage'}, 'balancing', 1)])
+        kinds = {tuple(sorted(x['loop'])): (x['kind'], x['drawn']) for x in mky.loops(BANK)}
+        self.assertEqual(kinds['Loans', 'Repay'], ('balancing', None))
+        self.assertEqual(kinds['Lend', 'Loans'], ('reinforcing', None))
+        self.assertEqual(kinds['Cons', 'Dep_F', 'Dep_H', 'Wages', 'Y'], ('reinforcing', 1))
+        self.assertEqual(mky.loops(small('-x')), [])
+        self.assertRegex(mky.check(with_loops(small('-x')))[-1], 'nothing to draw')
+        with self.assertRaisesRegex(mky.MkyError, 'canvas.loops'):
+            mky.build({**GOODWIN, 'canvas': {'loops': 'yes'}})
+
+    def test_nothing_touches_on_a_loop(self):
+        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        for name, spec in {**MODELS, 'demo': demo}.items():
+            m = mky.Model(with_loops(spec), FILES)
+            d = mky.Drawer(m)
+            d.links = m.beside_loops()
+            where = dict.fromkeys(m.info, 'elsewhere')
+            for loop, new in m.loops:
+                with self.subTest(name, loop=loop):
+                    self.assertEqual(mky.clashes(*mky.loop_icons(d, mky.racetrack(d, mky.stops(d, loop, new, where))[0])), 0)
+
+    def test_loop_wires_start_and_end_at_minskys_ports(self):
+        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / 'demo.mky'
+            source.write_text(mky.build(with_loops(demo)), encoding='utf-8')
+            p = subprocess.run([sys.executable, '-c', PORTS, str(HERE.parent / 'test-engine'), str(source), str(source.with_suffix('.png'))],
+                               capture_output=True, text=True, timeout=120)
+        gaps = json.loads(next(x for x in p.stdout.splitlines() if x.startswith('RESULT'))[6:])
+        self.assertGreater(len(gaps), 250)
+        self.assertLess(max(gaps), 4)
+
     def test_metadata_and_chains_are_read_back(self):
         again = mky.read(mky.build(BANK))
         for k in ('name', 'author', 'version', 'category', 'description', 'metadata'):
@@ -283,6 +361,60 @@ class RoundTrip(unittest.TestCase):
         t, got = in_minsky(after, 30)
         want = integrate(spec, t)['Loans']
         self.assertLess(min(abs(v / want - 1) for v in got.values()), 1e-4)
+
+
+    def test_faults_in_a_drawing_are_read_as_minsky_does(self):
+        spec = {'name': 'Faults', 'type': 'continuous', 'parameters': {'g': {'default': 0.05}, 'z': {'default': 0}}, 'state_variables': {'V': {'initial': 1}},
+                'equations': {'dv': 'g * V', 'w': '2 * g * V', 'lev': 'V / z', 'a': 'V + g', 'b': 'V - g', 'q': 'V / g'},
+                'derivatives': [{'state_for': 'V', 'formula': 'dv'}], 'simulation': {'tmax': 10}}
+
+        def spare(root, at, rate):
+            """A second integrator for V, before or after the first, with its own rate or none."""
+            items, wires = root.find('items'), root.find('wires')
+            op = next(i for i in items if i.findtext('type') == 'IntOp')
+            extra = [copy.deepcopy(i) for i in (next(i for i in items if i.findtext('id') == op.findtext('intVar')), op)]
+            for k, i in enumerate(extra):
+                i.find('id').text = str(5000 + k)
+                for p in i.find('ports'):
+                    p.text = str(9000 + int(p.text))
+            extra[1].find('intVar').text = '5000'
+            for i in extra[::-1] if at == 0 else extra:
+                items.insert(0 if at == 0 else len(items), i)
+            if rate:
+                wire = copy.deepcopy(wires[0])
+                source = next(i for i in items if (i.findtext('name') or '').lstrip(':') == rate)
+                for tag, v in (('id', '6000'), ('from', source.find('ports')[0].text), ('to', extra[1].find('ports')[1].text)):
+                    wire.find(tag).text = v
+                wires.append(wire)
+
+        def cut(root, op, port):
+            to = next(i for i in root.find('items') if i.findtext('type') == f'Operation:{op}').find('ports')[port].text
+            for w in [w for w in root.find('wires') if w.findtext('to') == to]:
+                root.find('wires').remove(w)
+        cases = {**{f'integrator {at} {rate}': (spare, at, rate) for at in (0, 1) for rate in (None, 'w')},
+                 **{f'{op} {port}': (cut, op, port) for op in ('add', 'subtract', 'divide') for port in (1, 2)}}
+        for name, (f, *args) in cases.items():
+            with self.subTest(name):
+                root = mky.parse_xml(mky.build(spec))
+                f(root, *args)
+                text = mky.write_xml(root)
+                again = mky.read(text)
+                self.assertNotIn('unsupported', again)
+                t, got = in_minsky(text, 10)
+                shown = {plain(k): v for k, v in got.items()}
+                result = mky.run(again, until=t)
+                for n in ('V', 'dv', 'w', 'a', 'b', 'q'):
+                    self.assertAlmostEqual(result[n][-1], shown[n], 5, n)
+                again['derivatives'][0]['formula'] = '3 * g * V'
+                t, got = in_minsky(mky.edit(text, again), 10)
+                self.assertAlmostEqual({plain(k): v for k, v in got.items()}['V'], math.exp(0.15 * t), 4)
+
+    def test_a_stock_nothing_changes_is_reported(self):
+        text = mky.build({'name': 'Orphan', 'type': 'continuous', 'parameters': {'q': {'default': 4}}, 'equations': {'y': 'q + 1'}})
+        text = text.replace('Variable:parameter', 'Variable:stock')
+        with self.assertRaisesRegex(AssertionError, 'integral not defined'):
+            in_minsky(text, 1)
+        self.assertRegex(mky.read(text)['unsupported'][0], 'q is a stock that no Godley table')
 
 
 def plain(name):
@@ -345,6 +477,16 @@ class Running(unittest.TestCase):
         self.assertAlmostEqual(good['last x'], 1 / 21)
         self.assertRegex(bad['error'], 'past about t = 1:')
 
+    def test_a_flow_without_a_value_stops_nothing_else(self):
+        spec = small('-x', {'y': '1 / z', 'w': 'y + 1', 'late': 'ln(x - 0.5)'}, z=0)
+        r = mky.run(spec)
+        self.assertAlmostEqual(r['x'][-1], math.exp(-20), 9)
+        self.assertTrue(all(v != v for v in r['y'] + r['w'] + r['late'][-1:]))
+        self.assertAlmostEqual(r['late'][0], math.log(0.5))
+        row = mky.sweep(spec, {'z': [0, 2]}, ['max y', 'last x', 'min late'])
+        self.assertTrue(row[0]['max y'] != row[0]['max y'] and row[1]['min late'] != row[1]['min late'])
+        self.assertEqual(row[1]['max y'], 0.5)
+
     def test_many_at_once(self):
         def go(_):
             return mky.sweep(BANK, {'g_slump': [0.02, 0.06]}, 'last Y')
@@ -356,7 +498,7 @@ class Running(unittest.TestCase):
                  'is not a number': lambda: mky.run(BANK, {'r_L': 'high'}), 'opening balances of table Bank': lambda: mky.run(BANK, {'Loans': 1}),
                  'say when to stop': lambda: mky.run({**GOODWIN, 'simulation': {}}), 'cannot measure': lambda: mky.sweep(BANK, {'r_L': [0]}, 'peak Y'),
                  'the time must be': lambda: mky.sweep(BANK, {'r_L': [0]}, 'at 99 Y'), 'leaves out parts': lambda: mky.run({**BANK, 'unsupported': ['x']}),
-                 'y cannot be calculated at t = 0': lambda: mky.run(small('1', {'y': '1 / x'}, x=0)),
+                 'y cannot be calculated at t = 0': lambda: mky.run(small('y', {'y': '1 / x'}, x=0)),
                  'derivatives is a list': lambda: mky.run({**GOODWIN, 'derivatives': {'omega': {'formula': 'omega'}}})}
         for message, f in cases.items():
             with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):

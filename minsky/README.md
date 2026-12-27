@@ -14,17 +14,51 @@ minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file, standard library only
 │   ├── GUIDE.md      how to write model.yml for it
-│   ├── test_mky.py   38 tests, run in real Minsky
+│   ├── test_mky.py   45 tests, run in real Minsky
 │   └── demo/         a four-sector rate-hike model, written from the guide alone
 ├── proof/            empirical and discrete-time models, checked against numpy and statsmodels
 └── test-engine/      Minsky's own engine, for our tests only; not in the repo, and the agent never needs it
 ```
 
-## Using the compiler
+## What it does today
 
-`mky/mky.py` compiles `model.yml` straight to a `.mky` file, positions included,
-using only Python. It also reads and edits existing `.mky` files, and runs either
-kind of file without Minsky. An agent needs only `mky.py` and `GUIDE.md`.
+An agent with `mky.py`, `GUIDE.md` and Python can do all of this without Minsky:
+
+```
+   agent reads GUIDE.md
+          │
+          ▼                            ┌─→ build       a .mky that opens in Minsky
+   writes model.yml ───┐               ├─→ run, sweep  results as numbers or CSV
+                       ├──→  mky.py  ──┼─→ estimates   coefficients, errors and fit
+   or is given a .mky ─┘               ├─→ loops       what reinforces, what balances
+                                       └─→ read, edit  .mky → model.yml, or change it in place
+```
+
+| Area | Covered | Not covered |
+|---|---|---|
+| Models | SFC with Godley tables, system dynamics; continuous or discrete time | Agent-based models, arrays |
+| Data | CSV series inside the model, history then forecast, scenarios, one set of equations for several countries | Fetching data |
+| Estimation | Ordinary least squares | Instruments, systems, Bayesian methods |
+| Drawing | Positions, sections, plots, joined equations, feedback loops | Changing the layout of an existing file |
+| Existing `.mky` files | 146 of 170 gave the same results after `edit` with no changes; the rest were refused with a reason | Files older than Minsky 2.19 |
+
+**Where it stands:** the compiler works and is checked against real Minsky. A fresh agent
+given only the guide wrote the demo model. The five experiments below, which test
+whether an agent does useful work with it, have not been run.
+
+## Log
+
+| Date | What happened |
+|---|---|
+| Dec 2025 to Jan 2026 | First attempt, in `agent-minsky`: commands sent to the open Minsky app, a browser view of models, a separate Python solver, and our own modified Minsky with discrete time. Most of it needed Minsky running, which an agent in a sandbox cannot have |
+| 2026-12-21 to 12-27 | Minsky Web built as a separate app with its own engine and file format. Still the alternative if `.mky` gets in the way |
+| 2026-12-26 | New approach: the agent writes `model.yml` and plain Python compiles it. First `mky.py` and `GUIDE.md`; demo written by a fresh agent and matched in Minsky 3.34.2; `run` and `sweep` added |
+| 2026-12-26 | Modified Minsky dropped, because its vector Godley tables gave wrong numbers with no error. `proof/` showed that unmodified Minsky can run discrete-time and estimated models |
+| 2026-12-27 | Discrete time, data and estimation merged into `mky.py`. Everything moved here from `agent-minsky`, and the 2.6 GB Minsky source cut to one 62 MB test file. Editing tested on 170 real files. Repo published |
+| 2026-12-27 | Feedback loops: `loops` lists them, and `canvas: {loops: true}` draws them as loops. The version in `agent-minsky` had only worked in a browser |
+| 2026-12-27 | Faulty drawings read as Minsky reads them: spare integrators, missing inputs, flows that divide by zero. A stock that nothing changes, usually a misspelled name, is reported. Checked against Minsky, and nothing else changed in the 170 real files |
+
+## Using the compiler
 
     python mky/mky.py                                            # menu
     python mky/mky.py build model.yml -o model.mky
@@ -32,6 +66,10 @@ kind of file without Minsky. An agent needs only `mky.py` and `GUIDE.md`.
     python mky/mky.py sweep model.yml --vary hike=0:0.05:6
     python mky/mky.py estimates model.yml                        # its estimated equations
     python mky/mky.py layouts model.yml                          # ways to connect its equations
+    python mky/mky.py loops model.yml                            # its feedback loops
+
+With `canvas: {loops: true}` in a `model.yml`, its feedback loops are drawn as loops, with
+icons turned to follow them and curved wires. The default is straight trees.
 
 Reading a `model.yml` needs PyYAML, and running one in continuous time needs scipy.
 The tests check the output in two unmodified versions of Minsky, 3.34.2 and the
