@@ -1,0 +1,215 @@
+# minsky
+
+How to give an AI agent a way to build, edit and run stock-flow consistent (SFC) and
+system dynamics models. Minsky is the first tool we try. Whether the agent ends up
+using Minsky or something we build ourselves is an open question, and this folder
+is where it gets answered.
+
+Everything for letting an agent work with `.mky` files is here: the compiler and its
+guide, the tests, the proof and the conclusions. Minsky Web is a separate app in
+`../../minsky-web/`.
+
+```
+minsky/
+├── mky/              what the agent gets, plus its tests
+│   ├── mky.py        the compiler: one file, standard library only
+│   ├── GUIDE.md      how to write model.yml for it
+│   ├── test_mky.py   38 tests, run in real Minsky
+│   └── demo/         a four-sector rate-hike model, written from the guide alone
+├── proof/            empirical and discrete-time models, checked against numpy and statsmodels
+└── test-engine/      Minsky's own engine, for our tests only; not in the repo, and the agent never needs it
+```
+
+## Using the compiler
+
+`mky/mky.py` compiles `model.yml` straight to a `.mky` file, positions included,
+using only Python. It also reads and edits existing `.mky` files, and runs either
+kind of file without Minsky. An agent needs only `mky.py` and `GUIDE.md`.
+
+    python mky/mky.py                                            # menu
+    python mky/mky.py build model.yml -o model.mky
+    python mky/mky.py run model.yml --set hike=0.05
+    python mky/mky.py sweep model.yml --vary hike=0:0.05:6
+    python mky/mky.py estimates model.yml                        # its estimated equations
+    python mky/mky.py layouts model.yml                          # ways to connect its equations
+
+Reading a `model.yml` needs PyYAML, and running one in continuous time needs scipy.
+The tests check the output in two unmodified versions of Minsky, 3.34.2 and the
+installed Ravel app's 3.18.0:
+
+    uv run --python /opt/homebrew/bin/python3 --with scipy,pyyaml python -m unittest discover mky
+
+`test-engine/pyminsky.so` is the engine of unmodified Minsky 3.34.2 as one file (62 MB,
+for a Mac with Homebrew's Python 3.14). It is not in the repo. To make it, clone that tag of
+`highperformancecoder/minsky` with its submodules and run `make NOWERROR=1 pyminsky.so`.
+
+## The question is really three questions
+
+"Use Minsky" can mean its file format, its engine or its app. Each can be chosen
+separately.
+
+```
+   1 FILE                     2 ENGINE                    3 SCREEN
+   what a model is saved as   what computes the results   what a person looks at
+   ┌────────────────────┐     ┌────────────────────┐      ┌────────────────────┐
+   │ .mky               │     │ Minsky's own       │      │ Minsky app         │
+   │ Minsky Web JSON    │ ──→ │ Minsky Web's       │ ──→  │ Minsky Web         │
+   │ model.yml          │     │ a small Python one │      │ the agent's charts │
+   └────────────────────┘     └────────────────────┘      └────────────────────┘
+```
+
+For example, the agent could save `.mky` files that anyone can open in Minsky while
+computing the results with a small Python solver.
+
+## What the agent can run
+
+An agent is assumed to have one way to run code: a Python script in a sandbox.
+
+| Assumption | What it means here |
+|---|---|
+| Only plain Python files are easy to add | One file with no dependencies is the easiest thing to give it |
+| numpy, pandas, scipy and statsmodels are available | A solver and parameter estimation can be written with what is there |
+| A script has minutes, not hours | Enough for single runs; large searches must be split up |
+| No desktop, and no app left open between calls | Anything that drives an open window is ruled out |
+
+## What we have
+
+| Piece | Edits `.mky` | Runs models | Could work in a Python sandbox |
+|---|---|---|---|
+| `mky/mky.py`: one standard-library file that builds, reads, edits, checks and runs `.mky`, in continuous or discrete time, with data and estimation | Yes | Yes, without Minsky | Likely as it is; continuous runs also need scipy |
+| `pyminsky`: Minsky's own engine, called from Python | Loads and saves | Yes, with no window | Only if built for the sandbox's system |
+| `../../agent-minsky/minsky_engine`: scipy solver for `model.yml` | No | Yes | Yes, with sympy and PyYAML |
+| `../../agent-minsky/minsky_dsl`: sends commands to the open Minsky app | Yes | Yes | No, it needs the app open |
+| `../../minsky-web/engine`: our Rust engine | No, it has its own JSON format | Yes, also from the command line | Only if compiled for the sandbox's system |
+
+Minsky itself runs discrete-time and empirical models, as the next section shows,
+and `mky.py` writes them from a `model.yml`; its `GUIDE.md` section 10 explains how.
+Minsky Web handles discrete time too, and agent-based models, which Minsky has no
+way to express.
+
+## Proof: empirical and discrete-time models in unmodified Minsky
+
+`proof/` uses `mky.py` to compile a `model.yml` to an ordinary `.mky` that holds the
+data, the estimation and the model. Minsky does all the arithmetic. Each file is saved by
+Minsky, reopened and run, then compared with a separate calculation in numpy,
+statsmodels and scipy.
+
+| Model | What it shows | Largest difference from the referee |
+|---|---|---|
+| `sim.yml` | Discrete time; Godley and Lavoie's SIM, 101 periods | 2e-16 |
+| `us_discrete.yml` | 4 equations estimated and simulated, US data, 145 quarters | 3e-13 coefficients, 4e-14 paths |
+| the same, residuals added back | Reproduces the published data | 6e-12 |
+| the same, last 12 quarters blanked | Follows the data, then forecasts from the equations | 6e-12 |
+| `us_continuous.yml` | Continuous time, data and estimates, 1990 to 2020 | 4e-7, the solver's own step error |
+| `euro_panel.yml` | One set of equations written out for 4 countries | 3e-12 |
+| `two_country.yml` | Two incomes that depend on each other in the same period | 9e-16 |
+
+The results are identical in Minsky 3.34.2 and in the installed Ravel app's engine,
+3.18.0. The files were run through the engine from Python, not by hand in the app.
+
+How it works:
+
+```
+   data        a CSV series becomes a tensor parameter stored inside the .mky
+   today       gather(series, clock) reads the current period
+   estimates   mean and covariance of the tensors, then ordinary scalar equations
+   discrete    solver order 1, implicit off, step = one period: stock += flow
+   X(-1)       a stock shows its opening balance; any other lag is a small stock
+   circles     C depends on Y and Y on C: solved exactly if linear, else 4 rounds of correction
+```
+
+Limits of Minsky, each demonstrated by `proof.py limits`:
+
+- A whole vector cannot be a flow in a Godley table, so countries and sectors are
+  written out one by one.
+- A flow that uses `t`, or a tensor held in an ordinary variable, is displayed one
+  step late. The balances are right. The compiler uses a clock stock and builds
+  tensor expressions only from stored data and stocks.
+- A number typed as an opening balance in a table keeps six digits. The compiler
+  uses a named parameter.
+- Past the last data point a series is missing, with no message.
+- A switch passes on a missing value even from the side it does not choose. The
+  compiler holds residuals at the last period that has one.
+
+Limits of the compiler: estimation is ordinary least squares with fixed samples, no
+instruments or systems. Lagged ratios fitted this way are not a test for
+cointegration. The estimation and solver equations fill most of the canvas: the US
+model has 269 equations, of which 13 are the economics. The
+US balances leave out revaluations.
+
+    cd proof
+    uv run --with numpy,scipy,statsmodels,pandas,pyyaml python proof.py        # menu
+    uv run --with numpy,scipy,statsmodels,pandas,pyyaml python proof.py all    # about 3 minutes
+
+## Test: can we edit real Minsky files safely?
+
+Run on 2026-12-27 on the 170 different files in
+`../../agent-minsky/corpus/3_mky_corpus/` and Minsky's own examples. Each was read,
+written back with no changes, then run for 100 steps in Minsky 3.34.2 next to the
+original.
+
+| Result | Edited in place | Rebuilt from scratch |
+|---|---|---|
+| Same results as the original | 146 | 126 |
+| Refused by `mky.py`, with the reason | 24 | 24 |
+| Ran, but gave different results | 0 | 14 |
+| Minsky could not open or run the new file | 0 | 6 |
+
+```
+   edited in place   █████████████████████░░░░   146 of 170 the same, the rest refused
+   rebuilt           ███████████████████░░░░░░   126 of 170 the same
+```
+
+- Of the 24 refused, 15 are in a format older than Minsky 2.19, 8 have two names that
+  would look the same in Minsky, and 1 uses a user-defined function.
+- `edit` is the safe way to change someone else's file. It leaves alone the parts
+  `model.yml` cannot express, such as arrays, which 71 of the files have.
+- `build` loses those parts, which is why most of the 20 failed rebuilds failed. Of the
+  79 accepted files without such parts, 76 rebuild with the same results.
+- The test makes no changes. Whether a real change gives the right answer in someone
+  else's model is experiment 2 below.
+
+## Options
+
+| | A. Minsky files, Python solver | B. Minsky files, Minsky engine | C. Our own tool |
+|---|---|---|---|
+| File | `.mky` | `.mky` | Minsky Web JSON |
+| Engine | `run` and `sweep` in `mky.py` | `pyminsky` | Minsky Web's engine |
+| For | Plain Python; files open in Minsky; discrete time and estimation match Minsky's engine | Results are Minsky's by definition; discrete time and estimation are proven | Agents, vectors, accounting checked at every step |
+| Against | Runs only what `mky.py` can express, so not files with other array functions | Linux build with graphics libraries; Minsky is GPL v3, which sets conditions on passing it on | Nobody else has the format; needs a compiled engine; no `.mky` import |
+| To get started | Least | A build for each system | Most to build and maintain |
+
+**Starting point: A.** It is the quickest to give to an agent. `pyminsky` stays
+on this laptop as the referee for whether the results are right. C is worth it if
+the experiments show that Minsky's format gets in the way.
+
+## Experiments
+
+Each option gets the same tasks, done by an agent limited to Python 3.12, the
+libraries above and scripts of up to 15 minutes.
+
+| # | Task | Passes when |
+|---|---|---|
+| 1 | Open a `.mky` and explain the model | Sectors, stocks and main feedbacks are right |
+| 2 | Change a parameter and report the effect | Numbers match Minsky's engine |
+| 3 | Add a sector or instrument to an existing model | Books balance and Minsky opens the file |
+| 4 | Build a published model from its paper | Matches the paper's results |
+| 5 | Fit a model to real data | Beats a simple forecast out of sample |
+
+Record for each: pass or fail, number of attempts, time taken, and what the agent
+got stuck on. Task 5 is also what `../../autoresearch/experiments/sfc-modeling/` needs.
+
+## What would settle it
+
+| If we find | Then |
+|---|---|
+| The people using the models want to open and change them in Minsky | Keep `.mky` (A or B) |
+| Models are mostly built by the agent and seen as charts | The format matters less, and C gets stronger |
+| Most useful models are agent-based, or have many sectors or countries | C |
+| The Python solver disagrees with Minsky on real models | B |
+
+## Still to find out
+
+- Whether the people who would use the models have Minsky, or could install it.
+- Whether a restricted sandbox allows the standard-library modules `mky.py` imports,
+  mainly `xml.etree` and `zlib`.

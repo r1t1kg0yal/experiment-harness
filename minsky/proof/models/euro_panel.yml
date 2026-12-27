@@ -1,0 +1,57 @@
+name: Four euro economies
+type: discrete
+description: >
+  One equation set written once and repeated for four countries, each estimated on its own data
+  and each with its own balanced table of claims on the rest of the world.
+reference: OECD quarterly national accounts, through FRED
+
+for_each: {c: [DEU, FRA, ITA, ESP]}
+
+data:
+  file: euro_quarterly.csv
+  series: ["Y_{c}", "C_{c}", "X_{c}", "M_{c}"]
+sample: {start: 1995Q3, frequency: 4}
+
+estimates:
+  "cons_{c}":
+    y: "dlog(C_{c})"
+    x: {"a_{c}": 1, "b_{c}": "dlog(Y_{c})", "g_{c}": "log(Y_{c}(-1) / C_{c}(-1))"}
+    from: 1995Q3
+    to: 2019Q4
+  "imp_{c}":
+    y: "dlog(M_{c})"
+    x: {"p_{c}": 1, "q_{c}": "dlog(Y_{c})"}
+    from: 1995Q3
+    to: 2019Q4
+
+state_variables:
+  "NFA_{c}": {initial: 0, description: "Claims on the rest of the world built up since 1995, {c}"}
+  "W_{c}": {initial: 0}
+
+equations:
+  "A_{c}": {formula: "observed(Y_{c}) - observed(C_{c}) - observed(X_{c}) + observed(M_{c})", description: "Other domestic spending, {c}"}
+  "X_{c}": {formula: "observed(X_{c})", description: "Exports, {c}"}
+  "Y_{c}": {formula: "C_{c} + A_{c} + X_{c} - M_{c}", description: "GDP, {c}"}
+  "C_{c}": {formula: "C_{c}(-1) * exp(fitted(cons_{c}))", description: "Consumption, {c}"}
+  "M_{c}": {formula: "M_{c}(-1) * exp(fitted(imp_{c}))", description: "Imports, {c}"}
+
+godley_tables:
+  tables:
+    - name: "{c}"
+      asset_columns: [{name: "NFA_{c}"}]
+      equity_column: {name: "W_{c}"}
+      flows:
+        - {label: Exports, entries: {"NFA_{c}": "X_{c}", "W_{c}": "X_{c}"}}
+        - {label: Imports, entries: {"NFA_{c}": "-M_{c}", "W_{c}": "-M_{c}"}}
+
+minsky_plots:
+  widgets:
+    - title: Claims on the rest of the world
+      ports:
+        y_left:
+          - {variable: NFA_DEU, label: Germany}
+          - {variable: NFA_FRA, label: France}
+          - {variable: NFA_ITA, label: Italy}
+          - {variable: NFA_ESP, label: Spain}
+
+simulation: {time_unit: year}

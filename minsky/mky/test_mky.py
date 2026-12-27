@@ -1,0 +1,529 @@
+"""
+Tests for mky.py. From the folder above:
+uv run --python /opt/homebrew/bin/python3 --with scipy,pyyaml python -m unittest discover mky
+
+Complete models in GUIDE.md are compiled, run in real Minsky through pyminsky,
+and compared with a separate integration of the same equations. The compiler
+itself never uses Minsky; only these tests do.
+"""
+import copy
+import itertools
+import json
+import math
+import re
+import shlex
+import subprocess
+import sys
+import tempfile
+import unicodedata
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import yaml
+
+HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE))
+import mky  # noqa: E402
+
+TEXT = (HERE / 'GUIDE.md').read_text(encoding='utf-8')
+BLOCKS = [yaml.safe_load(b) for b in re.findall(r'```yaml\n(.*?)```', TEXT, re.S)]
+MODELS = {b['name']: b for b in BLOCKS if 'name' in b and 'type' in b}
+FILES = {'us_annual.csv': re.search(r'```csv\n(.*?)```', TEXT, re.S)[1]}
+SIM, US = MODELS['Model SIM'], MODELS['US national income, annual']
+BANK = MODELS['Credit economy']
+GOODWIN = MODELS['Goodwin cycle']
+VERSIONS = {'3.34.2': 'test-engine', '3.18.0': '/Applications/ravel.app/Contents/Resources/build'}      # both unmodified
+
+RUN = '''
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from pyminsky import minsky
+minsky.load(sys.argv[2])
+minsky.dimensionalAnalysis()       # the app does this on every run and reset
+minsky.epsRel(1e-8); minsky.epsAbs(1e-8); minsky.running(True); minsky.reset()
+while minsky.t() < float(sys.argv[3]):
+    minsky.step()
+print("RESULT" + json.dumps([minsky.t(), {k: minsky.variableValues[k].value() for k in minsky.variableValues.keys()}]))
+'''
+
+
+def in_minsky(text, until, version='3.34.2'):
+    """Final time and values, in a process of its own because pyminsky keeps global state."""
+    with tempfile.NamedTemporaryFile('w', suffix='.mky', encoding='utf-8') as f:
+        f.write(text)
+        f.flush()
+        p = subprocess.run([sys.executable, '-c', RUN, str(HERE.parent / VERSIONS[version]), f.name, str(until)],
+                           capture_output=True, text=True, timeout=120)
+    line = next((x for x in p.stdout.splitlines() if x.startswith('RESULT')), None)
+    if line is None:
+        raise AssertionError(p.stderr[-500:])
+    return json.loads(line[6:])
+
+
+def stop(spec):
+    """When to stop a model: a discrete one ends with its last period."""
+    m = mky.Model(spec, FILES)
+    return m.sim['tmax'] if m.stepped else 30
+
+
+def integrate(spec, until, steps=20000):
+    """Fixed-step Runge-Kutta on the parsed equations, or one step per period if the model is discrete."""
+    m = mky.Model(spec, FILES)
+    if m.stepped:
+        result = mky.run(spec, until=until, files=FILES)
+        return {n: v[-1] for n, v in result.items()}
+    names, start = list(m.states), m.start()
+
+    def env(t, y):
+        e = {**start, **dict(zip(names, y)), None: t}
+        for n in m.order:
+            e[n] = mky.value(m.eqs[n], e)
+        return e
+
+    def slope(t, y):
+        e = env(t, y)
+        return [mky.value(m.rate(n), e) for n in names]
+    y, t, h = [start[n] for n in names], start[None], (until - start[None]) / steps
+    for _ in range(steps):
+        a = slope(t, y)
+        b = slope(t + h / 2, [v + h / 2 * k for v, k in zip(y, a)])
+        c = slope(t + h / 2, [v + h / 2 * k for v, k in zip(y, b)])
+        d = slope(t + h, [v + h * k for v, k in zip(y, c)])
+        y = [v + h / 6 * (p + 2 * q + 2 * r + s) for v, p, q, r, s in zip(y, a, b, c, d)]
+        t += h
+    return env(until, y)
+
+
+def changed(spec, f):
+    s = copy.deepcopy(spec)
+    f(s)
+    return s
+
+
+def essence(m):
+    """What a model means, without defaults that are filled in when it is written."""
+    return ({n: p['value'] for n, p in m.params.items()}, m.states, m.eqs, {n: m.rate(n) for n in m.states},
+            [(t['title'], t['cols'], t['rows']) for t in m.tables], [(p['title'], p['left'], p['right'], p['x']) for p in m.plots])
+
+
+class Guide(unittest.TestCase):
+    def test_models_compile_without_warnings(self):
+        self.assertEqual(len(MODELS), 5)
+        for name, spec in MODELS.items():
+            with self.subTest(name):
+                self.assertEqual(mky.check(spec, FILES), [])
+
+    def test_models_run_in_minsky(self):
+        for (name, spec), version in itertools.product(MODELS.items(), VERSIONS):
+            with self.subTest(name, minsky=version):
+                t, got = in_minsky(mky.build(spec, FILES), stop(spec), version)
+                values = sorted(got.values())
+                want = integrate(spec, t)
+                for n in mky.Model(spec, FILES).info.keys() - mky.Model(spec, FILES).whole:
+                    if abs(want[n]) < 1e-9:
+                        want[n] = 0
+                    near = min(values, key=lambda v: abs(v - want[n]))
+                    self.assertAlmostEqual(near / (want[n] or 1), 1 if want[n] else 0, 4, n)
+
+    def test_messages_in_the_guide_are_real(self):
+        cases = {
+            'which is not defined': lambda s: s['equations'].update(Y={'formula': 'velocity * dep_F'}),
+            'algebraic loop': lambda s: s['equations'].update(Wages={'formula': 'Y'}, Y={'formula': 'Wages'}),
+            'formula ends early': lambda s: s['equations'].update(Y={'formula': 'Max(Dep_F', '1)': None}),
+            'defined more than once': lambda s: s['parameters'].update(Y={'default': 1}),
+            'has no derivative and is in no Godley table': lambda s: s['state_variables'].update(X={'initial': 1}),
+            'changes differently in': lambda s: s['godley_tables']['tables'][1]['flows'].pop(0),
+            'so it must be a state variable': lambda s: (s['state_variables'].pop('E_H'), s['equations'].update(E_H='Dep_H')),
+            'would both be shown as': lambda s: s['parameters'].update(X={'default': 1, 'minsky_name': 'Y'}),
+            'is in two sections': lambda s: s['canvas']['sections'][0].update(equations=['Y']),
+            "is not one of the model's": lambda s: s['canvas']['sections'][0].update(equations=['Loans']),
+            'needs smooth formulas': lambda s: s['simulation'].update(implicit=True),
+            'is a lag': lambda s: s['equations'].update(Y={'formula': 'Dep_F(-1)'}),
+            'array models': lambda s: s.update(tensor_variables=[]),
+        }
+        for message, f in cases.items():
+            with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
+                mky.build(changed(BANK, f))
+
+    def test_warnings_in_the_guide_are_real(self):
+        def flip(s):
+            s['godley_tables']['tables'][2]['flows'][0]['entries']['E_H'] = '-Wages'
+        cases = {'does not balance': flip,
+                 'opening balances are out by': lambda s: s['state_variables']['E_H'].update(initial=30),
+                 'left out, because': lambda s: s.update(chain_config={'default': 'x', 'named_configurations': {'x': {'chains': [['Lend', 'Y']]}}}),
+                 'cut off at a comma': lambda s: s['parameters'].update(r_L=yaml.safe_load('{default: 0.05, unit: 1/year, description: a rate, yearly}')),
+                 'is not used': lambda s: s['parameters']['r_L'].update(defualt=1)}
+        for message, f in cases.items():
+            with self.subTest(message):
+                self.assertTrue(any(message in w for w in mky.check(changed(BANK, f))))
+
+
+class Compiler(unittest.TestCase):
+    def test_same_bytes_in_every_process(self):
+        code = f'import sys, json; sys.path.insert(0, {str(HERE)!r}); import mky; print(mky.build(json.loads(sys.argv[1])), end="")'
+        out = {subprocess.run([sys.executable, '-c', code, json.dumps(BANK)], capture_output=True, text=True,
+                              env={'PYTHONHASHSEED': seed}).stdout for seed in ('1', '2', '3')}
+        self.assertEqual(out, {mky.build(BANK)})
+
+    def test_formulas(self):
+        env = {'a': 2.0, 'b': 3.0, 'c': -4.0, None: 5.0}
+        for text, want in {'-a**2': -4, 'a - b - c': 3, 'a / b / c': 2 / 3 / -4, '2**-1': 0.5, 'a - (b - c)': -5, '2**3**2': 512,
+                           'Max(a, b, c)': 3, 'log(100, 10)': 2, 'a < b and not c > 0': 1, 't * a': 10, 'a != b': 1,
+                           'Piecewise((1, a > b), (2, b > a), (3, True))': 2}.items():
+            with self.subTest(text):
+                known = mky.substitute(mky.parse(text), lambda n: ('time',) if n == 't' else ('var', n))
+                self.assertAlmostEqual(mky.value(known, env), want)
+                again = mky.substitute(mky.parse(mky.show(known)), lambda n: ('time',) if n == 't' else ('var', n))
+                self.assertAlmostEqual(mky.value(again, env), want)
+
+    def test_csv(self):
+        spec = {'name': 'Data', 'type': 'continuous', 'data_sources': [{'name': 'g', 'target': 'g', 'source': {'csv': {
+            'path': 'x.csv', 'time_column': 'd', 'value_column': 'v', 'time_mode': 'year_frac'}}}]}
+        m = mky.Model(spec, {'x.csv': 'd,v\n2020-01-01,1\n2021-01-01,3\n2022-01-01,\n'})
+        self.assertEqual(m.eqs['g'][2], ((2020.0, 1.0), (2021.0, 3.0)))
+        with self.assertRaisesRegex(mky.MkyError, 'pass the text of x.csv'):
+            mky.build(spec)
+
+    def test_parameter_used_only_as_a_starting_value(self):
+        spec = {'name': 'Start', 'type': 'continuous', 'parameters': {'K_0': {'default': 7}},
+                'state_variables': {'K': {'initial': 'K_0'}}, 'derivatives': [{'state_for': 'K', 'formula': '0 * K'}]}
+        self.assertEqual(set(in_minsky(mky.build(spec), 1)[1].values()) - {0, 1}, {7})
+
+    def test_units_reach_minsky_only_on_request(self):
+        plain = mky.build(GOODWIN | {'simulation': {'time_unit': 'year'}})
+        self.assertNotIn('<units>', plain + mky.build(BANK))
+        units = dict(v='year', delta='1/year', alpha='1/year', beta='1/year', slope='1/year')
+        spec = changed(GOODWIN, lambda s: s['simulation'].update(time_unit='year', check_units=True))
+        for n, u in units.items():
+            spec['parameters'][n]['unit'] = u
+        text = mky.build(spec)
+        in_minsky(text, 1)
+        self.assertEqual(mky.edit(text, mky.read(text)), text)
+        spec['parameters']['delta']['unit'] = 'year'
+        with self.assertRaisesRegex(AssertionError, 'units'):
+            in_minsky(mky.build(spec), 1)
+
+    def test_awkward_text_survives_minsky(self):
+        spec = changed(BANK, lambda s: s['parameters']['r_L'].update(description='Banks\' "rate" <5% & → β'))
+        self.assertEqual(len(in_minsky(mky.build(spec), 1)[1]), len(in_minsky(mky.build(BANK), 1)[1]))
+
+
+class Layouts(unittest.TestCase):
+    def test_every_way_of_connecting(self):
+        found = mky.layouts(GOODWIN, every=True)
+        options = mky.choices(GOODWIN)
+        links = set()
+        for picks in itertools.product(*[[None, *t] for t in options.values()]):
+            way = {a: b for a, b in zip(options, picks) if b}
+            if not any(mky.Model._loops(way, a) for a in way):
+                links.add(frozenset(way.items()))
+        got = [frozenset(pair for path in x['chains'] for pair in zip(path, path[1:])) for x in found]
+        self.assertEqual(len(got), len(set(got)))
+        self.assertEqual(set(got), links)
+
+    def test_circle_is_refused(self):
+        circle = {'default': 'x', 'named_configurations': {'x': {'chains': [['omega', 'pi_s', 'g', 'lambda', 'g_wage', 'omega']]}}}
+        with self.assertRaisesRegex(mky.MkyError, 'closes a loop'):
+            mky.build({**GOODWIN, 'chain_config': circle})
+
+    def test_connections_do_not_change_results(self):
+        want = in_minsky(mky.build(BANK, chains='planar'), 30)
+        for style in ('balanced', 'min_trees', 'depth_1'):
+            with self.subTest(style):
+                self.assertEqual(in_minsky(mky.build(BANK, chains=style), 30)[1].keys(), want[1].keys())
+                for k, v in in_minsky(mky.build(BANK, chains=style), 30)[1].items():
+                    self.assertAlmostEqual(v, want[1][k], 6, k)
+
+    def test_canvas_choices_do_not_change_results(self):
+        want = in_minsky(mky.build(BANK), 30)[1]
+        for c in ({}, {'tables': 'left', 'plots': 'bottom', 'spacing': 'wide'}, {**BANK['canvas'], 'arrange': 'across', 'tables': 'bottom', 'plots': 'top'}):
+            with self.subTest(c):
+                got = in_minsky(mky.build({**BANK, 'canvas': c}), 30)[1]
+                self.assertEqual({k: round(v, 6) for k, v in got.items()}, {k: round(v, 6) for k, v in want.items()})
+
+    def test_metadata_and_chains_are_read_back(self):
+        again = mky.read(mky.build(BANK))
+        for k in ('name', 'author', 'version', 'category', 'description', 'metadata'):
+            self.assertEqual(again[k], BANK[k])
+        self.assertEqual(again['parameters']['r_L']['unit'], '1/year')
+        self.assertEqual(mky.Model(again).links, mky.Model(BANK).links)
+        self.assertEqual(again['simulation'], {'tmax': 60, 'time_unit': 'year'})
+        for arrange in ('down', 'across'):
+            spec = {**BANK, 'canvas': {**BANK['canvas'], 'arrange': arrange}}
+            got = [{k: set(v) if isinstance(v, list) else v for k, v in s.items()} for s in mky.read(mky.build(spec))['canvas']['sections']]
+            want = [{k: set(v) if isinstance(v, list) else v for k, v in s.items()} for s in BANK['canvas']['sections']]
+            want[0]['tables'] = {'Private Banks', 'Firms', 'Households'}       # a .mky keeps only the displayed title
+            self.assertEqual(got, want)
+
+
+class RoundTrip(unittest.TestCase):
+    def test_read_recovers_the_model(self):
+        for name, spec in MODELS.items():
+            with self.subTest(name):
+                again = mky.read(mky.build(spec, FILES))
+                self.assertNotIn('unsupported', again)
+                a, b = mky.Model(spec, FILES), mky.Model(again)
+                self.assertEqual(essence(a), essence(b))
+
+    def test_edit_changes_facts_about_the_model(self):
+        text = mky.build(BANK)
+        spec = {**mky.read(text), 'author': 'Someone else', 'version': '2.0'}
+        again = mky.read(mky.edit(text, spec))
+        self.assertEqual((again['author'], again['version']), ('Someone else', '2.0'))
+
+    def test_edit_keeps_what_did_not_change(self):
+        text = mky.build(BANK)
+        self.assertEqual(mky.edit(text, mky.read(text)), text)
+        spec = mky.read(text)
+        spec['parameters']['r_L']['default'] = 0.08
+        spec['equations']['Cons']['formula'] = '0.9 * Dep_H / tau_H'
+        after = mky.edit(text, spec)
+        self.assertEqual(mky.Model(mky.read(after)).eqs, mky.Model(spec).eqs)
+        t, got = in_minsky(after, 30)
+        want = integrate(spec, t)['Loans']
+        self.assertLess(min(abs(v / want - 1) for v in got.values()), 1e-4)
+
+
+def plain(name):
+    """A displayed name as bare letters and digits, with Greek letters spelled out."""
+    spelled = (unicodedata.name(c, '').split()[-1].lower().replace('lamda', 'lambda') if '\u03b1' <= c <= '\u03c9' else c
+               for c in re.sub(r'<[^>]*>', '', name))
+    return re.sub(r'[\W_]', '', ''.join(spelled))
+
+
+def small(rate, equations=None, x=1, **parameters):
+    return {'name': 'Small', 'type': 'continuous', 'parameters': {n: {'default': v} for n, v in parameters.items()},
+            'state_variables': {'x': {'initial': x}}, 'equations': equations or {},
+            'derivatives': [{'state_for': 'x', 'formula': rate}], 'simulation': {'tmax': 20}}
+
+
+class Running(unittest.TestCase):
+    def test_run_matches_minsky(self):
+        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        for name, spec in {**MODELS, 'demo': demo}.items():
+            with self.subTest(name):
+                text = mky.build(spec, FILES)
+                t, got = in_minsky(text, 24 if stop(spec) == 30 else stop(spec))
+                shown = {plain(k): v for k, v in got.items()}
+                for source in (spec, mky.read(text)):
+                    result = mky.run(source, until=t, files=FILES)
+                    m = mky.Model(source, FILES)
+                    for n, d in m.info.items():
+                        if n in m.whole:
+                            continue
+                        want = shown[plain(d['label'])]
+                        self.assertLess(abs(result[n][-1] - want), 1e-5 * max(1, abs(want)), n)
+
+    def test_known_answers(self):
+        self.assertAlmostEqual(mky.run(small('-k * x', k=0.5))['x'][-1], 4.5399929762e-05, 9)
+        pulse = small('p', {'p': '(t >= 7) * (t < 7.001)'}, x=0)
+        self.assertAlmostEqual(mky.run(pulse)['x'][-1], 0.001, 9)                       # far shorter than a step
+        self.assertAlmostEqual(mky.run(small('k * x', {'g': 'Diff(x) / x'}, k=0.3))['g'][-1], 0.3)
+        self.assertEqual(mky.run({'name': 'x', 'equations': {'y': '2 * t'}}, until=2, every=1), {'t': [0, 1, 2], 'y': [0, 2, 4]})
+
+    def test_settings(self):
+        before = copy.deepcopy(BANK)
+        written = changed(BANK, lambda s: s['parameters']['g_slump'].update(default=0.02))
+        self.assertEqual(mky.run(BANK, {'g_slump': 0.02}), mky.run(written))
+        self.assertEqual(mky.run(BANK, {'Dep_H': 40, 'E_H': 40, 'E_B': 0})['Dep_H'][0], 40)
+        self.assertEqual(BANK, before)
+
+    def test_sweep_and_measures(self):
+        rows = mky.sweep(BANK, {'g_slump': [0.02, 0.06], 'omega': [0.5, 0.7]}, ['last Y', 'min Y', 'at 30.1 Y'])
+        self.assertEqual([(r['g_slump'], r['omega']) for r in rows], [(0.02, 0.5), (0.02, 0.7), (0.06, 0.5), (0.06, 0.7)])
+        one = mky.run(BANK, {'g_slump': 0.06, 'omega': 0.5})
+        self.assertEqual((rows[2]['last Y'], rows[2]['min Y']), (one['Y'][-1], min(one['Y'])))
+        self.assertAlmostEqual(rows[2]['at 30.1 Y'], mky.run(BANK, {'g_slump': 0.06, 'omega': 0.5}, until=30.1)['Y'][-1], 2)
+        self.assertEqual(list(mky.sweep(BANK, [{'r_L': 0.03}])[0]), ['r_L', 'last Loans', 'last Y', 'last debt_ratio'])
+        r = {'t': [0, 1, 3], 'y': [2, 4, 1]}
+        want = {'first': 2, 'last': 1, 'min': 1, 'max': 4, 'change': -1, 'growth': -0.5, 'mean': 8 / 3, 'when_min': 3, 'when_max': 1, 'at 2': 2.5}
+        self.assertEqual({k: mky.measure(r, f'{k} y') for k in want}, want)
+
+    def test_a_case_with_no_solution_does_not_stop_a_sweep(self):
+        good, bad = mky.sweep(small('a * x * x', a=1), {'a': [-1, 1]}, 'last x')
+        self.assertAlmostEqual(good['last x'], 1 / 21)
+        self.assertRegex(bad['error'], 'past about t = 1:')
+
+    def test_many_at_once(self):
+        def go(_):
+            return mky.sweep(BANK, {'g_slump': [0.02, 0.06]}, 'last Y')
+        with ThreadPoolExecutor(8) as pool:
+            self.assertTrue(all(x == go(0) for x in pool.map(go, range(16))))
+
+    def test_messages(self):
+        cases = {'did you mean g_slump': lambda: mky.run(BANK, {'g_slum': 1}), 'is calculated by the model': lambda: mky.run(BANK, {'Y': 1}),
+                 'is not a number': lambda: mky.run(BANK, {'r_L': 'high'}), 'opening balances of table Bank': lambda: mky.run(BANK, {'Loans': 1}),
+                 'say when to stop': lambda: mky.run({**GOODWIN, 'simulation': {}}), 'cannot measure': lambda: mky.sweep(BANK, {'r_L': [0]}, 'peak Y'),
+                 'the time must be': lambda: mky.sweep(BANK, {'r_L': [0]}, 'at 99 Y'), 'leaves out parts': lambda: mky.run({**BANK, 'unsupported': ['x']}),
+                 'y cannot be calculated at t = 0': lambda: mky.run(small('1', {'y': '1 / x'}, x=0)),
+                 'derivatives is a list': lambda: mky.run({**GOODWIN, 'derivatives': {'omega': {'formula': 'omega'}}})}
+        for message, f in cases.items():
+            with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
+                f()
+
+    def test_guide_examples(self):
+        text = (HERE / 'GUIDE.md').read_text(encoding='utf-8').split('## 17. ')[1]
+        names = {'mky': mky, 'spec': BANK, 'print': lambda *x: None}
+        for block in re.findall(r'```python\n(.*?)```', text, re.S):
+            exec(block, names)
+        self.assertEqual(len(names['rows']), 2)
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'model.yml').write_text(yaml.safe_dump(BANK), encoding='utf-8')
+            lines = re.findall(r'^python mky.py (.*)$', text, re.M)
+            for line in lines:
+                p = subprocess.run([sys.executable, str(HERE / 'mky.py'), *shlex.split(line)], cwd=d, capture_output=True, text=True)
+                self.assertEqual(p.returncode, 0, p.stderr)
+            self.assertEqual([len((Path(d) / f).read_text().splitlines()) for f in ('results.csv', 'sweep.csv')], [202, 13])
+
+
+class Discrete(unittest.TestCase):
+    def same_in_minsky(self, spec, files=None, tolerance=1e-9):
+        """Run a model in Minsky and with run(), and compare every variable in the last period."""
+        m = mky.Model(spec, files)
+        t, got = in_minsky(mky.build(spec, files), m.sim['tmax'])
+        result = mky.run(spec, until=t, files=files)
+        self.assertAlmostEqual(result['t'][-1], t)
+        shown = {plain(k): v for k, v in got.items()}
+        for n, d in m.info.items():
+            if n in m.whole:                    # a whole series, not one number
+                continue
+            want, value = shown[plain(d['label'])], result[n][-1]
+            if value is None or value != value:
+                self.assertTrue(want is None or want != want, n)
+            else:
+                self.assertLess(abs(value - want), tolerance * max(1, abs(want)), n)
+        return result
+
+    def test_published_answers(self):
+        """Table 3.4 of Godley and Lavoie (2007), at the precision printed there."""
+        r = mky.run(changed(SIM, lambda s: s['equations'].update(H_close='H')))
+        for n, want in {'Y': (38.5, 47.9, 100), 'T': (7.7, 9.6, 20), 'YD': (30.8, 38.3, 80), 'C': (18.5, 27.9, 80), 'H_close': (12.3, 22.7, 80)}.items():
+            self.assertEqual([round(r[n][i], 1) for i in (1, 2, -1)], list(want), n)
+
+    def test_lags_and_starting_values(self):
+        spec = {'name': 'Lags', 'type': 'discrete', 'state_variables': {'K': {'initial': 10}},
+                'equations': {'a': {'formula': 'a(-1) + 1', 'initial': 5}, 'b': 'a(-2)', 'c': 'd(a) + dlog(a)', 'e': 'K(-1)', 'f': 'K', 'g': 't(-1)'},
+                'derivatives': [{'state_for': 'K', 'formula': 'a'}], 'simulation': {'tmax': 4}}
+        r = self.same_in_minsky(spec)
+        self.assertEqual({n: r[n][:3] for n in 'abefg'}, {'a': [6, 7, 8], 'b': [5, 5, 6], 'e': [10, 16, 23], 'f': [16, 23, 31], 'g': [-1, 0, 1]})
+        self.assertEqual(r['K'], r['e'])
+
+    def test_circles(self):
+        base = {'name': 'Circle', 'type': 'discrete', 'simulation': {'tmax': 6}}
+        line = self.same_in_minsky({**base, 'equations': {'x': '10 + 0.5 * y - 0.2 * z', 'y': '0.3 * x + z', 'z': '4 + 0.1 * x - 0.4 * y'}})
+        for x, y, z in zip(line['x'], line['y'], line['z']):
+            self.assertAlmostEqual(x, 10 + 0.5 * y - 0.2 * z, 12)
+            self.assertAlmostEqual(z, 4 + 0.1 * x - 0.4 * y, 12)
+        curve = self.same_in_minsky({**base, 'equations': {'x': {'formula': 'exp(-x)', 'initial': 0.5}}})
+        self.assertAlmostEqual(curve['x'][-1], 0.5671432904097838, 12)
+
+    def test_estimates(self):
+        """Against the normal equations solved here from the raw file."""
+        rows = {float(r[0]): dict(zip(('C', 'I', 'G', 'CA', 'T', 'B', 'N'), map(float, r[1:])))
+                for r in (x.split(',') for x in FILES['us_annual.csv'].split()[2:])}
+        for r in rows.values():
+            r['Y'] = r['C'] + r['I'] + r['G'] + r['CA']
+            r['YD'] = r['Y'] - r['T']
+        years = range(1991, 2020)
+        ln = math.log
+        y = [ln(rows[k]['C'] / rows[k - 1]['C']) for k in years]
+        x = [[1, ln(rows[k]['YD'] / rows[k - 1]['YD']), ln(rows[k - 1]['YD'] / rows[k - 1]['C'])] for k in years]
+        a = [[sum(r[i] * r[j] for r in x) for j in range(3)] + [sum(r[i] * v for r, v in zip(x, y))] for i in range(3)]
+        for i in range(3):
+            a[i] = [v / a[i][i] for v in a[i]]
+            for j in range(3):
+                if j != i:
+                    a[j] = [v - a[j][i] * w for v, w in zip(a[j], a[i])]
+        got = mky.estimates(US, FILES)['cons']
+        self.assertEqual(got['observations'], len(y))
+        for b, want in zip(('b_0', 'b_1', 'b_2'), a):
+            self.assertAlmostEqual(got['coefficients'][b]['value'], want[3], 9)
+
+    def test_residuals_reproduce_the_data_then_forecast(self):
+        future = FILES['us_annual.csv'] + '2026,,5800,5600,-1100,,,\n2027,,6000,5800,-1100,,,\n'
+        spec = changed(US, lambda s: s.update(parameters={'use_residuals': {'default': 1}}))
+        r = self.same_in_minsky(spec, {'us_annual.csv': future}, 1e-8)
+        for t, y, actual in zip(r['t'], r['Y'], r['Y_actual']):
+            if t <= 2025:
+                self.assertAlmostEqual(y / actual, 1, 9)
+        self.assertEqual(r['t'][-1], 2027)
+        self.assertGreater(r['Y'][-1], r['Y'][-3])
+
+    def test_for_each(self):
+        spec = {'name': 'Two', 'type': 'discrete', 'for_each': {'c': ['DEU', 'FRA']}, 'parameters': {'G_{c}': {'default': 5}},
+                'equations': {'C_{c}': '0.5 * Y_{c}', 'Y_{c}': 'C_{c} + G_{c}', 'Y_all': 'Y_DEU + Y_FRA'}, 'simulation': {'tmax': 3}}
+        self.assertAlmostEqual(self.same_in_minsky(spec)['Y_all'][-1], 20)
+
+    def test_data_in_continuous_time(self):
+        spec = {'name': 'Fit', 'type': 'continuous', 'data': {'file': 'us_annual.csv'}, 'sample': {'start': 1995}, 'parameters': {'speed': {'default': 1}},
+                'estimates': {'e': {'y': 'log(C)', 'x': {'c_0': 1, 'c_1': 'log(Y)'}}}, 'state_variables': {'Cons': {'initial': 4900}},
+                'equations': {**{n: f'observed({n})' for n in ('I', 'G', 'CA')}, 'Y': 'C + I + G + CA', 'C': 'Cons', 'C_target': 'exp(c_0 + c_1 * log(Y))'},
+                'derivatives': [{'state_for': 'Cons', 'formula': 'speed * (C_target - Cons)'}]}
+        self.same_in_minsky(changed(spec, lambda s: s['sample'].update(end=2010)), FILES, 1e-5)
+
+    def test_data_can_be_edited(self):
+        text = mky.build(US, FILES)
+        self.assertEqual(mky.edit(text, mky.read(text)), text)
+        spec = mky.read(text)
+        name = next(n for n, p in spec['parameters'].items() if 'series' in p and n.startswith('G'))
+        last = list(spec['parameters'][name]['series'])[-1]
+        spec['parameters'][name]['series'][last] += 100
+        again = mky.edit(text, spec)
+        t, got = in_minsky(again, 2025)
+        want = mky.run(spec, until=t)['Y'][-1]
+        self.assertNotAlmostEqual(want, mky.run(US, files=FILES)['Y'][-1], 3)
+        self.assertLess(min(abs(v / want - 1) for v in got.values() if v is not None), 1e-9)
+
+    def test_names_in_the_guide_exist(self):
+        made = mky.lower(US, FILES)
+        for n in ('b_1', 'b_1_se', 'b_1_t', 'cons_R2', 'cons_DW', 'cons_n', 'cons_residual', 'Y_gap'):
+            self.assertIn(n, made['equations'])
+        self.assertEqual((made['type'], made['parameters']['use_residuals']['default']), ('stepped', 0))
+
+    def test_link_into_a_circle_is_left_out(self):
+        spec = changed(SIM, lambda s: s.update(chain_config={'default': 'x', 'named_configurations': {'x': {'chains': [['T', 'YD', 'C', 'Y']]}}}))
+        self.assertTrue(any('left out, because' in w for w in mky.check(spec)))
+        self.same_in_minsky(spec)
+
+    def test_messages(self):
+        def eq(**new):
+            return lambda s: s['equations'].update(new)
+        gap = {'us_annual.csv': FILES['us_annual.csv'].replace('\n2000,', '\n2050,')}
+        cases = [
+            ('is a lag', SIM, lambda s: s.update(type='continuous'), None),
+            ('no single answer exists', SIM, eq(A='B', B='A'), None),
+            ('takes a starting value', SIM, eq(A='exp(-A)'), None),
+            ('needs a data section', SIM, eq(A='observed(Y)'), None),
+            ('pass the text of us_annual.csv', US, lambda s: None, {}),
+            ('where the data have no value', US, lambda s: s['sample'].update(start=1990), FILES),
+            ('needs a value before the first period', US, eq(Z='0.5 * Z(-1) + G'), FILES),
+            ('is not an identity between series that do', US, eq(Z='V + t', W='observed(Z)'), FILES),
+            ('depend on each other', US, lambda s: s['state_variables'].update(V={'initial': '-E_g'}, E_g={'initial': '-V'}), FILES),
+            ('is not a parameter or a stock', US, lambda s: s['state_variables'].update(V={'initial': '2 * Y'}), FILES),
+            ('is a name the compiler needs', US, lambda s: s.update(parameters={'C_lag1': {'default': 1}}), FILES),
+            ('periods must follow each other', US, lambda s: None, gap),
+            ('constant or a combination of the other regressors', US,
+             lambda s: s['estimates'].update(q={'y': 'C', 'x': {'a_0': 1, 'a_1': 'Y', 'a_2': '2 * Y'}}), FILES),
+            ('cannot apply .* to a whole series', US,
+             lambda s: s['estimates'].update(q={'y': 'C', 'x': {'a_0': 1, 'a_1': 'Max(Y, 3)'}}), FILES),
+        ]
+        for message, spec, f, files in cases:
+            with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
+                mky.build(changed(spec, f), files)
+        with self.assertRaisesRegex(mky.MkyError, 'once per period'):
+            mky.run(SIM, every=0.5)
+
+    def test_from_a_terminal(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'model.yml').write_text(yaml.safe_dump(US), encoding='utf-8')
+            (Path(d) / 'us_annual.csv').write_text(FILES['us_annual.csv'], encoding='utf-8')
+            for line, expected in {'estimates model.yml': 'Durbin-Watson', 'build model.yml -o model.mky': 'solved together',
+                                   'run model.mky --show Y': '2025', 'sweep model.yml --vary use_residuals=0,1 --measure "last Y"': 'last Y'}.items():
+                p = subprocess.run([sys.executable, str(HERE / 'mky.py'), *shlex.split(line)], cwd=d, capture_output=True, text=True)
+                self.assertEqual(p.returncode, 0, p.stderr)
+                self.assertIn(expected, p.stdout)
+
+
+if __name__ == '__main__':
+    unittest.main()

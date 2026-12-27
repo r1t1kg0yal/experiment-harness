@@ -1,0 +1,87 @@
+name: US sectoral balances, continuous
+type: continuous
+description: >
+  The same accounts in continuous time. Data are read between quarters, flows are annual rates,
+  and consumption closes on a target whose parameters are estimated inside Minsky.
+reference: BEA national accounts and US Treasury, through FRED
+
+data:
+  file: us_quarterly.csv
+  series: [C, I, G, X, M, T, F, B, N, V]
+sample: {start: 1990Q1, frequency: 4}
+
+estimates:
+  longrun:
+    y: log(C)
+    x: {c_0: 1, c_1: log(YD), c_2: log(V)}
+    from: 1990Q1
+    to: 2019Q4
+  taxes:
+    y: T
+    x: {t_0: 1, t_1: GDP}
+    from: 1990Q1
+    to: 2019Q4
+
+parameters:
+  lambda_c: {default: 2, range: [0, 8], unit: 1/year, description: Speed at which consumption closes on its target}
+
+state_variables:
+  Cons: {initial: 3700, description: Consumption at an annual rate}
+  B: {initial: data}
+  N: {initial: data}
+  V: {initial: data}
+  E_g: {initial: -B}
+  E_r: {initial: -N}
+
+equations:
+  GDP: {formula: C + I + G + X - M, description: GDP per quarter}
+  C: {formula: Cons / 4, description: Consumption per quarter}
+  I: observed(I)
+  G: observed(G)
+  X: observed(X)
+  M: observed(M)
+  F: observed(F)
+  T: {formula: t_0 + t_1 * GDP, description: Net taxes per quarter}
+  YD: {formula: GDP + F - T, description: Private disposable income per quarter}
+  C_target: {formula: 4 * exp(c_0 + c_1 * log(YD) + c_2 * log(V)), description: Consumption households aim for}
+  G_a: {formula: 4 * G, description: Government purchases per year}
+  T_a: {formula: 4 * T, description: Net taxes per year}
+  X_a: {formula: 4 * X, description: Exports per year}
+  M_a: {formula: 4 * M, description: Imports per year}
+  F_a: {formula: 4 * F, description: Income from abroad per year}
+  GDP_actual: observed(GDP)
+
+derivatives:
+  - {state_for: Cons, formula: lambda_c * (C_target - Cons)}
+
+godley_tables:
+  tables:
+    - name: Private
+      asset_columns: [{name: B}, {name: N}]
+      equity_column: {name: V}
+      flows:
+        - {label: Government purchases, entries: {B: G_a, V: G_a}}
+        - {label: Net taxes, entries: {B: -T_a, V: -T_a}}
+        - {label: Exports, entries: {N: X_a, V: X_a}}
+        - {label: Imports, entries: {N: -M_a, V: -M_a}}
+        - {label: Income from abroad, entries: {N: F_a, V: F_a}}
+    - name: Government
+      liability_columns: [{name: B}]
+      equity_column: {name: E_g}
+      flows:
+        - {label: Government purchases, entries: {B: G_a, E_g: -G_a}}
+        - {label: Net taxes, entries: {B: -T_a, E_g: T_a}}
+    - name: Rest of the world
+      liability_columns: [{name: N}]
+      equity_column: {name: E_r}
+      flows:
+        - {label: Exports, entries: {N: X_a, E_r: -X_a}}
+        - {label: Imports, entries: {N: -M_a, E_r: M_a}}
+        - {label: Income from abroad, entries: {N: F_a, E_r: -F_a}}
+
+minsky_plots:
+  widgets:
+    - title: GDP, model and data
+      ports: {y_left: [{variable: GDP, label: Model}, {variable: GDP_actual, label: Data}]}
+
+simulation: {time_unit: year, step_max: 0.02, rtol: 1.0e-9, atol: 1.0e-7}

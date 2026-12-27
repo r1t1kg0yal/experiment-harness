@@ -1,0 +1,320 @@
+name: Hiking cycle and leveraged firms
+type: continuous
+description: >-
+  A central bank raises its policy rate by 300bp over two years from year 5. The rise reaches the
+  loan rate slowly, debt service squeezes the profits of leveraged firms, they invest and borrow
+  less, and output, employment and wage growth fall. Four sectors, every flow accounted for.
+author: AI agent (stand-in)
+version: "1.0"
+date: "2026-12-26"
+reference: Original model in the tradition of Godley and Lavoie (2007), Monetary Economics
+category: Stock-flow consistent
+metadata:
+  calibration: Stylised advanced economy, annual rates, output of 100 at the start
+  starting_point: Steady growth of 4% a year in money terms, 2% real and 2% inflation
+  shock: Policy rate from 2% to 5% between years 5 and 7, then held
+  counterfactual: Set hike to 0 to see the economy without the rate rise
+  sectors: Households, firms, commercial banks, consolidated government and central bank
+  status: Illustrative, not estimated
+
+notes:
+  - "Read down the canvas: balance sheets, then the rate rise, firms' profits, investment and borrowing, output and jobs, and finally who gains and who loses."
+  - "To see what the hike does, set the slider hike to 0 and run again. All ratios then stay almost flat."
+
+parameters:
+  # Interest rates
+  r_P0:       {default: 0.02, range: [0, 0.1], unit: 1/year, category: Interest rates, source: Stylised, short_description: Policy rate before the hike, description: Policy rate before the hiking cycle}
+  hike:       {default: 0.03, range: [0, 0.08], unit: 1/year, category: Interest rates, source: Scenario, short_description: Size of the hike, description: Total rise in the policy rate. 0.03 is 300 basis points}
+  t_hike:     {default: 5, range: [0, 20], unit: year, category: Interest rates, source: Scenario, short_description: Start of the hike, description: Year in which the policy rate starts to rise}
+  hike_years: {default: 2, range: [0.25, 6], unit: year, category: Interest rates, source: Scenario, short_description: Length of the hike, description: Years taken to complete the rise}
+  spread_L:   {default: 0.03, range: [0, 0.08], unit: 1/year, category: Interest rates, source: Stylised, short_description: Loan spread, description: Margin of the loan rate over the policy rate once pass-through is complete}
+  spread_B:   {default: 0.01, range: [0, 0.05], unit: 1/year, category: Interest rates, source: Stylised, short_description: Bond spread, description: Margin of the bond rate over the policy rate once old bonds have been replaced}
+  tau_L:      {default: 2, range: [0.1, 8], unit: year, category: Interest rates, source: Stylised, short_description: Loan pass-through time, description: Average years for the loan rate to follow the policy rate as loans reprice}
+  tau_B:      {default: 5, range: [0.5, 12], unit: year, category: Interest rates, source: Stylised, short_description: Bond pass-through time, description: Average years for the rate paid on public debt to follow the policy rate}
+  beta_D:     {default: 0.4, range: [0, 1], category: Interest rates, source: Stylised, short_description: Deposit pass-through, description: Share of the policy rate that banks pay on household deposits}
+
+  # Firms
+  delta:      {default: 0.05, range: [0, 0.15], unit: 1/year, category: Firms, source: Stylised, short_description: Depreciation rate, description: Share of capital that wears out each year}
+  v:          {default: 3, range: [1, 6], unit: year, category: Firms, source: Stylised, short_description: Normal capital to output, description: Capital per unit of yearly output at normal capacity use}
+  tax_F:      {default: 0.2, range: [0, 0.5], category: Firms, source: Stylised, short_description: Profit tax rate, description: Tax rate on firms' profits after interest}
+  payout:     {default: 0.85, range: [0, 1], category: Firms, source: Set for steady growth, short_description: Payout ratio, description: Share of net profit paid to households as dividends and buybacks}
+  liq_F:      {default: 0.21, range: [0, 1], unit: year, category: Firms, source: Set for steady growth, short_description: Cash target, description: Deposits firms want to hold per unit of yearly output}
+  tau_F:      {default: 2, range: [0.25, 8], unit: year, category: Firms, source: Stylised, short_description: Cash adjustment time, description: Years over which firms cut or raise dividends to restore their cash}
+  inv_0:      {default: 0.07, range: [0, 0.15], unit: 1/year, category: Firms, source: Set for steady growth, short_description: Normal investment rate, description: Investment per unit of capital at normal profits and capacity use}
+  prof_0:     {default: 0.0453, range: [0, 0.12], unit: 1/year, category: Firms, source: Set for steady growth, short_description: Normal profit rate, description: Net profit rate at which firms invest at the normal rate}
+  k_prof:     {default: 1, range: [0, 2], category: Firms, source: Stylised, short_description: Investment response to profit, description: Rise in the investment rate per unit rise in the net profit rate}
+  k_util:     {default: 0.03, range: [0, 0.1], unit: 1/year, category: Firms, source: Stylised, short_description: Investment response to capacity use, description: Rise in the investment rate when capacity use goes from normal to twice normal}
+  tau_I:      {default: 1, range: [0.25, 5], unit: year, category: Firms, source: Stylised, short_description: Investment lag, description: Average years for investment to follow plans}
+
+  # Credit
+  lev_0:      {default: 0.705, range: [0, 1.2], category: Credit, source: Set for steady growth, short_description: Normal debt finance, description: New borrowing per unit of investment at the normal interest burden}
+  lev_b:      {default: 0.8, range: [0, 3], category: Credit, source: Stylised, short_description: Borrowing response to burden, description: Fall in debt finance per unit rise in the interest burden}
+  burden_0:   {default: 0.158, range: [0, 0.5], category: Credit, source: Set for steady growth, short_description: Normal interest burden, description: Interest as a share of operating profit that lenders and firms regard as normal}
+  tau_repay:  {default: 12, range: [3, 30], unit: year, category: Credit, source: Stylised, short_description: Loan life, description: Average years to repay a loan}
+  cap_B:      {default: 0.104, range: [0.02, 0.3], category: Credit, source: Set for steady growth, short_description: Bank capital target, description: Equity banks want to hold per unit of loans}
+  tau_cap:    {default: 1, range: [0.25, 5], unit: year, category: Credit, source: Stylised, short_description: Bank capital adjustment time, description: Years over which banks restore their capital by changing dividends}
+
+  # Labour and prices
+  g_a:        {default: 0.015, range: [0, 0.05], unit: 1/year, category: Labour and prices, source: Stylised, short_description: Productivity growth, description: Growth of output per worker}
+  g_N:        {default: 0.005, range: [-0.01, 0.03], unit: 1/year, category: Labour and prices, source: Stylised, short_description: Labour force growth, description: Growth of the number of people who want work}
+  infl_T:     {default: 0.02, range: [0, 0.08], unit: 1/year, category: Labour and prices, source: Stylised, short_description: Expected inflation, description: Anchored inflation expectations}
+  emp_N:      {default: 0.95, range: [0.8, 1], category: Labour and prices, source: Stylised, short_description: Normal employment rate, description: Employment rate at which the wage share is steady}
+  phillips:   {default: 0.5, range: [0, 1.5], unit: 1/year, category: Labour and prices, source: Stylised, short_description: Wage response to jobs, description: Change in wage growth when the employment rate changes by one whole unit}
+  theta:      {default: 0.6, range: [0, 1], category: Labour and prices, source: Stylised, short_description: Wage pass-through to prices, description: Share of unusual wage growth passed on to prices}
+
+  # Households
+  c_inc:      {default: 0.8, range: [0, 1], category: Households, source: Stylised, short_description: Spending out of income, description: Share of expected disposable income that is spent}
+  c_wealth:   {default: 0.0542, range: [0, 0.2], unit: 1/year, category: Households, source: Set for steady growth, short_description: Spending out of wealth, description: Share of deposits and bonds spent each year}
+  tau_YD:     {default: 1, range: [0.1, 5], unit: year, category: Households, source: Stylised, short_description: Income expectation lag, description: Average years for expected income to follow actual income}
+
+  # Government
+  gov_share:  {default: 0.2046, range: [0, 0.4], category: Government, source: Set for steady growth, short_description: Public spending share, description: Public spending as a share of trend output}
+  tax_0:      {default: 0.2, range: [0, 0.5], category: Government, source: Stylised, short_description: Normal income tax rate, description: Tax rate on household income at the normal public interest bill}
+  tax_b:      {default: 1, range: [0, 3], category: Government, source: Stylised, short_description: Tax response, description: Rise in the income tax rate per unit rise in public interest to output}
+  int_G0:     {default: 0.0204, range: [0, 0.1], category: Government, source: Set for steady growth, short_description: Normal public interest bill, description: Public interest as a share of output at which the income tax rate is normal}
+  res_ratio:  {default: 0.104, range: [0, 0.4], category: Government, source: Set for steady growth, short_description: Reserve target, description: Reserves the central bank supplies per unit of bank deposits}
+  tau_R:      {default: 1, range: [0.25, 5], unit: year, category: Government, source: Stylised, short_description: Reserve adjustment time, description: Years over which bond sales bring reserves back to target}
+
+state_variables:
+  # Balance sheets
+  Loans:    {initial: 120, unit: $, category: Credit, short_description: Private debt, description: Bank loans to firms}
+  Dep_F:    {initial: 21, unit: $, category: Firms, short_description: Firms' cash, description: "Firms' bank deposits"}
+  Dep_H:    {initial: 99, unit: $, category: Households, short_description: Household deposits, description: "Households' bank deposits"}
+  Bonds:    {initial: 60, unit: $, category: Government, short_description: Government bonds, description: Government bonds held by households}
+  Res:      {initial: 12, unit: $, category: Government, short_description: Bank reserves, description: "Banks' deposits at the central bank"}
+  K:        {initial: 300, unit: $, category: Firms, short_description: Capital, description: "Firms' capital stock at current prices"}
+  E_H:      {initial: 159, unit: $, category: Households, short_description: Household net worth, description: Household deposits and bonds}
+  E_F:      {initial: 201, unit: $, category: Firms, short_description: Firms' net worth, description: "Firms' capital and cash less their loans"}
+  E_B:      {initial: 12, unit: $, category: Credit, short_description: Bank equity, description: "Banks' loans and reserves less deposits"}
+  E_G:      {initial: -72, unit: $, category: Government, short_description: Public net worth, description: Minus the public debt}
+  # Slow-moving variables
+  r_L:      {initial: 0.05, unit: 1/year, category: Interest rates, short_description: Loan rate, description: Average interest rate firms pay on loans}
+  r_B:      {initial: 0.03, unit: 1/year, category: Interest rates, short_description: Bond rate, description: Average interest rate paid on government bonds}
+  inv_rate: {initial: 0.07, unit: 1/year, category: Firms, short_description: Investment rate, description: Investment per unit of capital}
+  omega:    {initial: 0.62, category: Labour and prices, short_description: Wage share, description: Wages as a share of output}
+  P:        {initial: 1, category: Labour and prices, short_description: Price level, description: "Price level, 1 at the start"}
+  Y_full:   {initial: 105.263, unit: $/year, category: Labour and prices, short_description: Full-employment output, description: Real output if everyone who wants work had it}
+  YD_e:     {initial: 62.4, unit: $/year, category: Households, short_description: Expected income, description: Disposable income households expect}
+
+equations:
+  # 1. Rates
+  r_P:        {formula: "r_P0 + hike * Min(1, Max(0, (t - t_hike) / hike_years))", unit: 1/year, category: Interest rates, short_description: Policy rate, description: Central bank policy rate}
+  r_D:        {formula: beta_D * r_P, unit: 1/year, category: Interest rates, short_description: Deposit rate, description: Interest rate on household deposits}
+
+  # 2. Profits
+  Int_L:      {formula: r_L * Loans, unit: $/year, category: Firms, short_description: Loan interest, description: Interest firms pay to banks}
+  Depr:       {formula: delta * K, unit: $/year, category: Firms, short_description: Depreciation, description: Capital worn out}
+  Surplus:    {formula: Y - Wages, unit: $/year, category: Firms, short_description: Operating profit, description: Output less wages}
+  Prof_pre:   {formula: Surplus - Depr - Int_L, unit: $/year, category: Firms, short_description: Profit before tax, description: Operating profit after depreciation and interest}
+  Tax_F:      {formula: "tax_F * Max(Prof_pre, 0)", unit: $/year, category: Firms, short_description: Profit tax, description: Tax paid by firms}
+  Prof_F:     {formula: Prof_pre - Tax_F, unit: $/year, category: Firms, short_description: Net profit, description: "Profit after depreciation, interest and tax"}
+  prof_rate:  {formula: Prof_F / K, unit: 1/year, category: Firms, short_description: Net profit rate, description: Net profit per unit of capital}
+  burden:     {formula: Int_L / Surplus, unit: share, category: Firms, short_description: Interest burden, description: Loan interest as a share of operating profit}
+  Div_F:      {formula: payout * Prof_F + (Dep_F - liq_F * Y) / tau_F, unit: $/year, category: Firms, short_description: Firms' dividends, description: "Dividends, cut when firms are short of cash"}
+
+  # 3. Investment and credit
+  util:       {formula: v * Y / K, unit: ratio, category: Firms, short_description: Capacity use, description: Output relative to normal capacity}
+  inv_target: {formula: inv_0 + k_prof * (prof_rate - prof_0) + k_util * (util - 1), unit: 1/year, category: Firms, short_description: Planned investment rate, description: Investment rate firms want given profits and capacity use}
+  Inv:        {formula: inv_rate * K, unit: $/year, category: Firms, short_description: Investment, description: Spending on new capital}
+  debt_share: {formula: lev_0 - lev_b * (burden - burden_0), unit: share, category: Credit, short_description: Debt finance, description: Share of investment paid for with new loans}
+  Lend:       {formula: debt_share * Inv, unit: $/year, category: Credit, short_description: New borrowing, description: New bank loans to firms}
+  Repay:      {formula: Loans / tau_repay, unit: $/year, category: Credit, short_description: Repayments, description: Loan principal repaid}
+  debt_ratio: {formula: Loans / Y, unit: years of output, category: Credit, short_description: Private debt to GDP, description: Bank loans relative to yearly output}
+
+  # 4. Output, jobs and wages
+  Y:          {formula: Cons + Inv + G, unit: $/year, category: Labour and prices, short_description: Output, description: "Output at current prices, set by spending"}
+  Y_real:     {formula: Y / P, unit: $/year, category: Labour and prices, short_description: Real output, description: Output at starting prices}
+  Y_trend:    {formula: emp_N * Y_full, unit: $/year, category: Labour and prices, short_description: Trend output, description: Real output at the normal employment rate}
+  emp:        {formula: Y_real / Y_full, unit: share, category: Labour and prices, short_description: Employment rate, description: Share of the labour force in work}
+  g_w:        {formula: g_a + infl_T + phillips * (emp - emp_N), unit: 1/year, category: Labour and prices, short_description: Wage growth, description: Growth of money wages per worker}
+  infl:       {formula: infl_T + theta * (g_w - g_a - infl_T), unit: 1/year, category: Labour and prices, short_description: Inflation, description: Growth of the price level}
+  Wages:      {formula: omega * Y, unit: $/year, category: Labour and prices, short_description: Wages, description: Wages paid by firms to households}
+  Reval:      {formula: infl * K, unit: $/year, category: Firms, short_description: Capital gains, description: Rise in the money value of capital as prices rise}
+
+  # 5. Households, banks and government
+  Int_D:      {formula: r_D * Dep_H, unit: $/year, category: Households, short_description: Deposit interest, description: Interest banks pay to households}
+  Int_B:      {formula: r_B * Bonds, unit: $/year, category: Government, short_description: Bond interest, description: Interest the government pays to households}
+  Int_R:      {formula: r_P * Res, unit: $/year, category: Government, short_description: Reserve interest, description: Interest the central bank pays to banks}
+  Inc_H:      {formula: Wages + Int_D + Int_B + Div_F + Div_B, unit: $/year, category: Households, short_description: Household income, description: Household income before tax}
+  tax_rate:   {formula: tax_0 + tax_b * ((Int_B + Int_R) / Y - int_G0), unit: share, category: Government, short_description: Income tax rate, description: "Income tax rate, raised when the public interest bill rises"}
+  Tax_H:      {formula: tax_rate * Inc_H, unit: $/year, category: Government, short_description: Income tax, description: Tax paid by households}
+  YD:         {formula: Inc_H - Tax_H, unit: $/year, category: Households, short_description: Disposable income, description: Household income after tax}
+  Cons:       {formula: c_inc * YD_e + c_wealth * (Dep_H + Bonds), unit: $/year, category: Households, short_description: Consumption, description: Household spending out of expected income and wealth}
+  Prof_B:     {formula: Int_L + Int_R - Int_D, unit: $/year, category: Credit, short_description: Bank profit, description: Interest banks receive less interest they pay}
+  Div_B:      {formula: Prof_B + (E_B - cap_B * Loans) / tau_cap, unit: $/year, category: Credit, short_description: Bank dividends, description: Bank profit not needed to reach the capital target}
+  G:          {formula: gov_share * P * Y_trend, unit: $/year, category: Government, short_description: Public spending, description: "Public spending, which follows trend output and not the cycle"}
+  Deficit:    {formula: G + Int_B + Int_R - Tax_H - Tax_F, unit: $/year, category: Government, short_description: Public deficit, description: Public spending and interest less taxes}
+  Issue:      {formula: Deficit + (Res - res_ratio * (Dep_H + Dep_F)) / tau_R, unit: $/year, category: Government, short_description: Bond sales, description: Net bond sales to households that fund the deficit and steer reserves}
+
+  # Sector balances
+  Bal_H:      {formula: (YD - Cons) / Y, unit: share of output, category: Sector balances, short_description: Household balance, description: Household saving as a share of output}
+  Bal_F:      {formula: (Prof_F + Depr - Div_F - Inv) / Y, unit: share of output, category: Sector balances, short_description: Firms' balance, description: Retained profit less investment as a share of output}
+  Bal_B:      {formula: (Prof_B - Div_B) / Y, unit: share of output, category: Sector balances, short_description: Bank balance, description: Retained bank profit as a share of output}
+  Bal_G:      {formula: -Deficit / Y, unit: share of output, category: Sector balances, short_description: Public balance, description: Public surplus as a share of output}
+
+derivatives:
+  - {state_for: r_L, formula: (r_P + spread_L - r_L) / tau_L}
+  - {state_for: r_B, formula: (r_P + spread_B - r_B) / tau_B}
+  - {state_for: inv_rate, formula: (inv_target - inv_rate) / tau_I}
+  - {state_for: omega, formula: omega * (g_w - g_a - infl)}
+  - {state_for: P, formula: infl * P}
+  - {state_for: Y_full, formula: (g_a + g_N) * Y_full}
+  - {state_for: YD_e, formula: (YD - YD_e) / tau_YD}
+
+godley_tables:
+  tables:
+    - name: Firms
+      display_name: Firms
+      asset_columns:     [{name: K}, {name: Dep_F}]
+      liability_columns: [{name: Loans}]
+      equity_column:     {name: E_F}
+      flows:
+        - {label: Consumption,       entries: {Dep_F: Cons,    E_F: Cons}}
+        - {label: Public spending,   entries: {Dep_F: G,       E_F: G}}
+        - {label: Wages,             entries: {Dep_F: -Wages,  E_F: -Wages}}
+        - {label: Loan interest,     entries: {Dep_F: -Int_L,  E_F: -Int_L}}
+        - {label: Profit tax,        entries: {Dep_F: -Tax_F,  E_F: -Tax_F}}
+        - {label: Firm dividends,    entries: {Dep_F: -Div_F,  E_F: -Div_F}}
+        - {label: New loans,         entries: {Dep_F: Lend,    Loans: Lend}}
+        - {label: Loan repayments,   entries: {Dep_F: -Repay,  Loans: -Repay}}
+        - {label: Investment,        entries: {K: Inv,         E_F: Inv}}
+        - {label: Depreciation,      entries: {K: -Depr,       E_F: -Depr}}
+        - {label: Capital gains,     entries: {K: Reval,       E_F: Reval}}
+    - name: Banks
+      display_name: Commercial Banks
+      asset_columns:     [{name: Loans}, {name: Res}]
+      liability_columns: [{name: Dep_F}, {name: Dep_H}]
+      equity_column:     {name: E_B}
+      flows:
+        - {label: New loans,         entries: {Loans: Lend,    Dep_F: Lend}}
+        - {label: Loan repayments,   entries: {Loans: -Repay,  Dep_F: -Repay}}
+        - {label: Loan interest,     entries: {Dep_F: -Int_L,  E_B: Int_L}}
+        - {label: Deposit interest,  entries: {Dep_H: Int_D,   E_B: -Int_D}}
+        - {label: Reserve interest,  entries: {Res: Int_R,     E_B: Int_R}}
+        - {label: Bank dividends,    entries: {Dep_H: Div_B,   E_B: -Div_B}}
+        - {label: Wages,             entries: {Dep_F: -Wages,  Dep_H: Wages}}
+        - {label: Consumption,       entries: {Dep_H: -Cons,   Dep_F: Cons}}
+        - {label: Firm dividends,    entries: {Dep_F: -Div_F,  Dep_H: Div_F}}
+        - {label: Public spending,   entries: {Res: G,         Dep_F: G}}
+        - {label: Profit tax,        entries: {Res: -Tax_F,    Dep_F: -Tax_F}}
+        - {label: Income tax,        entries: {Res: -Tax_H,    Dep_H: -Tax_H}}
+        - {label: Bond interest,     entries: {Res: Int_B,     Dep_H: Int_B}}
+        - {label: Bond sales,        entries: {Res: -Issue,    Dep_H: -Issue}}
+    - name: Households
+      display_name: Households
+      asset_columns: [{name: Dep_H}, {name: Bonds}]
+      equity_column: {name: E_H}
+      flows:
+        - {label: Wages,             entries: {Dep_H: Wages,   E_H: Wages}}
+        - {label: Consumption,       entries: {Dep_H: -Cons,   E_H: -Cons}}
+        - {label: Deposit interest,  entries: {Dep_H: Int_D,   E_H: Int_D}}
+        - {label: Bond interest,     entries: {Dep_H: Int_B,   E_H: Int_B}}
+        - {label: Firm dividends,    entries: {Dep_H: Div_F,   E_H: Div_F}}
+        - {label: Bank dividends,    entries: {Dep_H: Div_B,   E_H: Div_B}}
+        - {label: Income tax,        entries: {Dep_H: -Tax_H,  E_H: -Tax_H}}
+        - {label: Bond sales,        entries: {Dep_H: -Issue,  Bonds: Issue}}
+    - name: Government
+      display_name: Government and Central Bank
+      liability_columns: [{name: Bonds}, {name: Res}]
+      equity_column: {name: E_G}
+      flows:
+        - {label: Public spending,   entries: {Res: G,         E_G: -G}}
+        - {label: Income tax,        entries: {Res: -Tax_H,    E_G: Tax_H}}
+        - {label: Profit tax,        entries: {Res: -Tax_F,    E_G: Tax_F}}
+        - {label: Bond interest,     entries: {Res: Int_B,     E_G: -Int_B}}
+        - {label: Reserve interest,  entries: {Res: Int_R,     E_G: -Int_R}}
+        - {label: Bond sales,        entries: {Bonds: Issue,   Res: -Issue}}
+
+minsky_plots:
+  widgets:
+    - title: Policy rate and pass-through
+      ports:
+        y_left:
+          - {variable: r_P, label: Policy rate, color: "#d62728", width: 2}
+          - {variable: r_L, label: Loan rate, color: "#1f77b4", width: 2}
+          - {variable: r_B, label: Rate on public debt, color: "#7f7f7f", dash: dash}
+      options: {grid: true, legend: left, xlabel: Year, ylabel: Rate per year}
+    - title: Interest burden and profit rate
+      ports:
+        y_left:  [{variable: burden, label: Interest / operating profit, color: "#d62728", width: 2}]
+        y_right: [{variable: prof_rate, label: Net profit rate (right), color: "#2ca02c", width: 2}]
+      options: {grid: true, legend: left, xlabel: Year}
+    - title: Investment and new borrowing
+      ports:
+        y_left:
+          - {variable: Inv, label: Investment, color: "#1f77b4", width: 2}
+          - {variable: Lend, label: New borrowing, color: "#d62728", width: 2}
+          - {variable: Repay, label: Repayments, color: "#7f7f7f", dash: dash}
+      options: {grid: true, legend: left, xlabel: Year, ylabel: $ per year}
+    - title: Private debt to GDP
+      ports:
+        y_left: [{variable: debt_ratio, label: Loans / GDP, color: "#d62728", width: 2}]
+      options: {grid: true, legend: left, xlabel: Year}
+    - title: Output against trend
+      ports:
+        y_left:
+          - {variable: Y_real, label: Real output, color: "#1f77b4", width: 2}
+          - {variable: Y_trend, label: Trend, color: "#7f7f7f", dash: dash}
+      options: {grid: true, legend: left, xlabel: Year}
+    - title: Employment and wage growth
+      ports:
+        y_left:  [{variable: emp, label: Employment rate, color: "#1f77b4", width: 2}]
+        y_right: [{variable: g_w, label: Wage growth (right), color: "#ff7f0e", width: 2}]
+      options: {grid: true, legend: left, xlabel: Year}
+    - title: Sector balances
+      ports:
+        y_left:
+          - {variable: Bal_H, label: Households, color: "#2ca02c", width: 2}
+          - {variable: Bal_F, label: Firms, color: "#1f77b4", width: 2}
+          - {variable: Bal_B, label: Banks, color: "#7f7f7f"}
+          - {variable: Bal_G, label: Government, color: "#d62728", width: 2}
+      options: {grid: true, legend: left, xlabel: Year, ylabel: Share of GDP}
+      width: 400
+      height: 260
+
+chain_config:
+  default: hike_story
+  named_configurations:
+    hike_story:
+      label: From the policy rate to jobs
+      description: Each section carries one link of the argument and ends on the variable the next section starts from.
+      chains:
+        - [r_P, r_L]
+        - [Int_L, Prof_pre, Prof_F, prof_rate]
+        - [Surplus, burden]
+        - [util, inv_target, inv_rate, Inv]
+        - [debt_share, Lend]
+        - [Y, Y_real, emp, g_w, infl]
+        - [tax_rate, Tax_H, YD, YD_e, Cons]
+
+canvas:
+  tables: top
+  plots: right
+  spacing: normal
+  arrange: down
+  sections:
+    - title: Who owes whom
+      note: Four balance sheets. Every loan, deposit, bond and reserve is one sector's asset and another's debt.
+      tables: [Firms, Banks, Households, Government]
+    - title: "1. The policy rate rises and loans reprice slowly"
+      note: The policy rate climbs 300bp from year 5 to year 7. The loan rate follows with a two-year average lag.
+      equations: [r_P, r_L, r_B, r_D]
+      plots: [Policy rate and pass-through]
+    - title: "2. Debt service squeezes firms' profits"
+      note: The loan rate falls on a debt larger than a year's output. Interest takes more of operating profit and the net profit rate drops.
+      equations: [Int_L, Surplus, Depr, Prof_pre, Tax_F, Prof_F, prof_rate, burden, Div_F]
+      plots: [Interest burden and profit rate]
+    - title: "3. Firms invest and borrow less"
+      note: Lower profits cut investment plans, and a heavier burden cuts the share paid for with loans.
+      equations: [util, inv_target, inv_rate, Inv, debt_share, Lend, Repay, debt_ratio]
+      plots: [Investment and new borrowing, Private debt to GDP]
+    - title: "4. Output and jobs fall, and wage growth slows"
+      note: Spending sets output, output sets jobs, and fewer jobs slow wages and prices.
+      equations: [Y, Y_real, emp, g_w, infl, Wages, omega, P, Y_full, Y_trend, Reval]
+      plots: [Output against trend, Employment and wage growth]
+    - title: "5. Who gains and who pays"
+      note: Higher rates move income from borrowers to lenders and widen the public deficit. The four balances always sum to zero.
+      equations: [Int_D, Int_B, Int_R, Inc_H, tax_rate, Tax_H, YD, YD_e, Cons, Prof_B, Div_B, G, Deficit, Issue, Bal_H, Bal_F, Bal_B, Bal_G]
+      plots: [Sector balances]
+
+simulation: {t0: 0, tmax: 25, time_unit: year, step_max: 0.02, n_steps: 5}

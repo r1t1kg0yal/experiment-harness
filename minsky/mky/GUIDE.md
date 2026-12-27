@@ -1,0 +1,1179 @@
+# Writing model.yml
+
+`model.yml` describes an economic model: its parameters, stocks, equations,
+balance sheets and plots. It can run in continuous time, or in discrete periods
+with lags such as `C(-1)`. It can also hold data and estimate its own
+coefficients from them (section 10). `mky.py` compiles it to a `.mky` file that
+opens and runs in Minsky. You never write positions, wires, ports or ids: the
+compiler works them out, and the same `model.yml` always gives the same file. You
+can say how equations connect (section 8) and how the canvas is arranged
+(section 9).
+
+```
+model.yml ──> build() ──> model.mky ──> opens and runs in Minsky
+    │          │
+    │          └── stops with a reason if the model is wrong
+    │
+    └──────> run(), sweep() ──> results as numbers, without Minsky (section 17)
+```
+
+## 1. Compiling
+
+```python
+import yaml, mky
+
+spec = yaml.safe_load(text)          # or build the dict directly
+for warning in mky.check(spec):      # raises mky.MkyError if it cannot compile
+    print(warning)
+mky_text = mky.build(spec)           # the whole .mky file, as text
+```
+
+`mky.py` is one file, needs only the Python standard library, and never touches
+the disk when called this way. PyYAML is needed only to turn YAML text into a
+dict, and scipy only to `run` or `sweep` a model in continuous time.
+
+From a terminal: `python mky.py build model.yml -o model.mky`. With no arguments
+it opens a menu.
+
+An existing `.mky` can be turned back into this format, changed, and saved:
+
+```python
+spec = mky.read(mky_text)
+spec['parameters']['r_L']['default'] = 0.08
+mky_text = mky.edit(mky_text, spec)  # everything you did not change stays where it is
+```
+
+A discrete or estimated model comes back written out in full, as Minsky holds it:
+`type: stepped`, every lag, estimate and solving step as an equation of its own, data
+under a parameter's `series`, and a stock's name meaning its opening balance. That
+can be changed, run and edited like any other, but keep the original `model.yml`: it is far
+shorter, and `edit` accepts it too. `mky.lower(spec, files)` shows the same form
+without going through Minsky.
+
+`read` lists anything this format cannot express under `unsupported`. `edit`
+leaves those parts of the file alone; `build` would lose them. `read` also
+recovers the canvas sections and the connections, which it names `as_drawn`, but
+not the other choices in `canvas`. A table comes back under its `display_name`. `edit` keeps the positions already in the file.
+
+## 2. The smallest model
+
+```yaml
+name: Population
+type: continuous
+
+parameters:
+  birth_rate: {default: 0.03}
+  death_rate: {default: 0.01}
+
+state_variables:
+  Pop: {initial: 100}
+
+equations:
+  Births: {formula: birth_rate * Pop}
+  Deaths: {formula: death_rate * Pop}
+
+derivatives:
+  - {state_for: Pop, formula: Births - Deaths}
+```
+
+`type` is `continuous` or `discrete`:
+
+| | `continuous` | `discrete` |
+|---|---|---|
+| Time | Flows without a break | Moves one period at a time |
+| A flow | An amount per year | An amount per period |
+| The past | Through stocks that adjust gradually | Lags: `C(-1)` is last period's `C` |
+| Use it for | Cycles, growth, adjustment | Textbook models written with lags, and estimated models |
+
+Everything below applies to both unless it says otherwise.
+
+Every model is made of three kinds of variable. Each name is defined once, in
+one section.
+
+| Kind | Section | What it is | In Minsky |
+|---|---|---|---|
+| Parameter | `parameters` | A fixed number the user can change with a slider | Parameter |
+| Stock | `state_variables` | Accumulates over time; has an opening value | Integral, or a Godley column |
+| Flow | `equations` | Calculated at every instant from the others | Flow variable |
+
+A stock changes in exactly one of two ways:
+
+- **It is a column in a Godley table.** The table's rows are its rate of change.
+  Do not write a derivative for it.
+- **It is not in any table.** Give it an entry in `derivatives`.
+
+## 3. Sections
+
+Only `name` and `type` are expected in every model. Leave out any
+section you do not need. Order does not affect the results. It only decides the
+order in which things are drawn.
+
+### About the model
+
+```yaml
+name: Credit economy
+type: continuous
+description: Lending creates deposits; a credit slowdown at year 20 cuts output.
+author: Macro research
+version: "1.0"
+date: "2026-01-15"
+reference: Godley and Lavoie (2007), Monetary Economics
+category: Stock-flow consistent
+metadata:                            # any other facts, one line of text each
+  calibration: Stylised, annual
+  status: Draft
+```
+
+`name`, `author` and `description` fill Minsky's own fields. The rest is kept as
+`key: value` lines under the description. The name and a line with the author,
+version and date head the canvas. `read` recovers all of it.
+
+### parameters
+
+```yaml
+parameters:
+  alpha:
+    default: 0.6                     # required
+    range: [0, 1]                    # slider limits; default is 0 to twice the value
+    unit: 1/year                     # optional
+    category: Households             # optional
+    source: National accounts        # optional: where the number comes from
+    short_description: Propensity to consume       # shown on hover
+    description: Share of income spent each year   # shown when the item is opened
+```
+
+### state_variables
+
+```yaml
+state_variables:
+  K: {initial: 300, unit: $, description: Capital stock}
+  L: {initial: L_0}                  # a parameter's name also works
+```
+
+`initial` is a number, the name of one parameter, or `data` for the last observed
+value before the start (section 10). It can also be a formula of parameters and
+of other stocks' initial values, such as `-B`; that is worked out when compiling,
+so the stock no longer moves with a parameter's slider. If `initial` is left out the
+stock starts at 0.
+
+`unit`, `category`, `source`, `short_description` and `description` work on every
+parameter, stock and equation, and are kept in its help text.
+
+**Unit checking is off by default.** With `check_units: true` under `simulation`,
+Minsky also gets the units of parameters and stocks and the `time_unit`, and
+checks every formula each time the model runs. One missing or inconsistent unit
+then shows an error, though the model still runs. Turn it on only if every
+parameter and stock has its true unit:
+
+- Write `$`, `$/year`, `1/year` or `kg m^2/s`: words separated by spaces, `^` for
+  powers, and at most one `/`.
+- Pure numbers have no unit: write `share`, `ratio`, `percent` or `index`, which
+  Minsky treats as none.
+- Minsky works out the units of equations itself, and plain numbers in formulas
+  have none, so `t - 5` fails but `t - t_shock` with `t_shock` in years passes.
+- Leave it off in discrete models, where lags mix stocks and flows.
+
+### equations
+
+```yaml
+equations:
+  Y: {formula: K / v, description: Output}
+  C: alpha * Y                       # short form, when there is nothing else to say
+```
+
+Break long formulas into named steps. Each equation is drawn as a small tree, so
+short equations make a readable canvas.
+
+### derivatives
+
+```yaml
+derivatives:
+  - {state_for: K, formula: I - delta * K}
+```
+
+`state_for` names the stock; `formula` is its change per unit of time, or per
+period in a discrete model. One entry per stock.
+
+### simulation
+
+```yaml
+simulation:
+  t0: 0              # start time
+  tmax: 100          # stop time; default is never
+  time_unit: year
+  step_max: 0.01     # largest step
+  step_min: 0        # smallest step
+  n_steps: 1         # steps between screen updates
+  rtol: 0.01         # relative tolerance
+  atol: 0.001        # absolute tolerance
+  order: 4           # 1, 2 or 4
+  implicit: false    # true for stiff models
+  check_units: false # true makes Minsky check units; see state_variables above
+```
+
+All optional; the values shown are the defaults, apart from `tmax` and
+`time_unit`. With data, `t0` and `tmax` come from the sample. A discrete model
+uses only `t0`, `tmax` and `time_unit`: the step is one period. Order 1 needs
+`implicit: true`; without it Minsky adds each flow once per step, which is what
+`type: discrete` is for.
+
+### notes
+
+```yaml
+notes:
+  - Calibrated to annual data.       # each one is a text box at the top of the canvas
+```
+
+The model's `name` is also shown there, with `description` as its hover text.
+
+## 4. Names
+
+- Letters, digits and `_`, not starting with a digit. Names are case sensitive.
+- `t` and `time` mean simulation time unless you define them yourself.
+- `pi`, `euler`, `zero`, `one` and `inf` are constants unless you define them. A
+  profit share called `pi` is fine if you define it; if you forget to, the
+  formula silently uses 3.14159.
+- The first underscore starts a subscript, and Greek words become letters:
+
+| You write | Minsky shows |
+|---|---|
+| `r_L` | r with subscript L |
+| `Dep_H` | Dep with subscript H |
+| `lambda_S` | the letter lambda with subscript S |
+| `w_real_0` | w with subscript real_0 |
+
+To show something else, set `minsky_name` on the variable. It can contain spaces
+and `^` for superscripts: `minsky_name: "Bond_T^B"`. Formulas still use the plain
+name.
+
+## 5. Formulas
+
+| Write | For |
+|---|---|
+| `+ - * /` and `( )` | Arithmetic |
+| `x**2` or `x^2` | Powers |
+| `< <= > >= == !=` | Comparisons; the result is 1 or 0 |
+| `and` `or` `not` | Logic |
+| `Min(a, b, ...)` `Max(a, b, ...)` | Smallest, largest |
+| `Piecewise((value, condition), ..., (otherwise, True))` | Choosing between cases |
+| `exp(x)` `ln(x)` `sqrt(x)` `abs(x)` `floor(x)` | The usual functions |
+| `log(x)` `log(x, 10)` | Natural log; log to a given base |
+| `sin cos tan asin acos atan sinh cosh tanh` | Trigonometry, in radians |
+| `Diff(x)` | Rate of change of x; continuous time only |
+| `t` | Current time |
+| `x(-1)` `x(-2)` | x one or two periods earlier; discrete only |
+| `d(x)` `dlog(x)` | Change in x, and in its log, since last period; discrete only |
+| `observed(x)` | The data for x in the current period (section 10) |
+| `fitted(name)` | What an estimated equation gives in the current period (section 10) |
+
+`Piecewise` uses the first condition that holds and must end with a
+`(value, True)` pair:
+
+```yaml
+equations:
+  tax_rate: {formula: "Piecewise((0.2, t < 10), (0.3, True))"}
+  phillips: {formula: "Piecewise((0, u > 0.1), (0.02 * (0.1 - u), True))"}
+```
+
+### Quoting
+
+YAML gives some characters a meaning of their own. **Put a formula in double
+quotes whenever it contains a comma**, and always inside `{ }`. Without quotes,
+YAML cuts `{formula: Max(a, b)}` off at the comma. The same goes for a
+`description`, `note` or any other text with a comma inside `{ }`, and for text
+containing a colon followed by a space anywhere. Quotes are never wrong, so when
+unsure, use them.
+
+Also quote a bare `"-"`, and avoid `yes`, `no`, `on`, `off`, `true` and `false`
+as names: YAML turns them into booleans.
+
+## 6. Godley tables
+
+One table per sector. Each column is a stock, seen from that sector's side. Each
+row is a transaction.
+
+```yaml
+godley_tables:
+  tables:
+    - name: Bank
+      display_name: Private Banks    # optional title
+      asset_columns:     [{name: Loans}]
+      liability_columns: [{name: Dep_F}, {name: Dep_H}]
+      equity_column:     {name: E_B}
+      flows:
+        - {label: Lending,  entries: {Loans: Lend,  Dep_F: Lend}}
+        - {label: Interest, entries: {Dep_F: -Int_L, E_B: Int_L}}
+```
+
+**What goes in a cell.** Under each column, write how that transaction changes
+the column: `Lend` raises it, `-Lend` lowers it. This holds for every column.
+Never flip a sign because the column is a liability.
+
+**Every row must balance:** change in assets = change in liabilities + change in
+equity.
+
+```
+                 Assets       =   Liabilities      +   Equity
+Lending          Loans  +Lend     Dep_F  +Lend                       both sides grow
+Interest                          Dep_F  -Int_L        E_B  +Int_L   one falls, one rises
+Repayment        Loans  -Repay    Dep_F  -Repay                      both sides shrink
+```
+
+**One sector's asset is another's liability.** `Loans` is an asset in the Bank's
+table and a liability in the Firms' table. Use the same name in both, with the
+same entries in both. A stock may appear in at most two tables, once as an asset
+and once as a liability.
+
+**Opening balances must balance too:** in each table, opening assets =
+liabilities + equity. Set them with `initial` in `state_variables`. Any column
+you do not list there opens at 0.
+
+**Cells hold flows.** An entry is normally one name from `equations`. Anything
+else, such as a parameter, `0.5 * W` or `W - T`, also works: the compiler adds
+the extra flow or row that Minsky needs. Naming the flow yourself in `equations`
+gives a clearer table.
+
+**A table can lack assets, liabilities or equity.** A government that only owes
+has liabilities and a negative equity.
+
+**Physical capital** is an asset in one table only, matched by equity rather than
+by anyone's debt:
+
+```
+                 Assets               =  Liabilities  +  Equity
+Investment       Dep_F -Inv, K +Inv                               money becomes capital
+Depreciation     K -Depr                                 E_F -Depr
+```
+
+If firms buy capital from other firms, the payment stays inside the Firms'
+deposits, so the first row is `K: Inv, E_F: Inv`: sales income, not a cost.
+
+The same information can instead be written on each derivative. Existing models
+use this form:
+
+```yaml
+derivatives:
+  - state_for: Loans
+    formula: Lend - Repay
+    godley:
+      - table: Bank
+        transactions:
+          - {term: Lend,  label: Lending,   sign: "+"}
+          - {term: Repay, label: Repayment, sign: "-"}
+```
+
+Here the formula and the table entries must agree. Minsky uses only the table,
+so the compiler stops if they differ. Prefer `flows:`, which says it once.
+
+## 7. Plots
+
+```yaml
+minsky_plots:
+  widgets:
+    - title: Credit and output
+      ports:
+        y_left:  [{variable: Loans, label: Loans}, {variable: Y, label: Output}]
+        y_right: [{variable: r_L, label: Interest rate}]
+    - title: Phase portrait
+      ports:
+        y_left: [{variable: omega}]
+        x: lambda                    # leave out x to plot against time
+      options: {plotType: line, grid: true, legend: left}
+```
+
+- `label` is the legend text.
+- A line can also have `color: "#1f77b4"` (in quotes), `width` and `dash`
+  (`solid`, `dash`, `dot`, `dashDot`):
+  `{variable: Y, label: Output, color: "#1f77b4", width: 2, dash: dash}`.
+- `legend` is `left` (the default), `right` or `false`.
+- `width` and `height` are in pixels; the defaults are 300 and 200.
+- `options` accepts `plotType` (`line`, `bar`, `scatter`, `line_scatter`),
+  `grid`, `subgrid`, `legend`, `logx`, `logy`, `ypercent`, `xlabel`, `ylabel`,
+  `y1label`, and limits `xmin`, `xmax`, `ymin`, `ymax`, `y1min`, `y1max`. The
+  `y1` ones are for the right-hand axis.
+- Put series of very different size on opposite axes.
+
+## 8. Connecting equations
+
+By default every equation is its own tree, and where one equation uses another,
+the name is repeated. `chain_config` joins trees instead: the equation for `Y` is
+drawn straight into the equation that uses `Y`, so the reader can follow cause to
+effect along the wires. It changes the drawing, never the results.
+
+```
+Separate                          Y joined into Wages
+
+velocity ─┐                       velocity ─┐
+          ├─ x ── Y                         ├─ x ── Y ─┐
+Dep_F ────┘                       Dep_F ────┘          ├─ x ── Wages
+                                            omega ─────┘
+omega ─┐
+       ├─ x ── Wages
+Y ─────┘
+```
+
+**Each equation can be joined into one other equation that uses it, or none.**
+Everywhere else it is used, its name is repeated. Any combination of those
+choices can be written, as long as it does not form a circle.
+
+Name an automatic style:
+
+```yaml
+chain_config:
+  default: balanced
+```
+
+| Style | What it joins |
+|---|---|
+| `planar` | Nothing; the default |
+| `balanced` | A compromise between few trees and short chains |
+| `min_trees` | As much as possible; gives long chains |
+| `depth_1`, `depth_2`, ... | As much as possible with at most that many links in a row |
+| `way_0`, `way_1`, ... | One exact combination out of all of them |
+
+Or write the connections yourself, under names of your own:
+
+```yaml
+chain_config:
+  default: money_circuit
+  named_configurations:
+    money_circuit:
+      label: Credit to spending
+      description: Follows new lending through to its effect on debt.
+      chains:
+        - [g_L, Lend]                  # g_L is drawn into Lend
+        - [Y, debt_ratio]
+    wages:
+      equation_chains: {Y: Wages}      # the same thing as pairs
+```
+
+A chain can be longer than two: `[A, B, C]` joins A into B and B into C. In every
+pair, the formula of the second must use the first. A stock that is in no Godley
+table can be part of a chain; it is drawn with its integral. Godley stocks and
+parameters cannot.
+
+In a discrete model, an equation that the compiler solves for no longer uses the
+others in its circle, so a link into it is left out with a warning.
+
+`mky.choices(spec)` gives the equations each one can be joined into.
+`mky.layouts(spec)` lists the styles for a model, with the number of trees and
+the chains in each, ready to copy and change. `mky.build(spec, chains=name)`
+uses another style without editing the model. From a terminal:
+`python mky.py layouts model.yml`, with `-o folder` to build every one listed.
+
+**Choosing.** Up to about 10 equations, use `balanced`. For larger models, use
+sections (below) with `balanced`, or write the two or three chains that carry the
+argument and leave the rest separate. Use `planar` when readers will look up
+equations one at a time.
+
+## 9. Arranging the canvas
+
+```yaml
+canvas:
+  tables: top            # top, left, right or bottom; default top
+  plots: right           # right, left, bottom or top; default right
+  spacing: normal        # compact, normal or wide
+  arrange: down          # down or across: how sections follow each other
+  columns: 3             # columns of equations; chosen for you if left out
+  bookmarks: true        # a Minsky bookmark for each section
+  sections:
+    - title: Credit
+      note: Lending drives firms' deposits and so output.
+      tables: [Bank, Firms]
+      equations: [g_L, Lend, Repay, Int_L, debt_ratio]
+      plots: [Debt to output]
+    - title: Households
+      tables: [Households]
+      equations: [Y, Wages, Cons]
+      plots: [Loans and output]
+```
+
+Everything is optional. Without `canvas`, tables go on top, equations below, and
+plots on the right.
+
+- Each section is a headed area with its own tables, equations and plots, and an
+  entry in Minsky's Bookmarks menu.
+- List tables by `name`, equations by name and plots by `title`. A stock that is
+  in no table is listed under `equations`, because that is where its derivative
+  is drawn. A stock in a table is drawn there and is not listed.
+- Each thing goes in one section. Anything left out goes in a last section
+  called Other.
+- The automatic styles in section 8 join equations only within a section. Chains
+  you write yourself can cross sections; the result is drawn where the last
+  equation of the chain is.
+- Section titles should say what that part of the economy does. About one section
+  for every 5 to 10 equations reads well; split one that grows past 12.
+
+## 10. Discrete time, data and estimation
+
+### Discrete time
+
+With `type: discrete` a model moves one period at a time, as most textbook
+stock-flow models are written. This is model SIM from Godley and Lavoie:
+
+```yaml
+name: Model SIM
+type: discrete
+description: Government spending of 20 starts in period 2 and works through income and wealth.
+reference: Godley and Lavoie (2007), Monetary Economics, chapter 3
+
+parameters:
+  alpha_1: {default: 0.6, range: [0, 1], description: Propensity to consume out of income}
+  alpha_2: {default: 0.4, range: [0, 1], description: Propensity to consume out of wealth}
+  theta:   {default: 0.2, range: [0, 1], description: Tax rate}
+  G_0:     {default: 20, range: [0, 40], description: Government spending from period 2}
+
+state_variables:
+  H:   {initial: 0, description: Money held by households}
+  V_h: {initial: 0, description: Household net worth}
+  V_g: {initial: 0, description: Government net worth}
+
+equations:
+  G:  {formula: "Piecewise((0, t < 2), (G_0, True))", description: Government spending}
+  Y:  {formula: C + G, description: Output}
+  T:  {formula: theta * Y, description: Taxes}
+  YD: {formula: Y - T, description: Disposable income}
+  C:  {formula: alpha_1 * YD + alpha_2 * H(-1), description: Consumption}
+
+godley_tables:
+  tables:
+    - name: Households
+      asset_columns: [{name: H}]
+      equity_column: {name: V_h}
+      flows:
+        - {label: Government spending, entries: {H: G, V_h: G}}
+        - {label: Taxes, entries: {H: -T, V_h: -T}}
+    - name: Government
+      liability_columns: [{name: H}]
+      equity_column: {name: V_g}
+      flows:
+        - {label: Government spending, entries: {H: G, V_g: -G}}
+        - {label: Taxes, entries: {H: -T, V_g: T}}
+
+minsky_plots:
+  widgets:
+    - title: Output and consumption
+      ports: {y_left: [{variable: Y, label: Output}, {variable: C, label: Consumption}]}
+
+simulation: {t0: 1, tmax: 60, time_unit: period}
+```
+
+**Stocks.** In a formula, `H` is the balance at the end of the current period and
+`H(-1)` the balance it opened with. The flows of the period turn one into the
+other: `H = H(-1) + G - T` is what the table says, so do not write it again.
+Consumption out of last period's wealth needs `H(-1)`.
+
+```
+ period 1              period 2              period 3
+ ├─ H(-1) opening      ├─ H(-1)              ├─ H(-1)
+ │  flows G, T         │  flows              │
+ └─ H closing ─────────┘─ H ─────────────────┘
+```
+
+Minsky, plots and `run` show a stock at its **opening** balance. To show the closing
+one, give it an equation: `H_close: H`.
+
+**Equations that depend on each other.** Above, `C` depends on `Y` and `Y` on `C`
+in the same period. The compiler adds the equations that solve this: exactly if
+they are linear, otherwise by four rounds of correction starting from last
+period's values. For each variable solved for, an equation such as `Y_gap` shows
+what is left over: 0, apart from rounding. A circle that is not linear needs a value other than 0 to start from, given
+by the data or by `initial` on the equation.
+
+**Before the first period.** A lag of an equation needs a value to start from:
+`C: {formula: ..., initial: 80}`. It comes from the data if there are any, and is
+0 if not.
+
+**Time.** `t` starts at `t0` and moves by one period: by 1, or by 0.25 with
+`sample: {frequency: 4}`. Rates are per period too, so a quarterly model charges
+`r / 4` when `r` is an annual rate.
+
+### Data
+
+```yaml
+data:
+  file: us.csv
+  series: [C, G, Y]              # columns to use; all of them if left out
+sample:
+  start: 1992Q1                  # first period simulated; default is the first in the file
+  end: 2025Q4                    # sets tmax; default is the last in the file
+```
+
+- The first column holds the periods: `1992`, `1992Q1`, `1992M01`, `1992-01` or
+  `1992-01-31`. They must follow each other without gaps. Leave a cell empty where a value is
+  missing.
+- `series: {C: PCEC, G: GCE}` gives columns names of your own.
+- Pass the file as text, `mky.build(spec, files={'us.csv': text})`; from pandas,
+  `text` is `frame.to_csv()`. `check`, `run` and `sweep` take `files` too. From a
+  terminal the file is read for you, relative to the current folder.
+- The data are stored inside the `.mky`, which needs no other file afterwards.
+- **Data do not drive the model by themselves.** `G: observed(G)` makes `G` follow
+  its data. If `G` has another equation, its data are used only for estimates,
+  lags and comparison, for example in `G_actual: observed(G)`.
+- `observed(Y)` also works when `Y` is not in the file but is an identity between
+  series that are, such as `Y: C + I + G`.
+- Stocks in the data are taken as measured at the end of each period.
+- Use the same units throughout. Quarterly data often come at annual rates: divide the flows by
+  4 before accumulating them into stocks.
+
+### Estimates
+
+```yaml
+estimates:
+  cons:
+    y: dlog(C)
+    x: {b_0: 1, b_1: dlog(YD), b_2: log(YD(-1) / C(-1))}
+    from: 1992Q1                 # default: the first period with every value
+    to: 2019Q4                   # default: the last
+
+equations:
+  C: C(-1) * exp(fitted(cons))
+```
+
+Each entry is a least squares regression that Minsky works out from the stored
+data when the model starts. `x` names each coefficient and its regressor; exactly
+one must be the constant, written `1`. `fitted(cons)` is the right-hand side with
+the model's own current values, in the units of `y`: here the growth of `C`.
+
+These become variables of the model:
+
+| Name | Holds |
+|---|---|
+| `b_1`, `b_1_se`, `b_1_t` | Coefficient, standard error, t-statistic |
+| `cons_R2`, `cons_DW`, `cons_n` | R-squared, Durbin-Watson, number of observations |
+| `cons_residual` | Residual in the current period |
+
+`mky.estimates(spec, files)` gives the same numbers without Minsky, and
+`python mky.py estimates model.yml` prints them. **Look at them before trusting a
+simulation:** signs, standard errors, and a Durbin-Watson far from 2.
+
+- Regressors can use `+ - * /`, powers, `log`, `exp`, `sqrt`, `abs`, lags, `d`
+  and `dlog`. For a dummy or anything else, write an equation and use its name:
+  `D_2008: "Piecewise((1, t >= 2008 and t < 2010), (0, True))"`.
+- For a trend use `t - 2000`, not `t`, which loses accuracy.
+- Regressors that move together exactly are refused.
+- Only least squares is available. There are no instruments and no tests for cointegration, and
+  standard errors assume residuals that are independent and of equal variance.
+  Estimate anything more demanding elsewhere and enter the results as `parameters`.
+
+### History, forecasts and scenarios
+
+Every model with estimates gets a parameter `use_residuals`:
+
+| `use_residuals` | Result |
+|---|---|
+| 0, the default | The equations on their own from the first period. Compare with `observed()` to judge the model |
+| 1 | Residuals are added back, so the model reproduces the data exactly while they last, then carries on by itself |
+
+**To forecast,** add rows to the CSV for the coming periods with the series the
+model takes as given, such as `G`, and leave the others empty. Run with
+`use_residuals: 1`. A series used past its last value is missing, and so is
+everything that depends on it.
+
+**For a scenario,** add a parameter that is 0 in the baseline and compare the two
+runs: `G: observed(G) + G_extra`, or `C(-1) * exp(fitted(cons) + shock)`. An estimated
+coefficient cannot be set, because it is calculated.
+
+### A complete estimated model
+
+```yaml
+name: US national income, annual
+type: discrete
+description: Consumption and taxes estimated on US data; spending, investment and the current account are given.
+reference: BEA national accounts and US Treasury, through FRED
+
+data: {file: us_annual.csv}          # every column after the first
+sample: {start: 1992}                # the first year simulated
+
+estimates:
+  cons:
+    y: dlog(C)
+    x: {b_0: 1, b_1: dlog(YD), b_2: log(YD(-1) / C(-1))}
+    to: 2019
+  tax:
+    y: tax_rate
+    x: {t_0: 1, t_1: tax_rate(-1), t_2: dlog(Y)}
+    to: 2019
+
+state_variables:
+  B:   {initial: data, description: Government debt held by the private sector}
+  N:   {initial: data, description: Net claims on the rest of the world}
+  V:   {initial: B + N, description: Private net financial wealth}
+  E_g: {initial: -B, description: Government net worth}
+  E_r: {initial: -N, description: Rest of the world net worth}
+
+equations:
+  I:  {formula: observed(I), description: Private investment}
+  G:  {formula: observed(G), description: Government purchases}
+  CA: {formula: observed(CA), description: Current account}
+  Y:  {formula: C + I + G + CA, description: National income}
+  C:  {formula: C(-1) * exp(fitted(cons)), description: Consumption}
+  tax_rate: {formula: T / Y, description: Taxes net of transfers per unit of income}
+  T:  {formula: Y * fitted(tax), description: Taxes net of transfers}
+  YD: {formula: Y - T, description: Private disposable income}
+  Y_actual: {formula: observed(Y), description: National income in the data}
+  debt_ratio: {formula: B / Y, description: Closing debt to income}
+
+godley_tables:
+  tables:
+    - name: Private
+      asset_columns: [{name: B}, {name: N}]
+      equity_column: {name: V}
+      flows:
+        - {label: Government purchases, entries: {B: G, V: G}}
+        - {label: Net taxes, entries: {B: -T, V: -T}}
+        - {label: Current account, entries: {N: CA, V: CA}}
+    - name: Government
+      liability_columns: [{name: B}]
+      equity_column: {name: E_g}
+      flows:
+        - {label: Government purchases, entries: {B: G, E_g: -G}}
+        - {label: Net taxes, entries: {B: -T, E_g: T}}
+    - name: Rest of the world
+      liability_columns: [{name: N}]
+      equity_column: {name: E_r}
+      flows:
+        - {label: Current account, entries: {N: CA, E_r: -CA}}
+
+minsky_plots:
+  widgets:
+    - title: National income
+      ports: {y_left: [{variable: Y, label: Model}, {variable: Y_actual, label: Data}]}
+    - title: Debt to income
+      ports: {y_left: [{variable: debt_ratio, label: Debt / income}]}
+
+simulation: {time_unit: year}
+```
+
+The data, `us_annual.csv`, in billions of dollars. The first row only supplies the
+opening stocks:
+
+```csv
+year,C,I,G,CA,T,B,N
+1989,,,,,,2245,-34
+1990,3809,993,1239,-75,912,2572,-109
+1991,3943,944,1299,8,912,2959,-101
+1992,4198,1013,1344,-46,870,3433,-147
+1993,4452,1107,1365,-79,923,3875,-226
+1994,4721,1256,1402,-116,1034,4243,-342
+1995,4963,1317,1449,-106,1091,4601,-448
+1996,5245,1432,1493,-115,1207,4887,-563
+1997,5537,1596,1547,-130,1367,5067,-693
+1998,5877,1737,1612,-205,1526,5153,-898
+1999,6284,1887,1720,-277,1670,5203,-1175
+2000,6767,2038,1826,-397,1859,5170,-1572
+2001,7074,1935,1950,-391,1749,5371,-1963
+2002,7349,1930,2089,-455,1504,5956,-2418
+2003,7741,2027,2211,-528,1468,6699,-2946
+2004,8232,2281,2338,-638,1624,7413,-3584
+2005,8769,2535,2475,-751,1883,8005,-4335
+2006,9277,2701,2624,-819,2149,8480,-5154
+2007,9747,2673,2791,-741,2199,9072,-5895
+2008,10050,2478,2983,-704,1880,10175,-6599
+2009,9891,1930,3076,-383,1163,12088,-6982
+2010,10260,2165,3156,-440,1274,13970,-7422
+2011,10699,2333,3148,-460,1419,15699,-7882
+2012,11047,2622,3136,-424,1626,17209,-8306
+2013,11388,2838,3133,-351,2135,18207,-8657
+2014,11874,3074,3169,-375,2247,19129,-9032
+2015,12297,3288,3233,-423,2384,19978,-9455
+2016,12727,3278,3303,-401,2284,20997,-9856
+2017,13291,3468,3397,-378,2529,21865,-10234
+2018,13934,3725,3590,-441,2326,23129,-10675
+2019,14438,3894,3786,-447,2342,24573,-11122
+2020,14231,3763,3999,-565,799,27773,-11687
+2021,16115,4249,4224,-868,1383,30614,-12555
+2022,17671,4844,4463,-982,3489,31588,-13537
+2023,18773,5026,4790,-941,2589,33789,-14478
+2024,19822,5306,5134,-1194,2780,36143,-15672
+2025,20870,5557,5355,-1167,3104,38394,-16839
+```
+
+In these data the stocks accumulate exactly the flows of the tables: `B` grows by
+`G - T` and `N` by `CA`. Published balance sheets also contain revaluations. Give those a
+row of their own, or the model's stocks will drift from the data.
+
+### Data in continuous time
+
+`data`, `estimates`, `observed()` and `fitted()` also work with `type: continuous`.
+Values between two periods are read off a straight line. Lags, `d` and `dlog` can be used
+inside `estimates` but not in `equations`, so estimate a relation between levels and let a
+stock close on it: `{state_for: Cons, formula: speed * (C_target - Cons)}`, with
+`C_target` built from the coefficients. Flows in the data are per period, so
+multiply by the periods in a year before they enter a stock.
+
+### Repeating equations
+
+`for_each` writes anything containing the tag once per label:
+
+```yaml
+for_each: {c: [DEU, FRA]}
+
+equations:
+  "Y_{c}": {formula: "C_{c} + G_{c}", description: "Output, {c}"}
+  Y_all: Y_DEU + Y_FRA
+```
+
+It works in every section: parameters, estimates, tables, rows, plots, lines of a
+plot, and lists of names. Quote anything containing `{ }`. Each country or sector gets its own
+equations and table, because Minsky's tables hold single numbers.
+
+### Data sources
+
+In continuous time a data source feeds a few points straight into a flow, which
+is simplest for a path you make up. Its `target` must not also appear in
+`equations`.
+
+```yaml
+data_sources:
+  - name: Policy rate
+    target: r_P
+    description: Central bank rate
+    source:
+      inline: {0: 0.02, 5: 0.02, 6: 0.05, 20: 0.03}
+```
+
+Values between points are interpolated in a straight line. Before the first
+point and after the last, the nearest value is held.
+
+For a CSV, pass its text to the compiler: `mky.build(spec, files={path: text})`.
+From a terminal the path is read for you, relative to the current folder.
+
+```yaml
+data_sources:
+  - name: GDP growth
+    target: g_data
+    source:
+      csv:
+        path: macro.csv
+        time_column: date
+        value_column: gdp_growth
+        time_mode: year_frac         # number, index, normalized or year_frac
+        time_format: "%Y-%m-%d"
+```
+
+| `time_mode` | Time of each row |
+|---|---|
+| `number` (default) | The number in `time_column` |
+| `index` | 0, 1, 2, ... times `time_unit` |
+| `normalized` | Spread evenly from 0 to 1 |
+| `year_frac` | The date as a year, so mid-2020 is 2020.5 |
+
+With `year_frac`, set `simulation.t0` to the first year. Rows with an empty value
+are skipped.
+
+## 11. A complete stock-flow consistent model
+
+Banks lend to firms, firms pay wages, households spend. Lending slows at year 20.
+
+```yaml
+name: Credit economy
+type: continuous
+description: Lending creates deposits; a credit slowdown at year 20 cuts output.
+author: Macro research
+version: "1.0"
+category: Stock-flow consistent
+metadata: {calibration: "Stylised, annual rates"}
+
+parameters:
+  r_L:       {default: 0.05, range: [0, 0.2], unit: 1/year, description: Interest rate on loans}
+  g_boom:    {default: 0.12, range: [0, 0.3], description: New lending before the slowdown per unit of loans}
+  g_slump:   {default: 0.06, range: [0, 0.3], description: New lending after the slowdown per unit of loans}
+  t_slump:   {default: 20, range: [0, 60], description: Year of the slowdown}
+  tau_repay: {default: 10, range: [1, 30], unit: year, description: Years to repay a loan}
+  velocity:  {default: 1, range: [0.1, 5], description: Output per unit of firms' deposits}
+  omega:     {default: 0.6, range: [0, 1], description: Wage share of output}
+  tau_H:     {default: 1, range: [0.1, 5], description: Years for households to spend their deposits}
+  tau_B:     {default: 1, range: [0.1, 5], description: Years for banks to spend their equity}
+
+state_variables:
+  Loans: {initial: 100, description: Bank loans to firms}
+  Dep_F: {initial: 60, description: Firms' deposits}
+  Dep_H: {initial: 35, description: Households' deposits}
+  E_B:   {initial: 5, description: Bank equity}
+  E_F:   {initial: -40, description: Firm equity}
+  E_H:   {initial: 35, description: Household equity}
+
+equations:
+  Y:       {formula: velocity * Dep_F, description: Output}
+  Wages:   {formula: omega * Y}
+  Cons:    {formula: Dep_H / tau_H, description: Household spending}
+  Int_L:   {formula: r_L * Loans, description: Interest on loans}
+  Spend_B: {formula: E_B / tau_B, description: Bank spending}
+  g_L:     {formula: "Piecewise((g_boom, t < t_slump), (g_slump, True))"}
+  Lend:    {formula: g_L * Loans, description: New loans}
+  Repay:   {formula: Loans / tau_repay, description: Loan repayments}
+  debt_ratio: {formula: Loans / Y, description: Debt to output}
+
+godley_tables:
+  tables:
+    - name: Bank
+      display_name: Private Banks
+      asset_columns:     [{name: Loans}]
+      liability_columns: [{name: Dep_F}, {name: Dep_H}]
+      equity_column:     {name: E_B}
+      flows:
+        - {label: Lending,       entries: {Loans: Lend,    Dep_F: Lend}}
+        - {label: Repayment,     entries: {Loans: -Repay,  Dep_F: -Repay}}
+        - {label: Interest,      entries: {Dep_F: -Int_L,  E_B: Int_L}}
+        - {label: Wages,         entries: {Dep_F: -Wages,  Dep_H: Wages}}
+        - {label: Consumption,   entries: {Dep_H: -Cons,   Dep_F: Cons}}
+        - {label: Bank spending, entries: {Dep_F: Spend_B, E_B: -Spend_B}}
+    - name: Firms
+      asset_columns:     [{name: Dep_F}]
+      liability_columns: [{name: Loans}]
+      equity_column:     {name: E_F}
+      flows:
+        - {label: Lending,       entries: {Dep_F: Lend,    Loans: Lend}}
+        - {label: Repayment,     entries: {Dep_F: -Repay,  Loans: -Repay}}
+        - {label: Interest,      entries: {Dep_F: -Int_L,  E_F: -Int_L}}
+        - {label: Wages,         entries: {Dep_F: -Wages,  E_F: -Wages}}
+        - {label: Consumption,   entries: {Dep_F: Cons,    E_F: Cons}}
+        - {label: Bank spending, entries: {Dep_F: Spend_B, E_F: Spend_B}}
+    - name: Households
+      asset_columns: [{name: Dep_H}]
+      equity_column: {name: E_H}
+      flows:
+        - {label: Wages,       entries: {Dep_H: Wages, E_H: Wages}}
+        - {label: Consumption, entries: {Dep_H: -Cons, E_H: -Cons}}
+
+minsky_plots:
+  widgets:
+    - title: Loans and output
+      ports:
+        y_left: [{variable: Loans, label: Loans}, {variable: Y, label: Output}]
+    - title: Debt to output
+      ports:
+        y_left: [{variable: debt_ratio, label: Debt / output}]
+
+chain_config: {default: balanced}
+
+canvas:
+  sections:
+    - title: Balance sheets
+      tables: [Bank, Firms, Households]
+    - title: Credit
+      note: Loans create firms' deposits; the slowdown at t_slump works through here.
+      equations: [g_L, Lend, Repay, Int_L, Spend_B]
+    - title: Output and spending
+      equations: [Y, Wages, Cons, debt_ratio]
+      plots: [Loans and output, Debt to output]
+
+simulation: {t0: 0, tmax: 60, time_unit: year}
+```
+
+## 12. A model without tables
+
+The Goodwin cycle: employment pushes up the wage share, which squeezes profit and
+investment.
+
+```yaml
+name: Goodwin cycle
+type: continuous
+
+parameters:
+  v:       {default: 3, range: [1, 6], description: Capital to output ratio}
+  delta:   {default: 0.05, range: [0, 0.2], description: Depreciation}
+  alpha:   {default: 0.02, range: [0, 0.1], description: Productivity growth}
+  beta:    {default: 0.01, range: [0, 0.1], description: Population growth}
+  slope:   {default: 0.5, range: [0, 2], description: Wage response to employment}
+  target:  {default: 0.9, range: [0.5, 1], description: Employment rate with steady wages}
+
+state_variables:
+  omega:  {initial: 0.75, description: Wage share}
+  lambda: {initial: 0.88, description: Employment rate}
+
+equations:
+  pi_s:   {formula: 1 - omega, description: Profit share}
+  g:      {formula: pi_s / v - delta, description: Growth of capital and output}
+  g_wage: {formula: alpha + slope * (lambda - target), description: Real wage growth}
+
+derivatives:
+  - {state_for: omega,  formula: omega * (g_wage - alpha)}
+  - {state_for: lambda, formula: lambda * (g - alpha - beta)}
+
+minsky_plots:
+  widgets:
+    - title: Wage share and employment
+      ports: {y_left: [{variable: omega, label: Wage share}, {variable: lambda, label: Employment}]}
+    - title: The cycle
+      ports: {y_left: [{variable: omega, label: Wage share}], x: lambda}
+
+simulation: {tmax: 100}
+```
+
+## 13. Common patterns
+
+| Want | Write |
+|---|---|
+| A shock at time 10 | `"Piecewise((before, t < 10), (after, True))"`, with `before` and `after` as parameters |
+| A temporary shock | `"Piecewise((base + shock, t >= 10 and t < 12), (base, True))"` |
+| A gradual path | A `data_sources` entry with a few points |
+| Slow adjustment to a target | Make it a stock: `{state_for: x, formula: (x_target - x) / tau}` |
+| A lagged value | `x(-1)` in a discrete model; in continuous time the same slow adjustment, with `tau` as the average lag |
+| Growth at rate g | `{state_for: x, formula: g * x}` |
+| A constant used in a table | Name it in `equations`: `G: {formula: G_0}` |
+| Protection from dividing by zero | `"a / Max(b, 0.0001)"` |
+
+## 14. What does not compile
+
+- **Lags in continuous time.** `H(-1)` has no meaning there. Use `type: discrete`,
+  or rewrite `H = H(-1) + S` as a stock with derivative `S`.
+- **Algebraic loops in continuous time.** If A needs B and B needs A at the same
+  instant, neither can be calculated. Turn one of them into a stock that adjusts
+  to its target. A discrete model solves them.
+- **Array models**, such as agent populations. A fixed list of countries or
+  sectors is fine: see `for_each` in section 10.
+
+## 15. Messages
+
+The compiler stops at the first error. Fix it and compile again.
+
+| Message | Meaning and fix |
+|---|---|
+| `uses X, which is not defined` | A misspelled or missing name. Capitals matter. |
+| `algebraic loop: A -> B -> A` | See section 14. Break it at the variable that is slowest in reality. |
+| `is a lag` | Lags need `type: discrete`. |
+| `takes a starting value` | Equations that are not linear depend on each other. Set `initial` on the one named. |
+| `no single answer exists` | Equations only restate each other, such as `A: B` and `B: A`. One of them needs other content. |
+| `where the data have no value` | A lag reaches back before the data. Start the sample later or set `initial`. |
+| `needs a value before the first period` | The variable is lagged but has no data. Set `initial` on its equation. |
+| `is not an identity between series that do` | An estimate or `observed()` needs the history of something the data do not give. Add a column. |
+| `cannot apply ... to a whole series` | Give that part an equation of its own and use its name in the estimate. |
+| `constant or a combination of the other regressors` | Drop one of the regressors. |
+| `periods must follow each other` | A row is missing or out of order in the CSV. |
+| `is a name the compiler needs` | It makes names such as `Y_lag1`, `C_obs` and `H_end` itself. Rename yours. |
+| `formula ends early` | Usually an unquoted comma. Quote the formula. |
+| `defined more than once` | One name is in two sections. Keep one. |
+| `has no derivative and is in no Godley table` | The stock never changes. Add a derivative, or make it a parameter. |
+| `changes differently in ... and ...` | A stock has two definitions that disagree. Give it the same entries in both tables, and drop its derivative. |
+| `is a column of Godley table ..., so it must be a state variable` | A column is also an equation or parameter. Move it to `state_variables`. |
+| `closes a loop` | The chains form a circle. Leave one link out. |
+| `is in two sections` | List it in one canvas section only. |
+| `is not one of the model's` | A canvas section names something that does not exist, or a stock drawn in its table. |
+| `needs smooth formulas` | `Diff` or `implicit: true` reached a comparison, `floor`, `frac` or data. Write the rate of change yourself, or drop `implicit`. |
+| `would both be shown as` | Two names look the same in Minsky. Rename one or set `minsky_name`. |
+
+Warnings do not stop it, but each one means something is probably wrong:
+
+| Warning | Fix |
+|---|---|
+| `row ... does not balance` | Check the signs against section 6. |
+| `opening balances are out by N` | Change an `initial`, usually equity's, by N. |
+| `chain ... left out, because ...` | That link is impossible for the reason given. Everything else is still joined. |
+| `... is the end of a text cut off at a comma` | Put the whole text in quotes. See section 5. |
+| `... is not used` | A misspelled key, which has no effect until corrected. |
+| `is shown one step late` | A formula puts a whole series in a variable of its own. Write that part directly where it is used. |
+| `could not confirm that every definition of X agrees` | X appears twice in a form that cannot be compared. Check it by eye. |
+
+## 16. Starting close to steady state
+
+A shock is easiest to read when nothing else is moving.
+
+1. Choose the steady growth rate, the main stocks relative to output, and the
+   interest rates.
+2. Work out the parameters from them, so that every stock grows at that rate. For
+   example, new lending = repayments + growth rate x loans.
+3. Put the shock in its own parameter and set it to 0. Ratios such as debt to
+   output should stay flat.
+4. Turn the shock on. Whatever moves now is the result.
+
+Check step 3 with `mky.run`: with the shock at 0, each ratio's first and last
+values should be nearly equal.
+
+## 17. Running and experimenting
+
+`run` solves the model in Python. Minsky is not needed.
+
+```python
+base = mky.run(spec)                              # to simulation.tmax
+slump = mky.run(spec, {'g_slump': 0.02})          # the same model with one setting changed
+print(base['t'][-1], base['debt_ratio'][-1], slump['debt_ratio'][-1])
+gap = [b - a for a, b in zip(base['Y'], slump['Y'])]      # effect of the change at each time
+```
+
+The result holds a list of times under `t`, and a list of the same length for
+every parameter, stock and equation. The spec itself is not changed.
+
+- Settings can be parameters or opening stocks. To change a calculated variable,
+  change a parameter it depends on. Changing a stock in a table usually means
+  changing that table's equity too, so that it still balances.
+- `until=40` stops at t = 40. It is required if the model has no `tmax`.
+- `every=0.25` sets the time between results; the default is a 200th of the run.
+  It does not affect accuracy, but a peak between two reported times is missed.
+  Leave it out for a discrete model, which is reported once per period.
+- A discrete model is stepped exactly as Minsky does it. In continuous time the solver keeps its own error far below what a plot can show, and ignores
+  `step_max`, `order`, `rtol` and the other solver settings, which are Minsky's.
+
+### Sweeps
+
+`sweep` runs the model once per case and returns one dict per case: its settings,
+then the measures you asked for.
+
+```python
+rows = mky.sweep(spec, {'g_slump': [0.02, 0.06, 0.1], 'omega': [0.5, 0.7]},      # all 6 combinations
+                 ['last debt_ratio', 'min Y', 'when_min Y', 'at 30 Loans'])
+rows = mky.sweep(spec, [{'g_slump': 0.02, 'r_L': 0.03}, {'g_slump': 0.06, 'r_L': 0.05}],  # exactly these 2
+                 ['last debt_ratio'])
+```
+
+| Measure | Gives |
+|---|---|
+| `first Y`, `last Y` | Value at the start or end |
+| `min Y`, `max Y`, `mean Y` | Lowest, highest or average value over the run |
+| `when_min Y`, `when_max Y` | Time of the lowest or highest value |
+| `change Y`, `growth Y` | End minus start; end over start, minus 1 |
+| `at 30 Y` | Value at t = 30 |
+
+Without measures you get the last value of each plotted variable. For anything
+else, call `run` in a loop and calculate it from the lists. A case with no
+solution has `error` and the reason in place of its measures; the others still
+run.
+
+### From a terminal
+
+```
+python mky.py run model.yml --set g_slump=0.02 --show Y debt_ratio --until 40 -o results.csv
+python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "min Y" --measure "last debt_ratio" -o sweep.csv
+```
+
+`0:0.1:6` means six evenly spaced values from 0 to 0.1. Both commands also take a
+`.mky`. `run` prints a few times and saves every one to the CSV.
+
+### Designing an experiment
+
+1. **Start from a steady baseline** (section 16), so that whatever moves is the
+   effect of the shock.
+2. **Compare with the baseline, not with the starting value.** Report the gap
+   between the two runs at the same time.
+3. **Change one thing at a time first.** Then vary two together to see whether
+   they reinforce each other.
+4. **Look at the paths, not only the measures.** Two runs can end at the same
+   value after very different routes.
+5. **Run long enough.** Double `until`; if the conclusion changes, the model had
+   not settled.
+6. **Look for thresholds.** If neighbouring cases differ sharply, or one returns
+   an `error`, sweep more finely between them.
+
+### Limits
+
+- Most array functions and any `.mky` that `read` marks `unsupported` are refused.
+- In a chaotic model, or one that explodes, two solvers drift apart. Trust the
+  pattern, not the exact values.
+- `the solution cannot be followed past about t = N` means that something grows
+  without limit there. That is often a true property of the model. Check for a
+  division by something that reaches 0, then look at the path up to N.
+
+## 18. Before you finish
+
+1. Every name in a formula is defined once.
+2. Every stock is either a Godley column or has a derivative, not both.
+   In a discrete model, stocks that should be opening balances are written `(-1)`.
+3. Every Godley row balances, and so do the opening balances.
+4. A stock in two tables has the same entries in both.
+5. Formulas with commas are in quotes.
+6. Rates and time constants use the same unit of time, and so do data.
+7. The model says who wrote it, what it is based on and what each name means.
+8. Large models have canvas sections, and `chain_config` suits the reader.
+9. `mky.check(spec)` returns no warnings.
+10. `mky.run(spec)` reaches the end, and the results make economic sense.

@@ -1,0 +1,89 @@
+name: US sectoral balances, quarterly
+type: discrete
+description: >
+  A discrete-time stock-flow consistent model of the United States, estimated and simulated
+  inside Minsky on national accounts data.
+reference: BEA national accounts and US Treasury, through FRED
+
+data:
+  file: us_quarterly.csv
+  series: [C, I, G, X, M, T, F, B, N, V]
+sample: {start: 1990Q3, frequency: 4}
+
+estimates:
+  cons:
+    y: dlog(C)
+    x: {b_0: 1, b_1: dlog(YD), b_2: log(YD(-1) / C(-1)), b_3: log(V(-1) / C(-1))}
+    from: 1990Q3
+    to: 2019Q4
+  inv:
+    y: dlog(I)
+    x: {i_0: 1, i_1: dlog(GDP), i_2: log(GDP(-1) / I(-1))}
+    from: 1990Q3
+    to: 2019Q4
+  imp:
+    y: dlog(M)
+    x: {m_0: 1, m_1: dlog(GDP), m_2: log(GDP(-1) / M(-1))}
+    from: 1990Q3
+    to: 2019Q4
+  tax:
+    y: taxrate
+    x: {t_0: 1, t_1: taxrate(-1), t_2: dlog(GDP)}
+    from: 1990Q3
+    to: 2019Q4
+
+state_variables:
+  B: {initial: data, description: Government net debt}
+  N: {initial: data, description: Net claims on the rest of the world}
+  V: {initial: data, description: Private net financial wealth}
+  E_g: {initial: -B, description: Government net worth}
+  E_r: {initial: -N, description: Rest of the world net worth}
+
+equations:
+  G: {formula: observed(G), description: Government purchases}
+  X: {formula: observed(X), description: Exports}
+  F: {formula: observed(F), description: Net income from abroad}
+  GDP: {formula: C + I + G + X - M, description: Gross domestic product}
+  C: {formula: C(-1) * exp(fitted(cons)), description: Consumption}
+  I: {formula: I(-1) * exp(fitted(inv)), description: Private investment}
+  M: {formula: M(-1) * exp(fitted(imp)), description: Imports}
+  taxrate: {formula: T / GDP, description: Taxes net of transfers per unit of GDP}
+  T: {formula: GDP * fitted(tax), description: Taxes net of transfers}
+  YD: {formula: GDP + F - T, description: Private disposable income}
+  debt_ratio: {formula: B(-1) / (4 * GDP), description: Government net debt to annual GDP}
+  GDP_actual: {formula: observed(GDP), description: GDP in the data}
+  C_actual: {formula: observed(C), description: Consumption in the data}
+
+godley_tables:
+  tables:
+    - name: Private
+      asset_columns: [{name: B}, {name: N}]
+      equity_column: {name: V}
+      flows:
+        - {label: Government purchases, entries: {B: G, V: G}}
+        - {label: Net taxes, entries: {B: -T, V: -T}}
+        - {label: Exports, entries: {N: X, V: X}}
+        - {label: Imports, entries: {N: -M, V: -M}}
+        - {label: Income from abroad, entries: {N: F, V: F}}
+    - name: Government
+      liability_columns: [{name: B}]
+      equity_column: {name: E_g}
+      flows:
+        - {label: Government purchases, entries: {B: G, E_g: -G}}
+        - {label: Net taxes, entries: {B: -T, E_g: T}}
+    - name: Rest of the world
+      liability_columns: [{name: N}]
+      equity_column: {name: E_r}
+      flows:
+        - {label: Exports, entries: {N: X, E_r: -X}}
+        - {label: Imports, entries: {N: -M, E_r: M}}
+        - {label: Income from abroad, entries: {N: F, E_r: -F}}
+
+minsky_plots:
+  widgets:
+    - title: GDP, model and data
+      ports: {y_left: [{variable: GDP, label: Model}, {variable: GDP_actual, label: Data}]}
+    - title: Government net debt to GDP
+      ports: {y_left: [{variable: debt_ratio, label: Debt to GDP}]}
+
+simulation: {time_unit: year}
