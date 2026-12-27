@@ -1,6 +1,6 @@
 """
 Tests for mky.py. From the folder above:
-uv run --python /opt/homebrew/bin/python3 --with scipy,pyyaml python -m unittest discover mky
+uv run --python /opt/homebrew/bin/python3 --with scipy,pyyaml,numpy python -m unittest discover mky
 
 Complete models in GUIDE.md are compiled, run in real Minsky through pyminsky,
 and compared with a separate integration of the same equations. The compiler
@@ -12,11 +12,13 @@ import json
 import math
 import re
 import shlex
+import struct
 import subprocess
 import sys
 import tempfile
 import unicodedata
 import unittest
+import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -69,6 +71,17 @@ for w in root.find(ns + "wires"):
         if w.findtext(ns + tag) in ports:
             gaps.append(math.dist(ports[w.findtext(ns + tag)], at))
 print("RESULT" + json.dumps(gaps))
+'''
+
+DRAWN = '''
+import json, struct, sys
+sys.path.insert(0, sys.argv[1])
+from pyminsky import minsky
+minsky.defaultFont("")                       # the font the app uses until someone picks another
+minsky.load(sys.argv[2])
+minsky.renderCanvasToPNG(sys.argv[3])
+items = [minsky.model.items[k] for k in range(len(minsky.model.items))]
+print("RESULT" + json.dumps([struct.unpack(">II", open(sys.argv[3], "rb").read()[16:24]), [[i.classType(), i.x(), i.y(), [[i.portX(k), i.portY(k)] for k in range(i.portsSize())]] for i in items]]))
 '''
 
 
@@ -665,6 +678,131 @@ class Discrete(unittest.TestCase):
                 p = subprocess.run([sys.executable, str(HERE / 'mky.py'), *shlex.split(line)], cwd=d, capture_output=True, text=True)
                 self.assertEqual(p.returncode, 0, p.stderr)
                 self.assertIn(expected, p.stdout)
+
+
+
+def drawn_in_minsky(text):
+    """Minsky's own picture size, and where it puts every port, item by item."""
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / 'a.mky').write_text(text, encoding='utf-8')
+        p = subprocess.run(['/opt/homebrew/bin/python3', '-c', DRAWN, str(HERE.parent / VERSIONS['3.34.2']), f'{d}/a.mky', f'{d}/a.png'], capture_output=True, text=True)
+        return json.loads(p.stdout.split('RESULT')[1])
+
+
+def sheet():
+    """Every operation, then each other kind of icon turned eight ways, and some that were resized."""
+    root, count = ET.Element('Minsky'), itertools.count()
+    mky.put(root, 'schemaVersion', 3)
+    ET.SubElement(root, 'wires')
+    items = ET.SubElement(root, 'items')
+
+    def item(kind, x, y, ports, turn=0, w=0, h=0, scale=1, **more):
+        e = ET.SubElement(items, 'Item')
+        for k, v in {'id': next(count), 'type': kind, 'x': x, 'y': y, 'scaleFactor': scale, 'rotation': turn, 'width': w, 'height': h, **more}.items():
+            mky.put(e, k, v)
+        p = ET.SubElement(e, 'ports')
+        for _ in range(ports):
+            mky.put(p, 'int', next(count))
+        return e
+    two = {'add', 'subtract', 'multiply', 'divide', 'pow', 'le', 'lt', 'eq', 'min', 'max', 'and_', 'or_', 'log', 'covariance', 'correlation',
+           'linearRegression', 'innerProduct', 'outerProduct', 'gather', 'meld', 'merge', 'polygamma'}
+    for k, o in enumerate([*mky.TEXT_ICONS, *mky.LINE_ICONS, 'differentiate', 'floor']):
+        item(f'Operation:{o}', 40 + 60 * (k % 12), 40 + 50 * (k // 12), 3 if o in two else 1 if o in {'time', 'euler', 'pi', 'zero', 'one', 'inf'} else 2)
+    names = [r'\tau_\mathrm{RD}', r'GDP^{CO_2}', r'\sqrt{x}_t', r'x_\tau y', r'r_{P^.}', r'\sqrt[3]2', r'\mathbf{W}_{t+1}', 'K:L_r']
+    for k, turn in enumerate(range(0, 360, 45)):
+        x = 60 + 110 * k
+        item('Operation:subtract', x, 360, 3, turn)
+        item('Variable:flow', x, 430, 2, turn, name=':' + names[k])
+        item('Variable:parameter', x, 510, 1, turn, name=f'par{k}', init=str(2.5 * 10 ** (k - 3)))
+        item('Item', x, 590, 0, turn, detailedText='Note a_b^2')
+        item('SwitchIcon', x, 670, 4, turn, 40, 40)
+        held = item('Variable:integral', x + 20, 780, 2, name=f's{k}', init=str(k))
+        integral = item('IntOp', x, 780, 0, turn, intVar=held.findtext('id'))
+        mky.put(integral.find('ports'), 'int', held.findtext('ports/int'))
+        for _ in range(2):
+            mky.put(integral.find('ports'), 'int', next(count))
+        item('VarConstant', x, 860, 1, turn, init=str(-1.2345 * 10 ** (k - 4)))
+    item('Operation:multiply', 60, 960, 3, 0, 60, 50)
+    item('Operation:max', 450, 960, 3, 90, 60, 40)
+    item('Variable:flow', 320, 960, 2, 0, 120, 50, name='wide')
+    item('Item', 620, 960, 0, 0, 0, 0, 2, detailedText=r'Large \alpha_{t+1} \beta^2 & <x>')
+    return mky.write_xml(root)
+
+
+class Drawing(unittest.TestCase):
+    def same_as_minsky(self, text, values=True):
+        size, items = drawn_in_minsky(text)
+        root = mky.parse_xml(text)
+        ours = mky.Picture(root, mky.Opening(text) if values else None)
+        theirs = {(kind, round(x, 1), round(y, 1)): ports for kind, x, y, ports in items}
+        pairs = []
+        for i in root.iterfind('items/Item'):
+            mine = [p.text for p in i.find('ports')]
+            if ours.ports.keys() & {*mine} and i.findtext('type') != 'Variable:integral':       # an integral shares ports with its variable
+                at = theirs[i.findtext('type'), round(float(i.findtext('x')), 1), round(float(i.findtext('y')), 1)]
+                pairs += [(ours.ports[p], q) for p, q in zip(mine, at)]
+        self.assertGreater(len(pairs), len(ours.ports) / 2)
+        self.assertLess(max(math.dist(a, b) for a, b in pairs), .02)
+        left, top, right, bottom = ours.cv.whole()
+        self.assertLessEqual(max(abs(right - left - size[0]), abs(bottom - top - size[1])), 3)        # the outermost letters differ slightly
+
+    def test_models_are_laid_out_as_in_minsky(self):
+        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        texts = [mky.build(s, FILES) for m in [*MODELS.values(), demo] for s in (m, with_loops(m))]
+        with ThreadPoolExecutor(6) as pool:
+            for k, failed in enumerate(pool.map(lambda t: self.trial(t), texts)):
+                with self.subTest(k):
+                    self.assertIsNone(failed)
+
+    def trial(self, text):
+        try:
+            self.same_as_minsky(text)
+        except (AssertionError, mky.MkyError) as e:
+            return str(e)
+
+    def test_every_icon_name_and_turn(self):
+        self.same_as_minsky(sheet(), values=False)
+
+    def test_files(self):
+        text = mky.build(BANK)
+        png = mky.render(BANK, scale=.5)
+        size = struct.unpack('>II', png[16:24])
+        self.assertEqual(png[:8], b'\x89PNG\r\n\x1a\n')
+        self.assertEqual(png, mky.render(text, scale=.5))
+        svg = ET.fromstring(mky.render(text, 'svg', scale=.5))
+        self.assertLessEqual(max(abs(float(svg.get(k)) - v) for k, v in zip(('width', 'height'), size)), 1)
+        self.assertEqual(struct.unpack('>II', mky.render(text, area=(0, 0, 200, 100), scale=2)[16:24]), (400, 200))
+        self.assertNotEqual(png, mky.render(text, scale=.5, values=False))
+
+    def test_a_tables_hidden_variables_are_not_drawn(self):
+        root = mky.parse_xml(mky.build(BANK))
+        before = len(mky.Picture(root, None).cv.shapes)
+        table = next(i for i in root.iterfind('items/Item') if i.findtext('type') == 'GodleyIcon')
+        extra = copy.deepcopy(next(i for i in root.iterfind('items/Item') if i.findtext('type') == 'Variable:flow'))
+        for k, p in enumerate(extra.find('ports')):
+            p.text = str(900000 + k)
+            mky.put(table.find('ports'), 'int', p.text)
+        root.find('items').append(extra)
+        self.assertEqual(len(mky.Picture(root, None).cv.shapes), before)
+
+    def test_messages(self):
+        text = mky.build(BANK)
+        cases = [('png or svg', text, {'kind': 'pdf'}), ('scale must be', text, {'scale': 0}), ('area is left', text, {'area': (0, 0, 0, 5)}),
+                 ('use a smaller scale', text, {'scale': 50}), ('turn on editor mode', text.replace('<editorMode>true', '<editorMode>false'), {}),
+                 ('three deep', text.replace('>Firms<', '>a_{b_{c_d}}<'), {}), ('older Minsky', text.replace('<schemaVersion>3', '<schemaVersion>2'), {}),
+                 ('its width in Minsky is not known', text.replace('>Firms<', '>\u4e2d<'), {})]
+        for message, source, how in cases:
+            with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
+                mky.render(source, **how)
+
+    def test_from_a_terminal(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'model.yml').write_text(yaml.safe_dump(BANK), encoding='utf-8')
+            run = lambda *a, **k: subprocess.run([sys.executable, str(HERE / 'mky.py'), *a], cwd=d, capture_output=True, text=True, **k)
+            self.assertEqual(run('render', 'model.yml', '--scale', '0.5').returncode, 0)
+            self.assertEqual(run('render', 'model.yml', '-o', 'part.svg', '--area', '0', '0', '300', '200', '--no-values').returncode, 0)
+            self.assertIn('wrote menu.png', run(input='8\nmodel.yml\n0.5\n\n\nmenu.png\nq\n').stdout)
+            self.assertEqual((Path(d) / 'menu.png').read_bytes(), (Path(d) / 'model.png').read_bytes())
 
 
 if __name__ == '__main__':

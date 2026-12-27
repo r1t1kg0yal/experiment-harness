@@ -14,6 +14,8 @@ model.yml ──> build() ──> model.mky ──> opens and runs in Minsky
     │          │
     │          └── stops with a reason if the model is wrong
     │
+    ├──────> render() ──> a picture of the canvas, without Minsky (section 9)
+    │
     └──────> run(), sweep() ──> results as numbers, without Minsky (section 17)
 ```
 
@@ -30,7 +32,8 @@ mky_text = mky.build(spec)           # the whole .mky file, as text
 
 `mky.py` is one file, needs only the Python standard library, and never touches
 the disk when called this way. PyYAML is needed only to turn YAML text into a
-dict, and scipy only to `run` or `sweep` a model in continuous time.
+dict, scipy only to `run` or `sweep` a model in continuous time, and numpy only to
+make a PNG.
 
 From a terminal: `python mky.py build model.yml -o model.mky`. With no arguments
 it opens a menu.
@@ -539,6 +542,36 @@ It changes the drawing, never the results.
 are drawn. It is a quick way to explain what drives a model. It holds the shortest loop
 through each link between two variables, not every possible one. From a terminal:
 `python mky.py loops model.yml`.
+
+### Looking at the canvas
+
+`render` draws the canvas as Minsky shows it when the file is opened: every box, port,
+wire, table and plot frame in the same place and at the same size. Look at it before
+handing over a `.mky`.
+
+```python
+png = mky.render(spec)                                   # or .mky text; bytes, nothing is written to disk
+part = mky.render(spec, area=(0, 1200, 1400, 900))       # left, top, width, height, as x and y in the .mky
+svg = mky.render(spec, 'svg')                            # text; needs no numpy
+```
+
+- Look at the whole canvas first, with a `scale` such as 0.4 if it is large. Then go
+  through it an `area` at a time at full size, because small text cannot be read in a
+  picture of the whole.
+- Check that no boxes, titles or wires run over each other, that table text is large
+  enough to read, and that each section reads from left to right.
+- Fix a problem in `model.yml`: split a section, change `columns` or `spacing`, or
+  join fewer equations (section 8). Then `build` and `render` again.
+- Variables show their opening values. `values=False` leaves the numbers out, which
+  also works for a model that cannot be run yet.
+- Plots are empty, as they are in Minsky before a run. Use `run` for results.
+- Letter shapes differ slightly from Minsky's, but their widths do not. The layout is
+  that of Minsky 3.34 on a Mac with its default font, Helvetica 12.
+- A few things in files made by hand are refused with the reason: groups, sheets,
+  ravels, tables shown as icons, log axes, and files older than Minsky 3.
+
+From a terminal: `python mky.py render model.yml -o model.png --scale 0.4`, or
+`--area 0 1200 1400 900` for a part. A name ending in `.svg` gives an SVG.
 
 ## 10. Discrete time, data and estimation
 
@@ -1089,6 +1122,9 @@ The compiler stops at the first error. Fix it and compile again.
 | `is in two sections` | List it in one canvas section only. |
 | `is not one of the model's` | A canvas section names something that does not exist, or a stock drawn in its table. |
 | `needs smooth formulas` | `Diff` or `implicit: true` reached a comparison, `floor`, `frac` or data. Write the rate of change yourself, or drop `implicit`. |
+| `render does not cover` | The drawing has something `render` cannot draw. The file itself may be fine; look at it in Minsky. |
+| `use a smaller scale` | The picture would be too large. Lower `scale` or draw an `area`. |
+| `its width in Minsky is not known` | `render` cannot place that character. Use another, or its LaTeX name. |
 | `would both be shown as` | Two names look the same in Minsky. Rename one or set `minsky_name`. |
 
 Warnings do not stop it, but each one means something is probably wrong:
@@ -1217,3 +1253,4 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
 8. Large models have canvas sections, and `chain_config` suits the reader.
 9. `mky.check(spec)` returns no warnings.
 10. `mky.run(spec)` reaches the end, and the results make economic sense.
+11. `mky.render(spec)` shows a canvas with nothing overlapping or too small to read (section 9).

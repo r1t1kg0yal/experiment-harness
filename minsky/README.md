@@ -12,9 +12,9 @@ guide, the tests, the proof and the conclusions. Minsky Web is a separate app in
 ```
 minsky/
 ├── mky/              what the agent gets, plus its tests
-│   ├── mky.py        the compiler: one file, standard library only
+│   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      how to write model.yml for it
-│   ├── test_mky.py   45 tests, run in real Minsky
+│   ├── test_mky.py   51 tests, run in real Minsky
 │   └── demo/         a four-sector rate-hike model, written from the guide alone
 ├── proof/            empirical and discrete-time models, checked against numpy and statsmodels
 └── test-engine/      Minsky's own engine, for our tests only; not in the repo, and the agent never needs it
@@ -29,7 +29,8 @@ An agent with `mky.py`, `GUIDE.md` and Python can do all of this without Minsky:
           │
           ▼                            ┌─→ build       a .mky that opens in Minsky
    writes model.yml ───┐               ├─→ run, sweep  results as numbers or CSV
-                       ├──→  mky.py  ──┼─→ estimates   coefficients, errors and fit
+                       ├──→  mky.py  ──┼─→ render      a picture of the canvas, as Minsky lays it out
+                       │               ├─→ estimates   coefficients, errors and fit
    or is given a .mky ─┘               ├─→ loops       what reinforces, what balances
                                        └─→ read, edit  .mky → model.yml, or change it in place
 ```
@@ -40,6 +41,7 @@ An agent with `mky.py`, `GUIDE.md` and Python can do all of this without Minsky:
 | Data | CSV series inside the model, history then forecast, scenarios, one set of equations for several countries | Fetching data |
 | Estimation | Ordinary least squares | Instruments, systems, Bayesian methods |
 | Drawing | Positions, sections, plots, joined equations, feedback loops | Changing the layout of an existing file |
+| Pictures | The canvas as Minsky shows it before a run, as PNG or SVG | Result lines in plots; groups, sheets, ravels, tables shown as icons |
 | Existing `.mky` files | 146 of 170 gave the same results after `edit` with no changes; the rest were refused with a reason | Files older than Minsky 2.19 |
 
 **Where it stands:** the compiler works and is checked against real Minsky. A fresh agent
@@ -57,6 +59,7 @@ whether an agent does useful work with it, have not been run.
 | 2026-12-27 | Discrete time, data and estimation merged into `mky.py`. Everything moved here from `agent-minsky`, and the 2.6 GB Minsky source cut to one 62 MB test file. Editing tested on 170 real files. Repo published |
 | 2026-12-27 | Feedback loops: `loops` lists them, and `canvas: {loops: true}` draws them as loops. The version in `agent-minsky` had only worked in a browser |
 | 2026-12-27 | Faulty drawings read as Minsky reads them: spare integrators, missing inputs, flows that divide by zero. A stock that nothing changes, usually a misspelled name, is reported. Checked against Minsky, and nothing else changed in the 170 real files |
+| 2026-12-27 | `render` draws the canvas without Minsky, so the agent can check a layout before handing over the file |
 
 ## Using the compiler
 
@@ -67,19 +70,37 @@ whether an agent does useful work with it, have not been run.
     python mky/mky.py estimates model.yml                        # its estimated equations
     python mky/mky.py layouts model.yml                          # ways to connect its equations
     python mky/mky.py loops model.yml                            # its feedback loops
+    python mky/mky.py render model.yml -o model.png              # its canvas, as Minsky draws it
 
 With `canvas: {loops: true}` in a `model.yml`, its feedback loops are drawn as loops, with
 icons turned to follow them and curved wires. The default is straight trees.
 
-Reading a `model.yml` needs PyYAML, and running one in continuous time needs scipy.
+Reading a `model.yml` needs PyYAML, running one in continuous time needs scipy, and a PNG needs numpy.
 The tests check the output in two unmodified versions of Minsky, 3.34.2 and the
 installed Ravel app's 3.18.0:
 
-    uv run --python /opt/homebrew/bin/python3 --with scipy,pyyaml python -m unittest discover mky
+    uv run --python /opt/homebrew/bin/python3 --with scipy,pyyaml,numpy python -m unittest discover mky
 
 `test-engine/pyminsky.so` is the engine of unmodified Minsky 3.34.2 as one file (62 MB,
 for a Mac with Homebrew's Python 3.14). It is not in the repo. To make it, clone that tag of
 `highperformancecoder/minsky` with its submodules and run `make NOWERROR=1 pyminsky.so`.
+
+## Is the picture right?
+
+`render` was compared with the pictures and port positions Minsky 3.34.2 gives for the
+same files, in its default font.
+
+| Compared | Result |
+|---|---|
+| Ports in 63 of the 170 files below, 10,357 of them | None more than 0.01 units off |
+| Ports in every model in the guide and the demo, with and without loops | None more than 0.02 units off; checked by the tests |
+| Every kind of icon, turned eight ways and resized | The same |
+| 11 pictures, pixel by pixel | At least 99.5% of the ink in each lies within 1.5 pixels of the other's |
+
+The other 107 files are refused with a reason, mostly for groups, sheets, tables shown as icons
+or age. The blank margin can differ by up to 2 pixels, and letters look slightly lighter.
+
+Letter shapes are Arimo's, under the SIL Open Font License, which is kept in `mky.py` with them.
 
 ## The question is really three questions
 
