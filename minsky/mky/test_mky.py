@@ -79,6 +79,10 @@ sys.path.insert(0, sys.argv[1])
 from pyminsky import minsky
 minsky.defaultFont("")                       # the font the app uses until someone picks another
 minsky.load(sys.argv[2])
+if sys.argv[4:]:
+    minsky.epsRel(1e-8); minsky.epsAbs(1e-8); minsky.reset(); minsky.running(True)
+    while minsky.t() < float(sys.argv[4]) - 1e-9:
+        minsky.step()
 minsky.renderCanvasToPNG(sys.argv[3])
 items = [minsky.model.items[k] for k in range(len(minsky.model.items))]
 print("RESULT" + json.dumps([struct.unpack(">II", open(sys.argv[3], "rb").read()[16:24]), [[i.classType(), i.x(), i.y(), [[i.portX(k), i.portY(k)] for k in range(i.portsSize())]] for i in items]]))
@@ -681,11 +685,11 @@ class Discrete(unittest.TestCase):
 
 
 
-def drawn_in_minsky(text):
-    """Minsky's own picture size, and where it puts every port, item by item."""
+def drawn_in_minsky(text, until=None):
+    """Minsky's own picture size, before or after a run, and where it puts every port, item by item."""
     with tempfile.TemporaryDirectory() as d:
         (Path(d) / 'a.mky').write_text(text, encoding='utf-8')
-        p = subprocess.run(['/opt/homebrew/bin/python3', '-c', DRAWN, str(HERE.parent / VERSIONS['3.34.2']), f'{d}/a.mky', f'{d}/a.png'], capture_output=True, text=True)
+        p = subprocess.run(['/opt/homebrew/bin/python3', '-c', DRAWN, str(HERE.parent / VERSIONS['3.34.2']), f'{d}/a.mky', f'{d}/a.png', *([] if until is None else [str(until)])], capture_output=True, text=True)
         return json.loads(p.stdout.split('RESULT')[1])
 
 
@@ -729,11 +733,92 @@ def sheet():
     return mky.write_xml(root)
 
 
+def plotted(**options):
+    """The bank model with other options on its first plot."""
+    return changed(BANK, lambda s: s['minsky_plots']['widgets'][0].update(options=options))
+
+
+class Explained(unittest.TestCase):
+    """The words on the canvas, and where legends and colours go."""
+
+    def notes(self, text, start):
+        return {i.findtext('tooltip'): i.findtext('detailedText') for i in mky.parse_xml(text).iterfind('items/Item')
+                if i.findtext('type') == 'Item' and (i.findtext('tooltip') or '').startswith(start)}
+
+    def test_equations_are_captioned(self):
+        captions = self.notes(mky.build(BANK), mky.CAPTION)
+        said = {n for n, d in mky.Model(BANK).info.items() if d.get('about') or d['tip']} & mky.Model(BANK).eqs.keys()
+        self.assertTrue(said)
+        self.assertEqual({*captions}, {mky.CAPTION + mky.Model(BANK).info[n]['label'] for n in said})
+        self.assertEqual(self.notes(mky.build({**BANK, 'canvas': {'captions': False}}), mky.CAPTION), {})
+
+    def test_an_edit_keeps_captions_true(self):
+        text = mky.build(GOODWIN)
+        name = next(n for n in GOODWIN['equations'])
+        spec = changed(mky.read(text), lambda s: s['equations'][name].update(description='Said another way'))
+        label = mky.Model(GOODWIN).info[name]['label']
+        after = mky.edit(text, spec)
+        self.assertEqual(self.notes(after, mky.CAPTION + label)[mky.CAPTION + label], f'{label}: Said another way')
+        spec['equations'][name]['formula'] = f"2 * ({spec['equations'][name]['formula']})"
+        again = mky.edit(after, spec)
+        tips = [i.findtext('tooltip') for i in mky.parse_xml(again).iterfind('items/Item')]
+        self.assertEqual(tips.count(mky.CAPTION + label), 1)
+        self.assertEqual(mky.edit(again, mky.read(again)), again)
+
+    def test_start_here(self):
+        spec = {**BANK, 'canvas': {'start_here': ['Set r_L to 0.1.'], 'controls': ['r_L']}}
+        text = mky.build(spec)
+        self.assertTrue(self.notes(text, mky.OWN_STEP)[mky.OWN_STEP].endswith('Set r_L to 0.1.'))
+        self.assertEqual(mky.read(text)['canvas']['controls'], ['r_L'])
+        self.assertEqual(mky.read(text)['canvas']['start_here'], ['Set r_L to 0.1.'])
+        self.assertNotIn('notes', mky.read(text) if 'notes' not in BANK else {})
+        self.assertEqual(self.notes(mky.build({**BANK, 'canvas': {'start_here': False}}), mky.START), {})
+
+    def test_tables_and_plots_keep_their_descriptions(self):
+        def describe(s):
+            s['godley_tables']['tables'][0]['description'] = 'Who lends'
+            s['minsky_plots']['widgets'][0]['description'] = 'What to watch'
+        again = mky.read(mky.build(changed(BANK, describe)))
+        self.assertEqual(again['godley_tables']['tables'][0]['description'], 'Who lends')
+        self.assertEqual(again['minsky_plots']['widgets'][0]['description'], 'What to watch')
+        text = mky.build(BANK)
+        spec = mky.read(text)
+        spec['godley_tables']['tables'][0]['description'] = 'Who lends'
+        self.assertEqual(mky.read(mky.edit(text, spec))['godley_tables']['tables'][0]['description'], 'Who lends')
+
+    def test_legends(self):
+        for given, written in ((None, 'boundingBox'), ('outside', 'boundingBox'), ('left', 'left'), ('right', 'right'), (False, None)):
+            with self.subTest(given):
+                text = mky.build(plotted(**({} if given is None else {'legend': given})))
+                plot = next(i for i in mky.parse_xml(text).iterfind('items/Item') if i.findtext('type') == 'PlotWidget')
+                self.assertEqual(plot.findtext('legend'), written)
+                self.assertEqual(mky.read(text)['minsky_plots']['widgets'][0].get('options', {}).get('legend', 'outside'), 'outside' if given is None else given)
+
+    def test_colours_when_the_right_side_has_more_lines(self):
+        ports = {'y_left': [{'variable': 'Loans', 'color': '#111111'}], 'y_right': [{'variable': 'Y', 'color': '#222222'}, {'variable': 'r_L', 'color': '#333333'}]}
+        spec = changed(BANK, lambda s: s['minsky_plots']['widgets'][0].update(ports=ports))
+        text = mky.build(spec)
+        plot = next(i for i in mky.parse_xml(text).iterfind('items/Item') if i.findtext('type') == 'PlotWidget')
+        self.assertEqual([mky.hex_colour([float(c.findtext(k)) for k in 'rgb']) for c in plot.iterfind('palette/*/colour')][:3], ['#111111', '#222222', '#333333'])
+        got = mky.read(text)['minsky_plots']['widgets'][0]['ports']
+        self.assertEqual([x['color'] for side in ('y_left', 'y_right') for x in got[side]], ['#111111', '#222222', '#333333'])
+
+    def test_messages(self):
+        cases = [('canvas.start_here is true, false or a list', {'start_here': 'Go'}), ("is not one of the model's parameters", {'controls': ['Loans']}),
+                 ('canvas.captions is', {'captions': 'yes'})]
+        for message, canvas in cases:
+            with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
+                mky.build({**BANK, 'canvas': canvas})
+        with self.assertRaisesRegex(mky.MkyError, 'use outside, left, right or false'):
+            mky.build(plotted(legend='top'))
+        self.assertTrue(any('y1min is left out' in w for w in mky.check(plotted(y1min=0))))
+
+
 class Drawing(unittest.TestCase):
     def same_as_minsky(self, text, values=True):
         size, items = drawn_in_minsky(text)
         root = mky.parse_xml(text)
-        ours = mky.Picture(root, mky.Opening(text) if values else None)
+        ours = mky.Picture(root, mky.Shown(text, text) if values else None)
         theirs = {(kind, round(x, 1), round(y, 1)): ports for kind, x, y, ports in items}
         pairs = []
         for i in root.iterfind('items/Item'):
@@ -774,6 +859,36 @@ class Drawing(unittest.TestCase):
         self.assertEqual(struct.unpack('>II', mky.render(text, area=(0, 0, 200, 100), scale=2)[16:24]), (400, 200))
         self.assertNotEqual(png, mky.render(text, scale=.5, values=False))
 
+    def test_after_a_run_the_size_is_minskys(self):
+        for spec, until in ((GOODWIN, 100), (SIM, 60)):
+            with self.subTest(spec['name']):
+                text = mky.build(spec)
+                size, _ = drawn_in_minsky(text, until)
+                shown = mky.Shown(spec, text, result=mky.run(spec, until=until))
+                left, top, right, bottom = mky.Picture(mky.parse_xml(text), shown, shown.lines).cv.whole()
+                self.assertLessEqual(max(abs(right - left - size[0]), abs(bottom - top - size[1])), 3)
+
+    def test_plots_fill_in_after_a_run(self):
+        result = mky.run(BANK, {'r_L': .04}, until=20)
+        text = mky.build(BANK)
+        shown = mky.Shown(BANK, text, result=result)
+        self.assertAlmostEqual(shown('r_L'), .04)
+        self.assertEqual(shown('Loans'), result['Loans'][-1])
+        plot = next(iter(shown.reader.pens))
+        self.assertEqual([(side, name) for side, _, _, name in shown.lines(plot)], [(0, 'Loans'), (0, 'Output'), (1, 'Interest rate')][:len(shown.lines(plot))])
+        self.assertEqual(shown.lines(plot)[0][2], result['Loans'])
+        self.assertEqual(mky.render(BANK, 'svg', result=result), mky.render(text, 'svg', result=mky.run(mky.read(text), {'r_L': .04}, until=20)))
+        self.assertNotEqual(mky.render(BANK, 'svg', result=result), mky.render(BANK, 'svg'))
+
+    def test_axes_after_a_run(self):
+        for ends, want in (((0, 10), (-1, 11)), ((5, 5), (0, 10)), ((-5, -5), (-10, 0)), ((0, 0), (-1, 1))):
+            self.assertEqual(mky.around(*ends, False), want)
+        self.assertEqual(mky.around(0, 10, True), (-1, 13))
+        self.assertEqual([x for _, x in mky.axis(0, 1)[0]][:3], ['0', '0.1', '0.2'])
+        self.assertEqual(mky.axis(0, 1, True)[0][1][1], '10%')
+        self.assertEqual(mky.axis(0, 9000)[1], mky.plain('×1000'))
+        self.assertEqual(mky.axis(0, 9000)[0][2][1], '2')
+
     def test_a_tables_hidden_variables_are_not_drawn(self):
         root = mky.parse_xml(mky.build(BANK))
         before = len(mky.Picture(root, None).cv.shapes)
@@ -794,6 +909,12 @@ class Drawing(unittest.TestCase):
         for message, source, how in cases:
             with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
                 mky.render(source, **how)
+        result = mky.run(BANK, until=5)
+        cases = [('does not come from a run of this model', GOODWIN, result), ('does not cover a bar plot after a run', plotted(plotType='bar'), result),
+                 ('does not cover y1min', text.replace('<legend>', '<y1min>0</y1min><legend>', 1), result)]
+        for message, source, ran in cases:
+            with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
+                mky.render(source, result=ran)
 
     def test_from_a_terminal(self):
         with tempfile.TemporaryDirectory() as d:
@@ -801,7 +922,11 @@ class Drawing(unittest.TestCase):
             run = lambda *a, **k: subprocess.run([sys.executable, str(HERE / 'mky.py'), *a], cwd=d, capture_output=True, text=True, **k)
             self.assertEqual(run('render', 'model.yml', '--scale', '0.5').returncode, 0)
             self.assertEqual(run('render', 'model.yml', '-o', 'part.svg', '--area', '0', '0', '300', '200', '--no-values').returncode, 0)
-            self.assertIn('wrote menu.png', run(input='8\nmodel.yml\n0.5\n\n\nmenu.png\nq\n').stdout)
+            self.assertEqual(run('render', 'model.yml', '-o', 'ran.png', '--scale', '0.5', '--run', '--set', 'r_L=0.04', '--until', '20').returncode, 0)
+            self.assertIn('wrote menu2.png', run(input='8\nmodel.yml\n0.5\n\n\ny\nr_L=0.04\n20\nmenu2.png\nq\n').stdout)
+            self.assertEqual((Path(d) / 'menu2.png').read_bytes(), (Path(d) / 'ran.png').read_bytes())
+            self.assertIn('add --run', run('render', 'model.yml', '--until', '20').stderr)
+            self.assertIn('wrote menu.png', run(input='8\nmodel.yml\n0.5\n\n\n\nmenu.png\nq\n').stdout)
             self.assertEqual((Path(d) / 'menu.png').read_bytes(), (Path(d) / 'model.png').read_bytes())
 
 

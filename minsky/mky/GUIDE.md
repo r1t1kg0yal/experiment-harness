@@ -58,8 +58,8 @@ leaves those parts of the file alone; `build` would lose them. `read` also
 reports a stock that nothing changes, which is usually a misspelled name and which
 stops the model from running in Minsky. To repair it, use the right name in every formula,
 delete the wrong one and call `edit`. `read` also
-recovers the canvas sections and the connections, which it names `as_drawn`, but
-not the other choices in `canvas`. A table comes back under its `display_name`. `edit` keeps the positions already in the file.
+recovers the canvas sections, `controls`, your own `start_here` steps and the connections, which it
+names `as_drawn`, but not the other choices in `canvas`. A table comes back under its `display_name`. `edit` keeps the positions already in the file.
 
 ## 2. The smallest model
 
@@ -230,7 +230,8 @@ notes:
   - Calibrated to annual data.       # each one is a text box at the top of the canvas
 ```
 
-The model's `name` is also shown there, with `description` as its hover text.
+The model's `name` is also shown there, and its `description` opens the Start here
+panel (section 9). Use `notes` for what neither of them says.
 
 ## 4. Names
 
@@ -303,6 +304,7 @@ godley_tables:
   tables:
     - name: Bank
       display_name: Private Banks    # optional title
+      description: Banks create deposits when they lend.    # optional, shown above the table
       asset_columns:     [{name: Loans}]
       liability_columns: [{name: Dep_F}, {name: Dep_H}]
       equity_column:     {name: E_B}
@@ -377,6 +379,7 @@ so the compiler stops if they differ. Prefer `flows:`, which says it once.
 minsky_plots:
   widgets:
     - title: Credit and output
+      description: Output turns down two years after lending does.    # optional, shown above the plot
       ports:
         y_left:  [{variable: Loans, label: Loans}, {variable: Y, label: Output}]
         y_right: [{variable: r_L, label: Interest rate}]
@@ -384,19 +387,23 @@ minsky_plots:
       ports:
         y_left: [{variable: omega}]
         x: lambda                    # leave out x to plot against time
-      options: {plotType: line, grid: true, legend: left}
+      options: {plotType: line, grid: true, legend: outside}
 ```
 
 - `label` is the legend text.
 - A line can also have `color: "#1f77b4"` (in quotes), `width` and `dash`
   (`solid`, `dash`, `dot`, `dashDot`):
   `{variable: Y, label: Output, color: "#1f77b4", width: 2, dash: dash}`.
-- `legend` is `left` (the default), `right` or `false`.
+- `legend` is `outside` (the default), `left`, `right` or `false`. Outside means beside
+  the frame, or above it if the plot has a right-hand axis. `left` and `right` are inside
+  the frame, where the legend can cover the lines.
 - `width` and `height` are in pixels; the defaults are 300 and 200.
 - `options` accepts `plotType` (`line`, `bar`, `scatter`, `line_scatter`),
   `grid`, `subgrid`, `legend`, `logx`, `logy`, `ypercent`, `xlabel`, `ylabel`,
-  `y1label`, and limits `xmin`, `xmax`, `ymin`, `ymax`, `y1min`, `y1max`. The
-  `y1` ones are for the right-hand axis.
+  `y1label`, and limits `xmin`, `xmax`, `ymin`, `ymax`, `y1max`. The `y1` ones are for
+  the right-hand axis. It has no `y1min`, because Minsky hides the lines when that is set.
+- A plot needs something on the left. With only `y_right`, Minsky leaves out the marks on
+  the time axis.
 - Put series of very different size on opposite axes.
 
 ## 8. Connecting equations
@@ -483,6 +490,10 @@ canvas:
   columns: 3             # columns of equations; chosen for you if left out
   bookmarks: true        # a Minsky bookmark for each section
   loops: false           # true draws feedback loops as loops
+  captions: true         # what each equation, table and plot is, in words
+  start_here:            # things to try, added to the Start here panel; false leaves it out
+    - Set g_slump to 0.12, the same as g_boom, then Reset and Play. Output keeps growing.
+  controls: [g_slump, r_L]    # the settings that matter most, beside the panel
   sections:
     - title: Credit
       note: Lending drives firms' deposits and so output.
@@ -510,6 +521,22 @@ plots on the right.
   equation of the chain is.
 - Section titles should say what that part of the economy does. About one section
   for every 5 to 10 equations reads well; split one that grows past 12.
+
+### Words on the canvas
+
+Someone who opens the file has not read your `model.yml`. Three things explain it to them:
+
+- **Start here** heads the canvas. It holds the model's `description`, how to run it, how to
+  read the boxes and tables, and the steps you give under `start_here`. Make each step one
+  change and what it shows, and run it first to be sure that it does.
+- **Main settings** stands beside it if you list parameters under `controls`: each with its
+  slider, its `description` and its range. Choose the three to six that drive the story.
+  A slider here is the same one as wherever else that parameter appears.
+- **Captions** come from each `description`, or from `short_description` if there is none, and
+  stand above the equation, table or plot. Write what it means, not the formula again.
+
+`edit` keeps the captions in step with the descriptions. An equation that had no description
+gets its caption when it is next redrawn, or when you `build`.
 
 ### Feedback loops
 
@@ -562,16 +589,25 @@ svg = mky.render(spec, 'svg')                            # text; needs no numpy
   enough to read, and that each section reads from left to right.
 - Fix a problem in `model.yml`: split a section, change `columns` or `spacing`, or
   join fewer equations (section 8). Then `build` and `render` again.
-- Variables show their opening values. `values=False` leaves the numbers out, which
+- Variables show their opening values, or their last ones after a run. `values=False` leaves the numbers out, which
   also works for a model that cannot be run yet.
-- Plots are empty, as they are in Minsky before a run. Use `run` for results.
+- Plots are empty, as they are in Minsky before a run. To fill them in, pass the result of
+  a run of the same source:
+
+  ```python
+  png = mky.render(spec, result=mky.run(spec, {'g_slump': 0.02}))
+  ```
+
+  This is the canvas as Minsky shows it when that run stops. The `.mky` file itself never holds
+  results: whoever opens it presses Play. After a run, `render` refuses bar plots.
 - Letter shapes differ slightly from Minsky's, but their widths do not. The layout is
   that of Minsky 3.34 on a Mac with its default font, Helvetica 12.
 - A few things in files made by hand are refused with the reason: groups, sheets,
   ravels, tables shown as icons, log axes, and files older than Minsky 3.
 
 From a terminal: `python mky.py render model.yml -o model.png --scale 0.4`, or
-`--area 0 1200 1400 900` for a part. A name ending in `.svg` gives an SVG.
+`--area 0 1200 1400 900` for a part. Add `--run` to fill in the plots, with `--set g_slump=0.02`
+and `--until 40` if you want them. A name ending in `.svg` gives an SVG.
 
 ## 10. Discrete time, data and estimation
 
@@ -1121,6 +1157,8 @@ The compiler stops at the first error. Fix it and compile again.
 | `canvas.loops: nothing to draw` | No loop meets the conditions in section 9. The model is drawn without loops. |
 | `is in two sections` | List it in one canvas section only. |
 | `is not one of the model's` | A canvas section names something that does not exist, or a stock drawn in its table. |
+| `is not one of the model's parameters` | `canvas.controls` takes parameters only, not stocks or equations. |
+| `result does not come from a run of this model` | Give `render` the result of `run` on the same spec or `.mky` text. |
 | `needs smooth formulas` | `Diff` or `implicit: true` reached a comparison, `floor`, `frac` or data. Write the rate of change yourself, or drop `implicit`. |
 | `render does not cover` | The drawing has something `render` cannot draw. The file itself may be fine; look at it in Minsky. |
 | `use a smaller scale` | The picture would be too large. Lower `scale` or draw an `area`. |
@@ -1136,6 +1174,7 @@ Warnings do not stop it, but each one means something is probably wrong:
 | `chain ... left out, because ...` | That link is impossible for the reason given. Everything else is still joined. |
 | `... is the end of a text cut off at a comma` | Put the whole text in quotes. See section 5. |
 | `... is not used` | A misspelled key, which has no effect until corrected. |
+| `y1min is left out` | Remove it. The right-hand axis then sets its own lower end. |
 | `is shown one step late` | A formula puts a whole series in a variable of its own. Write that part directly where it is used. |
 | `could not confirm that every definition of X agrees` | X appears twice in a form that cannot be compared. Check it by eye. |
 
@@ -1253,4 +1292,6 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
 8. Large models have canvas sections, and `chain_config` suits the reader.
 9. `mky.check(spec)` returns no warnings.
 10. `mky.run(spec)` reaches the end, and the results make economic sense.
-11. `mky.render(spec)` shows a canvas with nothing overlapping or too small to read (section 9).
+11. `mky.render(spec, result=mky.run(spec))` shows a canvas with nothing overlapping or too small
+    to read, and plots that show what their titles say (section 9).
+12. Each `start_here` step does what it says when you run it.

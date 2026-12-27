@@ -17,10 +17,6 @@ metadata:
   sectors: Households, firms, commercial banks, consolidated government and central bank
   status: Illustrative, not estimated
 
-notes:
-  - "Read down the canvas: balance sheets, then the rate rise, firms' profits, investment and borrowing, output and jobs, and finally who gains and who loses."
-  - "To see what the hike does, set the slider hike to 0 and run again. All ratios then stay almost flat."
-
 parameters:
   # Interest rates
   r_P0:       {default: 0.02, range: [0, 0.1], unit: 1/year, category: Interest rates, source: Stylised, short_description: Policy rate before the hike, description: Policy rate before the hiking cycle}
@@ -233,34 +229,34 @@ minsky_plots:
           - {variable: r_P, label: Policy rate, color: "#d62728", width: 2}
           - {variable: r_L, label: Loan rate, color: "#1f77b4", width: 2}
           - {variable: r_B, label: Rate on public debt, color: "#7f7f7f", dash: dash}
-      options: {grid: true, legend: left, xlabel: Year, ylabel: Rate per year}
+      options: {grid: true, xlabel: Year, ylabel: Rate per year}
     - title: Interest burden and profit rate
       ports:
         y_left:  [{variable: burden, label: Interest / operating profit, color: "#d62728", width: 2}]
         y_right: [{variable: prof_rate, label: Net profit rate (right), color: "#2ca02c", width: 2}]
-      options: {grid: true, legend: left, xlabel: Year}
+      options: {grid: true, xlabel: Year}
     - title: Investment and new borrowing
       ports:
         y_left:
           - {variable: Inv, label: Investment, color: "#1f77b4", width: 2}
           - {variable: Lend, label: New borrowing, color: "#d62728", width: 2}
           - {variable: Repay, label: Repayments, color: "#7f7f7f", dash: dash}
-      options: {grid: true, legend: left, xlabel: Year, ylabel: $ per year}
+      options: {grid: true, xlabel: Year, ylabel: $ per year}
     - title: Private debt to GDP
       ports:
         y_left: [{variable: debt_ratio, label: Loans / GDP, color: "#d62728", width: 2}]
-      options: {grid: true, legend: left, xlabel: Year}
+      options: {grid: true, xlabel: Year}
     - title: Output against trend
       ports:
         y_left:
           - {variable: Y_real, label: Real output, color: "#1f77b4", width: 2}
           - {variable: Y_trend, label: Trend, color: "#7f7f7f", dash: dash}
-      options: {grid: true, legend: left, xlabel: Year}
+      options: {grid: true, xlabel: Year}
     - title: Employment and wage growth
       ports:
         y_left:  [{variable: emp, label: Employment rate, color: "#1f77b4", width: 2}]
         y_right: [{variable: g_w, label: Wage growth (right), color: "#ff7f0e", width: 2}]
-      options: {grid: true, legend: left, xlabel: Year}
+      options: {grid: true, xlabel: Year}
     - title: Sector balances
       ports:
         y_left:
@@ -268,7 +264,7 @@ minsky_plots:
           - {variable: Bal_F, label: Firms, color: "#1f77b4", width: 2}
           - {variable: Bal_B, label: Banks, color: "#7f7f7f"}
           - {variable: Bal_G, label: Government, color: "#d62728", width: 2}
-      options: {grid: true, legend: left, xlabel: Year, ylabel: Share of GDP}
+      options: {grid: true, xlabel: Year, ylabel: Share of GDP}
       width: 400
       height: 260
 
@@ -292,6 +288,10 @@ canvas:
   plots: right
   spacing: normal
   arrange: down
+  start_here:
+    - Set hike to 0, then Reset and Play. Every ratio stays almost flat, so the movements you saw come from the rate rise.
+    - Set tau_L to 0.5. Loans reprice faster, and the squeeze on firms comes sooner and harder.
+  controls: [hike, t_hike, hike_years, tau_L, lev_b, k_prof]
   sections:
     - title: Who owes whom
       note: Four balance sheets. Every loan, deposit, bond and reserve is one sector's asset and another's debt.

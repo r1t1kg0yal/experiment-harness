@@ -14,7 +14,7 @@ minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      how to write model.yml for it
-│   ├── test_mky.py   51 tests, run in real Minsky
+│   ├── test_mky.py   61 tests, run in real Minsky
 │   └── demo/         a four-sector rate-hike model, written from the guide alone
 ├── proof/            empirical and discrete-time models, checked against numpy and statsmodels
 └── test-engine/      Minsky's own engine, for our tests only; not in the repo, and the agent never needs it
@@ -40,13 +40,14 @@ An agent with `mky.py`, `GUIDE.md` and Python can do all of this without Minsky:
 | Models | SFC with Godley tables, system dynamics; continuous or discrete time | Agent-based models, arrays |
 | Data | CSV series inside the model, history then forecast, scenarios, one set of equations for several countries | Fetching data |
 | Estimation | Ordinary least squares | Instruments, systems, Bayesian methods |
-| Drawing | Positions, sections, plots, joined equations, feedback loops | Changing the layout of an existing file |
-| Pictures | The canvas as Minsky shows it before a run, as PNG or SVG | Result lines in plots; groups, sheets, ravels, tables shown as icons |
+| Drawing | Positions, sections, plots, joined equations, feedback loops, a Start here panel, main settings, captions | Changing the layout of an existing file |
+| Pictures | The canvas as Minsky shows it before or after a run, with the plots filled in, as PNG or SVG | Bar plots after a run; log axes, groups, sheets, ravels, tables shown as icons |
 | Existing `.mky` files | 146 of 170 gave the same results after `edit` with no changes; the rest were refused with a reason | Files older than Minsky 2.19 |
 
-**Where it stands:** the compiler works and is checked against real Minsky. A fresh agent
-given only the guide wrote the demo model. The five experiments below, which test
-whether an agent does useful work with it, have not been run.
+**Where it stands:** the tool works end to end. The compiler is checked against real Minsky,
+and an agent in its own sandbox, given only `mky.py` and `GUIDE.md`, wrote a model, built
+it, ran it, swept it and drew its canvas. The five experiments below, which test whether an
+agent does useful work with it, have not been run.
 
 ## Log
 
@@ -60,6 +61,8 @@ whether an agent does useful work with it, have not been run.
 | 2026-12-27 | Feedback loops: `loops` lists them, and `canvas: {loops: true}` draws them as loops. The version in `agent-minsky` had only worked in a browser |
 | 2026-12-27 | Faulty drawings read as Minsky reads them: spare integrators, missing inputs, flows that divide by zero. A stock that nothing changes, usually a misspelled name, is reported. Checked against Minsky, and nothing else changed in the 170 real files |
 | 2026-12-27 | `render` draws the canvas without Minsky, so the agent can check a layout before handing over the file |
+| 2026-12-27 | An agent in a sandbox without Minsky went through everything `mky.py` does, from writing `model.yml` to the drawn canvas, and reported no failures. Every command except `estimates`, which the demo has no use for, also ran here on the demo with Python 3.12 and numpy 1.26 |
+| 2026-12-27 | The canvas explains itself: a Start here panel, the main settings with their sliders, and a caption on each equation, table and plot. Legends moved off the lines. `render` can show the plots after a run. Fixed: wrong line colours in plots with more lines on the right than on the left |
 
 ## Using the compiler
 
@@ -71,6 +74,7 @@ whether an agent does useful work with it, have not been run.
     python mky/mky.py layouts model.yml                          # ways to connect its equations
     python mky/mky.py loops model.yml                            # its feedback loops
     python mky/mky.py render model.yml -o model.png              # its canvas, as Minsky draws it
+    python mky/mky.py render model.yml --run --set hike=0.05     # the same after a run, plots filled in
 
 With `canvas: {loops: true}` in a `model.yml`, its feedback loops are drawn as loops, with
 icons turned to follow them and curved wires. The default is straight trees.
@@ -96,6 +100,7 @@ same files, in its default font.
 | Ports in every model in the guide and the demo, with and without loops | None more than 0.02 units off; checked by the tests |
 | Every kind of icon, turned eight ways and resized | The same |
 | 11 pictures, pixel by pixel | At least 99.5% of the ink in each lies within 1.5 pixels of the other's |
+| 5 pictures after a run: the demo and every model in the guide with a plot | At least 97.8% of the ink in each lies within 2 pixels of the other's; the curves look the same |
 
 The other 107 files are refused with a reason, mostly for groups, sheets, tables shown as icons
 or age. The blank margin can differ by up to 2 pixels, and letters look slightly lighter.
@@ -135,7 +140,7 @@ An agent is assumed to have one way to run code: a Python script in a sandbox.
 
 | Piece | Edits `.mky` | Runs models | Could work in a Python sandbox |
 |---|---|---|---|
-| `mky/mky.py`: one standard-library file that builds, reads, edits, checks and runs `.mky`, in continuous or discrete time, with data and estimation | Yes | Yes, without Minsky | Likely as it is; continuous runs also need scipy |
+| `mky/mky.py`: one file that builds, reads, edits, checks, runs and draws `.mky`, in continuous or discrete time, with data and estimation | Yes | Yes, without Minsky | Yes, an agent has used it in one; continuous runs also need scipy, and a PNG needs numpy |
 | `pyminsky`: Minsky's own engine, called from Python | Loads and saves | Yes, with no window | Only if built for the sandbox's system |
 | `../../agent-minsky/minsky_engine`: scipy solver for `model.yml` | No | Yes | Yes, with sympy and PyYAML |
 | `../../agent-minsky/minsky_dsl`: sends commands to the open Minsky app | Yes | Yes | No, it needs the app open |
@@ -270,5 +275,3 @@ got stuck on. Task 5 is also what `../../autoresearch/experiments/sfc-modeling/`
 ## Still to find out
 
 - Whether the people who would use the models have Minsky, or could install it.
-- Whether a restricted sandbox allows the standard-library modules `mky.py` imports,
-  mainly `xml.etree` and `zlib`.
