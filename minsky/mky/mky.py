@@ -11,6 +11,7 @@ Headless Minsky: model.yml <-> .mky, without the Minsky software.
     loops(spec)       model spec                 -> its feedback loops, and which of them are drawn as loops
     run(spec)         model spec                 -> {'t': [...], variable: [...]}, solved without Minsky
     sweep(spec, vary) model spec + settings      -> one row of results per combination of settings
+    compare(spec)     model spec with scenarios  -> {scenario: what run returns for it}
     estimates(spec)   model spec                 -> its coefficients, standard errors and fit
     render(source)    model spec or .mky text    -> a picture of the canvas, laid out as Minsky draws it
     lower(spec)       model spec                 -> the same model in plain parameters, stocks and equations
@@ -38,6 +39,7 @@ import io
 import itertools
 import math
 import re
+import shlex
 import struct
 import sys
 import textwrap
@@ -106,7 +108,7 @@ def ratio(over, under):
     return o[0] if len(o) == 1 and not u else ('prod', tuple(o), tuple(u))
 
 
-def compare(op, a, b):
+def comparison(op, a, b):
     if op in ('>', '>='):
         a, b, op = b, a, {'>': '<', '>=': '<='}[op]
     if op == '!=':
@@ -234,7 +236,7 @@ class Parser:
         a = self.sum()
         if self.peek() in ('<', '<=', '>', '>=', '==', '!='):
             op = self.take()[2]
-            a = compare(op, a, self.sum())
+            a = comparison(op, a, self.sum())
         return a
 
     def sum(self):
@@ -332,7 +334,7 @@ class Parser:
         if name in MANY_ARG and n:
             return args[0] if n == 1 else ('fn', MANY_ARG[name], tuple(args))
         if name in COMPARE and n == 2:
-            return compare(COMPARE[name], *args)
+            return comparison(COMPARE[name], *args)
         if back > 0:
             raise MkyError(f'{name}(-{back:g}) is a lag; set type: discrete to use lags')
         if name in ('d', 'dlog', 'observed', 'fitted'):
@@ -433,7 +435,14 @@ def written(a, label, level=0):
         return show(a, level)
     op, args = a[1], a[2]
     if op == 'switch':
-        s = ', '.join(f'{inner(v)} if {inner(args[0])} is {k}' for k, v in enumerate(args[1:-1])) + f', otherwise {inner(args[-1])}'
+        cases, rest = args[1:], args[-1]
+        same = {v: [k for k, w in enumerate(cases) if w == v] for v in cases}
+        if args[0] in (('var', SCENARIO), ('var', IN_FORCE)):           # never outside its cases, so any of them can be the rest
+            rest = max(reversed(cases), key=lambda v: len(same[v]))
+        else:
+            same = {k: [k] for k in range(len(cases) - 1)}
+        told = [(cases[k[0]], ', '.join(map(str, k[:-1])) + ' or ' * (len(k) > 1) + str(k[-1])) for v, k in same.items() if v != rest]
+        s = ', '.join(f'{inner(v)} if {inner(args[0])} is {k}' for v, k in told) + f', otherwise {inner(rest)}'
         return f'({s})' if level else s
     if op in ('lt', 'le', 'eq'):
         s = f"{inner(args[0], 1)} {dict(lt='<', le='≤', eq='=')[op]} {inner(args[1], 1)}"
@@ -631,6 +640,7 @@ class Model:
             raise MkyError('derivatives is a list, with entries such as {state_for: K, formula: I - delta * K}')
         spec = repeat(spec)
         self.files, self.warnings = files or {}, unused_keys(spec)
+        spec, self.menu, self.bases = scenario_menu(spec)               # scenario names; parameters they change -> their baselines
         self.spec, low = _lower(spec, self.files)
         self.source = {**low.rates, **low.eqs} if low else None         # the formulas before lower() rewrote them
         spec, self.solved, self.fits = self.spec, low.solved if low else [], low.fits if low else {}
@@ -807,6 +817,8 @@ class Model:
         self.selectors = {}
         for n, a in (*self.eqs.items(), *self.derivs.items()):
             self._selectors(n, a)
+        if self.menu:
+            self.params[SCENARIO]['cases'] = len(self.menu)
         for part in (self.eqs, self.derivs):
             part.update({n: guarded(a) for n, a in part.items()})
         for n, v in self.states.items():
@@ -819,11 +831,15 @@ class Model:
         """Parameters that only choose between cases step by 1 on their sliders. Comparisons that are almost never true are reported."""
         if a[0] == 'if' or a[:2] == ('fn', 'switch'):
             for x, cases in [(c, 2) for c, _ in a[1]] if a[0] == 'if' else [(a[2][0], len(a[2]) - 1)]:
-                if x[0] == 'var' and x[1] in self.params and 'series' not in self.params[x[1]]:
-                    p = self.params[x[1]]
-                    self.selectors[x[1]] = p['cases'] = max(cases, p.get('cases', 0))
+                v = x[1] if x[0] == 'var' else None
+                by = self.eqs.get(v, ())                # a choice that scenarios change is made with its baseline's slider
+                if by[:2] == ('fn', 'switch') and by[2][0] in (('var', SCENARIO), ('var', IN_FORCE)):
+                    v += '_base'
+                if v in self.params and 'series' not in self.params[v]:
+                    p = self.params[v]
+                    self.selectors[v] = p['cases'] = max(cases, p.get('cases', 0))
                     if p['value'] not in range(p['cases']):
-                        self.warnings.append(f"{n}: {x[1]} chooses between cases 0 to {cases - 1}, but is {p['value']:g}")
+                        self.warnings.append(f"{n}: {v} chooses between cases 0 to {cases - 1}, but is {p['value']:g}")
         if a[:2] == ('fn', 'eq') and self.spec.get('type') == 'continuous' and any(
                 mentions(x, ('time',)) or any(v not in self.params for v in names_in(x)) for x in a[2]):
             self.warnings.append(f'{n}: {show(a)} compares values that change without a break, so it is almost never true; use < or > instead')
@@ -1052,7 +1068,7 @@ class Model:
         self.sections, taken = [], {}
         known = {'equations': set(self.nodes), 'tables': {t['name'] for t in self.tables}, 'plots': {p['title'] for p in self.plots}}
         for s in c.get('sections') or []:
-            section = {'title': str(s.get('title') or ''), 'note': str(s.get('note') or '').strip()}
+            section = {'title': str(s.get('title') or ''), 'note': str(s.get('note') or '').strip(), 'made': bool(s.get('made'))}
             for kind, names in known.items():
                 section[kind] = list(s.get(kind) or [])
                 for n in section[kind]:
@@ -1063,11 +1079,12 @@ class Model:
                         raise MkyError(f"canvas: {n!r} is in two sections")
                     taken[kind, n] = len(self.sections)
             self.sections.append(section)
-        rest = {'title': 'Other' if self.sections else '', 'note': '',
+        rest = {'title': 'Other' if not all(s['made'] for s in self.sections) else 'Model' if self.sections else '', 'note': '', 'made': False,
                 **{k: [n for n in seq if (k, n) not in taken] for k, seq in
                    (('equations', list(self.nodes)), ('tables', [t['name'] for t in self.tables]), ('plots', [p['title'] for p in self.plots]))}}
         if any(rest[k] for k in known) or not self.sections:
             self.sections.append(rest)
+        self.sections.sort(key=lambda s: s['made'])                     # what the compiler wrote comes last
         self.section_of = {n: i for i, s in enumerate(self.sections) for n in s['equations']}
         self.chains = self.spec.get('chain_config') or {}
         self.links = self.connect(self.chains.get('default') or 'planar')
@@ -1522,6 +1539,106 @@ def repeat(spec):
     return spec
 
 
+SCENARIO, IN_FORCE = 'scenario', 'scenario_now'
+
+
+def scenario_menu(spec):
+    """
+    Write scenarios out as one setting that chooses, and a switch for each parameter they change. The parameter's own
+    name then holds the value in force, and its slider becomes name_base. Returns the spec, the scenario names and {name: name_base}.
+    """
+    given = spec.get('scenarios')
+    if given is None:
+        return spec, [], {}
+    if not isinstance(given, dict) or len(given) < 2 or not all(v is None or isinstance(v, dict) for v in given.values()):
+        raise MkyError('scenarios names two or more cases, such as {baseline: {}, rate rise: {r_P0: 0.05, from: 5}}')
+    names, cases = [str(n) for n in given], [dict(v or {}) for v in given.values()]
+    params, eqs, states = (dict(entries(k, spec)) for k in ('parameters', 'equations', 'state_variables'))
+    known, words = {*params, *eqs, *states}, ('description', 'from', 'until')
+    for n in names:
+        if _is_number(n):
+            raise MkyError(f'scenarios: give scenario {n!r} a name in words')
+    if set(cases[0]) - {'description'}:
+        raise MkyError(f"scenarios: the first one, {names[0]!r}, is the model as written, so it changes nothing: write {names[0]}: {{}}")
+    changes = [{n: v for n, v in c.items() if n not in words} for c in cases]
+    for name, c in zip(names[1:], changes[1:]):
+        if not c:
+            raise MkyError(f'scenario {name!r} changes nothing')
+        for n in c:
+            if n in eqs or n in states:
+                raise MkyError(f'scenario {name!r} sets {n}, which is not a parameter; add one that {n} depends on and set that')
+            if n not in params:
+                near = difflib.get_close_matches(str(n), params, 1)
+                raise MkyError(f'scenario {name!r} sets {n}, which is not a parameter' + (f' (did you mean {near[0]}?)' if near else ''))
+            if params[n].get('series'):
+                raise MkyError(f'scenario {name!r} sets {n}, which holds a whole series')
+    bases = {n: n + '_base' for n in params if any(n in c for c in changes)}
+    dated = any('from' in c or 'until' in c for c in cases)
+    for n in (SCENARIO, *[IN_FORCE] * dated, *bases.values(), *(w for w in words if w in params)):
+        if n in known:
+            raise MkyError(f'{n} is a name that scenarios need for themselves; rename yours')
+    for n, d in states.items():
+        v = d.get('initial', d.get('value'))
+        moved_ = [x for x in names_in(parse(v)) if x in bases] if isinstance(v, str) and not _is_number(v) else []
+        if moved_:
+            raise MkyError(f'scenarios change {moved_[0]}, which sets the opening value of {n}. A stock opens before any scenario acts, '
+                           'so use one parameter for the opening value and another for the scenarios')
+
+    def text(name, what, v):
+        if isinstance(v, bool) or not isinstance(v, (int, float, str)):
+            raise MkyError(f'scenario {name!r}: {what} is {v!r}; use a number or a formula')
+
+        def baseline(n):
+            if n in params:
+                return ('var', bases.get(n, n))
+            if n in known or n not in ('t', 'time', *CONSTANTS):
+                raise MkyError(f'scenario {name!r}: {what} uses {n}, but can only use parameters and t')
+            return ('var', n)
+        try:
+            return show(substitute(parse(v), baseline))
+        except MkyError as e:
+            raise e if str(e).startswith('scenario ') else MkyError(f'scenario {name!r}: {what}: {e}') from None
+
+    def period(name, c):
+        for w in ('from', 'until'):
+            if w in c and not _is_number(c[w]) and c[w] not in params:
+                raise MkyError(f'scenario {name!r}: {w} is {c[w]!r}; use a time as a number, or the name of a parameter')
+        if all(w in c and _is_number(c[w]) for w in ('from', 'until')) and float(c['from']) >= float(c['until']):
+            raise MkyError(f"scenario {name!r} ends at {c['until']}, before it starts")
+        return ' and '.join(f't {op} {text(name, w, c[w])}' for w, op in (('from', '>='), ('until', '<')) if w in c)
+    when = [period(n, c) for n, c in zip(names, cases)]
+    made, setting = {}, SCENARIO
+    if dated:
+        one = f'Piecewise(({SCENARIO}, {when[1]}), (0, True))' if len(set(when[1:])) == 1 else None
+        each = f"{SCENARIO} * Switch({SCENARIO}, {', '.join(w or '1' for w in when)})"                 # a condition is worth 1 or 0
+        made[IN_FORCE], setting = {'formula': one or each, 'description': f'The scenario in force now; 0 is the {names[0]}'}, IN_FORCE
+    for n, base in bases.items():
+        d = {k: v for k, v in params[n].items() if k in _DOC.split()}
+        made[n] = {**d, 'formula': f"Switch({setting}, {', '.join(text(s, n, c[n]) if n in c else base for s, c in zip(names, changes))})"}
+
+    def slider_for(n, d):
+        if n not in bases:
+            return n, d
+        more = {k: f'Baseline value. {d[k]}' for k in ('description', 'short_description', 'detailed_description') if d.get(k)}
+        return bases[n], {**d, **(more or {'description': f'Baseline value of {n}'}), **({'minsky_name': f"{d['minsky_name']} base"} if d.get('minsky_name') else {})}
+    menu = {SCENARIO: {'default': 0, 'range': [0, len(names) - 1], 'description': ', '.join(f'{k} {n}' for k, n in enumerate(names))}}
+    lines = [f"0 {names[0]}: {cases[0].get('description') or 'the model as written'}"]
+    for k, (name, c) in enumerate(zip(names, cases)):
+        if k:
+            span = ''.join(f' {w} {c[w]}' for w in ('from', 'until') if w in c)
+            lines.append(f"{k} {name}: " + str(c.get('description') or ', '.join(f'{n} becomes {text(name, n, v)}' for n, v in changes[k].items()) + span))
+    canvas_ = dict(spec.get('canvas') or {})
+    placed = {n for x in canvas_.get('sections') or [] for n in x.get('equations') or []}
+    own = [n for n in made if n not in placed]
+    if own:
+        canvas_['sections'] = [*(canvas_.get('sections') or []),
+                               {'title': 'Scenarios', 'note': '\n'.join(wrapped(x, 110) for x in lines), 'equations': own, 'made': True}]
+    controls = [bases.get(n, n) for n in canvas_.get('controls') or []]
+    canvas_['controls'] = controls if SCENARIO in controls else [SCENARIO, *controls]
+    return {**{k: v for k, v in spec.items() if k != 'scenarios'}, 'parameters': {**menu, **dict(slider_for(n, d) for n, d in params.items())},
+            'equations': {**made, **eqs}, 'canvas': canvas_}, names, bases
+
+
 def month_number(label):
     """1990, 1990Q2, 1990M07, 1990-07 or 1990-07-31, as months since year 0."""
     m = re.fullmatch(r'(\d{4})(?:-?([QqMm-])(\d{1,2})(?:-\d{1,2})?)?', label.strip())
@@ -1912,7 +2029,7 @@ class Lowering:
             residual = self.put(e + '_residual', total((now['y'],), (V(fit['const']), *(ratio((V(b), now[b]), ()) for b in fit['slopes']))),
                                 'Data', f'Residual of {e} in the current period; after the data end, the last one')
             # Minsky's switch passes on a missing value even from the side it does not choose, hence hold above
-            within = F('and_', compare('>', V('use_residuals'), N(0.5)), compare('<=', self.now(), N(fit['last'] - self.start + 1e-6)))
+            within = F('and_', comparison('>', V('use_residuals'), N(0.5)), comparison('<=', self.now(), N(fit['last'] - self.start + 1e-6)))
             self.put(e + '_add', ('if', ((within, residual),), N(0)), 'Data',
                      f'Residual added to {e}: only while use_residuals is 1 and the data last')
         return total((V(fit['const']), *(ratio((V(b), self.clean(fit['x'][b])), ()) for b in fit['slopes']), V(e + '_add')), ())
@@ -2168,7 +2285,8 @@ class Lowering:
         made = [{'title': k, 'note': notes[k], 'equations': v} for k, v in self.sections.items() if v]
         if made:
             canvas_ = dict(self.spec.get('canvas') or {})
-            own = [dict(x) for x in canvas_.get('sections') or []]
+            given = [dict(x) for x in canvas_.get('sections') or []]
+            own, made = [x for x in given if not x.get('made')], [{k: v for k, v in x.items() if k != 'made'} for x in given if x.get('made')] + made
             things = {'equations': [n for n in (*self.out, *self.rates) if n not in self.net],
                       'tables': [t['name'] for t in self.books],
                       'plots': [str(w.get('title') or '') for w in (self.spec.get('minsky_plots') or {}).get('widgets') or []]}
@@ -2184,7 +2302,7 @@ def lower(spec, files=None):
     Write a model's lags, data, estimates and simultaneous equations out as plain parameters, stocks and
     equations. A discrete model comes back as type stepped, in which a stock's name means its opening balance.
     """
-    return _lower(repeat(spec), files)[0]
+    return _lower(scenario_menu(repeat(spec))[0], files)[0]
 
 
 def _lower(spec, files):
@@ -2306,8 +2424,8 @@ _DOC = 'description short_description detailed_description minsky_name unit cate
 KEYS = {k: (set(a.split()), set(b.split())) for k, (a, b) in {
     '': ('name type description author metadata parameters state_variables equations derivatives data_sources '
          'algebraic_variables godley_tables minsky_plots chain_config canvas simulation notes unsupported '
-         'data sample estimates for_each ' + ' '.join(ABOUT),
-         'plots layout mode simulation_config presets default_plot estimator_config dsl_emit_order experiments'),
+         'data sample estimates for_each scenarios ' + ' '.join(ABOUT),
+         'layout mode simulation_config default_plot estimator_config dsl_emit_order'),
     'parameters': (_DOC + ' default value range series', 'type label symbol'),
     'state_variables': (_DOC + ' initial value', 'label symbol'),
     'equations': (_DOC + ' formula value initial', 'label symbol'),
@@ -2328,7 +2446,7 @@ KEYS = {k: (set(a.split()), set(b.split())) for k, (a, b) in {
     'chain_config': ('default named_configurations', 'architecture author chains'),
     'chain': ('label description equation_chains chains', ''),
     'canvas': ('tables plots spacing arrange ratio columns bookmarks loops captions start_here controls sections', ''),
-    'section': ('title note equations tables plots', ''),
+    'section': ('title note equations tables plots', 'made'),
     'simulation': (' '.join(SIM_DEFAULT), 'mode gs_max_iter gs_relax'),
 }.items()}
 
@@ -2350,7 +2468,11 @@ def unused_keys(spec):
     for k in spec:
         if str(k).startswith('tensor'):
             raise MkyError(f'{k}: array models are not supported')
-    look('', '', spec)
+    if not isinstance(spec.get('godley_tables') or {}, dict):
+        raise MkyError('godley_tables holds a list called tables: {tables: [{name: Bank, asset_columns: [...], flows: [...]}]}')
+    instead = {'presets': 'scenarios', 'experiments': 'scenarios', 'plots': 'minsky_plots'}
+    look('', '', {k: v for k, v in spec.items() if k not in instead})
+    out += [f'{k!r} is not used; write {v} instead' for k, v in instead.items() if k in spec and not (k == 'plots' and v in spec)]
     for section in ('parameters', 'state_variables', 'equations', 'algebraic_variables'):
         for n, d in entries(section, spec):
             look(f'{section}.{n}: ', section, d)
@@ -2759,6 +2881,8 @@ class Drawer:
         inner, spot, beside, above = h - 10 - used, (.1, .95), 0, 0
         if options['legend'] == 'outside':
             letters, rows = max(len(tip or self.m.info[v]['tip'] or v) for v, tip, _ in (*left, *right, ('', ' ', ()))), len(left) + len(right)
+            if self.m.menu:                             # render can show every scenario at once, and then names them here
+                letters, rows = max(letters, *map(len, self.m.menu)), max(rows, math.ceil((len(self.m.menu) + rows) / 2))
             if right:
                 above = 0.09 * inner * rows + 8
                 spot = 0, 1 + (used + above) / inner
@@ -2837,6 +2961,8 @@ class Drawer:
         if m.params:
             steps.append('A blue box with a dot is a setting. Drag the dot, then press Reset and Play to see what changes.'
                          + (' The main ones are beside this note.' if c['controls'] else ''))
+        if m.menu:
+            steps.append(f"The setting {SCENARIO} picks what happens: {m.info[SCENARIO]['about']}. It can also be changed while the model runs.")
         named = [re.sub(r'(?<![\\\w])[^\W\d]\w*', lambda w: self.label(w[0]) if w[0] in m.info else w[0], x) for x in c['steps']]
         steps.append('A red box is calculated. A name that appears in several places is the same variable everywhere.')
         if m.tables:
@@ -4156,7 +4282,7 @@ def edit(text, spec, files=None):
                 if before != after and not (n in new.params and 'series' in after):
                     v = after['value'] if n in new.params else after
                     replace(i, 'init', d.label(v) if isinstance(v, str) else number(v))
-                    if n in new.params and before['range'] != after['range']:
+                    if n in new.params and tuple(slider_ends(before)) != tuple(slider_ends(after)):
                         for s in i.findall('slider'):
                             i.remove(s)
                         slider(i, after)
@@ -4329,7 +4455,16 @@ class Runner:
 
     # settings ------------------------------------------------------------
     def check_names(self, settings):
+        """The settings as numbers, or the reason they cannot be used."""
+        settings, names = dict(settings), self.m.menu
+        if names and SCENARIO in settings:
+            v = settings[SCENARIO]
+            settings[SCENARIO] = v = names.index(v) if v in names else float(v) if _is_number(v) else v
+            if v not in range(len(names)):
+                raise MkyError(f"there is no scenario {v!r}; this model has {', '.join(f'{k} {n}' for k, n in enumerate(names))}")
         for n in settings:
+            if n in self.m.bases:
+                raise MkyError(f'{n} is chosen by the scenarios; set {self.m.bases[n]}, its value in the baseline')
             if n in self.m.eqs:
                 raise MkyError(f'{n} is calculated by the model, so it cannot be set; set a parameter it depends on')
             if 'series' in self.m.params.get(n, {}):
@@ -4339,9 +4474,10 @@ class Runner:
                 raise MkyError(f'{n} is not a parameter or stock' + (f' (did you mean {near[0]}?)' if near else ''))
             if not _is_number(settings[n]) or not math.isfinite(float(settings[n])):
                 raise MkyError(f'{n} is set to {settings[n]!r}, which is not a number')
+        return settings
 
     def opening(self, settings):
-        self.check_names(settings)
+        settings = self.check_names(settings)
         env = {n: v if isinstance(v, dict) else float(settings.get(n, v)) for n, v in self.m.start().items() if n in self.m.params}
         for n, v in self.m.states.items():
             env[n] = float(settings[n]) if n in settings else env[v] if isinstance(v, str) else v
@@ -4500,6 +4636,29 @@ def run(spec, set=None, until=None, every=None, files=None):
     reported once per period, and its stocks, as in Minsky, at their opening balance.
     """
     return Runner(spec, files).run(set, until, every)
+
+
+def compare(spec, scenarios=None, set=None, until=None, every=None, files=None, progress=None):
+    """
+    Run a model once for each of its scenarios, or for the ones named. Returns {scenario: what run returns}, which
+    render can draw as one picture. set, until and every apply to every run. progress(done, total) is called after each.
+    """
+    runner = Runner(spec, files)
+    if not runner.m.menu:
+        raise MkyError('this model names no scenarios; add a scenarios section, or call run once for each case')
+    if SCENARIO in (set or {}):
+        raise MkyError('compare sets the scenario itself; name the ones to run instead')
+    names, out = runner.m.menu if scenarios is None else [scenarios] if isinstance(scenarios, str) else list(scenarios), {}
+    for n in names:
+        runner.check_names({**(set or {}), SCENARIO: n})
+    for i, n in enumerate(names, 1):
+        try:
+            out[n] = runner.run({**(set or {}), SCENARIO: n}, until, every)
+        except MkyError as e:
+            raise MkyError(f'scenario {n!r}: {e}') from None
+        if progress:
+            progress(i, len(names))
+    return out
 
 
 def estimates(spec, files=None):
@@ -4947,8 +5106,8 @@ LINE_ICONS = {'and_': [('M', (-4, 3)), ('L', (-1, -3)), ('L', (2, 3))], 'or_': [
 class Picture:
     """A .mky file drawn as Minsky draws it. ports: id -> (x, y)."""
 
-    def __init__(self, root, values, lines=None):
-        self.values, self.lines, self.cv, self.ports = values, lines, Canvas(), {}
+    def __init__(self, root, values, lines=None, runs=()):
+        self.values, self.lines, self.runs, self.cv, self.ports = values, lines, runs, Canvas(), {}
         if root.find('groups') is not None and len(root.find('groups')):
             raise MkyError('render does not cover groups; ungroup them in Minsky first')
         self.items = [{c.tag: c for c in e} for e in root.iterfind('items/Item')]
@@ -5344,7 +5503,8 @@ class Picture:
             raise MkyError(f"render does not cover y1min on plot '{title}' after a run")
         out, shared = [], self.word(i, 'plotType') or 'line'
         looks = list(i['palette']) if 'palette' in i else []
-        for k, (side, xs, ys, name) in enumerate(self.lines(self.word(i, 'id'))):
+        for k, (side, xs, ys, name, *which) in enumerate(self.lines(self.word(i, 'id'))):
+            run, k = which or (None, k)
             look = looks[k % len(looks)] if looks else None
             get = lambda tag, usual: (look.findtext(tag) if look is not None else None) or usual
             kind = get('plotType', 'automatic')
@@ -5354,7 +5514,9 @@ class Picture:
                 raise MkyError(f"render does not cover a {kind} plot after a run ('{title}')")
             colour = tuple(float(look.findtext(f'colour/{c}')) for c in 'rgb') if look is not None else PALETTE[k % len(PALETTE)]
             out.append({'side': side, 'x': xs, 'y': ys, 'name': name, 'kind': kind, 'colour': colour, 'width': float(get('width', 1)),
-                        'dashes': {'dash': [5, 2], 'dot': [2, 3], 'dashDot': [5, 2, 2, 2]}.get(get('dashStyle', 'solid'))})
+                        'dashes': {'dash': [5, 2], 'dot': [2, 3], 'dashDot': [5, 2, 2, 2]}.get(get('dashStyle', 'solid')), 'of': (run, k)})
+            if run is not None:                         # several runs: the colour says which run, the dashes which variable
+                out[-1].update(colour=PALETTE[run], dashes=[None, [5, 2], [2, 3], [5, 2, 2, 2]][k] if k < 4 else [3 * k, 2])
         return out
 
     def limits(self, i, pens):
@@ -5482,16 +5644,21 @@ class Picture:
         get = lambda tag, usual: float((at.findtext(tag) if at is not None else None) or usual)
         x, y = {'left': (.1, .95), 'right': (.9, .95)}.get(where) or (get('legendLeft', .1), get('legendTop', .95))
         x, y, size = x * w, h - y * h, 2 * get('legendFontSz', .03) * h
-        rows = [(p, Text(latex(p['name']), size)) for p in pens if p['name']]
+        if self.runs:
+            kinds = [{**p, 'colour': BLACK} for p in pens if p['of'][0] == 0]
+            pens = [{**kinds[0], 'colour': PALETTE[r], 'dashes': None, 'name': n} for r, n in enumerate(self.runs)] + (kinds if len(kinds) > 1 else [])
+        rows = [(p, Text(latex(p['name'], 'regular' if self.runs else 'italic'), size)) for p in pens if p['name']]
         if not rows:
             return
-        frame = box(x, y, max(t.width for _, t in rows) + .06 * w, 1.5 * size * len(rows))
+        deep = math.ceil(len(rows) / 2) if self.runs and get('legendTop', .95) > 1.001 else len(rows)       # above the frame there is room for two columns
+        wide = max(t.width for _, t in rows) + .06 * w
+        frame = box(x, y, wide * math.ceil(len(rows) / deep), 1.5 * size * deep)
         self.cv.stroke(frame)
         self.cv.fill(frame, (1, 1, 1), .7)
-        for p, text in rows:
-            self.cv.stroke(lines(((x, y + .8 * size), (x + .05 * w, y + .8 * size))), p['colour'], p['width'], p['dashes'])
-            self.cv.text(text, x + .06 * w, y, p['colour'])
-            y += 1.5 * size
+        for k, (p, text) in enumerate(rows):
+            u, v = x + k // deep * wide, y + k % deep * 1.5 * size
+            self.cv.stroke(lines(((u, v + .8 * size), (u + .05 * w, v + .8 * size))), p['colour'], p['width'], p['dashes'])
+            self.cv.text(text, u + .06 * w, v, p['colour'])
 
     # wires ----------------------------------------------------------------
     def wire(self, e):
@@ -5815,15 +5982,22 @@ def render(source, kind='png', files=None, scale=1.0, area=None, values=True, pr
     gives it. source is a spec or .mky text. Returns the bytes of a PNG, which needs numpy, or the text of an SVG.
     area (left, top, width, height) draws part of the canvas, in the units of x and y in the .mky. values=False leaves out
     the numbers on variables, and so can draw a model that run cannot solve. result is what run returned for the same source:
-    the plots are then filled in, and variables show their last values, as in Minsky when a run has stopped.
+    the plots are then filled in, and variables show their last values, as in Minsky when a run has stopped. result can also
+    hold several runs, as compare returns them: {name: run}. Plots then show them all, and variables show no values.
     """
     if kind not in ('png', 'svg'):
         raise MkyError(f"render makes png or svg, not {kind!r}")
     if not (_is_number(scale) and 0 < float(scale) < math.inf):
         raise MkyError('scale must be more than 0')
     text = build(source, files) if isinstance(source, dict) else source
-    shown = Shown(source, text, files, result) if values or result is not None else None
-    cv = Picture(parse_xml(text), shown if values else None, shown.lines if result is not None else None).cv
+    if result and 't' not in result and all(isinstance(r, dict) and 't' in r for r in result.values()):
+        if len(result) > len(PALETTE):
+            raise MkyError(f'render can tell {len(PALETTE)} runs apart, not {len(result)}; leave some out')
+        each = [Shown(source, text, files, r).lines for r in result.values()]
+        cv = Picture(parse_xml(text), None, lambda plot: [(*x, r, k) for r, f in enumerate(each) for k, x in enumerate(f(plot))], list(result)).cv
+    else:
+        shown = Shown(source, text, files, result) if values or result is not None else None
+        cv = Picture(parse_xml(text), shown if values else None, shown.lines if result is not None else None).cv
     if area is None:
         left, top, right, bottom = cv.whole()
         area = left, top, right - left, bottom - top
@@ -5881,9 +6055,9 @@ def settings(texts):
     out = {}
     for x in texts or []:
         n, _, v = x.partition('=')
-        if not _is_number(v):
+        if not _is_number(v) and (n.strip() != SCENARIO or not v):
             raise MkyError(f'cannot read setting {x!r}; write name=number')
-        out[n.strip()] = float(v)
+        out[n.strip()] = float(v) if _is_number(v) else v
     return out
 
 
@@ -5898,6 +6072,8 @@ def grid(texts):
             out[n.strip()] = [round(lo + (hi - lo) * i / (k - 1), 12) for i in range(k)]
         elif v and all(map(_is_number, v.split(','))):
             out[n.strip()] = [float(y) for y in v.split(',')]
+        elif v and n.strip() == SCENARIO:
+            out[SCENARIO] = [y.strip() for y in v.split(',')]
         else:
             raise MkyError(f'cannot read {x!r}; write name=1,2,4 or name=from:to:count')
     return out
@@ -5917,8 +6093,13 @@ def save_csv(names, rows, path):
 
 
 def act(command, source, changes=None, out=None, chains=None, every=None, set=None, until=None, show=None, vary=None, measure=None,
-        scale=1.0, area=None, values=True, filled=False):
-    source = str(source)
+        scale=1.0, area=None, values=True, filled=False, only=None):
+    source, last = str(source), [time.monotonic()]
+
+    def counted(done, of):
+        if time.monotonic() - last[0] > 3 and done < of:
+            last[0] = time.monotonic()
+            print(f'  {done} of {of} runs', flush=True)
     if command == 'build':
         spec = load_yaml(source)
         files = csv_files(spec)
@@ -5988,7 +6169,7 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
             save_csv(list(result), zip(*result.values()), out)
     elif command == 'render':
         out = out or str(Path(source).with_suffix('.png'))
-        is_mky, last = source.endswith('.mky'), [time.monotonic()]
+        is_mky = source.endswith('.mky')
         spec = load_mky(source) if is_mky else load_yaml(source)
 
         def drawing(done, of):
@@ -5996,7 +6177,9 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
                 last[0] = time.monotonic()
                 print(f'  {done:,} of {of:,} shapes drawn', flush=True)
         files, result = None if is_mky else csv_files(spec), None
-        if filled:
+        if only is not None:
+            result = compare(read(spec) if is_mky else spec, only or None, settings(set), until, files=files, progress=counted)
+        elif filled:
             result = run(read(spec) if is_mky else spec, settings(set), until, files=files)
         elif set or until is not None:
             raise MkyError('--set and --until change a run, so add --run')
@@ -6007,17 +6190,28 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
         cases = grid(vary)
         if not cases:
             raise MkyError('say what to vary, such as --vary hike=0:0.05:6')
-        last = [time.monotonic()]
-
-        def progress(done, of):
-            if time.monotonic() - last[0] > 3 and done < of:
-                last[0] = time.monotonic()
-                print(f'  {done} of {of} runs', flush=True)
-        rows = sweep(spec, cases, measure, until, every, files, progress)
+        rows = sweep(spec, cases, measure, until, every, files, counted)
         names = list(dict.fromkeys(k for row in rows for k in row))
         table(names, [[row.get(n, '') for n in names] for row in rows])
         if out:
             save_csv(names, [[row.get(n, '') for n in names] for row in rows], out)
+    elif command == 'compare':
+        spec, files = load(source)
+        runs = compare(spec, only or None, settings(set), until, every, files, counted)
+        first = next(iter(runs.values()))
+        for n in show or []:
+            if n not in first:
+                raise MkyError(f'{n} is not in the model')
+        plots = Model(spec, files).plots
+        what = measure or [f'last {n}' for n in dict.fromkeys(v for p in plots for v, *_ in (*p['left'], *p['right'])) if n in first]
+        if what:
+            table(['scenario', *what], [[n, *(globals()['measure'](r, w) for w in what)] for n, r in runs.items()])
+        for n in show or []:
+            print(f'\n{n}')
+            rows = list(zip(first['t'], *(r[n] for r in runs.values())))
+            table(['t', *runs], [rows[round(i * (len(rows) - 1) / 10)] for i in range(11)] if len(rows) > 11 else rows)
+        if out:
+            save_csv(['scenario', *first], [[n, *row] for n, r in runs.items() for row in zip(*r.values())], out)
 
 
 MENU = (('build', 'Build a .mky from a model.yml'), ('read', 'Read a .mky into a model.yml'),
@@ -6025,7 +6219,8 @@ MENU = (('build', 'Build a .mky from a model.yml'), ('read', 'Read a .mky into a
         ('layouts', 'List the ways a model.yml can be connected, and optionally build each'),
         ('loops', 'List the feedback loops of a model.yml or .mky'),
         ('estimates', 'Show the coefficients a model.yml estimates'), ('render', 'Draw the canvas of a model.yml or .mky as Minsky shows it'),
-        ('run', 'Run a model.yml or .mky without Minsky'), ('sweep', 'Run it over many parameter values'))
+        ('run', 'Run a model.yml or .mky without Minsky'), ('sweep', 'Run it over many parameter values'),
+        ('compare', 'Run each scenario of a model.yml and set them side by side'))
 
 
 def interactive():
@@ -6047,11 +6242,14 @@ def interactive():
         more = {}
         if command == 'layouts':
             more['every'] = input('List every combination? y/N: ').strip().lower() == 'y'
-        if command == 'run':
-            more['set'] = input('Change settings, such as hike=0.02 tau=3 (Enter for none): ').split()
+        if command in ('run', 'compare'):
+            more['set'] = shlex.split(input('Change settings, such as hike=0.02 tau=3 (Enter for none): '))
             more['show'] = input('Variables to show (Enter for the plotted ones): ').replace(',', ' ').split()
+        if command == 'compare':
+            more['only'] = [x.strip() for x in input('Scenarios, separated by commas (Enter for all): ').split(',') if x.strip()]
         if command == 'sweep':
-            more['vary'] = input('Vary, such as hike=0:0.05:6 tau=1,2,4: ').split()
+            more['vary'] = shlex.split(input('Vary, such as hike=0:0.05:6 tau=1,2,4: '))
+        if command in ('sweep', 'compare'):
             more['measure'] = [x.strip() for x in input('Measure, such as min emp, last Y (Enter for the plotted ones): ').split(',') if x.strip()] or None
         if command == 'render':
             size, part = input('Scale (Enter for 1): ').strip(), input('Area, as left top width height (Enter for everything): ').replace(',', ' ').split()
@@ -6060,21 +6258,23 @@ def interactive():
                 continue
             more.update(scale=float(size or 1), area=[float(x) for x in part] or None, values=input('Show values on variables? Y/n: ').strip().lower() != 'n',
                         filled=input('Run it first, so that the plots fill in? y/N: ').strip().lower() == 'y')
+            if more['filled'] and source.endswith(('.yml', '.yaml')) and Path(source).expanduser().is_file() and 'scenarios' in load_yaml(source):
+                more['only'] = [] if input('Draw every scenario together? y/N: ').strip().lower() == 'y' else None
             if more['filled']:
-                more['set'] = input('Change settings, such as hike=0.02 tau=3 (Enter for none): ').split()
+                more['set'] = shlex.split(input('Change settings, such as hike=0.02 tau=3 (Enter for none): '))
                 until = input('Stop at (Enter for the model\'s own): ').strip()
                 if until and not _is_number(until):
                     print('That must be a number.')
                     continue
                 more['until'] = float(until) if until else None
-        if command in ('run', 'sweep'):
+        if command in ('run', 'sweep', 'compare'):
             until, gap = input('Stop at (Enter for the model\'s own): ').strip(), input('Time between results (Enter for a 200th of the run): ').strip()
             if any(x and not _is_number(x) for x in (until, gap)):
                 print('Those must be numbers.')
                 continue
             more.update(until=float(until) if until else None, every=float(gap) if gap else None)
         ask = {'check': None, 'loops': None, 'estimates': 'Save as CSV (Enter to skip): ', 'layouts': 'Folder to build them in (Enter to only list): ', 'run': 'Save all results as CSV (Enter to skip): ',
-               'sweep': 'Save as CSV (Enter to skip): ', 'render': 'Save as .png or .svg (Enter for a .png beside the model): '}.get(command, 'Save as (Enter for the default): ')
+               'sweep': 'Save as CSV (Enter to skip): ', 'compare': 'Save all results as CSV (Enter to skip): ', 'render': 'Save as .png or .svg (Enter for a .png beside the model): '}.get(command, 'Save as (Enter for the default): ')
         out = input(ask).strip().strip('"\'') if ask else None
         try:
             act(command, source, changes, out or None, chains or None, **more)
@@ -6096,11 +6296,14 @@ def main():
             p.add_argument('--chains', help='a way of connecting equations, from the layouts command')
         if name == 'layouts':
             p.add_argument('--every', action='store_true', help='list every combination')
-        if name == 'run':
-            p.add_argument('--set', nargs='+', metavar='NAME=NUMBER', help='parameters or opening stocks to change')
-            p.add_argument('--show', nargs='+', metavar='NAME', help='variables to print; the plotted ones if left out')
+        if name in ('run', 'compare'):
+            p.add_argument('--set', nargs='+', metavar='NAME=NUMBER', help='parameters or opening stocks to change; run also takes scenario=NAME')
+            p.add_argument('--show', nargs='+', metavar='NAME', help={'run': 'variables to print; the plotted ones if left out'}.get(name, 'variables to print over time'))
+        if name == 'compare':
+            p.add_argument('--only', nargs='+', metavar='SCENARIO', help='the scenarios to run; all of them if left out')
         if name == 'sweep':
             p.add_argument('--vary', nargs='+', required=True, metavar='NAME=VALUES', help='name=1,2,4 or name=from:to:count')
+        if name in ('sweep', 'compare'):
             p.add_argument('--measure', action='append', metavar='"min NAME"', help='repeat for more; the last value of each plotted variable if left out')
         if name == 'render':
             p.add_argument('--scale', type=float, default=1.0, help='2 is twice the size')
@@ -6109,12 +6312,13 @@ def main():
             p.add_argument('--run', dest='filled', action='store_true', help='run the model first, so that the plots fill in')
             p.add_argument('--set', nargs='+', metavar='NAME=NUMBER', help='with --run: parameters or opening stocks to change')
             p.add_argument('--until', type=float, help='with --run: stop time; the model\'s own if left out')
-        if name in ('run', 'sweep'):
+            p.add_argument('--compare', dest='only', nargs='*', metavar='SCENARIO', help='run every scenario, or the ones named, and draw them together')
+        if name in ('run', 'sweep', 'compare'):
             p.add_argument('--until', type=float, help='stop time; the model\'s own if left out')
             p.add_argument('--every', type=float, help='time between results; a 200th of the run if left out')
         if name not in ('check', 'loops'):
             p.add_argument('-o', '--out', help={'layouts': 'folder to build each one in', 'run': 'CSV file for every variable',
-                                                'sweep': 'CSV file', 'estimates': 'CSV file', 'render': '.png or .svg file to write'}.get(name, 'file to write'))
+                                                'sweep': 'CSV file', 'compare': 'CSV file for every variable', 'estimates': 'CSV file', 'render': '.png or .svg file to write'}.get(name, 'file to write'))
     a = ap.parse_args()
     try:
         act(**vars(a))

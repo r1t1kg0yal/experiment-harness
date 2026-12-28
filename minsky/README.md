@@ -14,8 +14,8 @@ minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      how to write model.yml for it
-│   ├── test_mky.py   71 tests, run in real Minsky
-│   └── demo/         a four-sector rate-hike model, written from the guide alone
+│   ├── test_mky.py   78 tests, run in real Minsky
+│   └── demo/         a four-sector rate-hike model, written from the guide alone, and a small one with four scenarios
 ├── proof/            empirical and discrete-time models, checked against numpy and statsmodels
 └── test-engine/      Minsky's own engine, for our tests only; not in the repo, and the agent never needs it
 ```
@@ -29,6 +29,7 @@ An agent with `mky.py`, `GUIDE.md` and Python can do all of this without Minsky:
           │
           ▼                            ┌─→ build       a .mky that opens in Minsky
    writes model.yml ───┐               ├─→ run, sweep  results as numbers or CSV
+                       │               ├─→ compare     every scenario, side by side
                        ├──→  mky.py  ──┼─→ render      a picture of the canvas, as Minsky lays it out
                        │               ├─→ estimates   coefficients, errors and fit
    or is given a .mky ─┘               ├─→ loops       what reinforces, what balances
@@ -37,11 +38,11 @@ An agent with `mky.py`, `GUIDE.md` and Python can do all of this without Minsky:
 
 | Area | Covered | Not covered |
 |---|---|---|
-| Models | SFC with Godley tables, system dynamics; continuous or discrete time; conditions, and switches between versions of a model | Agent-based models, arrays |
+| Models | SFC with Godley tables, system dynamics; continuous or discrete time; conditions, switches between versions of a model, and named scenarios with a start and an end | Agent-based models, arrays |
 | Data | CSV series inside the model, history then forecast, scenarios, one set of equations for several countries | Fetching data |
 | Estimation | Ordinary least squares | Instruments, systems, Bayesian methods |
 | Drawing | Positions, sections, plots, joined equations, feedback loops, a Start here panel, main settings, each equation written out beside its wiring, a canvas shaped like a screen or to any ratio | Changing the layout of an existing file |
-| Pictures | The canvas as Minsky shows it before or after a run, with the plots filled in, as PNG or SVG | Bar plots after a run; log axes, groups, sheets, ravels, tables shown as icons |
+| Pictures | The canvas as Minsky shows it before or after a run, with the plots filled in, as PNG or SVG; several runs or scenarios in the same plots | Bar plots after a run; log axes, groups, sheets, ravels, tables shown as icons |
 | Existing `.mky` files | 146 of 170 gave the same results after `edit` with no changes; the rest were refused with a reason | Files older than Minsky 2.19 |
 
 **Where it stands:** the tool works end to end. The compiler is checked against real Minsky,
@@ -65,6 +66,7 @@ agent does useful work with it, have not been run.
 | 2026-12-27 | The canvas explains itself: a Start here panel, the main settings with their sliders, and a caption on each equation, table and plot. Legends moved off the lines. `render` can show the plots after a run. Fixed: wrong line colours in plots with more lines on the right than on the left |
 | 2026-12-27 | The canvas is wider than tall: the demo went from 2360 by 7642 to 4837 by 2853. Loops are drawn unless turned off, can be named, and hold more of a model: in the demo 41 of 50 equations are on or beside one, up from 32. `loops` also says why the others are not. Each equation is written out above its wiring. Fixed: `edit` given the original `model.yml` moved plots, and tables with a display name, that had not changed |
 | 2026-12-27 | Switches: `Switch(rule, a, b, c)` lets one setting choose between versions of a model, and a Minsky switch with any number of cases is read as that. Fixed: `Piecewise((a / b, b > 0), (0, True))` gave no value in Minsky at b = 0, because Minsky works out both cases, while `run` gave 0. The compiler now protects `b`, and `run` stops where Minsky would. `canvas.ratio` sets the shape of the canvas |
+| 2026-12-27 | Scenarios: a `scenarios` section names versions of a model, each changing one or more parameters for all or part of a run. The compiler writes the setting that chooses and the switches. `compare` runs them side by side, and `render` can draw them all in the same plots. Every scenario of `demo/scenarios.yml`, and of a discrete model, matches Minsky. `presets`, `experiments` and `plots`, which were ignored in silence, now give a warning |
 
 ## Using the compiler
 
@@ -72,11 +74,13 @@ agent does useful work with it, have not been run.
     python mky/mky.py build model.yml -o model.mky
     python mky/mky.py run model.yml --set hike=0.05
     python mky/mky.py sweep model.yml --vary hike=0:0.05:6
+    python mky/mky.py compare model.yml --measure "min Y"          # its scenarios side by side
     python mky/mky.py estimates model.yml                        # its estimated equations
     python mky/mky.py layouts model.yml                          # ways to connect its equations
     python mky/mky.py loops model.yml                            # its feedback loops
     python mky/mky.py render model.yml -o model.png              # its canvas, as Minsky draws it
     python mky/mky.py render model.yml --run --set hike=0.05     # the same after a run, plots filled in
+    python mky/mky.py render model.yml --compare                 # every scenario in the same plots
 
 Feedback loops are drawn as loops, with icons turned to follow them and curved wires.
 `canvas: {loops: false}` in a `model.yml` gives straight trees instead.

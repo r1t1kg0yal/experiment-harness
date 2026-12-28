@@ -16,7 +16,7 @@ model.yml ──> build() ──> model.mky ──> opens and runs in Minsky
     │
     ├──────> render() ──> a picture of the canvas, without Minsky (section 9)
     │
-    └──────> run(), sweep() ──> results as numbers, without Minsky (section 17)
+    └──────> run(), sweep(), compare() ──> results as numbers, without Minsky (section 17)
 ```
 
 ## 1. Compiling
@@ -235,6 +235,47 @@ notes:
 The model's `name` is also shown there, and its `description` opens the Start here
 panel (section 9). Use `notes` for what neither of them says.
 
+### scenarios
+
+Named versions of the model, chosen with one setting. Each changes one parameter or several, for the
+whole run or for a period of it:
+
+```yaml
+scenarios:
+  baseline: {}                                       # the first one is the model as written
+  rate rise: {r_bar: r_bar + 0.03, from: 5}          # from year 5 on
+  credit crunch: {crunch: 0.15, from: 5, until: 8, description: "Banks fund 15% less for three years"}
+  crunch with rate cuts: {crunch: 0.15, rule: 1, from: 5, until: 8}
+```
+
+The compiler writes the switches. The canvas gets a setting called `scenario`, first under Main
+settings, and a last section, Scenarios, that says what each one does and shows how:
+
+```
+scenario ──→ scenario_now ──┬──→ r_bar ───→ the rest of the model,
+ (slider)    0 outside its  ├──→ crunch ──→ which you write as if there
+             from and until └──→ rule ────→ were no scenarios
+```
+
+- A scenario sets parameters. To change an equation or a stock, give it a parameter to depend on.
+- A value is a number or a formula of parameters and `t`, in which every name means its baseline value.
+  So `r_bar + 0.03` is 3 points above the baseline, and
+  `"r_bar + 0.03 * Min(Max(t - 5, 0) / 2, 1)"` climbs there over two years from year 5.
+- `from` and `until` are optional: a time, or a parameter if the reader should be able to move it. The scenario
+  holds from the first up to, but not including, the second. Without them it holds from the start.
+  All the changes in one scenario share them. If one must end sooner, write that into its value.
+- To change behavior and not only a number, let a scenario set the parameter of a `Switch`
+  (section 5), as `rule` does above.
+- A parameter that scenarios change is shown as calculated. Its slider is called `r_bar_base` and sets the
+  baseline. Use that name in `--set`; formulas and `controls` keep `r_bar`.
+- A parameter that gives a stock its opening value cannot be changed by a scenario, because a stock opens
+  before anything acts on it.
+- With `check_units: true`, Minsky complains about plain numbers here. Leave it off, or use parameters.
+- The names `scenario` and `scenario_now` are taken, and so are `from`, `until` and `description`.
+
+Section 17 shows how to run scenarios side by side and draw them in one picture.
+`demo/scenarios.yml`, in the repository beside this guide, is a complete model with four.
+
 ## 4. Names
 
 - Letters, digits and `_`, not starting with a digit. Names are case sensitive.
@@ -297,6 +338,8 @@ equations:
   r_P: {formula: "Switch(rule, r_fixed, r_infl, r_both)", description: Policy rate}
 ```
 
+- For named cases that change several things at once, or that start and end at a date, write
+  `scenarios` (section 3) and let the compiler write the switches.
 - The slider of a parameter that only chooses moves by whole numbers, from 0 to the last case.
   Say in its `description` what each number means, list it under `canvas.controls`, and compare the
   cases with `sweep`, as in `--vary rule=0,1,2`.
@@ -661,6 +704,9 @@ svg = mky.render(spec, 'svg')                            # text; needs no numpy
 
   This is the canvas as Minsky shows it when that run stops. The `.mky` file itself never holds
   results: whoever opens it presses Play. After a run, `render` refuses bar plots.
+- To see several runs in the same plots, pass them together, up to eight: `result=mky.compare(spec)` for the
+  scenarios, or `result={'low': run_1, 'high': run_2}` for any runs of the same source. Colour then says
+  which run a line belongs to, and dashes say which variable. Minsky itself shows one run at a time.
 - Letter shapes differ slightly from Minsky's, but their widths do not. The layout is
   that of Minsky 3.34 on a Mac with its default font, Helvetica 12.
 - A few things in files made by hand are refused with the reason: groups, sheets,
@@ -668,7 +714,8 @@ svg = mky.render(spec, 'svg')                            # text; needs no numpy
 
 From a terminal: `python mky.py render model.yml -o model.png --scale 0.4`, or
 `--area 0 1200 1400 900` for a part. Add `--run` to fill in the plots, with `--set g_slump=0.02`
-and `--until 40` if you want them. A name ending in `.svg` gives an SVG.
+and `--until 40` if you want them. `--compare` runs every scenario and draws them together, and
+`--compare baseline "credit crunch"` only those. A name ending in `.svg` gives an SVG.
 
 ## 10. Discrete time, data and estimation
 
@@ -836,9 +883,9 @@ model takes as given, such as `G`, and leave the others empty. Run with
 `use_residuals: 1`. A series used past its last value is missing, and so is
 everything that depends on it.
 
-**For a scenario,** add a parameter that is 0 in the baseline and compare the two
-runs: `G: observed(G) + G_extra`, or `C(-1) * exp(fitted(cons) + shock)`. An estimated
-coefficient cannot be set, because it is calculated.
+**For a scenario,** add a parameter that is 0 in the baseline, `G: observed(G) + G_extra` or
+`C(-1) * exp(fitted(cons) + shock)`, and change it under `scenarios` (section 3). `from` and `until` are
+years here, so the second quarter of 2008 is 2008.25. An estimated coefficient cannot be set, because it is calculated.
 
 ### A complete estimated model
 
@@ -1174,6 +1221,7 @@ simulation: {tmax: 100}
 |---|---|
 | A shock at time 10 | `"Piecewise((before, t < 10), (after, True))"`, with `before` and `after` as parameters |
 | A temporary shock | `"Piecewise((base + shock, t >= 10 and t < 12), (base, True))"` |
+| Several named cases | `scenarios`; see section 3 |
 | A choice of rule or closure | `"Switch(rule, a, b, c)"`, with `rule` a parameter; see section 5 |
 | A gradual path | A `data_sources` entry with a few points |
 | Slow adjustment to a target | Make it a stock: `{state_for: x, formula: (x_target - x) / tau}` |
@@ -1227,6 +1275,11 @@ The compiler stops at the first error. Fix it and compile again.
 | `canvas.ratio is ...` | Give width over height as a number, or as `"16:9"` in quotes. |
 | `needs smooth formulas` | `Diff` or `implicit: true` reached a switch, a comparison, `floor`, `frac` or data. Write the rate of change yourself, or drop `implicit`. |
 | `render does not cover` | The drawing has something `render` cannot draw. The file itself may be fine; look at it in Minsky. |
+| `is chosen by the scenarios` | Set the baseline instead: the same name ending in `_base`. |
+| `there is no scenario ...` | Use one of the names listed, or its number. |
+| `can only use parameters and t` | A scenario's value depends on something the model calculates. Put a parameter in that equation and let the scenario set it. |
+| `which sets the opening value of` | Use one parameter for the opening value and another for the scenarios. |
+| `is a name that scenarios need` | Rename your `scenario`, `scenario_now`, or the name ending in `_base`. |
 | `use a smaller scale` | The picture would be too large. Lower `scale` or draw an `area`. |
 | `its width in Minsky is not known` | `render` cannot place that character. Use another, or its LaTeX name. |
 | `would both be shown as` | Two names look the same in Minsky. Rename one or set `minsky_name`. |
@@ -1241,7 +1294,7 @@ Warnings do not stop it, but each one means something is probably wrong:
 | `... is the end of a text cut off at a comma` | Put the whole text in quotes. See section 5. |
 | `is almost never true` | `==` on something that moves without a break. Use `<` or `>`. |
 | `chooses between cases 0 to N, but is ...` | The setting is not one of the cases, so it is rounded or held at the last. |
-| `... is not used` | A misspelled key, which has no effect until corrected. |
+| `... is not used` | A misspelled key, which has no effect until corrected. `presets` and `experiments` have none either: write `scenarios`. |
 | `y1min is left out` | Remove it. The right-hand axis then sets its own lower end. |
 | `is shown one step late` | A formula puts a whole series in a variable of its own. Write that part directly where it is used. |
 | `could not confirm that every definition of X agrees` | X appears twice in a form that cannot be compared. Check it by eye. |
@@ -1310,9 +1363,26 @@ else, call `run` in a loop and calculate it from the lists. A case with no
 solution has `error` and the reason in place of its measures; the others still
 run.
 
+### Comparing scenarios
+
+`compare` runs each of a model's `scenarios` (section 3) and returns `{name: result}`, each like what `run` returns.
+
+```python
+cases = {**spec, 'scenarios': {'baseline': {}, 'dear loans': {'r_L': 0.1, 'from': 10}, 'slow spending': {'tau_H': 2, 'from': 10}}}
+runs = mky.compare(cases)
+effect = [b - a for a, b in zip(runs['baseline']['Y'], runs['dear loans']['Y'])]
+png = mky.render(cases, result=runs)                      # every scenario in every plot (section 9)
+one = mky.run(cases, {'scenario': 'dear loans'})          # a name, or its number: 1
+grid = mky.sweep(cases, {'scenario': ['baseline', 'dear loans'], 'tau_repay': [5, 10]}, ['min Y'])
+```
+
+`compare(spec, ['baseline', 'dear loans'], {'tau_repay': 5}, until=40)` runs only those two, both with that setting.
+
 ### From a terminal
 
 ```
+python mky.py compare model.yml --measure "min Y" --measure "when_min Y" --show Y -o scenarios.csv
+python mky.py run model.yml --set scenario="dear loans"
 python mky.py run model.yml --set g_slump=0.02 --show Y debt_ratio --until 40 -o results.csv
 python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "min Y" --measure "last debt_ratio" -o sweep.csv
 ```
@@ -1365,3 +1435,5 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
 11. `mky.render(spec, result=mky.run(spec))` shows a canvas with nothing overlapping or too small
     to read, and plots that show what their titles say (section 9).
 12. Each `start_here` step does what it says when you run it.
+13. With `scenarios`, nothing moves in the baseline before the others begin, and `mky.compare(spec)` shows that each
+    one does what its description says.

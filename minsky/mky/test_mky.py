@@ -482,6 +482,115 @@ class Switches(unittest.TestCase):
             mky.build(self.spec(X='Switch(two, 1)'))
 
 
+class Scenarios(unittest.TestCase):
+    """A scenarios section does in Minsky what it does in run, and what writing the change by hand would do."""
+    DEMO = yaml.safe_load((HERE / 'demo/scenarios.yml').read_text(encoding='utf-8'))
+
+    def chosen(self, spec, k, until, version='3.34.2'):
+        """What Minsky shows at the end with the setting moved to k."""
+        text = mky.build(spec)
+        moved = mky.edit(text, changed(mky.read(text), lambda s: s['parameters']['scenario'].update(default=k)))
+        t, got = in_minsky(moved, until, version)
+        return t, {plain(n): v for n, v in got.items()}
+
+    def test_every_scenario_matches_minsky(self):
+        sim = {**SIM, 'scenarios': {'baseline': {}, 'more spending': {'G_0': 'G_0 * 1.5', 'from': 10, 'until': 20}, 'tax cut': {'theta': 0.15, 'from': 10}}}
+        for spec, until in ((self.DEMO, 7), (self.DEMO, 15), (sim, 15), (sim, 30)):
+            m = mky.Model(spec)
+            for k, name in enumerate(spec['scenarios']):
+                with self.subTest(name, until=until):
+                    t, shown = self.chosen(spec, k, until, '3.18.0' if k == 1 else '3.34.2')
+                    result = mky.run(spec, {'scenario': name}, until=t)
+                    for n, d in m.info.items():
+                        want = shown[plain(d['label'])]
+                        self.assertLess(abs(result[n][-1] - want), (1e-9 if m.stepped else 1e-5) * max(1, abs(want)), n)
+
+    def test_same_as_writing_the_change_by_hand(self):
+        spec = {**BANK, 'scenarios': {'baseline': {}, 'dear loans': {'r_L': 'r_L * 2', 'g_boom': 0.1}, 'dated': {'r_L': 'r_L * 2', 'from': 10, 'until': 't_slump'}}}
+        self.assertEqual(mky.check(spec), [])
+        runs = mky.compare(spec)
+        by_hand = {'baseline': BANK, 'dear loans': changed(BANK, lambda s: (s['parameters']['r_L'].update(default=0.1), s['parameters']['g_boom'].update(default=0.1))),
+                   'dated': changed(BANK, lambda s: (s['parameters'].update(r_0=s['parameters'].pop('r_L')),
+                                                     s['equations'].update(r_L='Piecewise((2 * r_0, t >= 10 and t < t_slump), (r_0, True))')))}
+        for name, other in by_hand.items():
+            for a, b in zip(runs[name]['Y'], mky.run(other)['Y']):
+                self.assertAlmostEqual(a, b, 5)
+        self.assertEqual({x for x in runs['dated']['r_L']}, {0.05, 0.1})
+
+    def test_choosing(self):
+        spec, by = self.DEMO, mky.compare(self.DEMO, until=10)
+        self.assertEqual(list(by), list(spec['scenarios']))
+        self.assertEqual(by['credit crunch'], mky.run(spec, {'scenario': 2}, until=10))
+        self.assertEqual(by['baseline'], mky.run(spec, until=10))
+        self.assertEqual(list(mky.compare(spec, 'rate rise', {'phi': 1}, 10)), ['rate rise'])
+        rows = mky.sweep(spec, {'scenario': ['credit crunch', 3], 'phi': [0.6]}, 'min Y')
+        self.assertLess(rows[0]['min Y'], rows[1]['min Y'])
+        cases = {"there is no scenario 'boom'": lambda: mky.run(spec, {'scenario': 'boom'}), 'there is no scenario 9': lambda: mky.sweep(spec, {'scenario': [9]}),
+                 'set r_bar_base': lambda: mky.run(spec, {'r_bar': 0.1}), 'names no scenarios': lambda: mky.compare(BANK),
+                 'sets the scenario itself': lambda: mky.compare(spec, set={'scenario': 1})}
+        for message, f in cases.items():
+            with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
+                f()
+
+    def test_what_the_canvas_shows(self):
+        text = mky.build(self.DEMO)
+        self.assertEqual(mky.check(self.DEMO), [])
+        for a, b in zip(essence(mky.Model(mky.read(text))), essence(mky.Model(self.DEMO))):       # plots come back in the order of their sections
+            self.assertEqual(sorted(a, key=str) if isinstance(a, list) else a, sorted(b, key=str) if isinstance(b, list) else b)
+        self.assertEqual(mky.edit(text, self.DEMO), text)
+        menu = mky.Model(self.DEMO).params
+        self.assertEqual([menu['scenario']['cases'], menu['rule_base']['cases']], [4, 2])      # both step by whole numbers
+        self.assertEqual([s['title'] for s in mky.Model(self.DEMO).sections][-1], 'Scenarios')
+        self.assertEqual([s['title'] for s in mky.Model({**GOODWIN, 'scenarios': {'baseline': {}, 'slow': {'alpha': 0}}}).sections], ['Model', 'Scenarios'])
+        discrete = mky.Model({**SIM, 'scenarios': {'baseline': {}, 'tax cut': {'theta': 0.1}}})
+        self.assertEqual([s['title'] for s in discrete.sections][:2], ['Model', 'Scenarios'])
+        equation = lambda n: mky.equation(mky.Model(self.DEMO), n, str)
+        self.assertEqual(equation('crunch'), 'crunch = crunch_base if scenario_now is 0 or 1, otherwise 0.15')
+        self.assertEqual(equation('rule'), 'rule = 1 if scenario_now is 3, otherwise rule_base')
+
+    def test_overlaid_runs(self):
+        runs = mky.compare(self.DEMO, until=12)
+        svg = mky.render(self.DEMO, 'svg', result=runs)
+        self.assertEqual(svg, mky.render(mky.build(self.DEMO), 'svg', result=mky.compare(self.DEMO, until=12)))
+        self.assertNotEqual(svg, mky.render(self.DEMO, 'svg', result={k: runs[k] for k in list(runs)[:2]}))
+        loose = {f'r = {r}': mky.run(BANK, {'r_L': r}, until=20) for r in (0.02, 0.08)}         # any runs of one model will do
+        self.assertNotEqual(mky.render(BANK, 'svg', result=loose), mky.render(BANK, 'svg', result=loose['r = 0.02']))
+        with self.assertRaisesRegex(mky.MkyError, 'can tell 8 runs apart'):
+            mky.render(BANK, 'svg', result={str(k): loose['r = 0.02'] for k in range(9)})
+
+    def test_messages(self):
+        def go(**scenarios):
+            return {**BANK, 'scenarios': {'baseline': {}, **scenarios}}
+        cases = {'names two or more cases': {**BANK, 'scenarios': {'baseline': {}}}, 'is the model as written': {**BANK, 'scenarios': {'a': {'r_L': 1}, 'b': {}}},
+                 'changes nothing': go(a={'from': 5}), 'did you mean r_L': go(a={'r_l': 1}), 'sets Y, which is not a parameter; add one': go(a={'Y': 1}),
+                 'can only use parameters and t': go(a={'r_L': 'Y / 100'}), 'use a time as a number': go(a={'r_L': 1, 'from': 'soon'}),
+                 'before it starts': go(a={'r_L': 1, 'from': 5, 'until': 5}), 'use a number or a formula': go(a={'r_L': None}), 'a name in words': go(**{'2': {'r_L': 1}}),
+                 'a name that scenarios need': changed(go(a={'r_L': 1}), lambda s: s['parameters'].update(scenario={'default': 0})),
+                 'which sets the opening value of Loans': changed(go(a={'L_0': 1}), lambda s: (s['parameters'].update(L_0={'default': 100}), s['state_variables']['Loans'].update(initial='L_0'))),
+                 'godley_tables holds a list called tables': {**BANK, 'godley_tables': BANK['godley_tables']['tables']}}
+        for message, spec in cases.items():
+            with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
+                mky.build(spec)
+        for key, other in (('presets', 'scenarios'), ('experiments', 'scenarios')):
+            self.assertIn(f"'{key}' is not used; write {other} instead", mky.check({**BANK, key: {}}))
+        self.assertIn("'plots' is not used; write minsky_plots instead", mky.check({**GOODWIN, 'minsky_plots': None, 'plots': {}}) + mky.check({**{k: v for k, v in GOODWIN.items() if k != 'minsky_plots'}, 'plots': {}}))
+
+    def test_from_a_terminal(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'model.yml').write_text(yaml.safe_dump(self.DEMO, sort_keys=False), encoding='utf-8')
+            run = lambda *a, **k: subprocess.run([sys.executable, str(HERE / 'mky.py'), *a], cwd=d, capture_output=True, text=True, **k)
+            typed = run('compare', 'model.yml', '--only', 'baseline', 'rate rise', '--measure', 'min Y', '--show', 'Y', '--until', '10', '-o', 'a.csv')
+            self.assertEqual(typed.returncode, 0, typed.stderr)
+            self.assertEqual(len((Path(d) / 'a.csv').read_text().splitlines()), 403)
+            menu = run(input='11\nmodel.yml\n\n\nbaseline, rate rise\nmin Y\n10\n\nb.csv\nq\n')
+            self.assertEqual((Path(d) / 'b.csv').read_bytes(), (Path(d) / 'a.csv').read_bytes(), menu.stdout + menu.stderr)
+            self.assertEqual(run('run', 'model.yml', '--set', 'scenario=rate rise', '--until', '10').returncode, 0)
+            self.assertIn('credit crunch', run('sweep', 'model.yml', '--vary', 'scenario=baseline,credit crunch', '--until', '10').stdout)
+            self.assertEqual(run('render', 'model.yml', '-o', 'a.svg', '--compare', '--until', '10').returncode, 0)
+            asked = run(input='8\nmodel.yml\n\n\n\ny\ny\n\n10\nb.svg\nq\n')
+            self.assertEqual((Path(d) / 'b.svg').read_bytes(), (Path(d) / 'a.svg').read_bytes(), asked.stdout + asked.stderr)
+
+
 class RoundTrip(unittest.TestCase):
     def test_read_recovers_the_model(self):
         for name, spec in MODELS.items():
@@ -580,7 +689,7 @@ def small(rate, equations=None, x=1, **parameters):
 class Running(unittest.TestCase):
     def test_run_matches_minsky(self):
         demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
-        for name, spec in {**MODELS, 'demo': demo}.items():
+        for name, spec in {**MODELS, 'demo': demo, 'scenarios': Scenarios.DEMO}.items():
             with self.subTest(name):
                 text = mky.build(spec, FILES)
                 t, got = in_minsky(text, 24 if stop(spec) == 30 else stop(spec))
@@ -658,7 +767,7 @@ class Running(unittest.TestCase):
             exec(block, names)
         self.assertEqual(len(names['rows']), 2)
         with tempfile.TemporaryDirectory() as d:
-            (Path(d) / 'model.yml').write_text(yaml.safe_dump(BANK), encoding='utf-8')
+            (Path(d) / 'model.yml').write_text(yaml.safe_dump(names['cases']), encoding='utf-8')
             lines = re.findall(r'^python mky.py (.*)$', text, re.M)
             for line in lines:
                 p = subprocess.run([sys.executable, str(HERE / 'mky.py'), *shlex.split(line)], cwd=d, capture_output=True, text=True)
@@ -980,7 +1089,7 @@ class Drawing(unittest.TestCase):
 
     def test_models_are_laid_out_as_in_minsky(self):
         demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
-        texts = [mky.build(s, FILES) for m in [*MODELS.values(), demo] for s in (m, with_loops(m))]
+        texts = [mky.build(s, FILES) for m in [*MODELS.values(), demo, Scenarios.DEMO] for s in (m, with_loops(m))]
         with ThreadPoolExecutor(6) as pool:
             for k, failed in enumerate(pool.map(lambda t: self.trial(t), texts)):
                 with self.subTest(k):
