@@ -419,7 +419,8 @@ def written(a, label, level=0):
     if kind == 'delta':
         return f'Δ{inner(a[1], 5)}'
     if kind == 'if':
-        return ', '.join(f'{inner(v)} if {inner(c)}' for c, v in a[1]) + f', otherwise {inner(a[2])}'
+        s = ', '.join(f'{inner(v)} if {inner(c)}' for c, v in a[1]) + f', otherwise {inner(a[2])}'
+        return f'({s})' if level else s
     if kind == 'sum':
         s = ' + '.join(inner(x, 2) for x in a[1])
         s += ''.join((' - ' if s or i else '-') + inner(x, 2) for i, x in enumerate(a[2]))
@@ -432,7 +433,8 @@ def written(a, label, level=0):
         return show(a, level)
     op, args = a[1], a[2]
     if op == 'switch':
-        return ', '.join(f'{inner(v)} if {inner(args[0])} is {k}' for k, v in enumerate(args[1:-1])) + f', otherwise {inner(args[-1])}'
+        s = ', '.join(f'{inner(v)} if {inner(args[0])} is {k}' for k, v in enumerate(args[1:-1])) + f', otherwise {inner(args[-1])}'
+        return f'({s})' if level else s
     if op in ('lt', 'le', 'eq'):
         s = f"{inner(args[0], 1)} {dict(lt='<', le='≤', eq='=')[op]} {inner(args[1], 1)}"
         return f'({s})' if level else s

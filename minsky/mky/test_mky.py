@@ -885,7 +885,8 @@ class Explained(unittest.TestCase):
     def test_equations_are_written_out(self):
         label = lambda n: {'omega': '\\omega'}.get(n, mky.display(n))
         for formula, want in (('a*b/(c+d)', 'a × b / (c + d)'), ('a - (b - c)', 'a + c - b'), ('x**2', 'x^{2}'), ('Max(a, 0) * b', 'max(a, 0) × b'),
-                              ('Piecewise((a, t < 5), (b, True))', 'a if t < 5, otherwise b'), ('-a/b', '(-a) / b'), ('exp(a)', 'exp(a)')):
+                              ('Piecewise((a, t < 5), (b, True))', 'a if t < 5, otherwise b'), ('Piecewise((a, t < 5), (b, True)) * c', '(a if t < 5, otherwise b) × c'),
+                              ('c + Switch(k, a, b, d)', 'c + (a if k is 0, b if k is 1, otherwise d)'), ('-a/b', '(-a) / b'), ('exp(a)', 'exp(a)')):
             with self.subTest(formula):
                 self.assertEqual(mky.written(mky.parse(formula), label), want)
 
