@@ -1,0 +1,307 @@
+name: Can inflation outrun money
+type: continuous
+description: >-
+  Two people live by selling services to each other and pay with bank deposits. In year 5 the first of them starts
+  to spend ahead of her income for one year. The question is whether prices then keep rising although the stock of
+  money is constant, or whether they stop. One view says they can go on: spending is the other person's income, so
+  only the turnover of money (velocity) rises. The other says they must stop, because balances become thin relative
+  to income. The two views differ in one place, the response to thin balances, and the scenarios choose between three versions
+  of it. Prices, output and velocity are all worked out by the model, so it shows which of them gives way.
+author: Velocity case
+version: "1.0"
+date: "2026-12-27"
+reference: Own construction. Balance correction as in buffer-stock models of money; expectations as in Cagan (1956)
+category: Stock-flow consistent
+metadata:
+  calibration: Stylised, not estimated. Annual rates
+  symmetry: The two people are identical except that only the first one starts the extra spending
+
+parameters:
+  version:
+    default: 1
+    unit: index
+    category: Response to thin balances
+    short_description: Response to thin balances
+    description: "How people respond when money is thin relative to income: 0 not at all, 1 gradually, 2 a hard minimum"
+  tau_M:
+    default: 2
+    range: [0.25, 10]
+    unit: year
+    category: Response to thin balances
+    description: Years over which people aim to close the gap between the money they hold and want. Used in version 1
+  m_min:
+    default: 0.25
+    range: [0.02, 0.5]
+    unit: year
+    category: Response to thin balances
+    description: Least money people will hold, in years of their own spending. Used in version 2. They start with 0.5 years
+  adapt:
+    default: 0
+    range: [0, 2]
+    unit: 1/year
+    category: Response to thin balances
+    description: Speed at which people get used to the balance they have. 0 means that they never do
+  flight:
+    default: 0
+    range: [0, 6]
+    unit: year
+    category: Response to thin balances
+    description: Flight from money. How strongly expected inflation lowers the balance people want
+  k_cut:
+    default: 0
+    range: [0, 0.5]
+    unit: share
+    category: Response to thin balances
+    description: Lasting cut in the balance people want, as a share of it
+  push:
+    default: 0
+    range: [0, 0.5]
+    unit: 1/year
+    category: Start of the process
+    description: Extra growth of the first person's spending, ahead of her income, while the push lasts
+  t_push:
+    default: 5
+    range: [0, 20]
+    unit: year
+    category: Start of the process
+    short_description: The push starts
+    description: Year in which the first person starts to spend ahead of her income
+  T_push:
+    default: 1
+    range: [0.25, 5]
+    unit: year
+    category: Start of the process
+    description: Years the push lasts
+  pass_E:
+    default: 1
+    range: [0, 1]
+    unit: share
+    category: Spending and prices
+    description: Share of expected inflation that people add to their spending. At 1 they try to keep up real purchases
+  pass_P:
+    default: 1
+    range: [0, 1]
+    unit: share
+    category: Spending and prices
+    description: Share of expected inflation that sellers add to their own price
+  slope:
+    default: 0.5
+    range: [0, 2]
+    unit: 1/year
+    category: Spending and prices
+    description: Extra inflation when sales are 100% above normal. At 0.5, sales 1% above normal add 0.5 points
+  down:
+    default: 0
+    range: [0, 1]
+    unit: share
+    category: Spending and prices
+    description: How far prices can fall. 0 means never, 1 as easily as they rise
+  tau_E:
+    default: 0.25
+    range: [0.05, 1]
+    unit: year
+    category: Spending and prices
+    description: Years for spending to follow income
+  tau_e:
+    default: 2
+    range: [0.25, 8]
+    unit: year
+    category: Spending and prices
+    description: Years for expected inflation to follow the inflation people meet
+  y_n:
+    default: 100
+    range: [50, 200]
+    unit: unit/year
+    category: Spending and prices
+    description: Services each person normally sells in a year
+  g_M:
+    default: 0
+    range: [0, 0.2]
+    unit: 1/year
+    category: Bank
+    description: Growth of money through new bank loans. 0 keeps the stock of money constant
+
+state_variables:
+  Loans_1: {initial: 50, unit: $, description: Bank loans to person 1}
+  Loans_2: {initial: 50, unit: $, description: Bank loans to person 2}
+  Dep_1: {initial: 50, unit: $, description: Deposits of person 1}
+  Dep_2: {initial: 50, unit: $, description: Deposits of person 2}
+  NW_1: {description: Net worth of person 1}
+  NW_2: {description: Net worth of person 2}
+  Plan_1: {initial: 100, unit: $/year, description: Spending that person 1 plans}
+  Plan_2: {initial: 100, unit: $/year, description: Spending that person 2 plans}
+  Price_1: {initial: 1, unit: $/unit, description: Price of the services person 1 sells}
+  Price_2: {initial: 1, unit: $/unit, description: Price of the services person 2 sells}
+  pe_1: {initial: 0, unit: 1/year, description: Inflation person 1 expects from the price she pays}
+  pe_2: {initial: 0, unit: 1/year, description: Inflation person 2 expects from the price he pays}
+  k_1: {initial: 0.5, unit: year, description: "Balance person 1 is used to, in years of income"}
+  k_2: {initial: 0.5, unit: year, description: "Balance person 2 is used to, in years of income"}
+
+equations:
+  push_now: {formula: "Piecewise((push, t >= t_push and t < t_push + T_push), (0, True))", description: The push while it lasts}
+  want_1: {formula: "k_1 * (1 - k_cut) * exp(-flight * pe_1)", description: "Balance person 1 wants, in years of income"}
+  want_2: {formula: "k_2 * (1 - k_cut) * exp(-flight * pe_2)", description: "Balance person 2 wants, in years of income"}
+  fix_1: {formula: "Switch(version, 0, (Dep_1 - want_1 * Spend_2) / tau_M, 0)", description: What person 1 spends beyond income to correct her balance. Below 0 she saves}
+  fix_2: {formula: "Switch(version, 0, (Dep_2 - want_2 * Spend_1) / tau_M, 0)", description: What person 2 spends beyond income to correct his balance. Below 0 he saves}
+  Spend_1: {formula: "Switch(version, Plan_1, Plan_1, Min(Plan_1, Dep_1 / m_min))", description: What person 1 pays. It is the income of person 2}
+  Spend_2: {formula: "Switch(version, Plan_2, Plan_2, Min(Plan_2, Dep_2 / m_min))", description: What person 2 pays. It is the income of person 1}
+  sales_1: {formula: Spend_2 / Price_1, description: Services person 1 sells}
+  sales_2: {formula: Spend_1 / Price_2, description: Services person 2 sells}
+  aim_1: {formula: pass_P * pe_1 + slope * (sales_1 / y_n - 1), description: Price rise person 1 aims for}
+  aim_2: {formula: pass_P * pe_2 + slope * (sales_2 / y_n - 1), description: Price rise person 2 aims for}
+  infl_1: {formula: "Max(aim_1, down * aim_1)", description: "Rise of price 1. A fall goes through only in part, or not at all"}
+  infl_2: {formula: "Max(aim_2, down * aim_2)", description: "Rise of price 2. A fall goes through only in part, or not at all"}
+  Lend_1: {formula: g_M * Dep_1, description: New bank loans to person 1}
+  Lend_2: {formula: g_M * Dep_2, description: New bank loans to person 2}
+  Money: {formula: Dep_1 + Dep_2, description: "Stock of money, all of it deposits"}
+  Income: {formula: Spend_1 + Spend_2, description: "Total income, which is total spending"}
+  velocity: {formula: Income / Money, description: Times a year that money is spent}
+  Output: {formula: (sales_1 + sales_2) / (2 * y_n) * 100, description: "Real output, 100 is normal"}
+  weeks: {formula: 52 * Money / Income, description: "Money people hold, in weeks of income. It is velocity turned upside down"}
+  share_1: {formula: 100 * Dep_1 / Money, description: "Person 1's part of all money, percent"}
+  P_level: {formula: Income / (sales_1 + sales_2) * 100, description: "Average price level, 100 at the start", unit: index}
+  doublings: {formula: log(P_level / 100) / log(2), description: "Times the price level has doubled: 1 is twice, 4 is 16 times the start"}
+  inflation: {formula: (infl_1 * Spend_2 + infl_2 * Spend_1) / Income * 100, description: "Average inflation, percent a year"}
+
+derivatives:
+  - {state_for: Plan_1, formula: Plan_1 * (pass_E * pe_1 + push_now) + (Spend_2 + fix_1 - Plan_1) / tau_E}
+  - {state_for: Plan_2, formula: Plan_2 * pass_E * pe_2 + (Spend_1 + fix_2 - Plan_2) / tau_E}
+  - {state_for: Price_1, formula: Price_1 * infl_1}
+  - {state_for: Price_2, formula: Price_2 * infl_2}
+  - {state_for: pe_1, formula: (infl_2 - pe_1) / tau_e}
+  - {state_for: pe_2, formula: (infl_1 - pe_2) / tau_e}
+  - {state_for: k_1, formula: adapt * (Dep_1 / Spend_2 - k_1)}
+  - {state_for: k_2, formula: adapt * (Dep_2 / Spend_1 - k_2)}
+
+godley_tables:
+  tables:
+    - name: Bank
+      description: Every loan creates a deposit. The bank charges no interest and has no net worth.
+      asset_columns: [Loans_1, Loans_2]
+      liability_columns: [Dep_1, Dep_2]
+    - name: Person 1
+      description: She sells to person 2 and buys from him.
+      account: Dep_1
+      asset_columns: [Dep_1]
+      liability_columns: [Loans_1]
+      equity_column: NW_1
+    - name: Person 2
+      description: He sells to person 1 and buys from her.
+      account: Dep_2
+      asset_columns: [Dep_2]
+      liability_columns: [Loans_2]
+      equity_column: NW_2
+
+payments:
+  - {label: Person 1 buys, from: Person 1, to: Person 2, amount: Spend_1}
+  - {label: Person 2 buys, from: Person 2, to: Person 1, amount: Spend_2}
+  - {label: New loans to 1, from: Bank, to: Person 1, amount: Lend_1, for: Loans_1}
+  - {label: New loans to 2, from: Bank, to: Person 2, amount: Lend_2, for: Loans_2}
+
+scenarios:
+  nothing happens: {}
+  no response: {version: 0, push: 0.2, description: "A year of extra spending. Nobody minds thin balances"}
+  gradual response: {version: 1, push: 0.2, description: "The same push. People save to rebuild thin balances and prices cannot fall"}
+  hard minimum: {version: 2, push: 0.2, description: "The same push. Nobody lets money fall below a quarter of a year of spending"}
+  prices can fall: {version: 1, push: 0.2, down: 1, description: "As the gradual response, but prices fall as easily as they rise"}
+  less money wanted: {version: 1, k_cut: 0.1, down: 1, from: 5, description: "No push. From year 5 people want to hold 10% less money for good. Prices can fall"}
+  used to thin balances: {version: 1, push: 0.2, adapt: 1, description: "As the gradual response, but people get used to what they hold"}
+  bank lending: {version: 1, g_M: 0.03, from: 5, description: "No push. From year 5 bank loans raise money by 3% a year"}
+
+expect:
+  - {scenario: nothing happens, steady: [inflation, P_level, Output, velocity, Dep_1], says: Nothing moves until somebody spends ahead of income}
+  - {scenario: no response, measure: last inflation, above: 3, says: "If nobody minds thin balances, one year of extra spending starts inflation that lasts"}
+  - {scenario: no response, measure: last Output, between: [99, 101], says: That inflation costs no output}
+  - {scenario: no response, measure: last velocity, above: 20, says: Only velocity rises}
+  - {scenario: no response, measure: change Money, between: [-0.001, 0.001], says: The stock of money is constant}
+  - {scenario: gradual response, measure: last inflation, between: [-0.1, 0.1], says: A gradual response ends inflation}
+  - {scenario: gradual response, measure: change P_level, between: [1, 15], says: Prices end higher once and for all if they cannot fall}
+  - {scenario: gradual response, measure: last Output, below: 99, says: Output pays for prices that cannot fall}
+  - {scenario: gradual response, measure: last velocity, between: [1.95, 2.05], says: Balances are rebuilt}
+  - {scenario: prices can fall, measure: last P_level, between: [99, 101], says: "If prices can fall, the rise is undone"}
+  - {scenario: prices can fall, measure: last Output, between: [99, 101], says: "If prices can fall, output recovers"}
+  - {scenario: hard minimum, measure: at 15 inflation, above: 3, says: Up to the minimum the economy behaves as if nobody minded}
+  - {scenario: hard minimum, measure: last inflation, between: [-0.1, 0.1], says: At the minimum inflation ends}
+  - {scenario: hard minimum, measure: last velocity, between: [3.9, 4.01], says: Velocity stops at 1 / m_min}
+  - {scenario: hard minimum, measure: last Output, below: 99, says: Prices overshoot and output pays}
+  - {scenario: less money wanted, measure: last P_level, between: [109, 113], says: "Wanting 10% less money raises prices once, by about 11%"}
+  - {scenario: less money wanted, measure: last inflation, between: [-0.1, 0.1], says: That rise is not lasting inflation}
+  - {scenario: used to thin balances, measure: last P_level, minus: gradual response, above: 3, says: Getting used to thin balances makes the one-time rise larger}
+  - {scenario: used to thin balances, measure: last inflation, between: [-0.1, 0.1], says: Getting used to them within a year is not fast enough to keep inflation going}
+  - {scenario: used to thin balances, set: {tau_M: 10, tau_E: 0.75}, measure: last inflation, above: 0.5, says: "It is enough if the response is also weak"}
+  - {scenario: bank lending, measure: last inflation, between: [2.7, 3.3], says: Inflation settles at the growth of money}
+  - {scenario: bank lending, measure: last velocity, between: [1.95, 2.05], says: With money growing velocity need not rise}
+  - {set: {version_base: 0, g_M_base: 0.05}, steady: [P_level, Output], says: Money that nobody spends raises no prices}
+  - {scenario: gradual response, set: {tau_M: 100000}, measure: last inflation, above: 3, says: An extremely slow response is the same as none}
+  - {scenario: no response, set: {pass_E: 0.8}, measure: last inflation, below: 0.1, says: "Without full pass-through into spending inflation fades, although nobody minds thin balances"}
+  - {scenario: hard minimum, set: {g_M_base: 0.02}, until: 120, measure: last inflation, between: [0.5, 2.05], says: "After the minimum is reached inflation goes on, but no faster than money grows"}
+
+minsky_plots:
+  widgets:
+    - title: Inflation
+      description: Percent a year. Does it end?
+      ports: {y_left: [{variable: inflation, label: Inflation}]}
+      options: {ylabel: "% a year"}
+      markers: [t_push]
+    - title: Price level
+      description: "Times prices have doubled since the start: 1 is twice, 4 is 16 times"
+      ports: {y_left: [{variable: doublings, label: Price level}]}
+      options: {ylabel: doublings}
+      markers: [t_push]
+    - title: Real output
+      description: 100 is normal. Below 100 the adjustment falls on sales
+      ports: {y_left: [{variable: Output, label: Real output}]}
+      markers: [t_push]
+    - title: Velocity
+      description: Times a year that money is spent
+      ports: {y_left: [{variable: velocity, label: Velocity}]}
+      markers: [t_push]
+    - title: Money held
+      description: Weeks of income. Thin balances are close to 0
+      ports: {y_left: [{variable: weeks, label: Money held}]}
+      options: {ylabel: weeks, ymin: 0}
+      markers: [t_push]
+    - title: Money of person 1
+      description: Her share of all money. Does what she spent come back?
+      ports: {y_left: [{variable: share_1, label: Share of person 1}]}
+      options: {ylabel: "%"}
+      markers: [t_push]
+
+chain_config: {default: balanced}
+
+canvas:
+  controls: [push, tau_M, m_min, adapt, down, pass_E]
+  loops:
+    - {title: Dearer purchases raise spending, through: [Plan_1, Spend_1, sales_2, aim_2, infl_2, pe_1],
+       says: "Higher prices are expected to go on, so people plan to spend more, and that keeps prices rising."}
+    - {title: Thin balances cut spending, through: [Dep_2, fix_2, Plan_2, Spend_2],
+       says: "When money is thin relative to income, people spend less until their balance is back."}
+  start_here:
+    - "Set scenario to 1, no response, then Reset and Play. Inflation stays near 5% and output is normal. Only velocity keeps rising."
+    - "Set scenario to 2, gradual response. Inflation is over within a few years, but output stays about 4% lower because prices cannot fall."
+    - "Set scenario to 3, hard minimum. For about 15 years it looks like scenario 1. Then money cannot turn over faster and inflation ends."
+    - "Stay in scenario 3 and set m_min to 0.1. The end comes about 18 years later, and at a much higher price level."
+    - "Set scenario to 1 and pass_E to 0.8. Inflation fades, although nobody minds thin balances: spending has to follow prices in full."
+  sections:
+    - title: Who pays whom
+      note: "One person's payment is the other's income. Payments between the two leave the stock of money unchanged; only new loans raise it."
+      tables: [Bank, Person 1, Person 2]
+      equations: [Lend_1, Lend_2]
+    - title: Person 1 spends
+      note: "Spending follows income, expected inflation and the correction of the balance. The two views differ in fix_1, the gradual response, and in the limit on Spend_1, the hard minimum."
+      equations: [push_now, k_1, want_1, fix_1, Plan_1, Spend_1, sales_2, aim_2, infl_2, pe_1, Price_2]
+      plots: [Inflation, Price level]
+    - title: Person 2 spends
+      note: The same behavior, without the push.
+      equations: [k_2, want_2, fix_2, Plan_2, Spend_2, sales_1, aim_1, infl_1, pe_2, Price_1]
+      plots: [Real output, Money of person 1]
+    - title: Results
+      note: "Money times velocity is prices times output. With money constant, prices rise only if velocity rises or output falls."
+      equations: [Money, Income, velocity, weeks, share_1, Output, P_level, doublings, inflation]
+      plots: [Velocity, Money held]
+
+notes:
+  - "Prices do not fall in the standard setting (down = 0). Set down to 1 to let them fall as easily as they rise."
+  - "Simplified on purpose: loans carry no interest and are not repaid, borrowers spend only what exceeds the balance they want, and money the government might create is left out. It would work like bank loans."
+
+simulation: {t0: 0, tmax: 60, time_unit: year}
