@@ -22,6 +22,7 @@ minsky/
 ├── qa/               what a change does to the models
 │   ├── qa.py         before and after pictures and numbers: quick, full, two versions of a model, answers of fresh agents
 │   └── questions.yml five questions to put to an agent that has only the two files
+├── worktree.py       several sessions at once, each in its own folder and branch: new, prepare, land, remove
 ├── proof/            empirical and discrete-time models, checked against numpy and statsmodels
 ├── reference/        a survey of ways to verify financial models
 ├── engine-3.3.1/     how to build the engine of Minsky 3.3.1 for the tests
@@ -124,6 +125,21 @@ for a Mac with Homebrew's Python 3.14). It is not in the repo. To make it, clone
 `pyminsky`, so `engine-3.3.1/pyminsky.py` passes the same calls to its REST engine. `changes.patch`
 holds what it takes to compile on this Mac, a smaller drawing area that today's cairo can handle,
 and a command that lists every value. How it calculates and draws a model is unchanged.
+
+## Working on it in several sessions at once
+
+Each session gets a folder and a branch of its own beside this repo, in `experiment-harness-wt/`.
+The main folder only receives finished work, one session at a time.
+
+    python worktree.py                   # menu
+    python worktree.py new canvas        # a folder and branch, with the test engines
+    python worktree.py prepare canvas    # take main in, rebuild every .mky, test all of it against main
+    python worktree.py land canvas       # move main to what was tested, and push
+    python worktree.py remove canvas     # once it has landed
+
+Nearly every change to the compiler rewrites thousands of lines in the `.mky` files, so two
+sessions always conflict there. A merge keeps one side's and `prepare` builds them again.
+`land` refuses a session that has changed since it was tested, or that lacks something in main.
 
 ## Do conditions mean the same as in Minsky?
 
