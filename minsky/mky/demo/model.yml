@@ -287,7 +287,10 @@ canvas:
   tables: top
   plots: right
   spacing: normal
-  arrange: down
+  loops:                 # the three that carry the story; others are found and drawn too
+    - {title: Interest squeezes investment, through: [Loans, Int_L, Prof_pre, Prof_F, prof_rate, inv_target, inv_rate, Inv, Lend]}
+    - {title: A heavier burden means less borrowing, through: [Loans, Int_L, burden, debt_share, Lend]}
+    - {title: Jobs lift wages and spending, through: [Dep_H, Cons, Y, Y_real, emp, g_w, omega, Wages]}
   start_here:
     - Set hike to 0, then Reset and Play. Every ratio stays almost flat, so the movements you saw come from the rate rise.
     - Set tau_L to 0.5. Loans reprice faster, and the squeeze on firms comes sooner and harder.

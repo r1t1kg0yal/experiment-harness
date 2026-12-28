@@ -59,7 +59,7 @@ reports a stock that nothing changes, which is usually a misspelled name and whi
 stops the model from running in Minsky. To repair it, use the right name in every formula,
 delete the wrong one and call `edit`. `read` also
 recovers the canvas sections, `controls`, your own `start_here` steps and the connections, which it
-names `as_drawn`, but not the other choices in `canvas`. A table comes back under its `display_name`. `edit` keeps the positions already in the file.
+names `as_drawn`, but not the other choices in `canvas`, such as the titles of loops. A table comes back under its `display_name`. `edit` keeps the positions already in the file.
 
 ## 2. The smallest model
 
@@ -187,8 +187,10 @@ equations:
   C: alpha * Y                       # short form, when there is nothing else to say
 ```
 
-Break long formulas into named steps. Each equation is drawn as a small tree, so
-short equations make a readable canvas.
+Break long formulas into named steps. Each equation is written out on the canvas beside its
+wiring, with its `description` under it, so give every equation a description and keep the
+formula short enough to read in one line. Named steps also give feedback loops more to run
+through (section 9).
 
 ### derivatives
 
@@ -486,11 +488,12 @@ canvas:
   tables: top            # top, left, right or bottom; default top
   plots: right           # right, left, bottom or top; default right
   spacing: normal        # compact, normal or wide
-  arrange: down          # down or across: how sections follow each other
+  arrange: wide          # wide fits a screen; down or across puts sections in one line
   columns: 3             # columns of equations; chosen for you if left out
   bookmarks: true        # a Minsky bookmark for each section
-  loops: false           # true draws feedback loops as loops
-  captions: true         # what each equation, table and plot is, in words
+  loops:                 # true, the default, chooses them for you; false draws none
+    - {title: Spending circuit, through: [Dep_F, Y, Wages, Dep_H, Cons]}
+  captions: true         # each equation written out, and what it, each table and each plot is
   start_here:            # things to try, added to the Start here panel; false leaves it out
     - Set g_slump to 0.12, the same as g_boom, then Reset and Play. Output keeps growing.
   controls: [g_slump, r_L]    # the settings that matter most, beside the panel
@@ -509,6 +512,9 @@ canvas:
 Everything is optional. Without `canvas`, tables go on top, equations below, and
 plots on the right.
 
+- With `arrange: wide` the canvas is wider than it is tall, like a screen. Sections run down
+  each column and then on to the next, in the order you list them. `down` puts them all in
+  one column and `across` in one row, which gets very long in a large model.
 - Each section is a headed area with its own tables, equations and plots, and an
   entry in Minsky's Bookmarks menu.
 - List tables by `name`, equations by name and plots by `title`. A stock that is
@@ -532,16 +538,24 @@ Someone who opens the file has not read your `model.yml`. Three things explain i
 - **Main settings** stands beside it if you list parameters under `controls`: each with its
   slider, its `description` and its range. Choose the three to six that drive the story.
   A slider here is the same one as wherever else that parameter appears.
-- **Captions** come from each `description`, or from `short_description` if there is none, and
-  stand above the equation, table or plot. Write what it means, not the formula again.
+- **Captions** stand above each equation, table and plot. An equation's caption is the equation
+  itself, then its `description`, or its `short_description` if there is none:
 
-`edit` keeps the captions in step with the descriptions. An equation that had no description
-gets its caption when it is next redrawn, or when you `build`.
+  ```
+  Int_L = r_L × Loans
+  Interest on loans
+  ```
+
+  The first line is written for you from the formula. Write the second for every equation:
+  what it means, not the formula again. Together with the wiring they show the same thing
+  three ways, so a reader can check one against another.
+
+`edit` keeps the captions in step with the formulas and descriptions.
 
 ### Feedback loops
 
-`loops: true` draws the model's feedback loops as loops: along the top, round the
-end and back along the bottom, with curved wires. Other inputs join from the side.
+Feedback is what makes a model move by itself, so it is drawn as loops: along the top, round
+the end and back along the bottom, with curved wires. Other inputs join from the side.
 It changes the drawing, never the results.
 
 ```
@@ -552,14 +566,14 @@ It changes the drawing, never the results.
 
 - Each loop is labelled reinforcing (a rise comes back as a further rise) or
   balancing (it comes back as a fall), judged at the opening values.
-- The loop with most equations is drawn first, then any that adds an integral or at
-  least two equations. Each equation is drawn once. A loop of one equation, such as
-  repayment out of loans, stays a straight line.
+- Your own loops are drawn first, then the one with most equations, then any that adds an
+  integral, two equations, or one that goes out and back through a single table, such as
+  repayment out of loans. Each equation is drawn once.
 - A dashed arrow, such as `- - - Banks - - - >`, stands for a step that is worked
   out in that Godley table or on another loop, where there is no wire to draw.
 - A loop goes in the section that lists most of its equations.
-- Short equations used only on a loop are joined into it. With a `chain_config`,
-  its connections are used instead, except between equations on loops.
+- Short equations that a loop uses are joined into it from the side, as are the connections
+  in a `chain_config`. With `default: planar` written out, nothing is joined.
 - In a discrete model, loops run through stocks and lags. Equations solved together
   within a period can be on a loop only if they are linear and are solved for one variable.
 - After changing a formula, `build` again. `edit` gives the right results but draws
@@ -567,8 +581,24 @@ It changes the drawing, never the results.
 
 `mky.loops(spec)` lists the loops found, as `{loop, kind, drawn}`, whether or not they
 are drawn. It is a quick way to explain what drives a model. It holds the shortest loop
-through each link between two variables, not every possible one. From a terminal:
-`python mky.py loops model.yml`.
+through each link between two variables, not every possible one. `mky.off_loops(spec)` gives
+the equations that are neither on nor beside a drawn loop, as `{name: why}`. From a terminal,
+`python mky.py loops model.yml` prints both.
+
+**Put as much of the model on loops as is true of it:**
+
+1. List the loops before you arrange the canvas. Pick the two to four that carry the argument
+   and give them under `loops`, each with a `title` that says what happens, such as
+   `Interest squeezes investment`. `through` names the stocks and equations in order, each one
+   used by the next and the last by the first. The rest are still chosen for you.
+2. Put the equations of a loop in the same section, so that it is drawn beside its story.
+3. Go through `off_loops`. An equation that is `only a result` may be a missing link: if debt
+   to income is only reported, should lending or interest rates respond to it? One with
+   `nothing it affects comes back` is an outside force, such as a policy rate; should it
+   respond to the economy?
+4. If it `is on the loop ...`, ask for that loop under `loops`.
+5. Add a link only if you believe it. A ratio that is only plotted and a rate that is truly set
+   from outside belong off the loops. Check with `run` what each new link does.
 
 ### Looking at the canvas
 
@@ -1154,6 +1184,8 @@ The compiler stops at the first error. Fix it and compile again.
 | `changes differently in ... and ...` | A stock has two definitions that disagree. Give it the same entries in both tables, and drop its derivative. |
 | `is a column of Godley table ..., so it must be a state variable` | A column is also an equation or parameter. Move it to `state_variables`. |
 | `closes a loop` | The chains form a circle. Leave one link out. |
+| `canvas.loops ... there is no link from A to B` | The formula of B does not use A. Correct the order under `through`, or name the step between them. |
+| `canvas.loops ... is left out` | Loops listed above it already draw all its equations. Drop it or move it up. |
 | `canvas.loops: nothing to draw` | No loop meets the conditions in section 9. The model is drawn without loops. |
 | `is in two sections` | List it in one canvas section only. |
 | `is not one of the model's` | A canvas section names something that does not exist, or a stock drawn in its table. |
@@ -1289,7 +1321,9 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
 5. Formulas with commas are in quotes.
 6. Rates and time constants use the same unit of time, and so do data.
 7. The model says who wrote it, what it is based on and what each name means.
-8. Large models have canvas sections, and `chain_config` suits the reader.
+8. Large models have canvas sections, and every equation has a description. The loops that carry
+   the argument are named under `canvas.loops`, and each equation in `mky.off_loops(spec)` is
+   there for a reason.
 9. `mky.check(spec)` returns no warnings.
 10. `mky.run(spec)` reaches the end, and the results make economic sense.
 11. `mky.render(spec, result=mky.run(spec))` shows a canvas with nothing overlapping or too small

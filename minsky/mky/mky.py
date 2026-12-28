@@ -8,7 +8,7 @@ Headless Minsky: model.yml <-> .mky, without the Minsky software.
     edit(text, spec)  .mky text + changed spec   -> .mky text, untouched parts left in place
     check(spec)       model spec                 -> warnings; raises MkyError if it cannot compile
     layouts(spec)     model spec                 -> the ways its equations can be connected on the canvas
-    loops(spec)       model spec                 -> its feedback loops, and which of them canvas: {loops: true} draws
+    loops(spec)       model spec                 -> its feedback loops, and which of them are drawn as loops
     run(spec)         model spec                 -> {'t': [...], variable: [...]}, solved without Minsky
     sweep(spec, vary) model spec + settings      -> one row of results per combination of settings
     estimates(spec)   model spec                 -> its coefficients, standard errors and fit
@@ -24,7 +24,7 @@ Standard library only, except that running a continuous model needs scipy, a PNG
 The same spec always gives the same bytes. Positions come from the spec alone:
 equations are drawn as trees, inputs on the left and result on the right, so
 wires never cross. chain_config chooses which equations are joined into one
-tree, and canvas chooses sections, where tables and plots go, and whether feedback
+tree, and canvas chooses sections, where tables and plots go, and which feedback
 loops are drawn as loops.
 
 GUIDE.md, beside this file, is the full guide to writing model.yml.
@@ -302,6 +302,65 @@ def show(a, level=0):
     return f"{name}({', '.join(show(x) for x in args)})"
 
 
+def ordered(a):
+    """A formula with its terms and factors in a fixed order, so that a * b and b * a compare equal."""
+    if not isinstance(a, tuple) or not a or a[0] == 'data':
+        return a
+    if not isinstance(a[0], str):
+        return tuple(ordered(x) for x in a)
+    if a[0] == 'sum' and not a[1] and len(a[2]) == 1:       # -x is read back as -1 * x
+        return ordered(ratio((('num', -1.0), a[2][0]), ()))
+    if a[0] == 'prod':
+        a = ratio([ordered(x) for x in a[1]], [ordered(x) for x in a[2]])
+        if a[0] != 'prod':
+            return a
+    out = [ordered(x) for x in a]
+    if a[0] in ('sum', 'prod'):
+        out[1:] = [tuple(sorted(x, key=repr)) for x in out[1:]]
+    if a[0] == 'fn' and a[1] in ('min', 'max', 'and_', 'or_', 'eq'):
+        out[2] = tuple(sorted(out[2], key=repr))
+    return tuple(out)
+
+
+def written(a, label, level=0):
+    """A formula as people write it, with names as Minsky shows them."""
+    kind, inner = a[0], lambda x, k=0: written(x, label, k)
+    if kind == 'var':
+        return label(a[1])
+    if kind == 'lag':
+        return f'{label(a[1])}(-{a[2]})'
+    if kind == 'observed':
+        return f'{label(a[1])} in the data'
+    if kind == 'fitted':
+        return f'estimate {a[1]}'
+    if kind == 'delta':
+        return f'Δ{inner(a[1], 5)}'
+    if kind == 'if':
+        return ', '.join(f'{inner(v)} if {inner(c)}' for c, v in a[1]) + f', otherwise {inner(a[2])}'
+    if kind == 'sum':
+        s = ' + '.join(inner(x, 2) for x in a[1])
+        s += ''.join((' - ' if s or i else '-') + inner(x, 2) for i, x in enumerate(a[2]))
+        return f'({s})' if level > 1 else s
+    if kind == 'prod':
+        s = ' × '.join(inner(x, 3) for x in a[1]) or '1'
+        s += ''.join(' / ' + inner(x, 4) for x in a[2])
+        return f'({s})' if level > 2 else s
+    if kind != 'fn':
+        return show(a, level)
+    op, args = a[1], a[2]
+    if op in ('lt', 'le', 'eq'):
+        s = f"{inner(args[0], 1)} {dict(lt='<', le='≤', eq='=')[op]} {inner(args[1], 1)}"
+        return f'({s})' if level else s
+    if op == 'pow':
+        plain_power = args[1][0] == 'num' and args[0][0] in ('var', 'num')
+        s = f'{inner(args[0], 5)}^{{{number(args[1][1])}}}' if plain_power else f'{inner(args[0], 5)} to the power {inner(args[1], 5)}'
+        return s if level < 3 or plain_power else f'({s})'
+    if op in ('and_', 'or_'):
+        s = f' {op[:-1]} '.join(inner(x, 1) for x in args)
+        return f'({s})' if level else s
+    return f"{ {'not_': 'not', 'differentiate': 'd/dt '}.get(op, op)}({', '.join(inner(x) for x in args)})"
+
+
 def names_in(a):
     """Variable names in a formula, in order of appearance."""
     if a[0] == 'var':
@@ -384,6 +443,7 @@ ABOUT = ('reference', 'version', 'date', 'category', 'categories')      # model 
 FACTS = ('unit', 'category', 'source')                                  # variable facts kept in its help text
 DASHES = ('solid', 'dash', 'dot', 'dashDot')
 LEGENDS = ('outside', 'left', 'right', False)
+PLOT_DEFAULTS = {'grid': True, 'legend': 'outside', 'plotType': 'line'}
 PALETTE = [(0, 0, 0), (1, 0, 0), (0, .6, 0), (0, 0, 1), (1, 0, 1), (0, 1, 1), (1, .647, 0), (.627, .125, .941)]
 PLOT_OPTIONS = ('logx', 'logy', 'ypercent', 'grid', 'subgrid', 'legend', 'plotType', 'xlabel', 'ylabel', 'y1label',
                 'xmin', 'xmax', 'ymin', 'ymax', 'y1min', 'y1max')
@@ -440,6 +500,7 @@ class Model:
         spec = repeat(spec)
         self.files, self.warnings = files or {}, unused_keys(spec)
         self.spec, low = _lower(spec, self.files)
+        self.source = {**low.rates, **low.eqs} if low else None         # the formulas before lower() rewrote them
         spec, self.solved, self.fits = self.spec, low.solved if low else [], low.fits if low else {}
         self.added = {n for names in low.sections.values() for n in names} if low else set()        # what lower() wrote for itself
         self.stepped = spec.get('type') == 'stepped'                    # Minsky adds each flow once per step
@@ -471,7 +532,7 @@ class Model:
         self.notes = [str(n) for n in spec.get('notes') or []]
         self.warnings += [f'not carried over: {u}' for u in spec.get('unsupported') or []]
         self.loops = self.drawn_loops(self.all_loops()) if self.canvas['loops'] else []
-        if self.canvas['loops'] and not self.loops:
+        if (spec.get('canvas') or {}).get('loops') and not self.loops:
             self.warnings.append('canvas.loops: nothing to draw; a loop needs an integral or two equations of its own, '
                                  'and cannot run through equations that several variables or repeated correction solve together')
 
@@ -810,10 +871,13 @@ class Model:
 
     def _canvas(self):
         c = self.spec.get('canvas') or {}
-        self.canvas = {'columns': c.get('columns'), 'bookmarks': c.get('bookmarks', True), 'loops': c.get('loops', False), 'captions': c.get('captions', True)}
-        for key in ('loops', 'captions'):
-            if not isinstance(self.canvas[key], bool):
-                raise MkyError(f"canvas.{key} is {c[key]!r}; use true or false")
+        self.canvas = {'columns': c.get('columns'), 'bookmarks': c.get('bookmarks', True), 'loops': c.get('loops', True), 'captions': c.get('captions', True)}
+        if not isinstance(self.canvas['captions'], bool):
+            raise MkyError(f"canvas.captions is {c['captions']!r}; use true or false")
+        chosen = self.canvas['loops'] if isinstance(self.canvas['loops'], list) else []
+        self.chosen = [{'through': x} if isinstance(x, list) else x for x in chosen]
+        if not isinstance(self.canvas['loops'], (bool, list)) or not all(isinstance(x, dict) and isinstance(x.get('through'), list) for x in self.chosen):
+            raise MkyError("canvas.loops is true, false or a list such as [{title: Debt burden, through: [Loans, Int_L, Lend]}]")
         start = c.get('start_here', True)
         if not isinstance(start, bool) and not (isinstance(start, list) and all(isinstance(x, str) for x in start)):
             raise MkyError('canvas.start_here is true, false or a list of things to try, each a text in quotes')
@@ -823,7 +887,7 @@ class Model:
             if n not in self.params or 'series' in self.params[n]:
                 raise MkyError(f"canvas.controls: {n!r} is not one of the model's parameters")
         for key, allowed in (('tables', 'top left right bottom'), ('plots', 'right left bottom top'),
-                             ('spacing', 'normal compact wide'), ('arrange', 'down across')):
+                             ('spacing', 'normal compact wide'), ('arrange', 'wide down across')):
             v = c.get(key) or allowed.split()[0]
             if v not in allowed.split():
                 raise MkyError(f"canvas.{key} is {v!r}; use {', '.join(allowed.split())}")
@@ -994,25 +1058,52 @@ class Model:
                     found[tuple(path[k:] + path[:k])] = True
         return [list(x) for x in found]
 
+    def chosen_loops(self):
+        """The loops the author asked for, as [(loop, title)], each checked link by link."""
+        out, place = [], {n: i for i, n in enumerate([*self.states, *self.eqs])}
+        for x in self.chosen:
+            loop = list(x['through'])
+            loop = loop[:-1] if len(loop) > 1 and loop[0] == loop[-1] else loop
+            where = f"canvas.loops '{x['title']}'" if x.get('title') else 'canvas.loops'
+            odd = [n for n in loop if n not in place]
+            if odd or len(loop) < 2 or len({*loop}) < len(loop):
+                raise MkyError(f'{where}: ' + (f'{odd[0]!r} is not one of the stocks or equations' if odd else 'name at least two variables, each once'))
+            for a, b in zip(loop, loop[1:] + loop[:1]):
+                if a not in names_in(self.eqs[b] if b in self.eqs else self.rate(b)):
+                    raise MkyError(f'{where}: {b} does not use {a}, so there is no link from {a} to {b}; mky.loops(spec) lists the loops there are')
+            k = loop.index(min(loop, key=place.get))
+            out.append((loop[k:] + loop[:k], str(x.get('title') or '')))
+        return out
+
     def drawn_loops(self, found):
         """
-        The loops worth drawing, as [(loop, the names worked out on it)]: the one with most equations first, then
-        any that adds an integral or two equations. Each equation is worked out once, and tables work out their own stocks.
+        The loops worth drawing, as [(loop, the names worked out on it)]: the author's own first, then the one with most
+        equations, then any that adds an integral or two equations, or a single one that goes out and back through one table.
+        Each equation is worked out once, and tables work out their own stocks.
         """
         done, out, place = set(), [], {n: i for i, n in enumerate([*self.states, *self.eqs])}
+        self.loop_titles = {}
+        for loop, title in self.chosen_loops():
+            new = {n for n in loop if n not in self.stocks and n not in done}
+            if not new:
+                self.warnings.append(f"canvas.loops: {' -> '.join(loop)} is left out, because every equation on it is already on a loop above it")
+                continue
+            self.loop_titles[tuple(loop)] = title
+            out.append((loop, new))
+            done |= new
         while True:
             best = None
             for loop in found:
                 new = [n for n in loop if n not in self.stocks and n not in done]
                 own = [n for n in new if n not in self.added]
-                if len(own) < 2 and not any(n in self.states for n in own):
-                    continue
                 gaps = sum(n not in new and loop[i - 1] in new for i, n in enumerate(loop))
+                if len(own) < 2 and not any(n in self.states for n in own) and not (own and all(n in self.stocks for n in loop if n not in new) and gaps == 1):
+                    continue
                 key = (-len(new), gaps, len(loop), [place[n] for n in loop])
                 if best is None or key < best[0]:
                     best = key, loop, set(new)
             if best is None:
-                return out
+                return sorted(out, key=lambda x: self.loop_home(x[1]))     # numbered as they are met on the canvas
             out.append(best[1:])
             done |= best[2]
 
@@ -1037,17 +1128,35 @@ class Model:
         return 'reinforcing' if sign > 0 else 'balancing'
 
     def beside_loops(self):
-        """Short equations with one use, drawn straight into the loop that uses them. As {equation: where it is used}."""
+        """
+        How equations are joined when there are loops, as {equation: where it is used}: as chain_config says, and
+        any other equation that a loop uses straight into that loop, while what hangs there stays small.
+        """
         on = {n: self.loop_home(new) for _, new in self.loops for n in new}
-        links, size = {}, {}
-        for n in reversed(self.order):
-            uses = self.nodes[n]
-            if n in on or len(uses) != 1 or on.get(uses[0]) != self.section_of[n]:
-                continue
-            size[n] = len(list(names_in(self.eqs[n]))) + size.get(uses[0], 0)
-            if size[n] <= 4:
-                links[n], on[n] = uses[0], self.section_of[n]
-        return links
+        links = {a: b for a, b in self.links.items() if a not in on}
+        if str(self.chains.get('default')) == 'planar':
+            return links
+        uses = lambda n: len(names_in(self.eqs[n] if n in self.eqs else self.derivs[n]))
+        size = dict.fromkeys(on, 0)
+        while joined := [a for a, b in links.items() if b in on and a not in on]:
+            for a in joined:
+                on[a], size[a] = on[links[a]], size[links[a]] + uses(a)
+        rest = [n for n in [*reversed(self.order), *(n for n in self.states if n not in self.stocks)] if n not in on and n not in links and n not in self.added]
+        while True:
+            found = None
+            for n in rest:
+                home = next((u for u in self.nodes[n] if u in on and self.section_of[n] in (on[u], self.section_of[u])), None)
+                if home is not None:
+                    leaves = size[home] + uses(n)
+                    if leaves <= 6:
+                        found = n, home, leaves
+                        break
+            if not found:
+                return links
+            n, links[n], size[n] = found[0], found[1], found[2]
+            on[n] = on[links[n]]
+            size[links[n]] = size[n]
+            rest.remove(n)
 
     def loop_home(self, new):
         """The section a loop is drawn in: the one that lists most of its equations."""
@@ -2219,6 +2328,11 @@ class Node:
         self.kind, self.width, self.inputs, self.data = kind, width, list(inputs), data
 
 
+def made(node):
+    """The equations worked out in a tree, first to last."""
+    return [x for _, c in node.inputs for x in made(c)] + ([node.data['name']] if node.kind in ('def', 'IntOp') else [])
+
+
 class Block:
     """Things that are placed together: a drawing function and the space it needs."""
 
@@ -2242,13 +2356,30 @@ CAPTION, OF_TABLE, OF_PLOT, SETTING = 'What it is: ', 'About table: ', 'About pl
 
 
 def wrapped(text, width):
-    return '\n'.join(textwrap.wrap(text, width, break_long_words=False, break_on_hyphens=False))
+    return '\n'.join('\n'.join(textwrap.wrap(x, width, break_long_words=False, break_on_hyphens=False)) for x in text.split('\n'))
 
 
-def captions(m, label):
+def equation(m, n, label):
+    """The equation for n, written out; '' if its value comes from data or a table."""
+    a = (m.source or {}).get(n) or m.eqs.get(n) or (None if n in m.stocks else m.derivs.get(n))
+    if a is None or a[0] == 'data':
+        return ''
+    name = re.sub(r'^(\\[A-Za-z]+)$', r'{\1}', label(n))
+    left = name if n in m.eqs else f'Change in {name} each period' if m.stepped else f'd {name} / dt'
+    # Minsky drops a space that follows a command such as \\omega, unless braces end it
+    shown = lambda x: re.sub(r'^(\\[A-Za-z]+)$', r'{\1}', label(x)) if x in m.info else x
+    return f'{left} = {written(a, shown)}'
+
+
+def captions(m, formulas=True):
     """Everything the canvas says about the parts of a model, as {hover text of the note: its text}."""
+    label = lambda n: m.info[n]['label'] if n in m.info else n
     says = {n: ' '.join((d.get('about') or d['tip']).split()) for n, d in m.info.items() if n not in m.added}
-    out = {CAPTION + label(n): f'{label(n)}: {text}' for n, text in says.items() if text and n not in m.params}
+    out = {}
+    for n, text in says.items():
+        line = equation(m, n, label) if formulas else ''
+        if n not in m.params and (text or line):
+            out[CAPTION + label(n)] = '\n'.join(x for x in (line, text) if x) if line else f'{label(n)}: {text}'
     for n, p in m.params.items():
         if 'series' not in p:
             lo, hi = slider_ends(p)
@@ -2264,7 +2395,7 @@ class Drawer:
         self.items, self.wires, self.described = [], [], set()
         self.links, self.pending, self.filled = {}, set(), set()
         self.label = label or (lambda n: model.info[n]['label'])
-        self.says = captions(model, self.label) if model.canvas['captions'] else {}
+        self.says = captions(model) if model.canvas['captions'] else {}
 
     def new_id(self):
         self.next_id += 1
@@ -2464,7 +2595,7 @@ class Drawer:
         # Minsky styles lines in the order they are wired, whatever ports they use
         styles = {side * len(left) + i: {'color': hex_colour(PALETTE[(i + side * len(left)) % len(PALETTE)]), **dict(style)}
                   for side, pens in enumerate((left, right)) for i, (_, _, style) in enumerate(pens)}
-        x_plot, options = lw + GAP_X + w / 2, {'grid': True, 'legend': 'outside', 'plotType': 'line', **p['options']}
+        x_plot, options = lw + GAP_X + w / 2, {**PLOT_DEFAULTS, **p['options']}
         # The legend goes right of the frame, or above it if there are variables on the right. Its place is in units of the drawing inside.
         used = 0.071 * (h - 10) if p['title'] else 0
         inner, spot, beside, above = h - 10 - used, (.1, .95), 0, 0
@@ -2521,13 +2652,16 @@ class Drawer:
         return Block(w, h, draw)
 
     def captioned(self, block, keys, gap=8):
-        """A block under whatever the canvas has to say about it."""
-        notes = [self.note(wrapped(self.says[k], max(48, int(block.width / 7))), k) for k in keys if k in self.says]
-        return stack([stack(notes, 0), block], gap) if notes else block
+        """A block under whatever the canvas has to say about it, side by side where there is room."""
+        keys = [k for k in keys if k in self.says]
+        if not keys:
+            return block
+        notes = [self.note(wrapped(self.says[k], 60 if len(keys) > 1 else max(48, int(block.width / 7))), k) for k in keys]
+        fit = int((block.width + 30) // (max(b.width for b in notes) + 30))
+        placed, right, _ = columns(notes, 0, 0, count=max(1, min(fit, len(notes))), gap=0.3)
+        return stack([Block(right, extent(placed)[1], lambda x, y: [b.draw(x + u, y + v) for b, u, v in placed]), block], gap)
 
     def definition(self, n):
-        def made(node):
-            return [x for _, c in node.inputs for x in made(c)] + ([node.data['name']] if node.kind in ('def', 'IntOp') else [])
         root = self.defined(n)
         return self.captioned(self.block(root), [CAPTION + self.label(x) for x in made(root)])
 
@@ -2539,7 +2673,8 @@ class Drawer:
                  + (', and the plots fill in as it goes.' if m.plots else '.')]
         titled = [s for s in m.sections if s['title']]
         if len(titled) > 1:
-            steps.append(f"Read the {len(titled)} sections from {'top to bottom' if c['arrange'] == 'down' else 'left to right'}."
+            order = {'wide': 'in order: down each column, then on to the next', 'down': 'from top to bottom', 'across': 'from left to right'}
+            steps.append(f"Read the {len(titled)} sections {order[c['arrange']]}."
                          + (' The Bookmarks menu jumps to each one.' if c['bookmarks'] else ''))
         if m.params:
             steps.append('A blue box with a dot is a setting. Drag the dot, then press Reset and Play to see what changes.'
@@ -2556,7 +2691,7 @@ class Drawer:
 
     def controls(self):
         """The parameters worth changing, each with its slider and what it does."""
-        names, text = self.m.canvas['controls'], captions(self.m, self.label)
+        names, text = self.m.canvas['controls'], captions(self.m)
         wide = max(text_width(self.label(n)) for n in names)
 
         def row(n):
@@ -2643,41 +2778,119 @@ def moved(placed, dx, dy):
     return [(b, x + dx, y + dy) for b, x, y in placed]
 
 
-def arrange(d, section, links, rings=()):
-    """One section, laid out from (0, 0): its loops and equations in the middle, tables and plots on the sides asked for."""
-    m, c = d.m, d.m.canvas
-    gap = SPACING[c['spacing']]
-    roots = [n for n in section['equations'] if n not in links]
-    feeds = set(links.values())
-    joined, single = [d.definition(n) for n in roots if n in feeds], [d.definition(n) for n in roots if n not in feeds]
-    joined.sort(key=lambda b: -b.width * b.height)
-    if joined:
-        body = columns(joined, 0, 0, 1.6, c['columns'], gap)[0]
-        w, h = extent(body)
-        rest, below = shelves(single, 0, 0, max(w, 900), gap)
-        body += moved(rest, 0, h + 1.5 * GAP_Y * gap)
-    else:
-        body = columns(single, 0, 0, 1.3, c['columns'], gap)[0]
-    if rings:
-        top, low = shelves(rings, 0, 0, max(1100, *(b.width for b in rings)), 1.4 * gap)
-        body = top + moved(body, 0, low + 2 * GAP_Y * gap)
-    by_name = {t['name']: t for t in m.tables}
-    tables = [d.godley(by_name[n]) for n in section['tables']]
-    plots = [d.plot(p) for p in m.plots if p['title'] in section['plots']]
-    for side, blocks, shape in ((c['plots'], plots, 0.6), (c['tables'], tables, 0.6)):
-        if not blocks:
-            continue
-        w, h = extent(body)
-        if side in ('top', 'bottom'):
-            row, bottom = shelves(blocks, 0, 0, max(w, 1200 if body else 2400), gap)
-            body = row + moved(body, 0, bottom + 2 * GAP_Y * gap) if side == 'top' and body else \
-                body + moved(row, 0, h + 2 * GAP_Y * gap if body else 0)
+def pack(blocks, limit, gap=1.0):
+    """Each block in turn as high as it fits, then as far left, within a width of limit."""
+    out, steps, across, down = [], [(0, 0)], 2 * GAP_X * gap, GAP_Y * gap
+    for b in blocks:
+        best = None
+        for i, (x, _) in enumerate(steps):
+            if x and x + b.width > limit:
+                break
+            y = max(v for (u, v), after in zip(steps[i:], [u for u, _ in steps[i + 1:]] + [math.inf]) if u < x + b.width + across)
+            if best is None or y < best[1]:
+                best = x, y
+        x, y = best
+        out.append((b, x, y))
+        end = x + b.width + across
+        level = [v for u, v in steps if u <= end][-1]
+        steps = sorted([p for p in steps if p[0] < x or p[0] > end] + [(x, y + b.height + down), (end, level)])
+    return out
+
+
+def beside(body, blocks, limit, gap=1.0):
+    """The body with each block to the right of whatever is level with it, where it adds least to the whole."""
+    placed, step = list(body), 1.6 * GAP_X * gap
+    for b in blocks:
+        w, h = extent(placed)
+        best = None
+        for y in sorted({0, *(v + a.height + GAP_Y * gap for a, _, v in placed)}):
+            x = max((u + a.width + step for a, u, v in placed if v < y + b.height + GAP_Y * gap and y < v + a.height + GAP_Y * gap), default=0)
+            cost = (x + b.width > limit, max(w, x + b.width) * max(h, y + b.height), y, x)
+            if best is None or cost < best[0]:
+                best = cost, x, y
+        placed.append((b, *best[1:]))
+    return placed
+
+
+class Section:
+    """What one section holds, ready to be laid out at any width."""
+
+    def __init__(self, d, section, links, rings=()):
+        m = d.m
+        roots, feeds = [n for n in section['equations'] if n not in links], set(links.values())
+        joined, single = [d.definition(n) for n in roots if n in feeds], [d.definition(n) for n in roots if n not in feeds]
+        by_name = {t['name']: t for t in m.tables}
+        self.name, self.c, self.gap, self.rings = section['title'], m.canvas, SPACING[m.canvas['spacing']], list(rings)
+        self.trees = sorted(joined, key=lambda b: -b.width * b.height) + single
+        self.tables = [d.godley(by_name[n]) for n in section['tables']]
+        self.plots = [d.plot(p) for p in m.plots if p['title'] in section['plots']]
+        self.title = [d.note(section['title'], 'Section', 1.3)] * bool(section['title']) + [d.note(section['note'], 'Section note')] * bool(section['note'] and section['title'])
+
+    def layout(self, limit):
+        """Everything placed from (0, 0), about limit wide: tables and plots on the sides asked for, the rest between them."""
+        c, gap = self.c, self.gap
+        side = max((b.width for b in self.plots), default=0) + 1.6 * GAP_X * gap if c['plots'] == 'right' and self.plots else 0
+        room = max(limit - side, max((b.width for b in self.rings + self.trees), default=0))
+        if c['columns'] and self.trees:
+            body = pack(self.rings, room, 1.2 * gap)
+            low = extent(body)[1] + 1.5 * GAP_Y * gap if body else 0
+            body += moved(columns(self.trees, 0, 0, 1.3, c['columns'], gap)[0], 0, low)
         else:
-            stack = columns(blocks, 0, 0, shape if body else 1.3, None if h < 900 or len(blocks) > 4 else 1, gap)[0]
-            step = 2.5 * GAP_X * gap
-            body = moved(stack, w + step if body else 0, 0) if side == 'right' and not body else \
-                body + moved(stack, w + step, 0) if side == 'right' else stack + moved(body, extent(stack)[0] + step, 0)
-    return body
+            body = pack(self.rings + self.trees, room, gap)
+        for where, blocks in ((c['plots'], self.plots), (c['tables'], self.tables)):
+            if not blocks:
+                continue
+            if where in ('top', 'bottom') or not body:
+                row, h = pack(blocks, limit, gap), extent(body)[1]
+                body = row + moved(body, 0, extent(row)[1] + 1.5 * GAP_Y * gap) if where != 'bottom' else body + moved(row, 0, h + 1.5 * GAP_Y * gap if body else 0)
+            elif where == 'right':
+                body = beside(body, blocks, limit, gap)
+            else:
+                row = columns(blocks, 0, 0, 0.6, None, gap)[0]
+                body = row + moved(body, extent(row)[0] + 1.6 * GAP_X * gap, 0)
+        title = columns(self.title, 0, 0, count=1, gap=0.2)[0]
+        return title + moved(body, 0, extent(title)[1] + 0.6 * GAP_Y if title else 0)
+
+
+SCREEN = 1.7                                            # width over height of a wide screen
+WIDTHS = 700, 900, 1100, 1300, 1500, 1750, 2000, 2300, 2700, 3200, 3800
+
+
+def newspaper(choices, gap):
+    """
+    Sections down each column and on to the next, nearest to the shape of a screen. choices has, for each section, the
+    layouts it can take. Returns [(layout, x, y)].
+    """
+    sizes, between, below = [[extent(x) for x in options] for options in choices], 3 * GAP_X * gap, 2.2 * GAP_Y * gap
+    best = None
+    for limit in sorted({w for options in sizes for w, _ in options}):
+        picks = [min(range(len(options)), key=lambda k: (max(options[k][0], limit), options[k][1], options[k][0])) for options in sizes]
+        tall = [sizes[i][k][1] + below for i, k in enumerate(picks)]
+        for count in range(1, len(choices) + 1):
+            low, high = max(tall), sum(tall)
+            for _ in range(30):                         # the lowest height at which count columns hold everything in order
+                goal, used, y = (low + high) / 2, 1, 0
+                for t in tall:
+                    used, y = (used + 1, t) if y + t > goal else (used, y + t)
+                low, high = (low, goal) if used <= count else (goal, high)
+            groups, y = [[]], 0
+            for i, t in enumerate(tall):
+                if y + t > high + 1e-6:
+                    groups.append([])
+                    y = 0
+                groups[-1].append(i)
+                y += t
+            wide = [max(sizes[i][picks[i]][0] for i in g) for g in groups]
+            w, h = sum(wide) + between * (len(wide) - 1), max(sum(tall[i] for i in g) for g in groups) - below
+            cost = abs(math.log(w / h / SCREEN)) + 0.6 * math.log(w * h)
+            if best is None or cost < best[0] - 1e-9:
+                best = cost, groups, wide, picks, tall
+    _, groups, wide, picks, tall = best
+    out = {}
+    for k, g in enumerate(groups):
+        for j, i in enumerate(g):
+            out[i] = choices[i][picks[i]], sum(wide[:k]) + between * k, sum(tall[n] for n in g[:j])
+    return [out[i] for i in range(len(choices))]
 
 
 # ── Feedback loops ──────────────────────────────────────────────────────────
@@ -2932,9 +3145,10 @@ def loop_blocks(d):
     elsewhere = {c: t['title'] for t in reversed(m.tables) for c, _ in t['cols']}
     elsewhere.update({n: f'loop {k}' for k, (_, new) in enumerate(m.loops, 1) for n in new})
     for k, (loop, new) in enumerate(m.loops, 1):
-        title = d.note(f'Loop {k}\n{m.loop_kind(loop)}', f'{LOOP_TIP}: ' + ' -> '.join(loop + loop[:1]), 1.3)
+        name = m.loop_titles.get(tuple(loop))
+        title = d.note(f'Loop {k}' + (f': {name}' if name else '') + f'\n{m.loop_kind(loop)}', f'{LOOP_TIP}: ' + ' -> '.join(loop + loop[:1]), 1.3)
         ring = loop_block(d, stops(d, loop, new, elsewhere), title)
-        out.setdefault(m.loop_home(new), []).append(d.captioned(ring, [CAPTION + d.label(n) for n in loop if n in new], 14))
+        out.setdefault(m.loop_home(new), []).append(d.captioned(ring, [CAPTION + d.label(x) for n in loop if n in new for x in made(d.defined(n))], 14))
     return out
 
 
@@ -2975,7 +3189,7 @@ def loop_block(d, track, title):
 
 def canvas(d, links):
     """Everything on the canvas, and a bookmark for each titled section."""
-    m, marks = d.m, []
+    m = d.m
     on = {n for _, new in m.loops for n in new}
     d.links = links = {a: b for a, b in links.items() if a not in on}
     rings = loop_blocks(d)
@@ -2983,37 +3197,25 @@ def canvas(d, links):
     byline = ' | '.join(x for x in (m.author, m.about.get('version'), m.about.get('date')) if x)
     head = ([d.note(m.name, m.description, 1.6)] if m.name else []) + ([d.note(byline, 'About this model')] if byline else [])
     head += [d.note(n) for n in m.notes]
-    placed, y = columns(head, 0, 0, count=1, gap=0.3)[::2]
-    x = 0
-    y = y + GAP_Y * gap if head else 0
+    head = columns(head, 0, 0, count=1, gap=0.3)[0]
     front = ([d.start_here()] if m.canvas['start_here'] else []) + ([d.controls()] if m.canvas['controls'] else [])
-    if front:
-        beside, y = shelves(front, 0, y, math.inf, gap)
-        placed += beside
-        y += 2 * GAP_Y * gap
-    top = y
+    under = extent(head)[1] + GAP_Y * gap if head else 0
+    opening = [head + moved(pack(front, limit, gap), 0, under) for limit in ((0, math.inf) if len(front) > 1 else (0,))]
     used = {*m.canvas['controls']} | {n for a in (*m.eqs.values(), *(m.derivs[n] for n in m.derivs if n not in m.stocks)) for n in names_in(a)}
-    spare = [d.block(d.tree(('var', n))) for n in m.params if n not in used]
-    for i, section in enumerate(m.sections):
-        inside = arrange(d, {**section, 'equations': [n for n in section['equations'] if n not in on]}, links, rings.get(i, ()))
-        if spare and i == len(m.sections) - 1:
+    sections = [Section(d, {**s, 'equations': [n for n in s['equations'] if n not in on]}, links, rings.get(i, ())) for i, s in enumerate(m.sections)]
+    sections[-1].trees += [d.block(d.tree(('var', n))) for n in m.params if n not in used]
+    sections = [s for s in sections if s.rings or s.trees or s.tables or s.plots]
+    if m.canvas['arrange'] == 'wide':
+        choices = [opening] * bool(opening[0]) + [[s.layout(w) for w in WIDTHS] for s in sections]
+        spots = newspaper(choices, gap) if choices else []
+    else:
+        spots, x, y = [(opening[-1], 0, 0)] * bool(opening[0]), 0, extent(opening[-1])[1] + 2 * GAP_Y * gap if opening[0] else 0
+        for inside in (s.layout(1500) for s in sections):
+            spots.append((inside, x, y))
             w, h = extent(inside)
-            inside += moved(shelves(spare, 0, 0, max(w, 900), gap)[0], 0, h + GAP_Y if inside else 0)
-        if not inside:
-            continue
-        title = []
-        if section['title']:
-            title = columns([d.note(section['title'], 'Section', 1.3)] + ([d.note(section['note'], 'Section note')] if section['note'] else []),
-                            0, 0, count=1, gap=0.2)[0]
-            marks.append((section['title'], x, y))
-        inside = title + moved(inside, 0, extent(title)[1] + 0.6 * GAP_Y if title else 0)
-        w, h = extent(inside)
-        placed += moved(inside, x, y)
-        if m.canvas['arrange'] == 'down':
-            y += h + 3 * GAP_Y * gap
-        else:
-            x, y = x + w + 4 * GAP_X * gap, top
-    return placed, marks
+            x, y = (x, y + h + 3 * GAP_Y * gap) if m.canvas['arrange'] == 'down' else (x + w + 4 * GAP_X * gap, y)
+    marks = [(s.name, x, y) for s, (_, x, y) in zip(sections, spots[len(spots) - len(sections):]) if s.name]
+    return [p for inside, x, y in spots for p in moved(inside, x, y)], marks
 
 
 def build(spec, files=None, chains=None):
@@ -3023,7 +3225,7 @@ def build(spec, files=None, chains=None):
     """
     m = Model(spec, files)
     d = Drawer(m)
-    placed, marks = canvas(d, m.connect(chains) if chains is not None else m.beside_loops() if m.loops and not m.chains.get('default') else m.links)
+    placed, marks = canvas(d, m.connect(chains) if chains is not None else m.beside_loops())
     for block, x, y in placed:
         block.draw(x + 50, y + 50)
 
@@ -3077,13 +3279,33 @@ def layouts(spec, files=None, every=False):
 def loops(spec, files=None):
     """
     A model's feedback loops, as [{loop, kind, drawn}]. kind is reinforcing or balancing, judged at the opening
-    values. drawn is its number on the canvas under canvas: {loops: true}, or None. The drawn ones come first.
+    values. drawn is its number on the canvas, or None. The drawn ones come first.
     """
     m = Model(spec, files)
     found = m.all_loops()
     shown = [loop for loop, _ in m.drawn_loops(found)]
     return [{'loop': x, 'kind': m.loop_kind(x), 'drawn': shown.index(x) + 1 if x in shown else None}
             for x in shown + [x for x in found if x not in shown]]
+
+
+def off_loops(spec, files=None):
+    """The equations that are neither on a drawn loop nor drawn into one, as {name: why}."""
+    m = Model(spec, files)
+    found = m.all_loops()
+    m.loops = m.drawn_loops(found)
+    near, links = {n for _, new in m.loops for n in new}, m.beside_loops()
+    while more := {a for a, b in links.items() if b in near} - near:
+        near |= more
+    feeds = {n: [u for u in m.nodes[n]] for n in m.nodes}
+    out = {}
+    for n in m.nodes:
+        if n in near or n in m.added:
+            continue
+        on = next((x for x in found if n in x), None)
+        out[n] = (f"is on the loop {' -> '.join(on + on[:1])}, which can be asked for in canvas.loops" if on else
+                  'is only a result: no equation or table uses it' if not feeds[n] and not any(n in names_in(m.rate(c)) for c in m.stocks) else
+                  'has an effect, but nothing it affects comes back to it')
+    return out
 
 
 def choices(spec, files=None):
@@ -3447,13 +3669,15 @@ class Reader:
         if not heads:
             return {}
         starts = [(at(i)[0] - float(i.findtext('width') or 0) / 2, at(i)[1]) for i in heads]
-        across = len({round(x) for x, _ in starts}) > 1
+        lefts, tops = {round(x) for x, _ in starts}, {round(y) for _, y in starts}
         out = [{'title': i.findtext('detailedText')} for i in heads]
 
         def home(i):
-            axis = 0 if across else 1
-            inside = [k for k, start in enumerate(starts) if start[axis] <= at(i)[axis]]
-            return out[max(inside, key=lambda k: starts[k][axis])] if inside else {}
+            """The lowest heading above it in the column it is in. An icon's own left edge can lie a little outside the column."""
+            x, y = at(i)
+            column = max((u for u, _ in starts if u <= x + 1), default=None)
+            inside = [k for k, (u, v) in enumerate(starts) if column is not None and abs(u - column) < 1 and v <= y + 1]
+            return out[max(inside, key=lambda k: starts[k][1])] if inside else {}
         for i in texts:
             if i.findtext('tooltip') == 'Section note':
                 home(i)['note'] = i.findtext('detailedText')
@@ -3462,7 +3686,8 @@ class Reader:
                              ('plots', [(w['title'], self.by_id[k]) for w, k in zip(plots, self.plot_ids)])):
             for n, i in things:
                 home(i).setdefault(kind, []).append(n)
-        return {**({'arrange': 'across'} if across else {}), 'sections': [s for s in out if s['title'] != 'Other']}
+        arrange = 'down' if len(lefts) == 1 else 'across' if len(tops) == 1 else None
+        return {**({'arrange': arrange} if arrange and len(heads) > 1 else {}), 'sections': [s for s in out if s['title'] != 'Other']}
 
     def lone_stock(self, n):
         """A stock that nothing changes, under this name or one that looks the same. Files before format 3 are repaired by Minsky."""
@@ -3683,7 +3908,7 @@ def edit(text, spec, files=None):
         return new.info[n]['label'] if n in new.info else n
     everything = [n for n in dict.fromkeys([*old.info, *new.info])]
     changed = [n for n in everything if kinds(old, n) in ('i', 'f', '') and kinds(new, n) in ('i', 'f')
-               and (kinds(old, n) != kinds(new, n) or (new.eqs.get(n) or new.derivs.get(n)) != (old.eqs.get(n) or old.derivs.get(n)))]
+               and (kinds(old, n) != kinds(new, n) or ordered(new.eqs.get(n) or new.derivs.get(n)) != ordered(old.eqs.get(n) or old.derivs.get(n)))]
     retyped = [n for n in everything if kinds(old, n) and kinds(new, n) and kinds(old, n) != kinds(new, n)]
     if retyped:
         raise MkyError(f"{', '.join(retyped)}: an edit cannot turn one kind of variable into another; rename it or rebuild the file")
@@ -3739,13 +3964,14 @@ def edit(text, spec, files=None):
             if not any(w.findtext('from') == ports[0] for w in r.wires):
                 drop_item(holder)
 
-    was, now = captions(old, label), captions(new, label)
-    ours = {tip: i for i in r.items if i.findtext('type') == 'Item' and (tip := i.findtext('tooltip') or '') in was}
-    redrawn = {CAPTION + label(n) for n in changed} | {OF_PLOT + p['title'] for p in old.plots if p not in new.plots}
+    was, words, now = captions(old, False), captions(new, False), captions(new)
+    ours = {tip: i for i in r.items if i.findtext('type') == 'Item' and (tip := i.findtext('tooltip') or '').startswith((ABOUT_MODEL, CAPTION, OF_TABLE, OF_PLOT, SETTING))}
+    full = lambda p: {**p, 'options': {**PLOT_DEFAULTS, **p['options']}}
+    redrawn = {CAPTION + label(n) for n in changed} | {OF_PLOT + p['title'] for p in old.plots if full(p) not in [full(x) for x in new.plots]}
     for tip, i in ours.items():
         if tip in redrawn or tip not in now:
             r.items.remove(i)
-        elif was[tip] != now[tip]:
+        elif was.get(tip) != words.get(tip):
             replace(i, 'detailedText', wrapped(now[tip], max(48, *map(len, i.findtext('detailedText').split('\n')))))
     if not any(tip.startswith((CAPTION, OF_TABLE, OF_PLOT)) for tip in ours):
         d.says = {}
@@ -3777,13 +4003,13 @@ def edit(text, spec, files=None):
                     replace(i, 'units', new.info[n]['unit'])
 
     icons = [i for i in r.items if i.findtext('type') == 'GodleyIcon']
-    old_tables = {t['name']: (t, i) for t, i in zip(old.tables, icons)}
+    old_tables = {t['title']: (t, i) for t, i in zip(old.tables, icons)}      # a .mky keeps only the displayed title
     fresh = []
     for t in new.tables:
-        if t['name'] not in old_tables:
+        if t['title'] not in old_tables:
             fresh.append(d.godley(t))
         else:
-            was, icon = old_tables[t['name']]
+            was, icon = old_tables[t['title']]
             opening = lambda m, x: [m.states[c] for c, _ in x['cols']]
             if (was['cols'], was['rows'], opening(old, was)) != (t['cols'], t['rows'], opening(new, t)):
                 inner = lambda n: (r.keys[n][1] if n in r.keys and r.keys[n][0] == r.group.get(icon.findtext('id')) else label(n))
@@ -3793,12 +4019,12 @@ def edit(text, spec, files=None):
                 corner = [float(icon.findtext(k)) - float(icon.findtext(side)) / 2 for k, side in (('x', 'width'), ('y', 'height'))]
                 note.draw(corner[0], corner[1] - note.height - 4)
     for name, (_, icon) in old_tables.items():
-        if name not in {t['name'] for t in new.tables}:
+        if name not in {t['title'] for t in new.tables}:
             r.items.remove(icon)
 
     keep = list(zip(old.plots, r.plot_ids))
     for p in new.plots:
-        match = next((k for k in keep if k[0] == p), None)
+        match = next((k for k in keep if full(k[0]) == full(p)), None)
         if match:
             keep.remove(match)
         else:
@@ -5554,7 +5780,11 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
         found = loops(*load(source))
         for x in found:
             print(f"{x['drawn'] or '-':>3}  {x['kind']:24}{' -> '.join(x['loop'] + x['loop'][:1])}")
-        print(f"{len(found)} loops. A number means canvas: {{loops: true}} draws it." if found else 'no feedback loops')
+        print(f'{len(found)} loops. A number means it is drawn.' if found else 'no feedback loops')
+        apart = off_loops(*load(source))
+        print(f'\n{len(apart)} equations are not on or beside a drawn loop:' if apart else '\nEvery equation is on or beside a drawn loop.')
+        for n, why in apart.items():
+            print(f'  {n:16}{why}')
     elif command == 'check':
         warn(*load(source))
         print('compiles')

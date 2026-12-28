@@ -14,7 +14,7 @@ minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      how to write model.yml for it
-│   ├── test_mky.py   61 tests, run in real Minsky
+│   ├── test_mky.py   66 tests, run in real Minsky
 │   └── demo/         a four-sector rate-hike model, written from the guide alone
 ├── proof/            empirical and discrete-time models, checked against numpy and statsmodels
 └── test-engine/      Minsky's own engine, for our tests only; not in the repo, and the agent never needs it
@@ -40,7 +40,7 @@ An agent with `mky.py`, `GUIDE.md` and Python can do all of this without Minsky:
 | Models | SFC with Godley tables, system dynamics; continuous or discrete time | Agent-based models, arrays |
 | Data | CSV series inside the model, history then forecast, scenarios, one set of equations for several countries | Fetching data |
 | Estimation | Ordinary least squares | Instruments, systems, Bayesian methods |
-| Drawing | Positions, sections, plots, joined equations, feedback loops, a Start here panel, main settings, captions | Changing the layout of an existing file |
+| Drawing | Positions, sections, plots, joined equations, feedback loops, a Start here panel, main settings, each equation written out beside its wiring, a canvas shaped like a screen | Changing the layout of an existing file |
 | Pictures | The canvas as Minsky shows it before or after a run, with the plots filled in, as PNG or SVG | Bar plots after a run; log axes, groups, sheets, ravels, tables shown as icons |
 | Existing `.mky` files | 146 of 170 gave the same results after `edit` with no changes; the rest were refused with a reason | Files older than Minsky 2.19 |
 
@@ -63,6 +63,7 @@ agent does useful work with it, have not been run.
 | 2026-12-27 | `render` draws the canvas without Minsky, so the agent can check a layout before handing over the file |
 | 2026-12-27 | An agent in a sandbox without Minsky went through everything `mky.py` does, from writing `model.yml` to the drawn canvas, and reported no failures. Every command except `estimates`, which the demo has no use for, also ran here on the demo with Python 3.12 and numpy 1.26 |
 | 2026-12-27 | The canvas explains itself: a Start here panel, the main settings with their sliders, and a caption on each equation, table and plot. Legends moved off the lines. `render` can show the plots after a run. Fixed: wrong line colours in plots with more lines on the right than on the left |
+| 2026-12-27 | The canvas is wider than tall: the demo went from 2360 by 7642 to 4837 by 2853. Loops are drawn unless turned off, can be named, and hold more of a model: in the demo 41 of 50 equations are on or beside one, up from 32. `loops` also says why the others are not. Each equation is written out above its wiring. Fixed: `edit` given the original `model.yml` moved plots, and tables with a display name, that had not changed |
 
 ## Using the compiler
 
@@ -76,8 +77,8 @@ agent does useful work with it, have not been run.
     python mky/mky.py render model.yml -o model.png              # its canvas, as Minsky draws it
     python mky/mky.py render model.yml --run --set hike=0.05     # the same after a run, plots filled in
 
-With `canvas: {loops: true}` in a `model.yml`, its feedback loops are drawn as loops, with
-icons turned to follow them and curved wires. The default is straight trees.
+Feedback loops are drawn as loops, with icons turned to follow them and curved wires.
+`canvas: {loops: false}` in a `model.yml` gives straight trees instead.
 
 Reading a `model.yml` needs PyYAML, running one in continuous time needs scipy, and a PNG needs numpy.
 The tests check the output in two unmodified versions of Minsky, 3.34.2 and the
@@ -100,7 +101,7 @@ same files, in its default font.
 | Ports in every model in the guide and the demo, with and without loops | None more than 0.02 units off; checked by the tests |
 | Every kind of icon, turned eight ways and resized | The same |
 | 11 pictures, pixel by pixel | At least 99.5% of the ink in each lies within 1.5 pixels of the other's |
-| 5 pictures after a run: the demo and every model in the guide with a plot | At least 97.8% of the ink in each lies within 2 pixels of the other's; the curves look the same |
+| 5 pictures after a run: the demo and every model in the guide with a plot | At least 96.9% of the ink in each lies within 2 pixels of the other's; the curves look the same |
 
 The other 107 files are refused with a reason, mostly for groups, sheets, tables shown as icons
 or age. The blank margin can differ by up to 2 pixels, and letters look slightly lighter.

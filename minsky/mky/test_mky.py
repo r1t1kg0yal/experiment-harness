@@ -148,7 +148,7 @@ def changed(spec, f):
 
 def essence(m):
     """What a model means, without defaults that are filled in when it is written."""
-    return ({n: p['value'] for n, p in m.params.items()}, m.states, m.eqs, {n: m.rate(n) for n in m.states},
+    return ({n: p['value'] for n, p in m.params.items()}, m.states, {n: mky.ordered(a) for n, a in m.eqs.items()}, {n: mky.ordered(m.rate(n)) for n in m.states},
             [(t['title'], t['cols'], t['rows']) for t in m.tables], [(p['title'], p['left'], p['right'], p['x']) for p in m.plots])
 
 
@@ -307,13 +307,47 @@ class Layouts(unittest.TestCase):
         found = mky.loops(GOODWIN)
         self.assertEqual([(set(x['loop']), x['kind'], x['drawn']) for x in found], [({'omega', 'pi_s', 'g', 'lambda', 'g_wage'}, 'balancing', 1)])
         kinds = {tuple(sorted(x['loop'])): (x['kind'], x['drawn']) for x in mky.loops(BANK)}
-        self.assertEqual(kinds['Loans', 'Repay'], ('balancing', None))
-        self.assertEqual(kinds['Lend', 'Loans'], ('reinforcing', None))
-        self.assertEqual(kinds['Cons', 'Dep_F', 'Dep_H', 'Wages', 'Y'], ('reinforcing', 1))
+        self.assertEqual(kinds['Loans', 'Repay'][0], 'balancing')
+        self.assertEqual(kinds['Lend', 'Loans'][0], 'reinforcing')
+        self.assertEqual(kinds['Cons', 'Dep_F', 'Dep_H', 'Wages', 'Y'][0], 'reinforcing')
+        numbers = [n for _, n in kinds.values() if n]
+        self.assertEqual(sorted(numbers), list(range(1, len(numbers) + 1)))
+        self.assertGreaterEqual(len(numbers), 3)
         self.assertEqual(mky.loops(small('-x')), [])
         self.assertRegex(mky.check(with_loops(small('-x')))[-1], 'nothing to draw')
         with self.assertRaisesRegex(mky.MkyError, 'canvas.loops'):
             mky.build({**GOODWIN, 'canvas': {'loops': 'yes'}})
+
+    def test_chosen_loops(self):
+        through = ['Loans', 'Repay']
+        spec = {**BANK, 'canvas': {**BANK['canvas'], 'loops': [{'title': 'Paying back', 'through': through}]}}
+        self.assertEqual(set(next(x for x in mky.loops(spec) if x['drawn'])['loop']) <= {n for x in mky.loops(BANK) for n in x['loop']}, True)
+        self.assertRegex(mky.build(spec), r'Paying&#0032;back')
+        for message, loops in (('there is no link from Loans to Wages', [['Loans', 'Wages']]), ("'nope' is not one of the stocks", [['Loans', 'nope']]),
+                               ('at least two', [['Loans']]), ('is true, false or a list', [{'title': 'x'}])):
+            with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
+                mky.build({**BANK, 'canvas': {'loops': loops}})
+        self.assertRegex(' '.join(mky.check({**BANK, 'canvas': {'loops': [through, through]}})), 'already on a loop above it')
+
+    def test_what_is_not_on_a_loop(self):
+        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        apart = mky.off_loops(demo)
+        self.assertLess(len(apart), 12)
+        self.assertRegex(apart['r_P'], 'nothing it affects comes back')
+        self.assertRegex(apart['Bal_H'], 'only a result')
+        self.assertEqual(mky.off_loops(GOODWIN), {})
+
+    def test_the_canvas_suits_a_screen(self):
+        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        for spec in (*(m for m in MODELS.values() if m['name'] != 'Population'), demo):
+            for loops in (True, False):
+                with self.subTest(spec['name'], loops=loops):
+                    m = mky.Model({**spec, 'canvas': {**(spec.get('canvas') or {}), 'loops': loops}}, FILES)
+                    placed, _ = mky.canvas(mky.Drawer(m), m.beside_loops())
+                    w, h = mky.extent(placed)
+                    self.assertTrue(1.3 < w / h < 2.2, (w, h))
+                    boxes = [(x, y, x + b.width, y + b.height) for b, x, y in placed]
+                    self.assertEqual([1 for a, b in itertools.combinations(boxes, 2) if mky.touch(a, b, 0)], [])
 
     def test_nothing_touches_on_a_loop(self):
         demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
@@ -342,9 +376,10 @@ class Layouts(unittest.TestCase):
         for k in ('name', 'author', 'version', 'category', 'description', 'metadata'):
             self.assertEqual(again[k], BANK[k])
         self.assertEqual(again['parameters']['r_L']['unit'], '1/year')
-        self.assertEqual(mky.Model(again).links, mky.Model(BANK).links)
+        plain = {**BANK, 'canvas': {**BANK['canvas'], 'loops': False}}
+        self.assertEqual(mky.Model(mky.read(mky.build(plain))).links, mky.Model(BANK).links)
         self.assertEqual(again['simulation'], {'tmax': 60, 'time_unit': 'year'})
-        for arrange in ('down', 'across'):
+        for arrange in ('wide', 'down', 'across'):
             spec = {**BANK, 'canvas': {**BANK['canvas'], 'arrange': arrange}}
             got = [{k: set(v) if isinstance(v, list) else v for k, v in s.items()} for s in mky.read(mky.build(spec))['canvas']['sections']]
             want = [{k: set(v) if isinstance(v, list) else v for k, v in s.items()} for s in BANK['canvas']['sections']]
@@ -749,7 +784,23 @@ class Explained(unittest.TestCase):
         captions = self.notes(mky.build(BANK), mky.CAPTION)
         said = {n for n, d in mky.Model(BANK).info.items() if d.get('about') or d['tip']} & mky.Model(BANK).eqs.keys()
         self.assertTrue(said)
-        self.assertEqual({*captions}, {mky.CAPTION + mky.Model(BANK).info[n]['label'] for n in said})
+        self.assertLessEqual({mky.CAPTION + mky.Model(BANK).info[n]['label'] for n in said}, {*captions})
+        self.assertEqual(captions[mky.CAPTION + 'Int_L'].split('\n')[0], 'Int_L = r_L × Loans')
+
+    def test_equations_are_written_out(self):
+        label = lambda n: {'omega': '\\omega'}.get(n, mky.display(n))
+        for formula, want in (('a*b/(c+d)', 'a × b / (c + d)'), ('a - (b - c)', 'a + c - b'), ('x**2', 'x^{2}'), ('Max(a, 0) * b', 'max(a, 0) × b'),
+                              ('Piecewise((a, t < 5), (b, True))', 'a if t < 5, otherwise b'), ('-a/b', '(-a) / b'), ('exp(a)', 'exp(a)')):
+            with self.subTest(formula):
+                self.assertEqual(mky.written(mky.parse(formula), label), want)
+
+    def test_editing_with_the_original_model_moves_nothing(self):
+        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        for spec in (*MODELS.values(), demo):
+            with self.subTest(spec['name']):
+                text = mky.build(spec, FILES)
+                places = lambda s: [(i.findtext('id'), i.findtext('x'), i.findtext('y')) for i in mky.parse_xml(s).iterfind('items/Item')]
+                self.assertEqual(places(mky.edit(text, spec, FILES)), places(text))
         self.assertEqual(self.notes(mky.build({**BANK, 'canvas': {'captions': False}}), mky.CAPTION), {})
 
     def test_an_edit_keeps_captions_true(self):
@@ -758,7 +809,7 @@ class Explained(unittest.TestCase):
         spec = changed(mky.read(text), lambda s: s['equations'][name].update(description='Said another way'))
         label = mky.Model(GOODWIN).info[name]['label']
         after = mky.edit(text, spec)
-        self.assertEqual(self.notes(after, mky.CAPTION + label)[mky.CAPTION + label], f'{label}: Said another way')
+        self.assertEqual(self.notes(after, mky.CAPTION + label)[mky.CAPTION + label], '\\pi_s = 1 - {\\omega}\nSaid another way')
         spec['equations'][name]['formula'] = f"2 * ({spec['equations'][name]['formula']})"
         again = mky.edit(after, spec)
         tips = [i.findtext('tooltip') for i in mky.parse_xml(again).iterfind('items/Item')]
