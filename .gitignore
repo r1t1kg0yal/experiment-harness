@@ -1,5 +1,6 @@
 .DS_Store
 __pycache__/
+braindump*.md
 
 # Minsky's engine for the tests; minsky/README.md says how to build it
 minsky/test-engine/
