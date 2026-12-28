@@ -1,0 +1,50 @@
+name: Debt-driven boom and bust
+type: continuous
+description: >-
+  Firms invest out of profit and borrow the rest. Growth tightens the labour market and raises wages, and debt
+  adds interest. Both eat into the profit that growth depends on.
+parameters:
+  v:      {default: 3, range: [2, 5], description: Capital per unit of output}
+  delta:  {default: 0.05, range: [0, 0.1], description: Share of capital that wears out each year}
+  r:      {default: 0.04, range: [0, 0.1], description: Interest rate on debt}
+  k_0:    {default: 0.24, range: [0.1, 0.4], description: Investment share at normal profit}
+  k_1:    {default: 1.2, range: [0, 3], description: Response of investment to the profit share}
+  pi_n:   {default: 0.16, range: [0.05, 0.3], description: Normal profit share}
+  phi:    {default: 0.6, range: [0, 2], description: Response of wages to employment}
+  emp_n:  {default: 0.95, range: [0.8, 1], description: Employment rate at which wages keep pace with productivity}
+  g_a:    {default: 0.02, range: [0, 0.05], description: Growth of productivity}
+  g_N:    {default: 0.01, range: [0, 0.05], description: Growth of the labour force}
+state_variables:
+  K: {initial: 300, short_description: Capital}
+  w: {initial: 0.72, short_description: Wage rate}
+  D: {initial: 267, short_description: Debt}
+  a: {initial: 1, short_description: Productivity}
+  N: {initial: 107, short_description: Labour force}
+equations:
+  Y:      {formula: K / v, short_description: Output}
+  L:      {formula: Y / a, short_description: Jobs}
+  emp:    {formula: L / N, short_description: Employment rate}
+  W:      {formula: w * L, short_description: Wage bill}
+  Int:    {formula: r * D, short_description: Interest}
+  Prof:   {formula: Y - W - Int, short_description: Profit}
+  pi_s:   {formula: Prof / Y, short_description: Profit share}
+  Inv:    {formula: (k_0 + k_1 * (pi_s - pi_n)) * Y, short_description: Investment}
+  Borrow: {formula: Inv - Prof, short_description: New borrowing}
+  d_Y:    {formula: D / Y, short_description: Debt to output}
+derivatives:
+  - {state_for: K, formula: Inv - delta * K}
+  - {state_for: w, formula: w * (g_a + phi * (emp - emp_n))}
+  - {state_for: D, formula: Borrow}
+  - {state_for: a, formula: g_a * a}
+  - {state_for: N, formula: g_N * N}
+minsky_plots:
+  widgets:
+    - {title: Employment and wages, ports: {y_left: [{variable: emp, label: Employment rate}], y_right: [{variable: pi_s, label: Profit share}]}}
+    - {title: Debt to output, ports: {y_left: [{variable: d_Y, label: Debt / output}]}}
+canvas:
+  loops:
+    - {title: Growth tightens the labour market, through: [K, Y, L, emp, w, W, Prof, pi_s, Inv],
+       says: "More capital means more jobs. A tight labour market lifts wages, which cut into profit and slow the next round of investment."}
+    - {title: Debt feeds on itself, through: [D, Int, Prof, Borrow],
+       says: "Interest comes out of profit. The less profit is left, the more firms borrow, and the more interest they owe next year."}
+simulation: {t0: 0, tmax: 80, time_unit: year}

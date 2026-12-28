@@ -79,10 +79,10 @@ state_variables:
   Bonds:    {initial: 60, unit: $, category: Government, short_description: Government bonds, description: Government bonds held by households}
   Res:      {initial: 12, unit: $, category: Government, short_description: Bank reserves, description: "Banks' deposits at the central bank"}
   K:        {initial: 300, unit: $, category: Firms, short_description: Capital, description: "Firms' capital stock at current prices"}
-  E_H:      {initial: 159, unit: $, category: Households, short_description: Household net worth, description: Household deposits and bonds}
-  E_F:      {initial: 201, unit: $, category: Firms, short_description: Firms' net worth, description: "Firms' capital and cash less their loans"}
-  E_B:      {initial: 12, unit: $, category: Credit, short_description: Bank equity, description: "Banks' loans and reserves less deposits"}
-  E_G:      {initial: -72, unit: $, category: Government, short_description: Public net worth, description: Minus the public debt}
+  E_H:      {unit: $, category: Households, short_description: Household net worth, description: Household deposits and bonds}
+  E_F:      {unit: $, category: Firms, short_description: Firms' net worth, description: "Firms' capital and cash less their loans"}
+  E_B:      {unit: $, category: Credit, short_description: Bank equity, description: "Banks' loans and reserves less deposits"}
+  E_G:      {unit: $, category: Government, short_description: Public net worth, description: Minus the public debt}
   # Slow-moving variables
   r_L:      {initial: 0.05, unit: 1/year, category: Interest rates, short_description: Loan rate, description: Average interest rate firms pay on loans}
   r_B:      {initial: 0.03, unit: 1/year, category: Interest rates, short_description: Bond rate, description: Average interest rate paid on government bonds}
@@ -160,66 +160,50 @@ derivatives:
 godley_tables:
   tables:
     - name: Firms
-      display_name: Firms
-      asset_columns:     [{name: K}, {name: Dep_F}]
-      liability_columns: [{name: Loans}]
-      equity_column:     {name: E_F}
-      flows:
-        - {label: Consumption,       entries: {Dep_F: Cons,    E_F: Cons}}
-        - {label: Public spending,   entries: {Dep_F: G,       E_F: G}}
-        - {label: Wages,             entries: {Dep_F: -Wages,  E_F: -Wages}}
-        - {label: Loan interest,     entries: {Dep_F: -Int_L,  E_F: -Int_L}}
-        - {label: Profit tax,        entries: {Dep_F: -Tax_F,  E_F: -Tax_F}}
-        - {label: Firm dividends,    entries: {Dep_F: -Div_F,  E_F: -Div_F}}
-        - {label: New loans,         entries: {Dep_F: Lend,    Loans: Lend}}
-        - {label: Loan repayments,   entries: {Dep_F: -Repay,  Loans: -Repay}}
-        - {label: Investment,        entries: {K: Inv,         E_F: Inv}}
-        - {label: Depreciation,      entries: {K: -Depr,       E_F: -Depr}}
-        - {label: Capital gains,     entries: {K: Reval,       E_F: Reval}}
+      account: Dep_F
+      asset_columns:     [K, Dep_F]
+      liability_columns: [Loans]
+      equity_column:     E_F
     - name: Banks
       display_name: Commercial Banks
-      asset_columns:     [{name: Loans}, {name: Res}]
-      liability_columns: [{name: Dep_F}, {name: Dep_H}]
-      equity_column:     {name: E_B}
-      flows:
-        - {label: New loans,         entries: {Loans: Lend,    Dep_F: Lend}}
-        - {label: Loan repayments,   entries: {Loans: -Repay,  Dep_F: -Repay}}
-        - {label: Loan interest,     entries: {Dep_F: -Int_L,  E_B: Int_L}}
-        - {label: Deposit interest,  entries: {Dep_H: Int_D,   E_B: -Int_D}}
-        - {label: Reserve interest,  entries: {Res: Int_R,     E_B: Int_R}}
-        - {label: Bank dividends,    entries: {Dep_H: Div_B,   E_B: -Div_B}}
-        - {label: Wages,             entries: {Dep_F: -Wages,  Dep_H: Wages}}
-        - {label: Consumption,       entries: {Dep_H: -Cons,   Dep_F: Cons}}
-        - {label: Firm dividends,    entries: {Dep_F: -Div_F,  Dep_H: Div_F}}
-        - {label: Public spending,   entries: {Res: G,         Dep_F: G}}
-        - {label: Profit tax,        entries: {Res: -Tax_F,    Dep_F: -Tax_F}}
-        - {label: Income tax,        entries: {Res: -Tax_H,    Dep_H: -Tax_H}}
-        - {label: Bond interest,     entries: {Res: Int_B,     Dep_H: Int_B}}
-        - {label: Bond sales,        entries: {Res: -Issue,    Dep_H: -Issue}}
+      account: Res
+      asset_columns:     [Loans, Res]
+      liability_columns: [Dep_F, Dep_H]
+      equity_column:     E_B
     - name: Households
-      display_name: Households
-      asset_columns: [{name: Dep_H}, {name: Bonds}]
-      equity_column: {name: E_H}
-      flows:
-        - {label: Wages,             entries: {Dep_H: Wages,   E_H: Wages}}
-        - {label: Consumption,       entries: {Dep_H: -Cons,   E_H: -Cons}}
-        - {label: Deposit interest,  entries: {Dep_H: Int_D,   E_H: Int_D}}
-        - {label: Bond interest,     entries: {Dep_H: Int_B,   E_H: Int_B}}
-        - {label: Firm dividends,    entries: {Dep_H: Div_F,   E_H: Div_F}}
-        - {label: Bank dividends,    entries: {Dep_H: Div_B,   E_H: Div_B}}
-        - {label: Income tax,        entries: {Dep_H: -Tax_H,  E_H: -Tax_H}}
-        - {label: Bond sales,        entries: {Dep_H: -Issue,  Bonds: Issue}}
+      account: Dep_H
+      asset_columns: [Dep_H, Bonds]
+      equity_column: E_H
     - name: Government
       display_name: Government and Central Bank
-      liability_columns: [{name: Bonds}, {name: Res}]
-      equity_column: {name: E_G}
-      flows:
-        - {label: Public spending,   entries: {Res: G,         E_G: -G}}
-        - {label: Income tax,        entries: {Res: -Tax_H,    E_G: Tax_H}}
-        - {label: Profit tax,        entries: {Res: -Tax_F,    E_G: Tax_F}}
-        - {label: Bond interest,     entries: {Res: Int_B,     E_G: -Int_B}}
-        - {label: Reserve interest,  entries: {Res: Int_R,     E_G: -Int_R}}
-        - {label: Bond sales,        entries: {Bonds: Issue,   Res: -Issue}}
+      account: Res
+      liability_columns: [Bonds, Res]
+      equity_column: E_G
+
+payments:
+  - {label: Consumption,      from: Households, to: Firms,      amount: Cons}
+  - {label: Public spending,  from: Government, to: Firms,      amount: G}
+  - {label: Wages,            from: Firms,      to: Households, amount: Wages}
+  - {label: Loan interest,    from: Firms,      to: Banks,      amount: Int_L}
+  - {label: Deposit interest, from: Banks,      to: Households, amount: Int_D}
+  - {label: Reserve interest, from: Government, to: Banks,      amount: Int_R}
+  - {label: Bond interest,    from: Government, to: Households, amount: Int_B}
+  - {label: Firm dividends,   from: Firms,      to: Households, amount: Div_F}
+  - {label: Bank dividends,   from: Banks,      to: Households, amount: Div_B}
+  - {label: Profit tax,       from: Firms,      to: Government, amount: Tax_F}
+  - {label: Income tax,       from: Households, to: Government, amount: Tax_H}
+  - {label: New loans,        from: Banks,      to: Firms,      amount: Lend, for: Loans}
+  - {label: Loan repayments,  from: Firms,      to: Banks,      amount: Repay, for: Loans}
+  - {label: Bond sales,       from: Households, to: Government, amount: Issue, for: Bonds}
+  - {label: Investment,       from: Firms,      to: Firms,      amount: Inv, for: K}
+  - {label: Depreciation,     changes: {K: -Depr}}
+  - {label: Capital gains,    changes: {K: Reval}}
+
+expect:
+  - {set: {hike: 0}, steady: [debt_ratio, emp, burden], within: 0.002, says: Without the hike every ratio stays put}
+  - {measure: max burden, above: 0.22, says: The hike raises the interest burden from 16% to over 22% of operating profit}
+  - {measure: min emp, between: [0.91, 0.93], says: Employment falls by about 3 points}
+  - {measure: last debt_ratio, below: 1.15, says: Firms end up with less debt relative to output}
 
 minsky_plots:
   widgets:
@@ -287,10 +271,15 @@ canvas:
   tables: top
   plots: right
   spacing: normal
-  loops:                 # the three that carry the story; others are found and drawn too
-    - {title: Interest squeezes investment, through: [Loans, Int_L, Prof_pre, Prof_F, prof_rate, inv_target, inv_rate, Inv, Lend]}
-    - {title: A heavier burden means less borrowing, through: [Loans, Int_L, burden, debt_share, Lend]}
-    - {title: Jobs lift wages and spending, through: [Dep_H, Cons, Y, Y_real, emp, g_w, omega, Wages]}
+  loops:                 # the four that carry the story; others are found and drawn too
+    - {title: Interest squeezes investment, through: [Loans, Int_L, Prof_pre, Prof_F, prof_rate, inv_target, inv_rate, Inv, Lend],
+       says: "Borrowing adds to debt and interest. Interest comes out of profit, so firms invest less and borrow less."}
+    - {title: A heavier burden means less borrowing, through: [Loans, Int_L, burden, debt_share, Lend],
+       says: "The more of their earnings goes on interest, the less of their investment firms pay for with loans."}
+    - {title: Lower tax softens the squeeze, through: [Loans, Int_L, Prof_pre, Tax_F, Prof_F, prof_rate, inv_target, inv_rate, Inv, Lend],
+       says: "When profit falls, so does the tax on it, so firms keep more of what is left."}
+    - {title: Jobs lift wages and spending, through: [Dep_H, Cons, Y, Y_real, emp, g_w, omega, Wages],
+       says: "More spending makes more jobs, wages rise faster, and households spend what they earn."}
   start_here:
     - Set hike to 0, then Reset and Play. Every ratio stays almost flat, so the movements you saw come from the rate rise.
     - Set tau_L to 0.5. Loans reprice faster, and the squeeze on firms comes sooner and harder.

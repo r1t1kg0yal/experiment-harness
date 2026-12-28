@@ -1,0 +1,49 @@
+name: House prices, credit and building
+type: continuous
+description: >-
+  Rising house prices let people borrow more, which raises prices again. New building and the cost of servicing
+  the debt work the other way, but more slowly.
+parameters:
+  ltv:    {default: 0.6, range: [0.3, 0.95], description: Loans allowed as a share of home value}
+  tau_M:  {default: 1.5, range: [0.5, 5], description: Years for loans to reach the limit}
+  r_M:    {default: 0.05, range: [0, 0.12], description: Mortgage rate}
+  need:   {default: 80.6, range: [70, 90], description: Homes wanted whatever the income}
+  a_inc:  {default: 0.2, range: [0, 0.6], description: Homes wanted per unit of income left}
+  a_cr:   {default: 0.5, range: [0, 1.5], description: Homes wanted per unit of new loans}
+  income: {default: 100, range: [80, 120], description: Household income}
+  k_P:    {default: 0.012, range: [0, 0.05], description: Response of prices to a shortage}
+  cost:   {default: 1, range: [0.8, 1.2], description: Cost of building a home}
+  s_0:    {default: 2, range: [0, 5], description: Homes built each year at no margin}
+  s_1:    {default: 10, range: [0, 50], description: Response of building to the margin}
+  wear:   {default: 0.02, range: [0, 0.05], description: Share of homes lost each year}
+state_variables:
+  P: {initial: 1.05, short_description: House price}
+  M: {initial: 60, short_description: Mortgage debt}
+  H: {initial: 100, short_description: Homes}
+equations:
+  Value:  {formula: P * H, short_description: Home value}
+  Limit:  {formula: ltv * Value, short_description: Borrowing limit}
+  Loans:  {formula: (Limit - M) / tau_M, short_description: New loans}
+  Serv:   {formula: r_M * M, short_description: Debt service}
+  Left:   {formula: income - Serv, short_description: Income left}
+  Demand: {formula: need + a_inc * Left + a_cr * Loans, short_description: Homes wanted}
+  Gap:    {formula: Demand - H, short_description: Shortage}
+  Margin: {formula: P - cost, short_description: Building margin}
+  Starts: {formula: s_0 + s_1 * Margin, short_description: Homes built}
+derivatives:
+  - {state_for: P, formula: k_P * Gap}
+  - {state_for: M, formula: Loans}
+  - {state_for: H, formula: Starts - wear * H}
+minsky_plots:
+  widgets:
+    - {title: House price and homes, ports: {y_left: [{variable: P, label: House price}], y_right: [{variable: H, label: Homes}]}}
+    - {title: Mortgage debt, ports: {y_left: [{variable: M, label: Mortgage debt}]}}
+canvas:
+  loops:
+    - {title: Prices and credit push each other up, through: [P, Value, Limit, Loans, Demand, Gap],
+       says: "Dearer homes are better collateral, so banks lend more, and the new loans bid prices up again."}
+    - {title: Building catches up, through: [P, Margin, Starts, H, Gap],
+       says: "High prices make building pay. New homes arrive slowly and close the shortage."}
+    - {title: Debt service bites, through: [P, Value, Limit, Loans, M, Serv, Left, Demand, Gap],
+       says: "The loans have to be serviced, which leaves less income for the next buyer."}
+simulation: {t0: 0, tmax: 60, time_unit: year}

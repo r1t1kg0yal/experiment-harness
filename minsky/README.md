@@ -13,9 +13,12 @@ guide, the tests, the proof and the conclusions. Minsky Web is a separate app in
 minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file; only some commands need a library
-│   ├── GUIDE.md      how to write model.yml for it
-│   ├── test_mky.py   78 tests, run in real Minsky
-│   └── demo/         a four-sector rate-hike model, written from the guide alone, and a small one with four scenarios
+│   ├── GUIDE.md      all the agent reads: how to choose a model's parts, model.yml, every function and command, what each returns
+│   ├── test_mky.py   115 tests, run in real Minsky
+│   └── demo/         a four-sector rate-hike model, written from the guide alone, a small one with four scenarios,
+│                     and three that are mostly loops: debt boom, doom loop and housing
+├── cases/            questions worked through with the compiler
+│   └── velocity/     can prices keep rising with no new money? model.yml, model.mky and the random searches
 ├── proof/            empirical and discrete-time models, checked against numpy and statsmodels
 └── test-engine/      Minsky's own engine, for our tests only; not in the repo, and the agent never needs it
 ```
@@ -28,7 +31,8 @@ An agent with `mky.py`, `GUIDE.md` and Python can do all of this without Minsky:
    agent reads GUIDE.md
           │
           ▼                            ┌─→ build       a .mky that opens in Minsky
-   writes model.yml ───┐               ├─→ run, sweep  results as numbers or CSV
+   writes model.yml ───┐               ├─→ verify      every mistake, and whether the results are the ones expected
+                       │               ├─→ run, sweep  results as numbers or CSV
                        │               ├─→ compare     every scenario, side by side
                        ├──→  mky.py  ──┼─→ render      a picture of the canvas, as Minsky lays it out
                        │               ├─→ estimates   coefficients, errors and fit
@@ -38,11 +42,12 @@ An agent with `mky.py`, `GUIDE.md` and Python can do all of this without Minsky:
 
 | Area | Covered | Not covered |
 |---|---|---|
-| Models | SFC with Godley tables, system dynamics; continuous or discrete time; conditions, switches between versions of a model, and named scenarios with a start and an end | Agent-based models, arrays |
+| Models | SFC with Godley tables, filled in from a list of payments written once each, system dynamics; continuous or discrete time; conditions, switches between versions of a model, and named scenarios with a start and an end | Agent-based models, arrays |
 | Data | CSV series inside the model, history then forecast, scenarios, one set of equations for several countries | Fetching data |
+| Checking | Every mistake in one message; books, opening balances, units, unused parameters, accounts that run out; results the model must show, listed under `expect` | Whether the economics is right |
 | Estimation | Ordinary least squares | Instruments, systems, Bayesian methods |
-| Drawing | Positions, sections, plots, joined equations, feedback loops, a Start here panel, main settings, each equation written out beside its wiring, a canvas shaped like a screen or to any ratio | Changing the layout of an existing file |
-| Pictures | The canvas as Minsky shows it before or after a run, with the plots filled in, as PNG or SVG; several runs or scenarios in the same plots | Bar plots after a run; log axes, groups, sheets, ravels, tables shown as icons |
+| Drawing | Positions, sections, plots, joined equations, feedback loops, a Start here panel, main settings, each equation written out beside its wiring, a canvas shaped like a screen or to any ratio; bookmarks for each section and for views you name; tabs, with every plot, the settings and the scenarios on one Dashboard | Changing the layout of an existing file |
+| Pictures | The canvas, a tab or a bookmark as Minsky shows it before or after a run, with the plots filled in, as PNG or SVG; several runs or scenarios in the same plots | Bar plots after a run; log axes, groups, sheets, ravels, tables shown as icons |
 | Existing `.mky` files | 146 of 170 gave the same results after `edit` with no changes; the rest were refused with a reason | Files older than Minsky 2.19 |
 
 **Where it stands:** the tool works end to end. The compiler is checked against real Minsky,
@@ -67,11 +72,17 @@ agent does useful work with it, have not been run.
 | 2026-12-27 | The canvas is wider than tall: the demo went from 2360 by 7642 to 4837 by 2853. Loops are drawn unless turned off, can be named, and hold more of a model: in the demo 41 of 50 equations are on or beside one, up from 32. `loops` also says why the others are not. Each equation is written out above its wiring. Fixed: `edit` given the original `model.yml` moved plots, and tables with a display name, that had not changed |
 | 2026-12-27 | Switches: `Switch(rule, a, b, c)` lets one setting choose between versions of a model, and a Minsky switch with any number of cases is read as that. Fixed: `Piecewise((a / b, b > 0), (0, True))` gave no value in Minsky at b = 0, because Minsky works out both cases, while `run` gave 0. The compiler now protects `b`, and `run` stops where Minsky would. `canvas.ratio` sets the shape of the canvas |
 | 2026-12-27 | Scenarios: a `scenarios` section names versions of a model, each changing one or more parameters for all or part of a run. The compiler writes the setting that chooses and the switches. `compare` runs them side by side, and `render` can draw them all in the same plots. Every scenario of `demo/scenarios.yml`, and of a discrete model, matches Minsky. `presets`, `experiments` and `plots`, which were ignored in silence, now give a warning |
+| 2026-12-27 | Bookmarks and tabs: each file opens with a Dashboard tab that holds every plot, the main settings, the scenarios and the text, and with bookmarks for the whole model, Start here and each section. `canvas.views` and `canvas.tabs` add or replace them. Tabs are shaped like a screen however many plots they hold, and open zoomed to fit. Plots mark when the chosen scenario starts and ends. `render` draws a tab or a bookmark, and `edit` keeps both in step. Every tab and bookmark opens in both Minsky engines and the scenario slider works on the tab; none of it has been clicked through in the app |
+| 2026-12-27 | Payments: `{from: Firms, to: Households, amount: Wages}` is written once and entered in every table it touches, with net worth taking what is left. Opening net worth is worked out. `expect` lists the results a model must show, and `verify` tests them, runs every scenario and reports accounts that run out. All mistakes come in one message. Units are worked out from the formulas, which catches an interest rate that depends on the amount of debt. Both demos are now written this way: same tables, same results. The 142 older `model.yml` files that compile still give the same `.mky`, byte for byte |
+| 2026-12-27 | `GUIDE.md` is all an agent has to read: it lists every function with what it returns, every command, the names the compiler reserves, and a complete model with scenarios. Tests fail if `mky.py` accepts or returns something the guide leaves out. Two fresh agents, told not to open `mky.py`, built, ran, drew and edited models of their own from the guide alone. Fixed, both found by them: `edit` lost descriptions when a formula changed, of that equation and of the parameters and stocks in it, and the CSV from `compare` had two columns called `scenario`. Also fixed: `edit` crashed on two real files, because tabs did not find a setting written `:x`, which in Minsky means x of the whole model |
+| 2026-12-27 | Loops that share a stretch are drawn as one figure, with a second path inside where there is one, and this is the default; `join_loops: false` draws each on its own. The words on the canvas centre on the loops: what drives the model, what happens round each loop (`says`), how joined loops act on each other, and an arrow by each variable for the way it moves |
+| 2026-12-27 | First case, `cases/velocity`, by a fresh agent with only `mky.py` and the guide, which now has a section on time, delays, where each stock goes and what gives way. Its eight scenarios match a separate solver and Minsky 3.34.2. `sweep` no longer stops when a case overflows |
 
 ## Using the compiler
 
     python mky/mky.py                                            # menu
     python mky/mky.py build model.yml -o model.mky
+    python mky/mky.py verify model.yml                           # is it right, and does it show what it should?
     python mky/mky.py run model.yml --set hike=0.05
     python mky/mky.py sweep model.yml --vary hike=0:0.05:6
     python mky/mky.py compare model.yml --measure "min Y"          # its scenarios side by side
@@ -81,6 +92,8 @@ agent does useful work with it, have not been run.
     python mky/mky.py render model.yml -o model.png              # its canvas, as Minsky draws it
     python mky/mky.py render model.yml --run --set hike=0.05     # the same after a run, plots filled in
     python mky/mky.py render model.yml --compare                 # every scenario in the same plots
+    python mky/mky.py render model.yml --tab --run               # its Dashboard tab after a run
+    python mky/mky.py render model.yml --view "Start here"       # what a bookmark shows
 
 Feedback loops are drawn as loops, with icons turned to follow them and curved wires.
 `canvas: {loops: false}` in a `model.yml` gives straight trees instead.
@@ -109,6 +122,30 @@ logs, half in Minsky 3.34.2 and half in 3.18.0:
 
 All 1,500 also came back from the `.mky` as the same formula. In 11 real files that have switches and
 that `run` accepts, every variable matched Minsky after three units of time.
+
+## What can a model prove? The velocity case
+
+The question: can prices keep rising when no new money is created? `cases/velocity` has three versions of what people
+do when their balance gets thin. Money is constant, and 600 random cases of each were run for 60 years.
+
+| When balances get thin | Inflation goes on | Prices settle | Neither, after 60 years | No solution |
+|---|---|---|---|---|
+| Nobody reacts | 296 | 156 | 148 | 0 |
+| People gradually spend less | 53 | 301 | 235 | 11 |
+| Spending stops at a minimum balance | 73 | 252 | 275 | 0 |
+
+The books balance in every one of these, so stock-flow consistency does not settle the question. It shows what each side
+has to assume.
+
+| Layer | What it establishes |
+|---|---|
+| Books and units, checked by `verify` | Every payment has two sides, for any parameter values |
+| `expect` | A claim holds at the chosen values |
+| Random search with `sweep` or `run` | No counterexample among the cases tried. Not a proof |
+| Data | Which version describes the world. The model cannot say |
+
+    python cases/velocity/search.py                              # menu
+    python cases/velocity/search.py --task search
 
 ## Is the picture right?
 

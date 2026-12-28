@@ -7,6 +7,7 @@ and compared with a separate integration of the same equations. The compiler
 itself never uses Minsky; only these tests do.
 """
 import copy
+import inspect
 import itertools
 import json
 import math
@@ -18,6 +19,7 @@ import sys
 import tempfile
 import unicodedata
 import unittest
+from unittest import mock
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -136,6 +138,8 @@ def integrate(spec, until, steps=20000):
     return env(until, y)
 
 
+DOOM = yaml.safe_load((HERE / 'demo/doom_loop.yml').read_text(encoding='utf-8'))
+
 def with_loops(spec):
     return {**spec, 'canvas': {**(spec.get('canvas') or {}), 'loops': True}}
 
@@ -149,12 +153,12 @@ def changed(spec, f):
 def essence(m):
     """What a model means, without defaults that are filled in when it is written."""
     return ({n: p['value'] for n, p in m.params.items()}, m.states, {n: mky.ordered(a) for n, a in m.eqs.items()}, {n: mky.ordered(m.rate(n)) for n in m.states},
-            [(t['title'], t['cols'], t['rows']) for t in m.tables], [(p['title'], p['left'], p['right'], p['x']) for p in m.plots])
+            [(t['title'], t['cols'], t['rows']) for t in m.tables], sorted(((p['title'], p['left'], p['right'], p['x']) for p in m.plots), key=lambda p: p[0]))
 
 
 class Guide(unittest.TestCase):
     def test_models_compile_without_warnings(self):
-        self.assertEqual(len(MODELS), 5)
+        self.assertEqual(len(MODELS), 6)
         for name, spec in MODELS.items():
             with self.subTest(name):
                 self.assertEqual(mky.check(spec, FILES), [])
@@ -178,7 +182,7 @@ class Guide(unittest.TestCase):
             'formula ends early': lambda s: s['equations'].update(Y={'formula': 'Max(Dep_F', '1)': None}),
             'defined more than once': lambda s: s['parameters'].update(Y={'default': 1}),
             'has no derivative and is in no Godley table': lambda s: s['state_variables'].update(X={'initial': 1}),
-            'changes differently in': lambda s: s['godley_tables']['tables'][1]['flows'].pop(0),
+            'changes differently in': lambda s: s['godley_tables']['tables'][1].update(flows=[{'label': 'Rent', 'entries': {'Dep_F': 'Wages', 'E_F': 'Wages'}}]),
             'so it must be a state variable': lambda s: (s['state_variables'].pop('E_H'), s['equations'].update(E_H='Dep_H')),
             'would both be shown as': lambda s: s['parameters'].update(X={'default': 1, 'minsky_name': 'Y'}),
             'is in two sections': lambda s: s['canvas']['sections'][0].update(equations=['Y']),
@@ -193,7 +197,7 @@ class Guide(unittest.TestCase):
 
     def test_warnings_in_the_guide_are_real(self):
         def flip(s):
-            s['godley_tables']['tables'][2]['flows'][0]['entries']['E_H'] = '-Wages'
+            s['godley_tables']['tables'][2]['flows'] = [{'label': 'Gift', 'entries': {'E_H': 'Wages'}}]
         cases = {'does not balance': flip,
                  'opening balances are out by': lambda s: s['state_variables']['E_H'].update(initial=30),
                  'left out, because': lambda s: s.update(chain_config={'default': 'x', 'named_configurations': {'x': {'chains': [['Lend', 'Y']]}}}),
@@ -202,6 +206,59 @@ class Guide(unittest.TestCase):
         for message, f in cases.items():
             with self.subTest(message):
                 self.assertTrue(any(message in w for w in mky.check(changed(BANK, f))))
+
+    # The agent reads GUIDE.md and never mky.py, so whatever mky.py accepts or returns has to be in the guide.
+
+    def told(self, what, names):
+        self.assertEqual([n for n in names if not re.search(rf'(?<![\w-]){re.escape(n)}(?![\w-])', TEXT)], [], f'{what} missing from GUIDE.md')
+
+    def test_every_function_is_in_the_guide(self):
+        table = TEXT[TEXT.index('### Every function'):TEXT.index('What `verify` returns')]
+        listed = dict(re.findall(r'^\| `(\w+)\((.*?)\)` \|', table, re.M))
+        self.assertLessEqual({n for n in re.findall(r'^    (\w+)\(', mky.__doc__, re.M)}, {*listed})
+        for name, shown in listed.items():
+            with self.subTest(name):
+                for p in inspect.signature(getattr(mky, name)).parameters.values():
+                    if p.default is not p.empty and p.name not in ('files', 'progress'):
+                        self.assertIn(f'{p.name}={p.default!r}', shown)
+        for shared in ('files', 'progress'):
+            self.assertIn(f'**`{shared}`:**', table)
+
+    def test_everything_returned_is_in_the_guide(self):
+        failed = mky.verify({**BANK, 'expect': [{'steady': 'Y'}, {'measure': 'last Y', 'above': 0, 'until': -1}]})
+        fit = mky.estimates(US, FILES)['cons']
+        for what, found in {'verify': [failed, *failed['expect']], 'estimates': [fit, fit['coefficients']['b_1']],
+                            'loops': mky.loops(BANK), 'layouts': mky.layouts(BANK)}.items():
+            self.told(f'{what}: keys', {k for x in found for k in x})
+        self.assertLessEqual({'error', 'worst'}, {k for x in failed['expect'] for k in x})
+
+    def test_every_key_option_and_function_name_is_in_the_guide(self):
+        self.told('model.yml keys', {k for used, _ in mky.KEYS.values() for k in used})
+        self.told('measures', mky.MEASURES)
+        self.told('formula functions', {*mky.MATH, *mky.MANY_ARG} - {'and_', 'or_', 'not_', 'pow', 'lt', 'le', 'eq'})
+        source = Path(mky.__file__).read_text(encoding='utf-8')
+        self.told('options', set(re.findall(r"'(--[\w-]+)'", source[source.index('def main():'):])))
+        commands = TEXT[TEXT.index('| Command | Options | Writes |'):]
+        for name, _ in mky.MENU:
+            self.assertIn(f'| `{name} model.', commands)
+
+    def test_the_guide_stands_alone(self):
+        self.assertEqual(re.findall(r'\S*(?:demo/|README|test_mky|proof/)\S*', TEXT), [])
+        self.assertEqual(MODELS[Scenarios.DEMO['name']], Scenarios.DEMO)
+        for name, spec in MODELS.items():
+            with self.subTest(name):
+                report = mky.verify(spec, FILES)
+                self.assertEqual((report['ok'], report['errors'], report['warnings']), (True, [], []))
+
+    def test_first_example_in_the_guide_works_as_written(self):
+        code = re.search(r'```python\n(.*?)```', TEXT, re.S)[1].replace('path/to/folder', str(HERE))
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / 'model.yml').write_text(yaml.safe_dump(BANK, sort_keys=False), encoding='utf-8')
+            p = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, cwd=folder)
+            self.assertEqual((p.returncode, p.stderr), (0, ''))
+            self.assertEqual(p.stdout.count('holds'), len(BANK['expect']))
+            self.assertEqual((Path(folder) / 'model.mky').read_text(encoding='utf-8'), mky.build(BANK))
+            self.assertTrue((Path(folder) / 'model.png').read_bytes().startswith(b'\x89PNG'))
 
 
 class Compiler(unittest.TestCase):
@@ -328,6 +385,80 @@ class Layouts(unittest.TestCase):
             with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
                 mky.build({**BANK, 'canvas': {'loops': loops}})
         self.assertRegex(' '.join(mky.check({**BANK, 'canvas': {'loops': [through, through]}})), 'already on a loop above it')
+
+    def test_loops_that_share_a_stretch_are_one_figure(self):
+        m = mky.Model(DOOM)
+        (f,) = m.figures
+        self.assertEqual(f['lanes'], {'middle': ['b_Y', 'r_B'], 'top': ['Int', 'Def', 'B'], 'bottom': ['Cap', 'r_L', 'Y_d', 'Y']})
+        self.assertEqual((f['side']['start'], f['side']['names'], f['side']['end']), ('Int', ['Cuts', 'G'], 'Def'))
+        drawn = [n for _, new in m.loops for n in new]
+        self.assertEqual(len(drawn), len({*drawn}))
+        self.assertEqual([m.loop_kind(x) for x, _ in m.loops], ['reinforcing', 'reinforcing', 'balancing'])
+
+    def test_every_demo_plays_to_its_end(self):
+        for p in sorted((HERE / 'demo').glob('*.yml')):
+            with self.subTest(p.stem):
+                spec = yaml.safe_load(p.read_text(encoding='utf-8'))
+                end, values = in_minsky(p.with_suffix('.mky').read_text(encoding='utf-8'), spec['simulation']['tmax'])
+                self.assertGreaterEqual(end, spec['simulation']['tmax'] - 1e-6)
+                last = mky.run(spec)
+                self.assertTrue(all(math.isfinite(v) for v in values.values() if v == v))
+                self.assertTrue(last)
+
+    def test_loops_can_be_drawn_apart(self):
+        for name, spec in {'doom loop': DOOM, **{n: yaml.safe_load((HERE / f'demo/{n}.yml').read_text(encoding='utf-8')) for n in ('model', 'scenarios')}}.items():
+            with self.subTest(name):
+                apart = {**spec, 'canvas': {**spec['canvas'], 'join_loops': False}}
+                m = mky.Model(apart)
+                self.assertEqual(m.figures, [])
+                self.assertGreaterEqual(len(m.loops), 2)
+                drawn = [n for _, new in m.loops for n in new]
+                self.assertEqual(len(drawn), len({*drawn}))
+                text = mky.build(apart)
+                self.assertNotRegex(text, 'and&#0032;part&#0032;after|a&#0032;second&#0032;path')
+                self.assertIn('Reinforcing:', text)
+                (_, got), (_, want) = in_minsky(text, spec['simulation']['tmax']), in_minsky(mky.build(spec), spec['simulation']['tmax'])
+                for k, v in want.items():
+                    if 'constant' not in k and v == v:
+                        self.assertLess(abs(got[k] - v), 1e-9 * max(1, abs(v)), k)
+        with self.assertRaisesRegex(mky.MkyError, 'canvas.join_loops is .*true or false'):
+            mky.build({**DOOM, 'canvas': {'join_loops': 'no'}})
+
+    def test_loops_and_their_words_touch_nothing(self):
+        demos = {p.stem: yaml.safe_load(p.read_text(encoding='utf-8')) for p in (HERE / 'demo').glob('*.yml')}
+        for name, spec in {**MODELS, **demos, 'chosen by itself': with_loops(demos['model']),
+                           **{f'{n}, apart': {**s, 'canvas': {**s['canvas'], 'join_loops': False}} for n, s in demos.items()}}.items():
+            drawn, finish = [], mky.finish
+            with mock.patch.object(mky, 'finish', lambda d, figure, *rest: drawn.append(figure) or finish(d, figure, *rest)):
+                mky.build(spec, FILES)
+            for k, (_, icons, wires, paths, texts, stories) in enumerate(drawn):
+                with self.subTest(name, figure=k):
+                    self.assertTrue(stories)
+                    boxes = [i.box() for i in icons] + texts + [b for _, b in stories]
+                    self.assertEqual([1 for a, b in itertools.combinations(boxes, 2) if mky.touch(a, b, 0)], [])
+                    for (a, b, _), path in zip(wires, paths):
+                        line, ends = mky.along(path, [t / 60 for t in range(61)]), (a.box(), b.box())
+                        self.assertEqual([1 for box in boxes if box not in ends and any(mky.touch(box, (x, y, x, y), 0) for x, y in line)], [])
+
+    def test_what_is_written_on_loops(self):
+        words = lambda s: [' '.join((i.findtext('detailedText') or '').split()) for i in mky.parse_xml(mky.build(s)).iterfind('items/Item')
+                           if (i.findtext('tooltip') or '').startswith(mky.LOOP_TIP)]
+        got = words(DOOM)
+        for text in ('Loop 1: The interest snowball', 'Reinforcing: a change feeds on itself', 'Balancing: a change is pushed back', 'What drives this model',
+                     DOOM['canvas']['loops'][0]['says']):
+            self.assertIn(text, got)
+        self.assertRegex(' '.join(got), 'Loops 1 and 2 meet at debt to output and part after bond yield. Both feed a change')
+        self.assertRegex(' '.join(got), 'Loop 3 is a second path from interest bill to deficit, and it works against the first')
+        marks = [x for x in got if x[:1] in (mky.UP, mky.DOWN) and x[1:] in ('', ' start')]
+        self.assertEqual((len(marks), sum('start' in x for x in marks)), (11, 1))
+        loops = [{k: v for k, v in x.items() if k != 'says'} for x in DOOM['canvas']['loops']]
+        self.assertIn('Debt to output up, bond yield up, interest bill up, deficit up, public debt up, debt to output up again', words({**DOOM, 'canvas': {'loops': loops}}))
+        self.assertTrue(any(x.startswith('Off at the start: ') for x in words(Scenarios.DEMO)))
+        self.assertGreater(len(mky.render(DOOM)), 10000)
+        long = [{**DOOM['canvas']['loops'][0], 'says': 'It goes round and round. ' * 200}]
+        with self.assertRaisesRegex(mky.MkyError, 'no room for what'):
+            mky.build({**DOOM, 'canvas': {'loops': long}})
+        self.assertRegex(' '.join(mky.check({**DOOM, 'canvas': {'loops': [{**loops[0], 'say': 'x'}]}})), "'say' is not used")
 
     def test_what_is_not_on_a_loop(self):
         demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
@@ -581,7 +712,9 @@ class Scenarios(unittest.TestCase):
             run = lambda *a, **k: subprocess.run([sys.executable, str(HERE / 'mky.py'), *a], cwd=d, capture_output=True, text=True, **k)
             typed = run('compare', 'model.yml', '--only', 'baseline', 'rate rise', '--measure', 'min Y', '--show', 'Y', '--until', '10', '-o', 'a.csv')
             self.assertEqual(typed.returncode, 0, typed.stderr)
-            self.assertEqual(len((Path(d) / 'a.csv').read_text().splitlines()), 403)
+            saved = [line.split(',') for line in (Path(d) / 'a.csv').read_text().splitlines()]
+            self.assertEqual((len(saved), len({*saved[0]}), len(saved[0])), (403, len(saved[1]), len(saved[1])))       # no name twice
+            self.assertEqual((saved[0][0], {row[0] for row in saved[1:]}), ('scenario', {'baseline', 'rate rise'}))
             menu = run(input='11\nmodel.yml\n\n\nbaseline, rate rise\nmin Y\n10\n\nb.csv\nq\n')
             self.assertEqual((Path(d) / 'b.csv').read_bytes(), (Path(d) / 'a.csv').read_bytes(), menu.stdout + menu.stderr)
             self.assertEqual(run('run', 'model.yml', '--set', 'scenario=rate rise', '--until', '10').returncode, 0)
@@ -589,6 +722,503 @@ class Scenarios(unittest.TestCase):
             self.assertEqual(run('render', 'model.yml', '-o', 'a.svg', '--compare', '--until', '10').returncode, 0)
             asked = run(input='8\nmodel.yml\n\n\n\ny\ny\n\n10\nb.svg\nq\n')
             self.assertEqual((Path(d) / 'b.svg').read_bytes(), (Path(d) / 'a.svg').read_bytes(), asked.stdout + asked.stderr)
+
+
+def rows(m):
+    """What each table does to each of its stocks: {table: {(row, stock): formula}}, however the tables were written."""
+    return {t['name']: {(label, c, flow): k for (label, flow), row in t['rows'].items() for c, k in row.items()} for t in m.tables}
+
+
+class Payments(unittest.TestCase):
+    """A payment written once does what the same rows written by hand in every table would do."""
+    BY_HAND = {
+        'Bank': {'Lending': {'Loans': 'Lend', 'Dep_F': 'Lend'}, 'Repayment': {'Loans': '-Repay', 'Dep_F': '-Repay'}, 'Interest': {'Dep_F': '-Int_L', 'E_B': 'Int_L'},
+                 'Wages': {'Dep_F': '-Wages', 'Dep_H': 'Wages'}, 'Consumption': {'Dep_H': '-Cons', 'Dep_F': 'Cons'}, 'Bank spending': {'Dep_F': 'Spend_B', 'E_B': '-Spend_B'}},
+        'Firms': {'Lending': {'Dep_F': 'Lend', 'Loans': 'Lend'}, 'Repayment': {'Dep_F': '-Repay', 'Loans': '-Repay'}, 'Interest': {'Dep_F': '-Int_L', 'E_F': '-Int_L'},
+                  'Wages': {'Dep_F': '-Wages', 'E_F': '-Wages'}, 'Consumption': {'Dep_F': 'Cons', 'E_F': 'Cons'}, 'Bank spending': {'Dep_F': 'Spend_B', 'E_F': 'Spend_B'}},
+        'Households': {'Wages': {'Dep_H': 'Wages', 'E_H': 'Wages'}, 'Consumption': {'Dep_H': '-Cons', 'E_H': '-Cons'}}}
+    SECTORS = {'type': 'continuous', 'parameters': {'a': 1, 'b': 2}, 'state_variables': {'K': 100, 'D': 50, 'DH': 30, 'L': 60, 'R': 20, 'B': 40},
+               'godley_tables': {'tables': [
+                   {'name': 'Firms', 'account': 'D', 'asset_columns': ['K', 'D'], 'liability_columns': ['L'], 'equity_column': 'NF'},
+                   {'name': 'People', 'account': 'DH', 'asset_columns': ['DH', 'B'], 'equity_column': 'NP'},
+                   {'name': 'Bank', 'account': 'R', 'asset_columns': ['L', 'R'], 'liability_columns': ['D', 'DH'], 'equity_column': 'NB'},
+                   {'name': 'State', 'account': 'R', 'liability_columns': ['B', 'R'], 'equity_column': 'NS'}]}}
+
+    def hand_written(self):
+        def edit(s):
+            del s['payments']
+            for t in s['godley_tables']['tables']:
+                t['flows'] = [{'label': k, 'entries': v} for k, v in self.BY_HAND[t['name']].items()]
+            for n, v in (('E_B', 5), ('E_F', -40), ('E_H', 35)):
+                s['state_variables'][n]['initial'] = v
+        return changed(BANK, edit)
+
+    def test_same_model_as_rows_by_hand(self):
+        hand = self.hand_written()
+        self.assertEqual(rows(mky.Model(BANK)), rows(mky.Model(hand)))
+        self.assertEqual(mky.run(BANK), mky.run(hand))
+        self.assertEqual(mky.build(BANK), mky.build(hand))
+        text = mky.build(hand)
+        self.assertEqual(mky.edit(text, BANK), text)
+        self.assertEqual(rows(mky.Model(mky.read(text))).keys(), {'Private Banks', 'Firms', 'Households'})
+
+    def test_every_kind(self):
+        """What each table records, and that all of them balance."""
+        cases = [
+            (dict(**{'from': 'Bank'}, to='Firms', amount='a', **{'for': 'L'}), {'Firms': {'D': 1, 'L': 1}, 'Bank': {'L': 1, 'D': 1}}),
+            (dict(**{'from': 'Firms'}, to='Bank', amount='a', **{'for': 'L'}), {'Firms': {'D': -1, 'L': -1}, 'Bank': {'L': -1, 'D': -1}}),
+            (dict(**{'from': 'Firms'}, to='Bank', amount='a'), {'Firms': {'D': -1, 'NF': -1}, 'Bank': {'D': -1, 'NB': 1}}),
+            (dict(**{'from': 'Bank'}, to='People', amount='a'), {'People': {'DH': 1, 'NP': 1}, 'Bank': {'DH': 1, 'NB': -1}}),
+            (dict(**{'from': 'Firms'}, to='People', amount='a'), {'Firms': {'D': -1, 'NF': -1}, 'People': {'DH': 1, 'NP': 1}, 'Bank': {'D': -1, 'DH': 1}}),
+            (dict(**{'from': 'Firms'}, to='State', amount='a'), {'Firms': {'D': -1, 'NF': -1}, 'Bank': {'R': -1, 'D': -1}, 'State': {'R': -1, 'NS': 1}}),
+            (dict(**{'from': 'State'}, to='Bank', amount='a'), {'Bank': {'R': 1, 'NB': 1}, 'State': {'R': 1, 'NS': -1}}),
+            (dict(**{'from': 'People'}, to='State', amount='a', **{'for': 'B'}), {'People': {'DH': -1, 'B': 1}, 'Bank': {'R': -1, 'DH': -1}, 'State': {'B': 1, 'R': -1}}),
+            (dict(**{'from': 'State'}, to='People', amount='a', **{'for': 'B'}), {'People': {'DH': 1, 'B': -1}, 'Bank': {'R': 1, 'DH': 1}, 'State': {'B': -1, 'R': 1}}),
+            (dict(**{'from': 'Firms'}, to='Firms', amount='a', **{'for': 'K'}), {'Firms': {'K': 1, 'NF': 1}}),
+            (dict(changes={'K': '-a'}), {'Firms': {'K': -1, 'NF': -1}}),
+            (dict(changes={'L': '-a'}), {'Firms': {'L': -1, 'NF': 1}, 'Bank': {'L': -1, 'NB': -1}})]
+        for p, want in cases:
+            with self.subTest(p):
+                m = mky.Model({**self.SECTORS, 'payments': [{'label': 'x', **p}]})
+                got = {}
+                for name, cells in rows(m).items():
+                    for (_, c, _), k in cells.items():
+                        got.setdefault(name, {})[c] = k
+                self.assertEqual(got, want)
+                self.assertFalse([w for w in m.warnings if 'balance' in w])
+
+    def test_two_things_at_once_and_other_accounts(self):
+        spec = {**self.SECTORS, 'payments': [{'label': 'Repaid and lost', 'from': 'Firms', 'to': 'Bank', 'amount': 'a', 'for': 'L', 'changes': {'L': '-b'}}]}
+        m = mky.Model(spec)
+        self.assertEqual({t['name']: mky.show(mky.total(*[[mky.V(f) for (_, f), r in t['rows'].items() if r.get('L') == k] for k in (1, -1)])) for t in m.tables if 'L' in dict(t['cols'])},
+                         dict.fromkeys(('Firms', 'Bank'), '-a_flow - b_flow'))
+        mine = changed(self.SECTORS, lambda s: s['godley_tables']['tables'][0].pop('account'))
+        one = mky.Model({**mine, 'payments': [{'label': 'x', 'from': 'Firms', 'to': 'People', 'amount': 'a', 'using': {'Firms': 'D'}}]})
+        self.assertEqual(rows(one), rows(mky.Model({**self.SECTORS, 'payments': [{'label': 'x', 'from': 'Firms', 'to': 'People', 'amount': 'a'}]})))
+
+    def test_messages(self):
+        go = lambda **p: {**self.SECTORS, 'payments': [{'label': 'x', **p}]}
+        ends = {'from': 'Firms', 'to': 'People'}
+        cases = {"no Godley table 'Firm' .did you mean Firms": go(**{**ends, 'from': 'Firm'}, amount='a'), 'needs an amount': go(**ends), 'needs both from and to': go(to='Bank', amount='a'),
+                 "for is 'LL'": go(**ends, amount='a', **{'for': 'LL'}), 'names net worth': go(**ends, amount='a', **{'for': 'NF'}), 'needs from, to and amount': go(),
+                 "changes 'Q', which is in no": go(changes={'Q': 'a'}), 'passes through Bank and changes its net worth by': go(**ends, amount='a', using={'People': 'B'}),
+                 'cannot read formula|formula ends early': go(**ends, amount='a *'), 'which neither pays nor is paid': go(**ends, amount='a', using={'State': 'R'}),
+                 'payments is a list': {**self.SECTORS, 'payments': {'Wages': {}}}, 'uses wage, which is not defined': go(**ends, amount='wage'),
+                 "account is 'E', which is not": changed(go(**ends, amount='a'), lambda s: s['godley_tables']['tables'][0].update(account='E')),
+                 'no equity_column': changed(go(**ends, amount='a'), lambda s: s['godley_tables']['tables'][1].pop('equity_column')),
+                 'changes nothing': go(**{'from': 'State', 'to': 'State'}, amount='a')}
+        for message, spec in cases.items():
+            with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
+                mky.check(spec)
+        bare = changed(self.SECTORS, lambda s: s['godley_tables']['tables'][1].pop('account'))
+        with self.assertRaises(mky.MkyError) as e:
+            mky.check({**bare, 'payments': [{'label': str(k), **ends, 'amount': 'a'} for k in range(6)]})
+        self.assertEqual(len(e.exception.problems), 1)                  # one missing account is one mistake
+        self.assertIn("'form' is not used", ' '.join(mky.check({**go(**ends, amount='a'), 'payments': [{'label': 'x', **ends, 'amount': 'a', 'form': 1}]})))
+
+    def test_opening_net_worth(self):
+        m = mky.Model(BANK)
+        self.assertEqual({n: m.start()[n] for n in m.worked_out}, {'E_B': 5, 'E_F': -40, 'E_H': 35})
+        off = changed(BANK, lambda s: s['state_variables']['E_B'].update(initial=0))
+        self.assertEqual(mky.check(off), ['Godley table Bank: opening balances are out by 5'])          # an opening value that is given is kept
+        named = changed(BANK, lambda s: (s['parameters'].update(L_0={'default': 100}), s['state_variables']['Loans'].update(initial='L_0')))
+        self.assertEqual(mky.run(named)['E_F'], mky.run(BANK)['E_F'])
+        self.assertEqual(mky.check(named), [])
+
+    def test_groups_and_discrete_time(self):
+        spec = {'name': 'Regions', 'type': 'discrete', 'for_each': {'r': ['n', 's']}, 'parameters': {'G_{r}': 10, 'theta': 0.2},
+                'state_variables': {'H_{r}': 50, 'V_{r}': {}}, 'equations': {'T_{r}': 'theta * H_{r}(-1)'},
+                'godley_tables': {'tables': [{'name': 'People {r}', 'account': 'H_{r}', 'asset_columns': ['H_{r}'], 'equity_column': 'V_{r}'},
+                                             {'name': 'State', 'liability_columns': ['H_n', 'H_s'], 'equity_column': 'V_g'}]},
+                'payments': [{'label': 'Spending {r}', 'from': 'State', 'to': 'People {r}', 'amount': 'G_{r}'}, {'label': 'Tax {r}', 'from': 'People {r}', 'to': 'State', 'amount': 'T_{r}'}]}
+        self.assertEqual(mky.check(spec), [])
+        r = mky.run(spec, until=60)
+        self.assertAlmostEqual(r['H_n'][-1], 50, 6)
+        self.assertEqual(r['V_g'][0], -100)
+        t, got = in_minsky(mky.build(spec), 20)
+        self.assertAlmostEqual({plain(n): v for n, v in got.items()}[plain('H_{s}')], mky.run(spec, until=t)['H_s'][-1])
+
+
+class Checking(unittest.TestCase):
+    DEMOS = [yaml.safe_load((HERE / f'demo/{n}.yml').read_text(encoding='utf-8')) for n in ('scenarios', 'model')]
+
+    def test_every_mistake_at_once(self):
+        def spoil(s):
+            s['equations']['r_L']['formula'] = 'r_P + spred'
+            s['equations']['Y']['formula'] = 'Con + Inv +'
+            s['minsky_plots']['widgets'][0]['ports']['y_left'][0]['variable'] = 'YY'
+            s['scenarios']['rate rise']['r_br'] = 1
+            s['payments'][0]['to'] = 'Household'
+            s['expect'][0]['steady'] = ['Yx']
+        with self.assertRaises(mky.MkyError) as e:
+            mky.check(changed(self.DEMOS[0], spoil))
+        said = e.exception.problems
+        self.assertEqual(len(said), 6, said)
+        for part in ('did you mean spread', 'formula ends early', "uses 'YY'", 'did you mean r_bar', 'did you mean Households', 'Yx is not in the model'):
+            self.assertEqual(sum(part in x for x in said), 1, part)
+        self.assertTrue(str(e.exception).startswith('6 problems\n  1. '))
+        with self.assertRaises(mky.MkyError) as e:
+            mky.check({**SIM, 'equations': {**SIM['equations'], 'C': 'alpha_1 * YDD', 'Y': 'C + GG'}})
+        self.assertEqual(len(e.exception.problems), 2, e.exception.problems)
+
+    def test_tables_that_disagree_say_how(self):
+        spec = changed(Payments().hand_written(), lambda s: s['godley_tables']['tables'][1]['flows'].pop(3))
+        with self.assertRaisesRegex(mky.MkyError, r'Dep_F changes differently in table Bank and table Firms: table Bank less table Firms leaves - Wages\.'):
+            mky.check(spec)
+
+    def test_units(self):
+        cases = {'spread works out in 1/\\$ year in equation r_L': ('r_L', 'r_P + spread * Loans'), 'Cons is in \\$/year, but K is in \\$': ('Y', 'Cons + Inv + K'),
+                 'equation debt_ratio: debt_ratio is in a pure number, but Loans is in': ('debt_ratio', 'Loans')}
+        for message, (n, f) in cases.items():
+            spec = changed(self.DEMOS[0], lambda s: (s['equations'][n].update(formula=f), s['equations']['debt_ratio'].update(unit='share')) if n == 'debt_ratio' else s['equations'][n].update(formula=f))
+            with self.subTest(message):
+                self.assertRegex('\n'.join(mky.check(spec)), message)
+        for spec in (*self.DEMOS, *MODELS.values()):
+            with self.subTest(spec['name']):
+                self.assertEqual([w for w in mky.check(spec, FILES) if w.startswith('units')], [])
+        meant = changed(self.DEMOS[0], lambda s: (s['equations']['r_L'].update(formula='r_P + spread * Loans'), s['parameters']['spread'].update(unit='1/$ year')))
+        self.assertEqual(mky.check(meant), [])
+        for text, want in {'$ per year': {'$': 1, 'time': -1}, 'share of output': {}, 'years': {'time': 1}, '1/$ year': {'$': -1, 'time': -1}, '$/person/year': {'$': 1, 'person': -1, 'time': -1},
+                           'USD/quarter': {'$': 1, 'time': -1}, 'constant 2015 prices': None, '': None}.items():
+            self.assertEqual(mky.dimensions(text), want, text)
+
+    def test_unused_parameters(self):
+        spare = changed(BANK, lambda s: s['parameters'].update(spare={'default': 1}))
+        self.assertEqual(mky.check(spare), ['parameter spare is not used by anything'])
+        self.assertEqual(mky.check({**spare, 'scenarios': {'baseline': {}, 'dear': {'r_L': 'r_L + spare'}}}), [])
+        self.assertEqual(mky.check({**spare, 'scenarios': {'baseline': {}, 'dear': {'spare': 2}}}), ['parameter spare is not used by anything'])
+
+    def test_verify(self):
+        for spec in (*self.DEMOS, BANK):
+            with self.subTest(spec['name']):
+                r = mky.verify(spec)
+                self.assertTrue(r['ok'], r)
+                self.assertEqual((r['errors'], r['warnings']), ([], []))
+                self.assertEqual(len(r['expect']), len(spec['expect']))
+        self.assertEqual(mky.verify(self.DEMOS[0])['net_worth'], {'E_F': 130, 'E_H': 170})
+        weak = mky.verify(changed(self.DEMOS[0], lambda s: s['scenarios']['credit crunch'].update(crunch=0.05)))
+        self.assertFalse(weak['ok'])
+        self.assertIn('Output falls about 6% while the crunch lasts', [x['says'] for x in weak['expect'] if not x['holds']])
+        cases = {**BANK, 'scenarios': {'baseline': {}, 'dear': {'r_L': 0.1, 'from': 10}}}
+        a, b, c = (mky.run(cases, s) for s in ({'scenario': 'baseline'}, {'scenario': 'dear'}, {'scenario': 'dear', 'tau_H': 2}))
+        got = [x['value'] for x in mky.verify({**cases, 'expect': [{'scenario': 'dear', 'measure': 'min Y', 'minus': 'baseline', 'below': 0}, {'scenario': 'dear', 'set': {'tau_H': 2}, 'measure': 'max Y', 'minus': 'dear', 'above': 0},
+                                                                   {'scenario': 'dear', 'measure': 'growth Y', 'minus': 'baseline', 'below': 0}]})['expect']]
+        self.assertEqual(got[:2], [min(b['Y']) - min(a['Y']), max(c['Y']) - max(b['Y'])])
+        self.assertAlmostEqual(got[2], b['Y'][-1] / b['Y'][0] - a['Y'][-1] / a['Y'][0])
+        moving = mky.verify({**BANK, 'expect': [{'steady': ['r_L', 'Y'], 'within': 0.5}]})['expect'][0]
+        self.assertEqual((moving['holds'], moving['worst']), (False, 'Y'))
+        broken = mky.verify(changed(BANK, lambda s: s['equations'].update(Y='velocity * Dep')))
+        self.assertEqual((broken['ok'], len(broken['errors'])), (False, 1))
+        short = mky.verify(changed(BANK, lambda s: s['equations'].update(Cons={'formula': '80'})))
+        self.assertRegex(' '.join(short['warnings']), 'Dep_H falls below 0 at t = ')
+        with self.assertRaisesRegex(mky.MkyError, 'for the text of a .mky, pass read'):
+            mky.run(mky.build(BANK))
+
+    def test_expect_messages(self):
+        cases = {'write one of above, below and between': {'measure': 'last Y'}, 'cannot measure': {'measure': 'final Y', 'above': 1}, 'Yy is not in the model .did you mean': {'measure': 'last Yy', 'above': 1},
+                 'write two numbers': {'measure': 'last Y', 'between': 3}, 'above is .*write a number': {'measure': 'last Y', 'above': 'high'}, 'not one of the scenarios': {'scenario': 'boom', 'measure': 'last Y', 'above': 1},
+                 'write either measure': {'above': 1}, 'steady takes only within': {'steady': ['Y'], 'above': 1}, 'sets hike, which is not a parameter': {'set': {'hike': 1}, 'measure': 'last Y', 'above': 1}}
+        for message, x in cases.items():
+            with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
+                mky.check({**BANK, 'expect': [x]})
+        with self.assertRaisesRegex(mky.MkyError, 'expect is a list'):
+            mky.check({**BANK, 'expect': {'Y': 1}})
+
+    def test_verify_from_a_terminal(self):
+        with tempfile.TemporaryDirectory() as d:
+            good, bad = Path(d) / 'good.yml', Path(d) / 'bad.yml'
+            good.write_text(yaml.safe_dump(BANK, sort_keys=False), encoding='utf-8')
+            bad.write_text(yaml.safe_dump({**BANK, 'expect': [{'measure': 'last Y', 'above': 100, 'says': 'Output doubles'}]}, sort_keys=False), encoding='utf-8')
+            run = lambda *a, **k: subprocess.run([sys.executable, str(HERE / 'mky.py'), *a], cwd=d, capture_output=True, text=True, **k)
+            typed = run('verify', 'good.yml')
+            self.assertEqual(typed.returncode, 0, typed.stderr)
+            self.assertIn('opening net worth: E_B 5, E_F -40, E_H 35', typed.stdout)
+            self.assertIn(typed.stdout, run(input='12\ngood.yml\nq\n').stdout)
+            typed = run('verify', 'bad.yml')
+            self.assertEqual(typed.returncode, 1)
+            self.assertRegex(typed.stdout, r'FAILS  last Y is 17.5697, wanted above 100  .Output doubles')
+            self.assertIn('1 of 1 expectations do not hold', typed.stderr)
+
+
+TABS = '''
+import json, struct, sys, zlib
+sys.path.insert(0, sys.argv[1])
+from pyminsky import minsky
+minsky.defaultFont("")
+minsky.load(sys.argv[2])
+minsky.epsRel(1e-8); minsky.epsAbs(1e-8); minsky.reset()
+if float(sys.argv[5]):
+    minsky.running(True)
+    while minsky.t() < float(sys.argv[5]):
+        minsky.step()
+m, out = minsky.model, {"bookmarks": [], "tabs": {}}
+minsky.renderCanvasToPNG(sys.argv[3])
+names = [b["name"] for b in m.bookmarks._properties()]
+for k, name in enumerate(names):
+    m.gotoBookmark(k)
+    out["bookmarks"].append([name, m.x(), m.y(), m.zoomFactor() * m.relZoom()])
+tabs = [t for t in (minsky.publicationTabs[i] for i in range(len(minsky.publicationTabs))) if len(t.items)]
+for t in tabs:
+    t.renderToPNG(sys.argv[3])
+    out["tabs"][t.name()] = [len(t.items), struct.unpack(">II", open(sys.argv[3], "rb").read()[16:24])]
+out["picture"] = zlib.crc32(open(sys.argv[3], "rb").read())
+if sys.argv[6:]:                             # drag the slider that stands at x, y on the first tab to the right
+    x, y = map(float, sys.argv[6:8])
+    value = lambda: minsky.variableValues[":scenario"].value()
+    for dx, dy in ((a, b) for b in range(-20, 1, 2) for a in range(-40, 41, 2)):
+        tabs[0].mouseDown(x + dx, y + dy); tabs[0].mouseMove(x + dx + 25, y + dy); tabs[0].mouseUp(x + dx + 25, y + dy)
+        if value():
+            break
+        tabs[0].mouseDown(x + dx + 25, y + dy); tabs[0].mouseMove(x + dx, y + dy); tabs[0].mouseUp(x + dx, y + dy)
+    out["scenario"] = value()
+minsky.save(sys.argv[4])
+print("RESULT" + json.dumps(out))
+'''
+
+
+def tabs_in_minsky(text, version='3.34.2', drag=(), until=0):
+    """Where each bookmark leads, the size of each tab, and the file as Minsky saves it."""
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / 'a.mky').write_text(text, encoding='utf-8')
+        p = subprocess.run([sys.executable, '-c', TABS, str(HERE.parent / VERSIONS[version]), f'{d}/a.mky', f'{d}/a.png', f'{d}/b.mky', str(until), *map(str, drag)],
+                           capture_output=True, text=True, timeout=120)
+        line = next((x for x in p.stdout.splitlines() if x.startswith('RESULT')), None)
+        if line is None:
+            raise AssertionError(p.stderr[-500:])
+        return json.loads(line[6:]), (Path(d) / 'b.mky').read_bytes()
+
+
+class ViewsAndTabs(unittest.TestCase):
+    """Bookmarks, the Dashboard and other tabs, and the lines that mark when a scenario starts and ends."""
+    DEMO = Scenarios.DEMO
+    BIG = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+    OWN = changed(DEMO, lambda s: s['canvas'].update(
+        views=[{'title': 'Credit story', 'show': ['inv_target', 'Loans', 'Debt of firms to output']}],
+        tabs=[{'title': 'Credit', 'plots': ['Output', 'Policy rate'], 'controls': ['scenario', 'crunch'], 'tables': ['Banks'], 'notes': ['Who pays for the crunch?']},
+              {'title': 'Books', 'tables': ['Firms', 'Households']}]))
+
+    @staticmethod
+    def bookmarks(text):
+        return {b.findtext('name'): [float(b.findtext(k)) for k in ('x', 'y', 'zoom')] for b in mky.parse_xml(text).iterfind('bookmarks/Bookmark')}
+
+    @staticmethod
+    def on(text, title='Dashboard'):
+        """What is on a tab: {(type, name or words): (x, y)}."""
+        root = mky.parse_xml(text)
+        items = {i.findtext('id'): i for i in (*root.iterfind('items/Item'), *root.iterfind('publicationItems/Item'))}
+        tab = next(t for t in root.iterfind('publicationTabs/PublicationTab') if t.findtext('name') == title)
+        return {(i.findtext('type'), i.findtext('name') or i.findtext('detailedText')): (float(e.findtext('x')), float(e.findtext('y')))
+                for e in tab.iterfind('items/PublicationItem') for i in [items[e.findtext('item')]]}
+
+    def test_every_view_and_tab_opens_in_minsky(self):
+        for spec, version in itertools.product((self.DEMO, self.BIG, self.OWN, self.many(self.DEMO, 16)), VERSIONS):
+            with self.subTest(spec['name'], minsky=version):
+                text = mky.build(spec)
+                got, saved = tabs_in_minsky(text, version)
+                want = self.bookmarks(text)
+                self.assertEqual([b[0] for b in got['bookmarks']], list(want))                  # none lost, and in this order in the menu
+                for name, x, y, zoom in got['bookmarks']:
+                    self.assertLess(max(abs(a - b) for a, b in zip((x, y, zoom), want[name])), .1)
+                titles = [t['title'] for t in mky.Model(spec).canvas['tabs']]
+                self.assertEqual(list(got['tabs']), titles)
+                for title in titles:
+                    self.assertEqual(got['tabs'][title][0], len(self.on(text, title)))
+                    png = mky.render(text, tab=title)
+                    (w, h), (across, down) = struct.unpack('>II', png[16:24]), got['tabs'][title][1]
+                    self.assertLessEqual(abs(h - down), 3)
+                    if version == '3.34.2' or 'verticalMarkers' not in text:        # 3.18.0 lists markers in the legend before they are drawn
+                        self.assertLessEqual(abs(w - across), 3)
+                again = mky.read(saved)
+                self.assertEqual((again.get('canvas') or {}).get('tabs'), (mky.read(text).get('canvas') or {}).get('tabs'))
+                self.assertEqual(self.on(mky.edit(saved, again), titles[0]).keys(), self.on(text, titles[0]).keys())
+
+    @classmethod
+    def many(cls, spec, count):
+        """The spec with so many plots."""
+        return changed(spec, lambda s: (s['minsky_plots'].update(widgets=[{**s['minsky_plots']['widgets'][k % 4], 'title': f'Plot {k}'} for k in range(count)]),
+                                        [x.pop('plots', None) for x in s['canvas']['sections']]))
+
+    @staticmethod
+    def extent(text):
+        """How far each tab reaches from its top left corner, with room for legends, and the zoom it opens with: {title: (width, height, zoom)}."""
+        root, out = mky.parse_xml(text), {}
+        items = {i.findtext('id'): i for i in (*root.iterfind('items/Item'), *root.iterfind('publicationItems/Item'))}
+        for tab in root.iterfind('publicationTabs/PublicationTab'):
+            ends = []
+            for e in tab.iterfind('items/PublicationItem'):
+                i, (x, y, u, v) = items[e.findtext('item')], (float(e.findtext(k)) for k in ('x', 'y', 'zoomX', 'zoomY'))
+                w, h = (float(i.findtext(k) or 0) for k in ('width', 'height'))
+                legend = 100 * (i.findtext('type') == 'PlotWidget' and float(i.findtext('legendGeometry/legendLeft') or 0) >= 1)
+                ends.append((x + u * w / 2 + legend, y + v * h / 2))
+            out[tab.findtext('name')] = (*map(max, zip(*ends)), float(tab.findtext('zoomFactor')))
+        return out
+
+    def test_every_page_is_shaped_like_a_screen(self):
+        names = list(self.BIG['parameters'])
+        cases = {**{f'{n} plots': self.many(self.DEMO, n) for n in (1, 2, 3, 5, 7, 9, 12, 16, 24)}, 'demo': self.BIG, 'own tabs': self.OWN, 'no text': GOODWIN, 'bank': BANK,
+                 'settings': changed(self.BIG, lambda s: s['canvas'].update(controls=names[:14])),
+                 'only settings, only tables': changed(self.BIG, lambda s: s['canvas'].update(tabs=[
+                     {'title': 'Settings', 'controls': names[:12]}, {'title': 'Tables', 'tables': ['Firms', 'Banks', 'Households', 'Government']}]))}
+        for name, spec in cases.items():
+            text = mky.build(spec)
+            for title, (w, h, zoom) in self.extent(text).items():
+                with self.subTest(name, tab=title):
+                    self.assertGreater(w / h, 1.3)
+                    self.assertTrue(.6 <= zoom <= 1)
+                    self.assertTrue(zoom == .6 or w * zoom <= 1400 and h * zoom <= 850, (w, h, zoom))
+        for style in mky.layouts(self.BIG):
+            w, h = struct.unpack('>II', mky.render(mky.build(self.BIG, chains=style['name']), scale=.1, values=False)[16:24])
+            self.assertGreater(w / h, 1.3, style['name'])
+
+    def test_the_scenario_slider_works_on_the_tab(self):
+        for spec, version in itertools.product((self.DEMO, self.many(self.DEMO, 16)), VERSIONS):
+            text = mky.build(spec)
+            zoom = self.extent(text)['Dashboard'][2]
+            with self.subTest(minsky=version, zoom=zoom):
+                got, _ = tabs_in_minsky(text, version, [k * zoom for k in self.on(text)['Variable:parameter', 'scenario']])
+                self.assertGreaterEqual(got['scenario'], 1)
+
+    def test_bookmarks(self):
+        views = self.bookmarks(mky.build(self.OWN))
+        self.assertEqual(list(views), ['00 Whole model', '01 Start here', '02 Who owes whom', '03 Rates and investment', '04 Output and income', '05 Scenarios', '06 Credit story'])
+        self.assertTrue(all(.6 <= z <= 1 for n, (_, _, z) in views.items() if n[:2] not in ('00', '06')))
+        text, (x, y, zoom) = mky.build(self.OWN), views['06 Credit story']
+        shown = {mky.CAPTION + 'inv_{target}', 'Banks', 'Debt of firms to output'}
+        for i in mky.parse_xml(text).iterfind('items/Item'):
+            if {i.findtext('name'), i.findtext('tooltip')} & shown and i.findtext('type') in ('Item', 'GodleyIcon', 'PlotWidget'):
+                left, top, right, bottom = mky.box_of(i)
+                self.assertTrue(0 <= left * zoom + x and right * zoom + x <= 1400 and 0 <= top * zoom + y and bottom * zoom + y <= 850)
+        only = changed(self.OWN, lambda s: s['canvas'].update(bookmarks=False))
+        self.assertEqual(list(self.bookmarks(mky.build(only))), ['00 Credit story'])
+        self.assertIn("03 The policy rate rises and loans reprice slowly", self.bookmarks(mky.build(self.BIG)))
+
+    def test_what_the_dashboard_holds(self):
+        text = mky.build(self.DEMO)
+        on = self.on(text)
+        words = ' '.join(' '.join(n.split()) for kind, n in on if kind == 'Item')
+        self.assertEqual({n for kind, n in on if kind == 'PlotWidget'}, {w['title'] for w in self.DEMO['minsky_plots']['widgets']})
+        self.assertEqual({n for kind, n in on if kind == 'Variable:parameter'}, {'scenario', 'r_{bar\\_base}', '\\phi', 'b_{rate}'})
+        for said in (self.DEMO['name'], 'Firms borrow from banks', '2 credit crunch: From year 5 to year 8, banks do not', 'Set scenario to 3.'):
+            self.assertIn(said, words)
+        for spec in (changed(self.DEMO, lambda s: s['canvas'].update(tabs=False)), {k: v for k, v in GOODWIN.items() if k != 'minsky_plots'}):
+            self.assertNotIn('PublicationTab', mky.build(spec))
+            self.assertNotIn('Dashboard', mky.build(spec))
+        self.assertEqual({k for k, _ in self.on(mky.build(self.OWN), 'Books')}, {'Item', 'GodleyIcon'})
+        many = changed(self.DEMO, lambda s: s['minsky_plots']['widgets'].extend({'title': f'More {k}', 'ports': {'y_left': [{'variable': 'Y'}]}} for k in range(20)))
+        root = mky.parse_xml(mky.build(many))
+        plots = {i.findtext('id'): i for i in root.iterfind('items/Item') if i.findtext('type') == 'PlotWidget'}
+        boxes = []
+        for e in root.iterfind('publicationTabs/PublicationTab/items/PublicationItem'):
+            if e.findtext('item') in plots:
+                x, y = float(e.findtext('x')), float(e.findtext('y'))
+                w, h = (float(plots[e.findtext('item')].findtext(a)) * float(e.findtext(b)) / 2 for a, b in (('width', 'zoomX'), ('height', 'zoomY')))
+                self.assertGreaterEqual(h, 90)
+                boxes.append((x - w, y - h, x + w, y + h))
+        self.assertEqual(len(boxes), 24)
+        self.assertFalse(any(mky.touch(a, b, 0) for a, b in itertools.combinations(boxes, 2)))
+
+    def test_markers(self):
+        text = mky.build(self.DEMO)
+        plot = next(i for i in mky.parse_xml(text).iterfind('items/Item') if i.findtext('type') == 'PlotWidget')
+        self.assertEqual([e.text for e in plot.iterfind('verticalMarkers/string')], ['scenario_{from}', 'scenario_{until}'])
+        self.assertEqual(mky.read(text)['minsky_plots']['widgets'][0]['markers'], ['scenario_from', 'scenario_until'])
+        for k, name in enumerate(self.DEMO['scenarios']):
+            run = mky.run(self.DEMO, {'scenario': k}, until=12)
+            svg = mky.render(self.DEMO, 'svg', result=run)
+            self.assertEqual([run['scenario_from'][-1], run['scenario_until'][-1]], [[-1, -1], [5, -1], [5, 8], [5, 8]][k])
+            self.assertEqual(svg.count('stroke="#8c8c8c"') > 0, k > 0, name)
+        plain_ = changed(self.DEMO, lambda s: [w.update(markers=False) for w in s['minsky_plots']['widgets']])
+        self.assertNotIn('verticalMarkers', mky.build(plain_))
+        self.assertEqual(mky.edit(mky.build(plain_), plain_), mky.build(plain_))
+        self.assertEqual(mky.edit(mky.build(plain_), mky.read(mky.build(plain_))), mky.build(plain_))
+        own = changed(BANK, lambda s: s['minsky_plots']['widgets'][0].update(markers='t_slump'))
+        self.assertEqual(mky.check(own), [])
+        self.assertEqual(mky.read(mky.build(own))['minsky_plots']['widgets'][0]['markers'], ['t_slump'])
+        with self.assertRaisesRegex(mky.MkyError, "markers names 'soon'"):
+            mky.build(changed(BANK, lambda s: s['minsky_plots']['widgets'][0].update(markers=['soon'])))
+        self.assertNotIn('verticalMarkers', mky.build({**BANK, 'scenarios': {'baseline': {}, 'dear loans': {'r_L': 0.1}}}))
+
+    def test_minsky_draws_the_markers(self):
+        """Only once the scenario has begun, and none in the baseline."""
+        text = mky.build(self.DEMO)
+        for k, version in itertools.product((0, 2), VERSIONS):
+            with self.subTest(scenario=k, minsky=version):
+                chosen = mky.edit(text, changed(mky.read(text), lambda s: s['parameters']['scenario'].update(default=k)))
+                without = re.sub(r'<verticalMarkers>.*?</verticalMarkers>', '', chosen, flags=re.S)
+                pictures = [tabs_in_minsky(x, version, until=12)[0]['picture'] for x in (chosen, chosen, without)]
+                self.assertEqual(pictures[0], pictures[1])
+                if k or version == '3.34.2':                                    # 3.18.0 keeps the names in the legend, but the lines are out of sight
+                    self.assertEqual(pictures[0] == pictures[2], k == 0)
+
+    def test_read_and_edit(self):
+        text = mky.build(self.DEMO)
+        spec = mky.read(text)
+        self.assertNotIn('tabs', spec['canvas'])
+        own = mky.build(self.OWN)
+        self.assertEqual(mky.edit(own, self.OWN), own)
+        self.assertEqual(mky.edit(text, changed(self.DEMO, lambda s: s['canvas'].update(views=self.OWN['canvas']['views']))),
+                         mky.build(changed(self.DEMO, lambda s: s['canvas'].update(views=self.OWN['canvas']['views']))))
+        self.assertEqual(mky.read(own)['canvas']['tabs'][1], {'title': 'Books', 'tables': ['Firms', 'Households']})
+        self.assertEqual(mky.read(own)['canvas']['tabs'][0]['controls'], ['scenario', 'crunch_base'])
+        self.assertEqual(self.on(mky.edit(own, mky.read(own)), 'Credit'), self.on(own, 'Credit'))
+        moved = text.replace('<x>%s</x>' % mky.number(self.on(text)['PlotWidget', 'Output'][0]), '<x>901.5</x>')         # someone moved some plots
+        more = changed(spec, lambda s: (s['minsky_plots']['widgets'].append({'title': 'Loans', 'ports': {'y_left': [{'variable': 'Loans'}]}}),
+                                        next(w for w in s['minsky_plots']['widgets'] if w['title'] == 'Policy rate')['ports']['y_left'].append({'variable': 'r_L'}),
+                                        s.update(description='Firms borrow.')))
+        after = mky.edit(moved, more)
+        was, now = self.on(moved), self.on(after)
+        self.assertEqual({n for k, n in now if k == 'PlotWidget'}, {n for k, n in was if k == 'PlotWidget'} | {'Loans'})
+        self.assertTrue(all(now[k] == was[k] for k in was if k in now and k[0] != 'Item'))
+        self.assertEqual(now['PlotWidget', 'Output'][0], 901.5)
+        self.assertGreater(now['PlotWidget', 'Loans'][0], max(x for x, _ in was.values()))                                 # below, the page would be too tall
+        w, h, zoom = self.extent(after)['Dashboard']
+        self.assertTrue(w / h > 1.3 and w * zoom <= 1400)
+        self.assertIn(('Item', 'Firms borrow.'), now)
+        self.assertLess(self.bookmarks(after)['00 Whole model'][2], self.bookmarks(text)['00 Whole model'][2])
+        self.assertEqual(len(tabs_in_minsky(after)[0]['bookmarks']), 6)
+        fewer = changed(more, lambda s: (s['minsky_plots']['widgets'].pop(0), s['canvas'].pop('sections')))
+        self.assertEqual(len([1 for k, _ in self.on(mky.edit(after, fewer)) if k == 'PlotWidget']), 4)
+        self.assertNotIn('PublicationTab', mky.edit(mky.build(changed(self.DEMO, lambda s: s['canvas'].update(tabs=False))), more))
+        self.assertIn(('GodleyIcon', 'Firms'), self.on(mky.edit(text, self.OWN), 'Books'))
+        self.assertNotIn('<name>Dashboard</name>', mky.edit(text, self.OWN))
+
+    def test_render(self):
+        self.assertNotEqual(mky.render(self.DEMO, 'svg', tab='Dashboard'), mky.render(self.DEMO, 'svg'))
+        self.assertEqual(mky.render(self.DEMO, 'svg', view='Who owes whom'), mky.render(mky.build(self.DEMO), 'svg', view='02 Who owes whom'))
+        size = struct.unpack('>II', mky.render(self.DEMO, view='Whole model')[16:24])
+        self.assertLessEqual(max(abs(size[0] - 1400), abs(size[1] - 850)), 1)
+        cases = {"there is no tab 'Charts'; this file has 'Dashboard'": {'tab': 'Charts'}, "there is no view 'Credit'; this file has '00 Whole model'": {'view': 'Credit'},
+                 'one at a time': {'tab': 'Dashboard', 'view': 'Whole model'}}
+        for message, more in cases.items():
+            with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
+                mky.render(self.DEMO, **more)
+        with self.assertRaisesRegex(mky.MkyError, 'because this file has none'):
+            mky.render(changed(self.DEMO, lambda s: s['canvas'].update(tabs=False)), tab='Dashboard')
+
+    def test_messages(self):
+        go = lambda **canvas: changed(self.DEMO, lambda s: s['canvas'].update(canvas))
+        cases = {'canvas.views is a list such as': go(views={'title': 'x'}), 'canvas.tabs is a list such as': go(tabs=['Output']), 'two have the same title': go(tabs=[{'title': 'A', 'notes': ['x']}] * 2),
+                 'can be drawn in many places': go(views=[{'title': 'A', 'show': ['phi']}]), "'Outputs' is not the name of": go(views=[{'title': 'A', 'show': ['Outputs']}]),
+                 "view 'A' shows nothing": go(views=[{'title': 'A'}]), "tab 'A' is empty": go(tabs=[{'title': 'A'}]), "tab 'A': 'Y' is not the title of": go(tabs=[{'title': 'A', 'plots': ['Y']}]),
+                 "'Y' is not one of the model's parameters": go(tabs=[{'title': 'A', 'controls': ['Y']}]), "'Bank' is not one of the model's tables": go(tabs=[{'title': 'A', 'tables': ['Bank']}]),
+                 'so Minsky would delete it': changed(self.DEMO, lambda s: s['parameters']['phi'].update(short_description='02 Who owes whom')),
+                 'a name that scenarios need': changed(self.DEMO, lambda s: s['parameters'].update(scenario_from={'default': 0}))}
+        for message, spec in cases.items():
+            with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
+                mky.build(spec)
+        self.assertTrue(any("'plot' is not used (did you mean plots?)" in w for w in mky.check(go(tabs=[{'title': 'A', 'plot': [], 'notes': ['x']}]))))
+
+    def test_from_a_terminal(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'model.yml').write_text(yaml.safe_dump(self.DEMO, sort_keys=False), encoding='utf-8')
+            run = lambda *a, **k: subprocess.run([sys.executable, str(HERE / 'mky.py'), *a], cwd=d, capture_output=True, text=True, **k)
+            for typed, asked in ((('--tab',), '2\n\n'), (('--view', 'Who owes whom'), '3\nWho owes whom\n'), (('--area', '0', '0', '300', '200'), '4\n0 0 300 200\n')):
+                with self.subTest(typed):
+                    p = run('render', 'model.yml', '-o', 'a.svg', *typed)
+                    self.assertEqual(p.returncode, 0, p.stderr)
+                    menu = run(input=f'8\nmodel.yml\n\n{asked}\n\nb.svg\nq\n')
+                    self.assertEqual((Path(d) / 'b.svg').read_bytes(), (Path(d) / 'a.svg').read_bytes(), menu.stdout + menu.stderr)
+                    (Path(d) / 'b.svg').unlink()
 
 
 class RoundTrip(unittest.TestCase):
@@ -605,6 +1235,46 @@ class RoundTrip(unittest.TestCase):
         spec = {**mky.read(text), 'author': 'Someone else', 'version': '2.0'}
         again = mky.read(mky.edit(text, spec))
         self.assertEqual((again['author'], again['version']), ('Someone else', '2.0'))
+
+    def test_edit_keeps_every_text_when_a_formula_changes(self):
+        def texts(s):
+            return {(n, k): d[k] for part in ('parameters', 'state_variables', 'equations') for n, d in (s.get(part) or {}).items()
+                    for k in ('description', 'short_description', 'unit', 'source', 'category') if d.get(k)}
+        noted = changed(BANK, lambda s: (s['parameters']['tau_H'].update(source='A survey', category='Households', short_description='Speed'),
+                                         s['equations']['Cons'].update(unit='$/year', short_description='Spending')))
+        for spec in (noted, {**noted, 'simulation': {**noted['simulation'], 'check_units': True}}, Scenarios.DEMO):
+            text = mky.build(spec)
+            back = mky.read(text)
+            for n in back['equations']:
+                with self.subTest(spec['name'], equation=n):
+                    want = changed(back, lambda s: s['equations'][n].update(formula=f"2 * ({s['equations'][n]['formula']})"))
+                    self.assertEqual(texts(mky.read(mky.edit(text, want))), texts(back))
+
+    def test_edit_finds_what_a_tab_shows_however_the_file_writes_its_name(self):
+        demo = Scenarios.DEMO
+        text = mky.build({**demo, 'canvas': {**demo['canvas'], 'tabs': [{'title': 'A', 'tables': ['Banks'], 'plots': ['Output'], 'controls': ['phi', 'b_rate']}]}})
+        files = {'a colon for the whole model': text.replace('<name>\\phi</name>', '<name>:\\phi</name>').replace('<name>Y</name>', '<name>:Y</name>'),
+                 'other braces': text.replace('<name>b_{rate}</name>', '<name>b_{rate</name>'),
+                 'a table without a title': text.replace('<name>Banks</name>', '<name/>')}
+        for what, file in files.items():
+            with self.subTest(what):
+                self.assertNotEqual(file, text)
+                back = mky.read(file)
+                bank = back['canvas']['tabs'][0]['tables'][0]
+                after = mky.read(mky.edit(file, changed(back, lambda s: s['equations']['Inv'].update(formula='2 * inv_rate * K'))))
+                self.assertEqual(after['canvas']['tabs'], back['canvas']['tabs'])
+                view = mky.edit(file, changed(back, lambda s: s['canvas'].update(views=[{'title': 'Lending', 'show': ['Y', bank]}])))
+                self.assertIn('Lending', view)
+        with self.assertRaisesRegex(mky.MkyError, 'phi: an edit cannot change the name Minsky shows'):
+            mky.edit(text, changed(mky.read(text), lambda s: s['parameters']['phi'].update(minsky_name='Phi^x')))
+
+    def test_edit_changes_a_formula_and_its_text_together(self):
+        text = mky.build(BANK)
+        for words in ('Spending, doubled', ''):
+            want = changed(mky.read(text), lambda s: (s['equations']['Cons'].update(formula='2 * Dep_H / tau_H', description=words),
+                                                      s['parameters']['tau_H'].update(description=words)))
+            again = mky.read(mky.edit(text, want))
+            self.assertEqual([again[k][n].get('description', '') for k, n in (('equations', 'Cons'), ('parameters', 'tau_H'))], [words] * 2)
 
     def test_edit_keeps_what_did_not_change(self):
         text = mky.build(BANK)
@@ -732,6 +1402,9 @@ class Running(unittest.TestCase):
         good, bad = mky.sweep(small('a * x * x', a=1), {'a': [-1, 1]}, 'last x')
         self.assertAlmostEqual(good['last x'], 1 / 21)
         self.assertRegex(bad['error'], 'past about t = 1:')
+        good, bad = mky.sweep(small('a * x', a=1), {'a': [-1, 1e10]}, 'last x')      # overflows inside one step
+        self.assertIn('last x', good)
+        self.assertRegex(bad['error'], 'grows without limit')
 
     def test_a_flow_without_a_value_stops_nothing_else(self):
         spec = small('-x', {'y': '1 / z', 'w': 'y + 1', 'late': 'ln(x - 0.5)'}, z=0)

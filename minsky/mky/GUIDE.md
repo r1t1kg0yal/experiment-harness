@@ -9,10 +9,15 @@ compiler works them out, and the same `model.yml` always gives the same file. Yo
 can say how equations connect (section 8) and how the canvas is arranged
 (section 9).
 
+**This guide is all you need to read.** It covers every section of `model.yml`, every function with
+what it returns, and every message worth explaining. Of `mky.py` you only need to know which folder it is in.
+
 ```
 model.yml ──> build() ──> model.mky ──> opens and runs in Minsky
     │          │
-    │          └── stops with a reason if the model is wrong
+    │          └── stops with every reason it finds if the model is wrong
+    │
+    ├──────> verify() ──> what is wrong, what looks wrong, and whether the results are the ones you expect (section 3)
     │
     ├──────> render() ──> a picture of the canvas, without Minsky (section 9)
     │
@@ -22,21 +27,78 @@ model.yml ──> build() ──> model.mky ──> opens and runs in Minsky
 ## 1. Compiling
 
 ```python
-import yaml, mky
+import sys
+from pathlib import Path
+import yaml
 
-spec = yaml.safe_load(text)          # or build the dict directly
-for warning in mky.check(spec):      # raises mky.MkyError if it cannot compile
-    print(warning)
-mky_text = mky.build(spec)           # the whole .mky file, as text
+sys.path.insert(0, 'path/to/folder')                 # the folder that holds mky.py
+import mky
+
+spec = yaml.safe_load(Path('model.yml').read_text(encoding='utf-8'))      # or build the dict directly
+
+report = mky.verify(spec)                            # checks it, runs every scenario, compares with what you expect
+for problem in report['errors'] + report['warnings']:
+    print(problem)
+for x in report['expect']:
+    print('holds' if x['holds'] else 'FAILS', x['what'], x['value'], x['wanted'], x['says'], x.get('error', ''))
+
+if report['ok']:
+    Path('model.mky').write_text(mky.build(spec), encoding='utf-8')       # build returns the whole file as text
+    Path('model.png').write_bytes(mky.render(spec))                       # render returns the bytes of a PNG
 ```
 
+**`verify` does not raise an error when the model is wrong.** It puts the reasons in `report['errors']`, so always
+look. `ok` is true when there are no errors and every expectation holds; there can still be warnings, so read those too.
+All other functions raise `mky.MkyError`, whose text gives every reason.
+
 `mky.py` is one file, needs only the Python standard library, and never touches
-the disk when called this way. PyYAML is needed only to turn YAML text into a
-dict, scipy only to `run` or `sweep` a model in continuous time, and numpy only to
+the disk when called this way: you read and write the files. PyYAML is needed only to turn YAML text into a
+dict, scipy only to run a model in continuous time (`run`, `sweep`, `compare` and `verify`), and numpy only to
 make a PNG.
 
 From a terminal: `python mky.py build model.yml -o model.mky`. With no arguments
-it opens a menu.
+it opens a menu. `python mky.py verify model.yml` is the check to run before handing a model over.
+Section 17 lists every command. Each does the same as the function of that name, so you never need a terminal.
+
+### Every function
+
+`spec` is the content of a `model.yml` as a dict, and `mky_text` the content of a `.mky`. None of them changes the `spec` you pass.
+
+| Call | Returns | Section |
+|---|---|---|
+| `check(spec)` | A list of warnings. Quicker than `verify`, because it runs nothing | 15 |
+| `verify(spec)` | `{errors, warnings, net_worth, expect, ok}`, described below | 3 |
+| `build(spec, chains=None)` | The `.mky`, as text | 8 |
+| `read(mky_text)` | A spec | 1 |
+| `edit(mky_text, spec)` | The changed `.mky`, as text | 1 |
+| `lower(spec)` | A spec with lags, data, estimates and scenarios written out as plain equations | 1 |
+| `run(spec, set=None, until=None, every=None)` | `{'t': [...], 'Y': [...], ...}`: the times, then every parameter, stock and equation | 17 |
+| `sweep(spec, vary, measures=None, until=None, every=None)` | A list with one dict per case: its settings, then its measures, or `error` | 17 |
+| `compare(spec, scenarios=None, set=None, until=None, every=None)` | `{scenario: what run returns}` | 17 |
+| `measure(result, 'min Y')` | One number from what `run` returned | 17 |
+| `estimates(spec)` | `{name: {observations, R2, DW, coefficients: {b_1: {value, se, t}}}}` | 10 |
+| `loops(spec)` | A list of `{loop, kind, drawn}` | 9 |
+| `off_loops(spec)` | `{equation: why it is on no loop}` | 9 |
+| `choices(spec)` | `{equation: [the equations it can be joined into]}` | 8 |
+| `layouts(spec, every=False)` | A list of `{name, trees, longest, chains}` | 8 |
+| `render(source, kind='png', scale=1.0, area=None, values=True, result=None, tab=None, view=None)` | The bytes of a PNG, or the text of an SVG. `source` is a spec or `.mky` text | 9 |
+
+- **`files`:** every function that takes a `spec` also takes `files={'us.csv': text}`, for a model that names CSV files (section 10).
+- **A `.mky`:** `read` it first. Only `render` takes the text of one as it is.
+- **`progress`:** `verify`, `sweep`, `compare` and `render` take a function of your own, called as `progress(done, total)`
+  while they work. Use it to print something during a long sweep.
+
+What `verify` returns:
+
+| Key | Holds |
+|---|---|
+| `errors` | Why the model cannot be compiled or run, one text each. If it does not compile, the other keys stay empty |
+| `warnings` | What looks wrong, one text each |
+| `net_worth` | The opening net worth it worked out, as `{E_B: 5.0}` |
+| `expect` | One dict per expectation: `says`, `scenario`, `what` was measured, its `value`, what was `wanted`, and whether it `holds`. If the run failed, `error` says why, `value` is `nan` and `wanted` is `a result`. `worst` names the variable that moved most under `steady` |
+| `ok` | True if there are no errors and every expectation holds |
+
+### Changing an existing .mky
 
 An existing `.mky` can be turned back into this format, changed, and saved:
 
@@ -59,7 +121,16 @@ reports a stock that nothing changes, which is usually a misspelled name and whi
 stops the model from running in Minsky. To repair it, use the right name in every formula,
 delete the wrong one and call `edit`. `read` also
 recovers the canvas sections, `controls`, your own `start_here` steps and the connections, which it
-names `as_drawn`, but not the other choices in `canvas`, such as the titles of loops. A table comes back under its `display_name`. `edit` keeps the positions already in the file.
+names `as_drawn`, and tabs that differ from the usual Dashboard, but not the other choices in `canvas`, such as `views` and what `loops` says. A table comes back under its `display_name`. `edit` keeps the positions already in the file.
+
+**Keep the original `model.yml` of a model with scenarios.** In a `.mky` they are ordinary equations and a setting, so `read` returns no
+`scenarios`: `run(spec, {'scenario': 1})` still works, by number, but names and `compare` do not. Nor does a `.mky` hold `expect`.
+`verify` on what `read` returns checks that the books balance and the model runs, and its `ok` says nothing about the results.
+
+Tables come back with rows written by hand (section 6), `equity_columns` as a list, and `other_columns` for columns that
+the file marks as neither asset, liability nor equity. An older `model.yml` can also have `detailed_description`, which means `description`;
+`algebraic_variables`, which describes the targets of `data_sources`; `categories`, a fact like `category`; and `pen`, the
+number of a line's color. They still work, but do not write them yourself.
 
 ## 2. The smallest model
 
@@ -80,6 +151,8 @@ equations:
 
 derivatives:
   - {state_for: Pop, formula: Births - Deaths}
+
+simulation: {tmax: 100}
 ```
 
 `type` is `continuous` or `discrete`:
@@ -104,9 +177,122 @@ one section.
 
 A stock changes in exactly one of two ways:
 
-- **It is a column in a Godley table.** The table's rows are its rate of change.
-  Do not write a derivative for it.
+- **It is a column in a Godley table.** The payments that go through it are its rate of
+  change (section 6). Do not write a derivative for it.
 - **It is not in any table.** Give it an entry in `derivatives`.
+
+## Decide before you write
+
+The format accepts a wrong model as readily as a right one. These six decisions settle most of what a model will
+say, so make them first and put the ones a reader could dispute in `description` or `notes`.
+
+```
+question ──→ time ──→ delays ──→ where each stock goes ──→ what gives way ──→ how it could be wrong
+```
+
+### 1. The question, and what would answer it
+
+Write one sentence that the model could show to be false, such as "a higher policy rate lowers inflation". Then name the
+variable that shows it and over how many years. Leave out every sector, asset and price the answer does not depend on. If two people
+disagree, write down what each expects to see. The model is finished when it says under what conditions each is right.
+
+### 2. Continuous or discrete time
+
+**Use `continuous` unless you have a reason not to.** In an economy, people pay, borrow and set prices at different times and at
+different speeds. No single period fits them all, and data that come once a quarter do not mean that people act once a quarter.
+
+| Use `discrete` for | Because |
+|---|---|
+| Repeating a published model written with lags | Its results depend on its periods |
+| Equations estimated on data with lags | The coefficients belong to that frequency |
+| Things that do happen together on a date | Such as an annual budget or a yearly wage round |
+
+In a discrete model **the length of the period is an assumption about behavior.** `H(-1)` says that nobody reacts to this period's
+change until the next one, whether that is a month or a year. Never change the length without converting the coefficients: a
+household that spends 40% of its wealth in a year spends 1 - 0.6^(1/4) = 12% in a quarter. If the conclusion depends on the length, say so.
+
+### 3. Delays
+
+Give each process its own delay, in units of time, with a name such as `tau_price`. Do not give everything the same one.
+
+| What happens | Write |
+|---|---|
+| A stock is drawn down: spending, repaying, scrapping | A flow `S / tau`. It fades as the stock empties, so the stock cannot go below 0. A constant outflow can |
+| People see or react to something gradually | A stock that follows it: `{state_for: x_seen, formula: (x - x_seen) / tau}` |
+| Nothing at first, then most of it at once: building, delivery | Two or three such stocks in a row, sharing the total delay |
+
+- After `tau`, 63% of a change has come through; after three times `tau`, 95%. It is an average delay and not a date.
+- One stock starts to react at once: 28% is through after a third of `tau`. Three in a row, each with a third of the delay, let
+  only 8% through by then.
+- Prefer `S / tau` to `rate * S`. They are the same, but "10 years to repay" can be checked against life and 0.1 cannot.
+- **Spending `Dep / tau` fixes how fast money turns over:** `1 / tau` is its velocity. If the question is about velocity, saving or
+  hoarding, `tau` must respond to something.
+- Spending what comes in, `Cons: Wages`, and spending out of what is held, `Cons: Dep_H / tau`, are different theories. The first has no
+  buffer, so it never runs short and never saves. Choose one on purpose.
+- If you add a delay only to break an algebraic loop, halve and double it. The conclusion should not move.
+
+### 4. Where each stock goes
+
+```
+Does somebody owe it, or does it change through a payment?
+├─ yes ─→ a column in two tables: deposits, loans, bonds, reserves
+└─ no ──→ Is it something owned, valued in money?
+          ├─ yes ─→ a column in its owner's table only: machines, houses, inventories
+          └─ no ──→ derivatives, outside the tables: price level, expected inflation, employment, productivity,
+                    quantities of goods, and anything seen or reacted to with a delay
+```
+
+- **Tables hold money amounts.** Keep quantities and prices outside, and let them meet in the payment: `Cons: P * c`.
+- A change in the price of something owned is no payment. Give it a line of its own with `changes` (section 6).
+- A ratio, a rate or a flow is not a stock. Calculate it in `equations`, unless people react to it with a delay.
+- If money leaves a table and you cannot say who gets it, a sector is missing.
+
+### 5. What gives way
+
+Every model holds some things fixed and lets others adjust. Balanced books do not decide which: they allow
+many economies, and the choice between them is yours.
+
+| When | It can be taken up by |
+|---|---|
+| Spending exceeds what is produced | Output, prices, inventories, or some buyers going without |
+| A sector spends more than it receives | Its deposits, new borrowing, sales of what it owns, or less spending |
+| Claims on income add up to more than income | Prices, profits, or the wages of whoever is weaker |
+
+For each, name the one that adjusts and what stops it. A model in which prices rise freely and nothing reacts will show inflation,
+and one with a fixed turnover of money will not. **In both cases the answer was put in, not found.**
+
+To find out instead of assuming:
+
+1. Look for the equation in which the two sides of the question differ. Then look for a second condition that neither side
+   mentions, such as how fully spending follows expected prices. It can matter as much.
+2. Write each side's version, and choose between them with `Switch` (section 5) or a parameter that runs from one to the other.
+3. Keep everything else the same, and report where the answer changes.
+
+### 6. How it could be wrong
+
+Write the claims under `expect` (section 3) before you tune anything. Include cases whose answer you know without the model: with the shock at 0
+nothing moves, with no lending the stock of money does not grow, a very long delay is the same as no reaction.
+
+Then try to break the claim. Draw settings at random from the whole range you find believable, not only near the baseline:
+
+```python
+import random
+random.seed(1)
+believable = {'r_L': (0.01, 0.12), 'tau_repay': (3, 25), 'omega': (0.5, 0.75)}
+cases = [{name: random.uniform(*ends) for name, ends in believable.items()} for _ in range(300)]
+rows = mky.sweep(spec, cases, ['last debt_ratio'])
+solved = [r for r in rows if 'error' not in r]
+broken = [r for r in solved if not r['last debt_ratio'] < 3]      # the claim: debt stays below 3 times output
+print(len(cases), 'cases,', len(solved), 'solved,', len(broken), 'break the claim')
+```
+
+- A parameter that a scenario changes is set as `name_base` (section 3).
+- A case with an `error` is evidence for neither side. Report how many there were, and look at what they share too: often it is a path
+  that grows without limit.
+- If some cases break it, look for what they share. That is the condition the claim needs, and usually the most useful result.
+- If none do, the claim held in those cases and within those ranges. It is not a proof. Say how many cases and which ranges.
+- Run the cases that break it for three times as long. Some claims only need more time.
+- Balanced books rule out money from nowhere. They do not make the behavior true: two models with opposite conclusions can both balance.
 
 ## 3. Sections
 
@@ -144,7 +330,7 @@ parameters:
     unit: 1/year                     # optional
     category: Households             # optional
     source: National accounts        # optional: where the number comes from
-    short_description: Propensity to consume       # shown on hover
+    short_description: Propensity to consume       # shown on hover, and its name in what is written on loops
     description: Share of income spent each year   # shown when the item is opened
 ```
 
@@ -160,12 +346,28 @@ state_variables:
 value before the start (section 10). It can also be a formula of parameters and
 of other stocks' initial values, such as `-B`; that is worked out when compiling,
 so the stock no longer moves with a parameter's slider. If `initial` is left out the
-stock starts at 0.
+stock starts at 0, except for the net worth of a Godley table, which is worked out from
+the rest of the table (section 6). Leave it out there.
 
 `unit`, `category`, `source`, `short_description` and `description` work on every
 parameter, stock and equation, and are kept in its help text.
 
-**Unit checking is off by default.** With `check_units: true` under `simulation`,
+**The compiler checks units by itself.** It starts from the units you give and from the
+tables, whose columns are money (`$`) and whose payments are money per unit of time, and works out the
+unit of everything else from the formulas. It warns when two things that are added, compared
+or set equal cannot have the same unit, and when a parameter has to undo an amount of money:
+
+```
+r_L: r_P + spread * Loans      spread works out in 1/$ year: the interest rate would rise with the size of
+                               the economy. Write spread * debt_ratio
+Y: Cons + Inv + K              Cons is in $/year, but K is in $: a flow plus a stock
+```
+
+A missing unit is no error; the check simply knows less. The units that help most are those of
+rates (`1/year`), times (`year`) and pure numbers (`share`). A number typed into a formula can have any
+unit, except that `1` in a sum is a pure number. Discrete models are checked for money but not for time.
+
+**Minsky's own unit check is off by default.** With `check_units: true` under `simulation`,
 Minsky also gets the units of parameters and stocks and the `time_unit`, and
 checks every formula each time the model runs. One missing or inconsistent unit
 then shows an error, though the model still runs. Turn it on only if every
@@ -220,7 +422,8 @@ simulation:
 ```
 
 All optional; the values shown are the defaults, apart from `tmax` and
-`time_unit`. With data, `t0` and `tmax` come from the sample. A discrete model
+`time_unit`. **Always give `tmax`, unless data set it:** without one the file builds, but `verify` reports an error and `run`,
+`sweep` and `compare` need `until`. With data, `t0` and `tmax` come from the sample. A discrete model
 uses only `t0`, `tmax` and `time_unit`: the step is one period. Order 1 needs
 `implicit: true`; without it Minsky adds each flow once per step, which is what
 `type: discrete` is for.
@@ -252,9 +455,10 @@ The compiler writes the switches. The canvas gets a setting called `scenario`, f
 settings, and a last section, Scenarios, that says what each one does and shows how:
 
 ```
-scenario ──→ scenario_now ──┬──→ r_bar ───→ the rest of the model,
- (slider)    0 outside its  ├──→ crunch ──→ which you write as if there
-             from and until └──→ rule ────→ were no scenarios
+scenario ─┬─→ scenario_from ──┬─→ scenario_now ──┬──→ r_bar ───→ the rest of the model,
+ (slider) └─→ scenario_until ─┘   0 outside      ├──→ crunch ──→ which you write as if there
+                 │                those dates    └──→ rule ────→ were no scenarios
+                 └─→ dashed lines in the plots
 ```
 
 - A scenario sets parameters. To change an equation or a stock, give it a parameter to depend on.
@@ -264,17 +468,57 @@ scenario ──→ scenario_now ──┬──→ r_bar ───→ the rest o
 - `from` and `until` are optional: a time, or a parameter if the reader should be able to move it. The scenario
   holds from the first up to, but not including, the second. Without them it holds from the start.
   All the changes in one scenario share them. If one must end sooner, write that into its value.
+- Every plot against time gets a dashed grey line where the chosen scenario starts and one where it ends
+  (section 7).
 - To change behavior and not only a number, let a scenario set the parameter of a `Switch`
   (section 5), as `rule` does above.
 - A parameter that scenarios change is shown as calculated. Its slider is called `r_bar_base` and sets the
-  baseline. Use that name in `--set`; formulas and `controls` keep `r_bar`.
+  baseline. Use that name to set it from outside: in `run`, `sweep`, `compare`, `set` under `expect`, and `--set` and `--vary`.
+  Formulas and `controls` keep `r_bar`.
 - A parameter that gives a stock its opening value cannot be changed by a scenario, because a stock opens
   before anything acts on it.
 - With `check_units: true`, Minsky complains about plain numbers here. Leave it off, or use parameters.
-- The names `scenario` and `scenario_now` are taken, and so are `from`, `until` and `description`.
+- The names `scenario`, `scenario_now`, `scenario_from` and `scenario_until` are taken, and so are `from`, `until` and `description`.
 
 Section 17 shows how to run scenarios side by side and draw them in one picture.
-`demo/scenarios.yml`, in the repository beside this guide, is a complete model with four.
+Section 11 ends with a complete model that has four.
+
+### expect
+
+The results the model must show. Write them when you decide what the model is for, before you tune it:
+
+```yaml
+expect:
+  - {scenario: baseline, steady: [Y, debt_ratio], says: Nothing moves until something happens}
+  - {scenario: credit crunch, measure: min Y, between: [93, 95], says: Output falls about 6%}
+  - {scenario: credit crunch, measure: last Y, minus: baseline, above: -1, says: Output comes back}
+  - {measure: change debt_ratio, set: {hike: 0.05}, until: 40, below: 0, says: A larger hike cuts debt}
+```
+
+`mky.verify(spec)` runs them, and `python mky.py verify model.yml` prints them and fails if one does not hold:
+
+```
+holds  baseline: steady Y, debt_ratio is 0, wanted within 0.001  (Nothing moves until something happens)
+FAILS  credit crunch: min Y is 96.1, wanted between 93 and 95  (Output falls about 6%)
+```
+
+| Key | Meaning |
+|---|---|
+| `measure` | One number from the run, such as `min Y` or `at 30 Loans`; the list is in section 17 |
+| `above`, `below`, `between` | What it must be. Use one |
+| `minus` | A scenario whose value of the same measure is taken off: `max Y, minus: boom` is how much higher or lower the peak is than in the boom. `set` applies to both runs, unless both are the same scenario: then the difference is what the settings do |
+| `steady` | In place of `measure`: variables that must stay where they open |
+| `within` | With `steady`: the largest move allowed, as a share of the opening value; 0.001 if left out |
+| `scenario`, `set`, `until` | The run to look at: a scenario, settings to change and a stop time. The first scenario and the model's own `tmax` if left out |
+| `says` | The claim in words. Write the one your description or `start_here` makes |
+
+- Expect the direction and rough size that the argument needs, not the exact number the model gives today. Then the
+  model can be recalibrated, and an expectation that fails means the story has changed.
+- With `minus`, `min Y` compares the two lowest points, whenever they come. If the baseline grows, measure a ratio
+  such as `Y / Y_trend`, or a fixed date such as `at 25 Y`.
+- `verify` also runs every scenario and warns about each account that opens at 0 or more and falls below it, such as
+  deposits that run out.
+- `build` and `check` read `expect` for mistakes but do not run it. It is not stored in the `.mky`.
 
 ## 4. Names
 
@@ -291,6 +535,18 @@ Section 17 shows how to run scenarios side by side and draw them in one picture.
 | `Dep_H` | Dep with subscript H |
 | `lambda_S` | the letter lambda with subscript S |
 | `w_real_0` | w with subscript real_0 |
+
+The compiler makes some names of its own and stops if you have used one:
+
+| Made for | Names, for a variable `Y`, estimate `cons` or coefficient `b_1` |
+|---|---|
+| Lags and closing balances | `Y_lag1`, `Y_lag2`, `Y_end` |
+| Data | `Y_obs`, `Y_data` |
+| Equations that depend on each other in a discrete model | `Y_gap`, `Y_at0`, `C_per_Y`, and names that start with `Y_1`, `Y_2`, `Y_3` or `Y_4` |
+| Estimates | `cons_R2`, `cons_DW`, `cons_n`, `cons_residual`, other names that start with `cons_`, `b_1_se`, `b_1_t`, `use_residuals` |
+| Scenarios | `scenario`, `scenario_now`, `scenario_from`, `scenario_until`, `r_bar_base` |
+
+So call the data for `Y` something like `Y_actual`, not `Y_data`.
 
 To show something else, set `minsky_name` on the variable. It can contain spaces
 and `^` for superscripts: `minsky_name: "Bond_T^B"`. Formulas still use the plain
@@ -310,12 +566,16 @@ name.
 | `exp(x)` `ln(x)` `sqrt(x)` `abs(x)` `floor(x)` | The usual functions |
 | `log(x)` `log(x, 10)` | Natural log; log to a given base |
 | `sin cos tan asin acos atan sinh cosh tanh` | Trigonometry, in radians |
+| `frac(x)` `fact(x)` `Gamma(x)` | Part after the decimal point, factorial, gamma function |
 | `Diff(x)` | Rate of change of x; continuous time only |
 | `t` | Current time |
 | `x(-1)` `x(-2)` | x one or two periods earlier; discrete only |
 | `d(x)` `dlog(x)` | Change in x, and in its log, since last period; discrete only |
 | `observed(x)` | The data for x in the current period (section 10) |
 | `fitted(name)` | What an estimated equation gives in the current period (section 10) |
+
+SymPy's names work too: `Abs`, `And`, `Or`, `Not`, `Eq`, `Ne`, `Lt`, `Le`, `Gt`, `Ge`. Minsky's array functions, such as `gather`
+or `runningSum`, can turn up in a file you `read`. Leave them as they are, and do not write them yourself.
 
 `Piecewise` uses the first condition that holds and must end with a
 `(value, True)` pair:
@@ -368,8 +628,8 @@ as names: YAML turns them into booleans.
 
 ## 6. Godley tables
 
-One table per sector. Each column is a stock, seen from that sector's side. Each
-row is a transaction.
+One table per sector says what it owns and owes. One list of payments says what moves between them.
+Each payment is written once, and the compiler enters it in every table it touches:
 
 ```yaml
 godley_tables:
@@ -377,6 +637,103 @@ godley_tables:
     - name: Bank
       display_name: Private Banks    # optional title
       description: Banks create deposits when they lend.    # optional, shown above the table
+      asset_columns:     [Loans]
+      liability_columns: [Dep_F, Dep_H]
+      equity_column:     E_B         # net worth
+    - name: Firms
+      account: Dep_F                 # what its payments go through
+      asset_columns:     [K, Dep_F]
+      liability_columns: [Loans]
+      equity_column:     E_F
+    - name: Households
+      account: Dep_H
+      asset_columns: [Dep_H]
+      equity_column: E_H
+
+payments:
+  - {label: Lending,      from: Bank,  to: Firms,      amount: Lend,  for: Loans}
+  - {label: Repayment,    from: Firms, to: Bank,       amount: Repay, for: Loans}
+  - {label: Interest,     from: Firms, to: Bank,       amount: Int_L}
+  - {label: Wages,        from: Firms, to: Households, amount: Wages}
+  - {label: Investment,   from: Firms, to: Firms,      amount: Inv,   for: K}
+  - {label: Depreciation, changes: {K: -Depr}}
+```
+
+Each column is a stock, seen from that sector's side. **One sector's asset is another's liability**: `Loans` is an
+asset of the Bank and a liability of the Firms, under the same name in both. A stock may appear in at most two tables,
+once as an asset and once as a liability.
+
+```
+{label: Wages, from: Firms, to: Households, amount: Wages}
+
+   Firms                    Bank                           Households
+   Dep_F  -Wages            Dep_F  -Wages                  Dep_H  +Wages
+   E_F    -Wages            Dep_H  +Wages                  E_H    +Wages
+   it paid, and got         holds both accounts,           it was paid
+   nothing it can keep      so nothing is lost or gained
+```
+
+### payments
+
+| Key | Meaning |
+|---|---|
+| `label` | The name of the row |
+| `from`, `to` | The sectors that pay and are paid, by table `name`. The same one twice means a payment inside the sector |
+| `amount` | Usually the name of an equation; any formula works |
+| `for` | What the payer gets, if it is something that is kept: a loan, a bond, a machine. Leave it out for wages, interest, taxes, dividends and consumption |
+| `using` | The account it goes through, if not the usual one: `using: Res`, or `using: {Firms: Cash}` for one of the two |
+| `changes` | Stocks that change besides, or instead: `{K: -Depr}` |
+
+**`account`** is the asset or liability a sector pays from and is paid into: deposits for firms and households, reserves
+for banks and the government. An asset falls when its owner pays. A debt rises, so firms that live on an
+overdraft can have `account: Loans`. A bank needs no account for dealing with its own depositors, because the payment only
+changes what it owes them.
+
+**`for` covers everything that is lent, repaid, bought or sold.** The payer gets the thing and the other side gives it.
+For a debt, that means the payer is owed more, or owes less:
+
+| | `from` | `to` | `for` |
+|---|---|---|---|
+| A bank lends to firms | Bank | Firms | Loans |
+| Firms repay | Firms | Bank | Loans |
+| Households buy government bonds | Households | Government | Bonds |
+| The government buys them back | Government | Households | Bonds |
+| Firms buy machines from each other | Firms | Firms | K |
+| Households buy newly built houses | Households | Firms | Houses |
+| Households buy houses that firms had in stock | Households | Firms | {Households: Houses, Firms: Unsold} |
+
+**Net worth takes whatever is left.** Without `for`, the payer is poorer and the payee richer by the amount. With it,
+neither is, unless only one of the two has that stock in its table: a new house is wealth for the household that buys it, and the
+price is income for the firm.
+
+**`changes`** is for what is not a payment. Wear of machines is `{K: -Depr}`, a gain in their price `{K: Reval}`, and a
+loan written off `{Loans: -Default}`: the stock changes in every table that holds it, and net worth takes the rest. Write
+how the stock changes, never flipping a sign because it is a liability. It can be added to a payment, for what happens at the
+same moment: `{from: Firms, to: Bank, amount: Repay, for: Loans, changes: {Loans: -Default}}`.
+
+**Taxes and public spending pass through the banks.** If the government's account is reserves, `Res`, then a tax paid from
+`Dep_H` lowers both the deposits and the reserves in the banks' table, and it balances by itself. If a payment would leave a third
+sector richer or poorer, the compiler stops and says by how much.
+
+**Opening net worth is worked out:** opening assets less opening liabilities. Give an `initial` to the other columns in
+`state_variables`, and leave it out for net worth. Any other column without one opens at 0. `verify` lists what it worked out.
+
+A table can lack assets or liabilities. A government that only owes has liabilities and a negative net worth.
+A sector whose net worth never changes, such as a bank that pays out all its profit, can do without an `equity_column`.
+
+**Name the amounts.** An amount is normally one name from `equations`. Anything else, such as a parameter,
+`0.5 * W` or `W - T`, also works: the compiler adds the extra flow or row that Minsky needs. Naming
+the flow yourself in `equations` gives a clearer table.
+
+### Rows written by hand
+
+A table can also have `flows`, which say what a transaction does to each column. They come after the rows from
+`payments`, or replace them altogether. `read` gives tables back in this form:
+
+```yaml
+godley_tables:
+  tables:
+    - name: Bank
       asset_columns:     [{name: Loans}]
       liability_columns: [{name: Dep_F}, {name: Dep_H}]
       equity_column:     {name: E_B}
@@ -385,12 +742,8 @@ godley_tables:
         - {label: Interest, entries: {Dep_F: -Int_L, E_B: Int_L}}
 ```
 
-**What goes in a cell.** Under each column, write how that transaction changes
-the column: `Lend` raises it, `-Lend` lowers it. This holds for every column.
-Never flip a sign because the column is a liability.
-
-**Every row must balance:** change in assets = change in liabilities + change in
-equity.
+Under each column, write how the transaction changes it: `Lend` raises it, `-Lend` lowers it, for assets and liabilities
+alike. Every row must balance, and a stock in two tables needs the same entries in both:
 
 ```
                  Assets       =   Liabilities      +   Equity
@@ -399,37 +752,8 @@ Interest                          Dep_F  -Int_L        E_B  +Int_L   one falls, 
 Repayment        Loans  -Repay    Dep_F  -Repay                      both sides shrink
 ```
 
-**One sector's asset is another's liability.** `Loans` is an asset in the Bank's
-table and a liability in the Firms' table. Use the same name in both, with the
-same entries in both. A stock may appear in at most two tables, once as an asset
-and once as a liability.
-
-**Opening balances must balance too:** in each table, opening assets =
-liabilities + equity. Set them with `initial` in `state_variables`. Any column
-you do not list there opens at 0.
-
-**Cells hold flows.** An entry is normally one name from `equations`. Anything
-else, such as a parameter, `0.5 * W` or `W - T`, also works: the compiler adds
-the extra flow or row that Minsky needs. Naming the flow yourself in `equations`
-gives a clearer table.
-
-**A table can lack assets, liabilities or equity.** A government that only owes
-has liabilities and a negative equity.
-
-**Physical capital** is an asset in one table only, matched by equity rather than
-by anyone's debt:
-
-```
-                 Assets               =  Liabilities  +  Equity
-Investment       Dep_F -Inv, K +Inv                               money becomes capital
-Depreciation     K -Depr                                 E_F -Depr
-```
-
-If firms buy capital from other firms, the payment stays inside the Firms'
-deposits, so the first row is `K: Inv, E_F: Inv`: sales income, not a cost.
-
-The same information can instead be written on each derivative. Existing models
-use this form:
+Older models put the same information on each derivative. There the formula and the table entries must agree, because
+Minsky uses only the table:
 
 ```yaml
 derivatives:
@@ -441,9 +765,6 @@ derivatives:
           - {term: Lend,  label: Lending,   sign: "+"}
           - {term: Repay, label: Repayment, sign: "-"}
 ```
-
-Here the formula and the table entries must agree. Minsky uses only the table,
-so the compiler stops if they differ. Prefer `flows:`, which says it once.
 
 ## 7. Plots
 
@@ -469,6 +790,11 @@ minsky_plots:
 - `legend` is `outside` (the default), `left`, `right` or `false`. Outside means beside
   the frame, or above it if the plot has a right-hand axis. `left` and `right` are inside
   the frame, where the legend can cover the lines.
+- `markers: [t_shock]` draws an upright dashed line where the horizontal axis equals that parameter or variable, and
+  names it in the legend by its `short_description`. In a model whose `scenarios` have dates, plots against time
+  mark those dates by themselves and start at the start of the run; `markers: false` leaves the lines out.
+  Minsky versions before July 2025 stretch the axis to reach a marker outside it, and list the markers in
+  the legend even when no line is drawn, as in the baseline.
 - `width` and `height` are in pixels; the defaults are 300 and 200.
 - `options` accepts `plotType` (`line`, `bar`, `scatter`, `line_scatter`),
   `grid`, `subgrid`, `legend`, `logx`, `logy`, `ypercent`, `xlabel`, `ylabel`,
@@ -541,8 +867,9 @@ In a discrete model, an equation that the compiler solves for no longer uses the
 others in its circle, so a link into it is left out with a warning.
 
 `mky.choices(spec)` gives the equations each one can be joined into.
-`mky.layouts(spec)` lists the styles for a model, with the number of trees and
-the chains in each, ready to copy and change. `mky.build(spec, chains=name)`
+`mky.layouts(spec)` lists the styles for a model, each as `{name, trees, longest, chains}`: the number of trees, the
+links in its longest chain, and the chains themselves, ready to copy and change. `every=True` lists every
+combination, for a small model. `mky.build(spec, chains=name)`
 uses another style without editing the model. From a terminal:
 `python mky.py layouts model.yml`, with `-o folder` to build every one listed.
 
@@ -561,9 +888,12 @@ canvas:
   arrange: wide          # wide fits a screen; down or across puts sections in one line
   ratio: 1.7             # width over height to aim for, such as 1, 1.7 or "16:9"
   columns: 3             # columns of equations; chosen for you if left out
-  bookmarks: true        # a Minsky bookmark for each section
+  bookmarks: true        # bookmarks for the whole model, Start here and each section
   loops:                 # true, the default, chooses them for you; false draws none
-    - {title: Spending circuit, through: [Dep_F, Y, Wages, Dep_H, Cons]}
+    - title: Spending circuit
+      through: [Dep_F, Y, Wages, Dep_H, Cons]
+      says: What firms pay out, households spend, and it comes back to firms.
+  join_loops: true       # loops that share a stretch in one figure; false draws each on its own
   captions: true         # each equation written out, and what it, each table and each plot is
   start_here:            # things to try, added to the Start here panel; false leaves it out
     - Set g_slump to 0.12, the same as g_boom, then Reset and Play. Output keeps growing.
@@ -587,10 +917,10 @@ plots on the right.
   each column and then on to the next, in the order you list them. `ratio` asks for another
   shape, from 0.2 to 5: 0.7 for a printed page, 1 for a square, `"16:9"` for a slide (in quotes, or
   YAML reads it as a time). It sets the shape, not the size, and comes close when there are enough
-  sections to move around; a model of a few equations has little choice. `down` puts them all in
+  sections to move around; a model of a few equations has little choice, and a large one without
+  sections can come out nearly square. `down` puts them all in
   one column and `across` in one row, which gets very long in a large model.
-- Each section is a headed area with its own tables, equations and plots, and an
-  entry in Minsky's Bookmarks menu.
+- Each section is a headed area with its own tables, equations and plots, and has a bookmark.
 - List tables by `name`, equations by name and plots by `title`. A stock that is
   in no table is listed under `equations`, because that is where its derivative
   is drawn. A stock in a table is drawn there and is not listed.
@@ -604,7 +934,8 @@ plots on the right.
 
 ### Words on the canvas
 
-Someone who opens the file has not read your `model.yml`. Three things explain it to them:
+Someone who opens the file has not read your `model.yml`. Four things explain it to them. The words about loops
+matter most, because the loops are why the model moves as it does:
 
 - **Start here** heads the canvas. It holds the model's `description`, how to run it, how to
   read the boxes and tables, and the steps you give under `start_here`. Make each step one
@@ -612,7 +943,9 @@ Someone who opens the file has not read your `model.yml`. Three things explain i
 - **Main settings** stands beside it if you list parameters under `controls`: each with its
   slider, its `description` and its range. Choose the three to six that drive the story.
   A slider here is the same one as wherever else that parameter appears.
-- **Captions** stand above each equation, table and plot. An equation's caption is the equation
+- **The loops** are listed under Start here as `What drives this model`, and each is explained where it is drawn.
+  See Feedback loops, below.
+- **Captions** stand above each equation, table and plot, and together below a loop. An equation's caption is the equation
   itself, then its `description`, or its `short_description` if there is none:
 
   ```
@@ -626,35 +959,125 @@ Someone who opens the file has not read your `model.yml`. Three things explain i
 
 `edit` keeps the captions in step with the formulas and descriptions.
 
+### Bookmarks and tabs
+
+A large model does not fit on a screen. The file opens with two ways around that, and you can add to both:
+
+```
+canvas ───────────────────────────────┐      Dashboard tab ───────────────────┐
+│ 01 Start here    03 Households      │      │ what it is about   ┌────┐┌────┐ │
+│ ┌───────────┐    ┌───────────┐      │      │ settings           │plot││plot│ │
+│ │           │    │           │      │  ──→ │ scenarios          └────┘└────┘ │
+│ └───────────┘    └───────────┘      │      │ things to try      ┌────┐┌────┐ │
+│ 02 Credit        00 Whole model     │      │ your notes         │plot││plot│ │
+└─────────────────────────────────────┘      └────────────────────┴────┴┴────┴─┘
+ a bookmark goes to a place and a zoom        a page of its own that shows the same items again
+```
+
+**Both are made for a landscape screen**, and so is the canvas behind them:
+
+| | Shape | How it opens |
+|---|---|---|
+| Canvas | About 1.5 to 1.8 times as wide as tall, or your `ratio` | At full size, at Start here |
+| Dashboard and other tabs | At least 1.3 times as wide as tall, however many plots | Zoomed out until the whole page fits, but never below 0.6 |
+| Bookmarks | A window of 1400 by 850 | On their own part of the canvas, as below |
+
+- **The Dashboard tab** holds every plot, the `controls`, what each scenario does, the `description`, the
+  `start_here` steps and the `notes`. Its settings work: drag one, then Reset and Play. It is there whenever the
+  model has a plot.
+- **Bookmarks**, in Minsky's Bookmarks menu, are `00 Whole model`, `01 Start here`, then the sections in order.
+  A section is zoomed to fit the window, but never below 0.6, so that it can be read; a larger one opens at its top left.
+
+```yaml
+canvas:
+  views:                                         # more bookmarks, after the sections
+    - {title: Credit to spending, show: [Lend, Firms, Y, Debt to output]}
+  tabs:                                          # these replace the Dashboard; false for no tabs
+    - {title: Dashboard, plots: [Loans and output, Debt to output], controls: [g_slump, r_L]}
+    - title: Bank
+      tables: [Bank]
+      plots: [Debt to output]
+      notes: ["Every loan makes a deposit, so both sides of the bank grow together."]
+```
+
+- `show` takes equations, stocks, tables by `name` and plots by `title`. The view is zoomed until all of them fit, so
+  name things that are near each other.
+- A tab takes `plots`, `tables`, `controls` and `notes`. The description and the steps to try are only on the
+  usual Dashboard. What each scenario does comes with `scenario` in `controls`.
+- More plots go into more columns, not further down, and settings that would make a page too tall go into a second
+  column. About six plots fit at full size and about 16 at the smallest zoom. Text is hard to read well before
+  that, so from about 10 plots split the page into tabs by question, such as `Banks` and `Jobs`.
+- Only a page with one tall thing on it, such as a single long table, can be taller than wide. Put a plot beside it.
+- Minsky cannot fit a zoom to the window it is in. In a window much smaller than 1400 by 850, zoom out.
+- `edit` keeps tabs in step with the model without moving what is there. Something new goes at the bottom, or on the
+  right if the page would become too tall, and the zoom is set again to show it.
+
 ### Feedback loops
 
 Feedback is what makes a model move by itself, so it is drawn as loops: along the top, round
 the end and back along the bottom, with curved wires. Other inputs join from the side.
-It changes the drawing, never the results.
+It changes the drawing, never the results. Without any settings, `build` draws three things:
+
+1. **A loop** on its own, as a ring.
+2. **Two loops that share a stretch** as one figure. The shared stretch runs through the middle, with one loop
+   above it and the other below.
+3. **A second path** inside such a figure: another way from one variable on a lane to a later one, through up to four
+   equations of its own. It is a loop too, and has its own number.
 
 ```
-          ┌→ omega → pi_s → inv ─┐
-          │   Loop 1, balancing  │
-          └─ g_w ← lambda ← g ←──┘
+        Loops 1 and 2 meet at debt to output and part after bond yield. Both feed a change, ...
+
+                    ┌──→ Cuts ──→ G ──┐
+                    │     Loop 3      ↓
+          ┌──→ Int ─┴──────────────→ Def ──→ B ──┐
+          │      Loop 1: The interest snowball   │
+          ├── r_B ←────────────────── b_Y ←──────┤
+          │      Loop 2: The doom loop           │
+          └──→ Cap ──→ r_L ──→ Y_d ──→ Y ────────┘
 ```
 
-- Each loop is labelled reinforcing (a rise comes back as a further rise) or
-  balancing (it comes back as a fall), judged at the opening values.
+**`join_loops: false` draws every loop as a ring of its own**, in the same order and with the same words, apart from the
+sentence on how joined loops act on each other. Each equation is still worked out once, so where two loops share a
+stretch, the later one shows it as a dashed arrow such as `- - - loop 1 - - - >`. Choose by what the reader should see:
+
+| | Use it when |
+|---|---|
+| `join_loops: true`, the default | The argument is how loops act on each other: which one wins, or what holds one back |
+| `join_loops: false` | Each loop is a story of its own, to be read one at a time, or a joined figure is too wide or crowded |
+
+It applies to the whole canvas. `render` both if you are unsure.
+
+**What is written on a loop:**
+
+| Words | Where they come from |
+|---|---|
+| `Loop 2: The doom loop` | Your `title` |
+| `Reinforcing: a change feeds on itself`, or `Balancing: a change is pushed back` | Worked out at the opening values |
+| `Off at the start: policy rate does not respond to capacity use yet` | The same, for a loop that a switch or a limit holds still at first |
+| What happens round the loop | Your `says`. Without it, each step in turn: `Output up, wages up, ...` |
+| ▲ or ▼ by each variable | Which way it moves when the one marked `start` rises |
+| The sentence above two joined loops | Where they meet and part, and whether they work together or against each other |
+
+These sentences call a variable by its `short_description`, or by its symbol if it has none, so give every variable on
+a loop a `short_description` of two to four words, such as `Loan rate`.
+
 - Your own loops are drawn first, then the one with most equations, then any that adds an
   integral, two equations, or one that goes out and back through a single table, such as
   repayment out of loans. Each equation is drawn once.
 - A dashed arrow, such as `- - - Banks - - - >`, stands for a step that is worked
   out in that Godley table or on another loop, where there is no wire to draw.
-- A loop goes in the section that lists most of its equations.
+- A loop goes in the section that lists most of its equations, and takes its other equations there with it, whatever section lists them.
+- Loops are numbered as they come on the canvas, not in the order you list them.
 - Short equations that a loop uses are joined into it from the side, as are the connections
   in a `chain_config`. With `default: planar` written out, nothing is joined.
 - In a discrete model, loops run through stocks and lags. Equations solved together
   within a period can be on a loop only if they are linear and are solved for one variable.
-- After changing a formula, `build` again. `edit` gives the right results but draws
+- After changing a formula, or what a loop `says`, `build` again. `edit` gives the right results but draws
   the new equation below, which leaves a gap in the loop.
 
 `mky.loops(spec)` lists the loops found, as `{loop, kind, drawn}`, whether or not they
-are drawn. It is a quick way to explain what drives a model. It holds the shortest loop
+are drawn. `loop` is the names in order, `kind` is `reinforcing`, `balancing` or `no effect at the start`, and `drawn` is
+its number on the canvas, or `None`. It is a quick way to explain what drives a model. It holds the shortest loop
 through each link between two variables, not every possible one. `mky.off_loops(spec)` gives
 the equations that are neither on nor beside a drawn loop, as `{name: why}`. From a terminal,
 `python mky.py loops model.yml` prints both.
@@ -664,14 +1087,21 @@ the equations that are neither on nor beside a drawn loop, as `{name: why}`. Fro
 1. List the loops before you arrange the canvas. Pick the two to four that carry the argument
    and give them under `loops`, each with a `title` that says what happens, such as
    `Interest squeezes investment`. `through` names the stocks and equations in order, each one
-   used by the next and the last by the first. The rest are still chosen for you.
+   used by the next and the last by the first. A stock in a table uses the amounts of the payments that change it, so
+   write `[Cons, Dep_F]` if `Cons` is what is paid in, not a total such as `Y`. The rest are still chosen for you.
+   Two that share a stretch are drawn as one figure unless `join_loops` is false, so a pair that pulls in opposite directions, such as
+   borrowing that lifts spending and interest that cuts it, shows the argument best.
+   Write a `says` for each: one or two sentences on why a change comes back round, and when it matters. Say what
+   people do ("banks charge more, so firms invest less"), not which way each symbol goes; the arrows show that.
+   Keep a title to three to six words and `says` under about 30. If they do not fit in the loop, `build` stops and tells you.
 2. Put the equations of a loop in the same section, so that it is drawn beside its story.
 3. Go through `off_loops`. An equation that is `only a result` may be a missing link: if debt
    to income is only reported, should lending or interest rates respond to it? One with
    `nothing it affects comes back` is an outside force, such as a policy rate; should it
    respond to the economy?
 4. If it `is on the loop ...`, ask for that loop under `loops`.
-5. Add a link only if you believe it. A ratio that is only plotted and a rate that is truly set
+5. Ignore the names that scenarios add: `scenario_now`, `scenario_from`, `scenario_until` and the parameters they change.
+6. Add a link only if you believe it. A ratio that is only plotted and a rate that is truly set
    from outside belong off the loops. Check with `run` what each new link does.
 
 ### Looking at the canvas
@@ -683,12 +1113,16 @@ handing over a `.mky`.
 ```python
 png = mky.render(spec)                                   # or .mky text; bytes, nothing is written to disk
 part = mky.render(spec, area=(0, 1200, 1400, 900))       # left, top, width, height, as x and y in the .mky
+page = mky.render(spec, tab='Dashboard')                 # a tab, at the zoom it opens with
+view = mky.render(spec, view='Households')               # what a bookmark shows, by its name with or without the number
 svg = mky.render(spec, 'svg')                            # text; needs no numpy
 ```
 
 - Look at the whole canvas first, with a `scale` such as 0.4 if it is large. Then go
-  through it an `area` at a time at full size, because small text cannot be read in a
-  picture of the whole.
+  through it a `view` or an `area` at a time, because small text cannot be read in a
+  picture of the whole. Look at each tab with the plots filled in;
+  if its text is too small to read at `scale` 1, it is too small on a screen, so split the tab.
+- To choose an `area`: the canvas starts at about 40 from the left and 50 from the top, and a picture of the whole at `scale` 1 is as many pixels wide and tall as the canvas has units.
 - Check that no boxes, titles or wires run over each other, that table text is large
   enough to read, and that each section reads from left to right.
 - Fix a problem in `model.yml`: split a section, change `columns` or `spacing`, or
@@ -706,14 +1140,15 @@ svg = mky.render(spec, 'svg')                            # text; needs no numpy
   results: whoever opens it presses Play. After a run, `render` refuses bar plots.
 - To see several runs in the same plots, pass them together, up to eight: `result=mky.compare(spec)` for the
   scenarios, or `result={'low': run_1, 'high': run_2}` for any runs of the same source. Colour then says
-  which run a line belongs to, and dashes say which variable. Minsky itself shows one run at a time.
+  which run a line belongs to, and dashes say which variable. Variables show no values in such a picture. Minsky itself shows one run at a time.
 - Letter shapes differ slightly from Minsky's, but their widths do not. The layout is
   that of Minsky 3.34 on a Mac with its default font, Helvetica 12.
 - A few things in files made by hand are refused with the reason: groups, sheets,
   ravels, tables shown as icons, log axes, and files older than Minsky 3.
 
 From a terminal: `python mky.py render model.yml -o model.png --scale 0.4`, or
-`--area 0 1200 1400 900` for a part. Add `--run` to fill in the plots, with `--set g_slump=0.02`
+`--tab` for the Dashboard, `--tab Bank` for another tab, `--view Households` for a bookmark and
+`--area 0 1200 1400 900` for any other part. Add `--run` to fill in the plots, with `--set g_slump=0.02`
 and `--until 40` if you want them. `--compare` runs every scenario and draws them together, and
 `--compare baseline "credit crunch"` only those. A name ending in `.svg` gives an SVG.
 
@@ -817,7 +1252,7 @@ sample:
   missing.
 - `series: {C: PCEC, G: GCE}` gives columns names of your own.
 - Pass the file as text, `mky.build(spec, files={'us.csv': text})`; from pandas,
-  `text` is `frame.to_csv()`. `check`, `run` and `sweep` take `files` too. From a
+  `text` is `frame.to_csv()`. Every other function that takes a spec takes `files` too. From a
   terminal the file is read for you, relative to the current folder.
 - The data are stored inside the `.mky`, which needs no other file afterwards.
 - **Data do not drive the model by themselves.** `G: observed(G)` makes `G` follow
@@ -857,7 +1292,15 @@ These become variables of the model:
 | `cons_residual` | Residual in the current period |
 
 `mky.estimates(spec, files)` gives the same numbers without Minsky, and
-`python mky.py estimates model.yml` prints them. **Look at them before trusting a
+`python mky.py estimates model.yml` prints them:
+
+```python
+found = mky.estimates(spec, files)
+found['cons']['R2'], found['cons']['DW'], found['cons']['observations']
+found['cons']['coefficients']['b_1']          # {'value': ..., 'se': ..., 't': ...}
+```
+
+**Look at them before trusting a
 simulation:** signs, standard errors, and a Durbin-Watson far from 2.
 
 - Regressors can use `+ - * /`, powers, `log`, `exp`, `sqrt`, `abs`, lags, `d`
@@ -1103,9 +1546,9 @@ state_variables:
   Loans: {initial: 100, description: Bank loans to firms}
   Dep_F: {initial: 60, description: Firms' deposits}
   Dep_H: {initial: 35, description: Households' deposits}
-  E_B:   {initial: 5, description: Bank equity}
-  E_F:   {initial: -40, description: Firm equity}
-  E_H:   {initial: 35, description: Household equity}
+  E_B:   {description: Bank equity}
+  E_F:   {description: Firm equity}
+  E_H:   {description: Household equity}
 
 equations:
   Y:       {formula: velocity * Dep_F, description: Output}
@@ -1122,34 +1565,31 @@ godley_tables:
   tables:
     - name: Bank
       display_name: Private Banks
-      asset_columns:     [{name: Loans}]
-      liability_columns: [{name: Dep_F}, {name: Dep_H}]
-      equity_column:     {name: E_B}
-      flows:
-        - {label: Lending,       entries: {Loans: Lend,    Dep_F: Lend}}
-        - {label: Repayment,     entries: {Loans: -Repay,  Dep_F: -Repay}}
-        - {label: Interest,      entries: {Dep_F: -Int_L,  E_B: Int_L}}
-        - {label: Wages,         entries: {Dep_F: -Wages,  Dep_H: Wages}}
-        - {label: Consumption,   entries: {Dep_H: -Cons,   Dep_F: Cons}}
-        - {label: Bank spending, entries: {Dep_F: Spend_B, E_B: -Spend_B}}
+      asset_columns:     [Loans]
+      liability_columns: [Dep_F, Dep_H]
+      equity_column:     E_B
     - name: Firms
-      asset_columns:     [{name: Dep_F}]
-      liability_columns: [{name: Loans}]
-      equity_column:     {name: E_F}
-      flows:
-        - {label: Lending,       entries: {Dep_F: Lend,    Loans: Lend}}
-        - {label: Repayment,     entries: {Dep_F: -Repay,  Loans: -Repay}}
-        - {label: Interest,      entries: {Dep_F: -Int_L,  E_F: -Int_L}}
-        - {label: Wages,         entries: {Dep_F: -Wages,  E_F: -Wages}}
-        - {label: Consumption,   entries: {Dep_F: Cons,    E_F: Cons}}
-        - {label: Bank spending, entries: {Dep_F: Spend_B, E_F: Spend_B}}
+      account: Dep_F
+      asset_columns:     [Dep_F]
+      liability_columns: [Loans]
+      equity_column:     E_F
     - name: Households
-      asset_columns: [{name: Dep_H}]
-      equity_column: {name: E_H}
-      flows:
-        - {label: Wages,       entries: {Dep_H: Wages, E_H: Wages}}
-        - {label: Consumption, entries: {Dep_H: -Cons, E_H: -Cons}}
+      account: Dep_H
+      asset_columns: [Dep_H]
+      equity_column: E_H
 
+payments:
+  - {label: Lending,       from: Bank,       to: Firms,      amount: Lend,  for: Loans}
+  - {label: Repayment,     from: Firms,      to: Bank,       amount: Repay, for: Loans}
+  - {label: Interest,      from: Firms,      to: Bank,       amount: Int_L}
+  - {label: Wages,         from: Firms,      to: Households, amount: Wages}
+  - {label: Consumption,   from: Households, to: Firms,      amount: Cons}
+  - {label: Bank spending, from: Bank,       to: Firms,      amount: Spend_B}
+
+expect:
+  - {measure: when_max Y, between: [19, 21], says: Output turns when lending slows}
+  - {measure: last Y, below: 30, says: Output ends at less than half of where it started}
+  - {set: {g_slump: 0.12}, measure: change Y, above: 0, says: Without the slowdown output keeps growing}
 minsky_plots:
   widgets:
     - title: Loans and output
@@ -1173,6 +1613,142 @@ canvas:
       plots: [Loans and output, Debt to output]
 
 simulation: {t0: 0, tmax: 60, time_unit: year}
+```
+
+### With scenarios
+
+Four scenarios, a policy rule chosen with `Switch`, capital bought with borrowed money, named loops and an expectation for each claim:
+
+```yaml
+name: Rate rise, credit crunch and the central bank
+type: continuous
+description: >-
+  Firms borrow from banks to invest, and households spend out of income and deposits. Output is steady at
+  100 until something happens in year 5. Pick what happens with the setting called scenario.
+author: AI agent (stand-in)
+version: "1.0"
+date: "2026-12-27"
+category: Stock-flow consistent
+metadata: {calibration: "Stylised, annual rates, output of 100 at the start", status: Illustrative}
+
+parameters:
+  r_bar:   {default: 0.03, range: [0, 0.1], description: Policy rate when output is normal}
+  rule:    {default: 0, description: "0 the policy rate is fixed, 1 it follows output"}
+  crunch:  {default: 0, range: [0, 0.6], description: Share of planned investment that banks will not fund}
+  phi:     {default: 0.6, range: [0, 2], description: How far the policy rate follows output}
+  spread:  {default: 0.02, range: [0, 0.06], description: Margin of the loan rate over the policy rate}
+  r_norm:  {default: 0.05, range: [0, 0.1], description: Loan rate at which firms only replace worn-out capital}
+  delta:   {default: 0.05, range: [0, 0.1], description: Share of capital that wears out each year}
+  v:       {default: 3, range: [2, 5], description: Capital per unit of output at normal use}
+  b_use:   {default: 0.1, range: [0, 0.2], description: Investment response to capacity use}
+  b_rate:  {default: 0.2, range: [0, 2], description: Investment response to the loan rate}
+  tau_inv: {default: 1, range: [0.25, 4], description: Years for investment plans to be carried out}
+  c_basic: {default: 37.4, range: [20, 60], description: Household spending that does not depend on income}
+  c_inc:   {default: 0.5, range: [0, 0.9], description: Share of income that households spend}
+  c_dep:   {default: 0.03, range: [0, 0.1], description: Share of deposits that households spend each year}
+  tau_inc: {default: 0.5, range: [0.1, 3], description: Years for households to get used to a new income}
+  omega:   {default: 0.65, range: [0.4, 0.8], description: Wage share of output}
+
+state_variables:
+  K:       {initial: 300, short_description: Capital, description: Capital of firms}
+  Loans:   {initial: 170, short_description: Loans, description: Bank loans to firms}
+  Dep:     {initial: 170, short_description: Deposits, description: Bank deposits of households}
+  E_F:     {description: Net worth of firms}
+  E_H:     {description: Net worth of households}
+  inv_rate: {initial: 0.05, short_description: Investment rate, description: Investment as a share of capital}
+  YD_e:    {initial: 85, short_description: Usual income, description: Income households are used to}
+
+equations:
+  r_P:        {formula: "Switch(rule, r_bar, Max(r_bar + phi * (use - 1), 0))", short_description: Policy rate}
+  r_L:        {formula: r_P + spread, short_description: Loan rate}
+  use:        {formula: v * Y / K, short_description: Capacity use, description: Capacity use; 1 is normal}
+  inv_plan:   {formula: delta + b_use * (use - 1) - b_rate * (r_L - r_norm), short_description: Planned investment, description: Investment that firms plan}
+  inv_target: {formula: (1 - crunch) * inv_plan, short_description: Funded investment, description: Investment that banks will fund}
+  Inv:        {formula: inv_rate * K, short_description: Investment}
+  Depr:       {formula: delta * K, short_description: Capital worn out}
+  Y:          {formula: Cons + Inv, short_description: Output}
+  Wages:      {formula: omega * Y, short_description: Wages}
+  Int:        {formula: r_L * Loans, short_description: Interest, description: "Interest on loans, passed on to depositors"}
+  Prof:       {formula: Y - Wages - Int - Depr, short_description: Profit, description: "Profit, all paid to households"}
+  YD:         {formula: Wages + Int + Prof, short_description: Income of households}
+  Cons:       {formula: c_basic + c_inc * YD_e + c_dep * Dep, short_description: Household spending}
+  debt_ratio: {formula: Loans / Y, description: Debt of firms to output}
+
+derivatives:
+  - {state_for: inv_rate, formula: (inv_target - inv_rate) / tau_inv}
+  - {state_for: YD_e, formula: (YD - YD_e) / tau_inc}
+
+godley_tables:
+  tables:
+    - name: Banks
+      description: Firms pay with money they borrow, and what they earn from households repays it.
+      asset_columns:     [Loans]
+      liability_columns: [Dep]
+    - name: Firms
+      account: Loans
+      asset_columns:     [K]
+      liability_columns: [Loans]
+      equity_column:     E_F
+    - name: Households
+      account: Dep
+      asset_columns: [Dep]
+      equity_column: E_H
+
+payments:
+  - {label: Wages,        from: Firms,      to: Households, amount: Wages}
+  - {label: Interest,     from: Firms,      to: Households, amount: Int}
+  - {label: Profit,       from: Firms,      to: Households, amount: Prof}
+  - {label: Consumption,  from: Households, to: Firms,      amount: Cons}
+  - {label: Investment,   from: Firms,      to: Firms,      amount: Inv, for: K}
+  - {label: Depreciation, changes: {K: -Depr}}
+
+scenarios:
+  baseline:                 {}
+  rate rise:                {r_bar: r_bar + 0.03, from: 5, description: The central bank adds 3 points to its rate in year 5 and keeps it there}
+  credit crunch:            {crunch: 0.15, from: 5, until: 8, description: "From year 5 to year 8, banks do not fund 15% of planned investment"}
+  crunch with rate cuts:    {crunch: 0.15, rule: 1, from: 5, until: 8, description: "The same crunch, but the policy rate follows output while it lasts"}
+
+expect:
+  - {scenario: baseline, steady: [Y, K, Loans, debt_ratio], says: Nothing moves until something happens}
+  - {scenario: rate rise, measure: last Y, minus: baseline, below: -2, says: A lasting rate rise lowers output for good}
+  - {scenario: credit crunch, measure: min Y, between: [93, 95], says: Output falls about 6% while the crunch lasts}
+  - {scenario: credit crunch, measure: last Y, minus: baseline, between: [-1, 1], says: Output recovers after the crunch}
+  - {scenario: crunch with rate cuts, measure: min Y, minus: credit crunch, above: 1, says: Rate cuts soften the crunch}
+
+minsky_plots:
+  widgets:
+    - title: Output
+      ports: {y_left: [{variable: Y, label: Output}]}
+    - title: Policy rate
+      ports: {y_left: [{variable: r_P, label: Policy rate}]}
+    - title: Investment and spending
+      ports: {y_left: [{variable: Inv, label: Investment}], y_right: [{variable: Cons, label: Household spending}]}
+    - title: Debt of firms to output
+      ports: {y_left: [{variable: debt_ratio, label: Debt / output}]}
+
+canvas:
+  loops:
+    - {title: Spending circuit, through: [YD_e, Cons, Y, Wages, YD],
+       says: "What households spend is what firms earn and pay out again, so a fall in spending keeps going."}
+    - {title: Busy firms invest more, through: [Y, use, inv_plan, inv_target, inv_rate, Inv],
+       says: "When output falls, capacity stands idle, firms invest less, and output falls again."}
+    - {title: The central bank leans against it, through: [Y, use, r_P, r_L, inv_plan, inv_target, inv_rate, Inv],
+       says: "In scenario 3 the policy rate falls with output, and cheaper loans hold investment up."}
+  controls: [scenario, r_bar, phi, b_rate]
+  start_here:
+    - "Set scenario to 2, then Reset and Play. Output falls about 6% while the crunch lasts, and recovers after it."
+    - "Set scenario to 3. Output falls about 4% instead, because the policy rate falls with output."
+  sections:
+    - title: Who owes whom
+      tables: [Banks, Firms, Households]
+    - title: Rates and investment
+      equations: [r_P, r_L, use, inv_plan, inv_target, inv_rate, Inv, Depr]
+      plots: [Policy rate, Investment and spending]
+    - title: Output and income
+      equations: [Y, Wages, Int, Prof, YD, YD_e, Cons, debt_ratio]
+      plots: [Output, Debt of firms to output]
+
+simulation: {t0: 0, tmax: 40, time_unit: year}
 ```
 
 ## 12. A model without tables
@@ -1222,6 +1798,8 @@ simulation: {tmax: 100}
 | A shock at time 10 | `"Piecewise((before, t < 10), (after, True))"`, with `before` and `after` as parameters |
 | A temporary shock | `"Piecewise((base + shock, t >= 10 and t < 12), (base, True))"` |
 | Several named cases | `scenarios`; see section 3 |
+| A result that must survive recalibration | `expect`; see section 3 |
+| Loans written off | A payment with only `changes: {Loans: -Default}`; see section 6 |
 | A choice of rule or closure | `"Switch(rule, a, b, c)"`, with `rule` a parameter; see section 5 |
 | A gradual path | A `data_sources` entry with a few points |
 | Slow adjustment to a target | Make it a stock: `{state_for: x, formula: (x_target - x) / tau}` |
@@ -1242,7 +1820,8 @@ simulation: {tmax: 100}
 
 ## 15. Messages
 
-The compiler stops at the first error. Fix it and compile again.
+The compiler reports every error it finds in one message, and `MkyError.problems` holds them as a list. Fix them all, then
+compile again: some mistakes, such as an algebraic loop, can only be looked for once the names are right.
 
 | Message | Meaning and fix |
 |---|---|
@@ -1257,19 +1836,32 @@ The compiler stops at the first error. Fix it and compile again.
 | `cannot apply ... to a whole series` | Give that part an equation of its own and use its name in the estimate. |
 | `constant or a combination of the other regressors` | Drop one of the regressors. |
 | `periods must follow each other` | A row is missing or out of order in the CSV. |
-| `is a name the compiler needs` | It makes names such as `Y_lag1`, `C_obs` and `H_end` itself. Rename yours. |
+| `is a name the compiler needs` | It makes that name itself. Rename yours; section 4 lists them. |
 | `formula ends early` | Usually an unquoted comma. Quote the formula. |
 | `defined more than once` | One name is in two sections. Keep one. |
 | `has no derivative and is in no Godley table` | The stock never changes. Add a derivative, or make it a parameter. |
-| `changes differently in ... and ...` | A stock has two definitions that disagree. Give it the same entries in both tables, and drop its derivative. |
+| `changes differently in ... and ...` | A stock has two definitions that disagree. The message ends with the flows that are in one and not the other. Use `payments`, which cannot disagree, or give it the same entries in both tables, and drop its derivative. |
+| `has no account for its payments` | Give the table an `account`. See section 6. |
+| `passes through X and changes its net worth` | A third sector would gain or lose. The two accounts are not both held there: check `account` and `using`, or name what else moves under `changes`. |
+| `changes the net worth of X ... no equity_column` | Give that table an `equity_column`, or use `for` if the payer gets something it keeps. |
+| `changes nothing` | `for` names the account the payment goes through. |
+| `expect, ...` | An expectation names something that does not exist, or lacks one of `above`, `below` and `between`. See section 3. |
+| `expectations do not hold` | The model compiles but does not show what you said it would. Find out why before changing either. |
 | `is a column of Godley table ..., so it must be a state variable` | A column is also an equation or parameter. Move it to `state_variables`. |
 | `closes a loop` | The chains form a circle. Leave one link out. |
 | `canvas.loops ... there is no link from A to B` | The formula of B does not use A. Correct the order under `through`, or name the step between them. |
 | `canvas.loops ... is left out` | Loops listed above it already draw all its equations. Drop it or move it up. |
+| `no room for what it says` | The words do not fit inside that loop. Shorten its `says` or `title`. |
 | `canvas.loops: nothing to draw` | No loop meets the conditions in section 9. The model is drawn without loops. |
 | `is in two sections` | List it in one canvas section only. |
 | `is not one of the model's` | A canvas section names something that does not exist, or a stock drawn in its table. |
 | `is not one of the model's parameters` | `canvas.controls` takes parameters only, not stocks or equations. |
+| `canvas view ... is not the name of` | `show` takes equations, stocks, tables by `name` and plots by `title`. |
+| `canvas tab ... is not` | A tab lists plots by `title`, tables by `name` and parameters under `controls`. |
+| `there is no tab ...`, `there is no view ...` | Use one of the names listed. |
+| `an edit cannot change the name Minsky shows` | `edit` leaves the names in the file as they are. Give each `minsky_name` as `read` returned it, or `build` a new file. |
+| `is also the hover text of` | Minsky deletes a bookmark that has the same name as an item's `short_description`. Change that text. |
+| `markers names ...` | List parameters or variables under `markers`. For a fixed time, make it a parameter. |
 | `result does not come from a run of this model` | Give `render` the result of `run` on the same spec or `.mky` text. |
 | `works out every case of a switch` | A case that is not chosen divides by zero or takes the log of zero. See section 5. |
 | `canvas.ratio is ...` | Give width over height as a number, or as `"16:9"` in quotes. |
@@ -1279,7 +1871,7 @@ The compiler stops at the first error. Fix it and compile again.
 | `there is no scenario ...` | Use one of the names listed, or its number. |
 | `can only use parameters and t` | A scenario's value depends on something the model calculates. Put a parameter in that equation and let the scenario set it. |
 | `which sets the opening value of` | Use one parameter for the opening value and another for the scenarios. |
-| `is a name that scenarios need` | Rename your `scenario`, `scenario_now`, or the name ending in `_base`. |
+| `is a name that scenarios need` | Rename your `scenario`, `scenario_now`, `scenario_from`, `scenario_until`, or the name ending in `_base`. |
 | `use a smaller scale` | The picture would be too large. Lower `scale` or draw an `area`. |
 | `its width in Minsky is not known` | `render` cannot place that character. Use another, or its LaTeX name. |
 | `would both be shown as` | Two names look the same in Minsky. Rename one or set `minsky_name`. |
@@ -1289,7 +1881,11 @@ Warnings do not stop it, but each one means something is probably wrong:
 | Warning | Fix |
 |---|---|
 | `row ... does not balance` | Check the signs against section 6. |
-| `opening balances are out by N` | Change an `initial`, usually equity's, by N. |
+| `opening balances are out by N` | Leave out the `initial` of net worth, or correct another by N. |
+| `units: ... is in A, but ... is in B` | Two things are added, compared or set equal that cannot be. Correct the formula, or the `unit` if that is wrong. See section 3. |
+| `units: parameter ... works out in 1/$` | It multiplies an amount of money where a ratio is meant. If it is meant, give the parameter that unit. |
+| `parameter ... is not used by anything` | A forgotten term in a formula, or a parameter to delete. |
+| `... falls below 0 at t = N` | Deposits, loans or another account ran out in that scenario. Usually something keeps spending what it does not have. |
 | `chain ... left out, because ...` | That link is impossible for the reason given. Everything else is still joined. |
 | `... is the end of a text cut off at a comma` | Put the whole text in quotes. See section 5. |
 | `is almost never true` | `==` on something that moves without a break. Use `<` or `>`. |
@@ -1311,8 +1907,8 @@ A shock is easiest to read when nothing else is moving.
    output should stay flat.
 4. Turn the shock on. Whatever moves now is the result.
 
-Check step 3 with `mky.run`: with the shock at 0, each ratio's first and last
-values should be nearly equal.
+Write step 3 as an expectation, `{scenario: baseline, steady: [debt_ratio, emp]}`, and `mky.verify` checks it each time
+(section 3).
 
 ## 17. Running and experimenting
 
@@ -1381,14 +1977,38 @@ grid = mky.sweep(cases, {'scenario': ['baseline', 'dear loans'], 'tau_repay': [5
 ### From a terminal
 
 ```
+python mky.py verify model.yml
 python mky.py compare model.yml --measure "min Y" --measure "when_min Y" --show Y -o scenarios.csv
 python mky.py run model.yml --set scenario="dear loans"
 python mky.py run model.yml --set g_slump=0.02 --show Y debt_ratio --until 40 -o results.csv
 python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "min Y" --measure "last debt_ratio" -o sweep.csv
 ```
 
-`0:0.1:6` means six evenly spaced values from 0 to 0.1. Both commands also take a
-`.mky`. `run` prints a few times and saves every one to the CSV.
+`0:0.1:6` means six evenly spaced values from 0 to 0.1. `run` prints a few times and saves every one to the CSV.
+
+| Command | Options | Writes |
+|---|---|---|
+| `build model.yml` | `--chains NAME` | `model.mky` |
+| `read model.mky` | | `model.yml` |
+| `edit model.mky changed.yml` | | `model.mky` itself, unless `-o` names another file |
+| `check model.yml` | | |
+| `verify model.yml` | | |
+| `run model.yml` | `--set`, `--show`, `--until`, `--every` | A CSV of every variable, with `-o` |
+| `sweep model.yml` | `--vary`, `--measure`, `--until`, `--every` | A CSV of the cases, with `-o` |
+| `compare model.yml` | `--only` for some scenarios, `--set`, `--show`, `--measure`, `--until`, `--every` | A CSV of every variable, with `-o` |
+| `estimates model.yml` | | A CSV of the coefficients, with `-o` |
+| `layouts model.yml` | `--every` lists every combination | One `.mky` per style, in the existing folder given with `-o` |
+| `loops model.yml` | | |
+| `render model.yml` | `--scale`, `--area`, `--tab`, `--view`, `--no-values`, `--run`, `--compare`, `--set`, `--until` | `model.png` |
+
+- `-o`, or `--out`, names the file to write. Without it, `build`, `read`, `edit` and `render` write the file shown, beside the
+  source, and replace one that is already there.
+- `check`, `verify`, `run`, `sweep`, `estimates`, `loops` and `render` also take a `.mky`. `compare` and `render --compare` need the
+  `model.yml`, because a `.mky` does not keep the names of its scenarios.
+- `--every` is the time between results, except in `layouts`. `--measure` can be repeated.
+- Scenarios are named as in `--only baseline "credit crunch"` and `--vary "scenario=baseline,credit crunch"`.
+- In the CSV from `compare`, the first column, `scenario`, holds the name.
+- A command that fails prints `error:` with the reasons and ends with exit code 1.
 
 ### Designing an experiment
 
@@ -1419,21 +2039,19 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
 
 ## 18. Before you finish
 
-1. Every name in a formula is defined once.
-2. Every stock is either a Godley column or has a derivative, not both.
-   In a discrete model, stocks that should be opening balances are written `(-1)`.
-3. Every Godley row balances, and so do the opening balances.
-4. A stock in two tables has the same entries in both.
-5. Formulas with commas are in quotes.
-6. Rates and time constants use the same unit of time, and so do data.
-7. The model says who wrote it, what it is based on and what each name means.
-8. Large models have canvas sections, and every equation has a description. The loops that carry
-   the argument are named under `canvas.loops`, and each equation in `mky.off_loops(spec)` is
+`python mky.py verify model.yml`, or `mky.verify(spec)`, checks names, books, opening balances, units and unused parameters, runs
+every scenario and tests what you expect. It should end with no errors, no warnings and every expectation holding. What is left
+is what only you can judge:
+
+1. `expect` says that the baseline is steady and states every result that the description, the scenarios and
+   `start_here` promise.
+2. The results make economic sense, not only the ones you expected. Look at the paths.
+3. Rates and time constants use the same unit of time, and so do data. In a discrete model, stocks that should be opening
+   balances are written `(-1)`.
+4. The model says who wrote it, what it is based on and what each name means.
+5. Large models have canvas sections, and every equation has a description. The loops that carry
+   the argument are under `canvas.loops`, each with a `title` and a `says`, and each equation in `mky.off_loops(spec)` is
    there for a reason.
-9. `mky.check(spec)` returns no warnings.
-10. `mky.run(spec)` reaches the end, and the results make economic sense.
-11. `mky.render(spec, result=mky.run(spec))` shows a canvas with nothing overlapping or too small
-    to read, and plots that show what their titles say (section 9).
-12. Each `start_here` step does what it says when you run it.
-13. With `scenarios`, nothing moves in the baseline before the others begin, and `mky.compare(spec)` shows that each
-    one does what its description says.
+6. `mky.render(spec, result=mky.run(spec))` shows a canvas with nothing overlapping or too small
+   to read, and plots that show what their titles say (section 9). The same goes for each tab, with `tab='Dashboard'`.
+7. Each `start_here` step does what it says when you run it.

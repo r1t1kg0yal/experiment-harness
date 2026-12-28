@@ -1,0 +1,47 @@
+name: Sovereign debt and the banks
+type: continuous
+description: >-
+  Banks hold government bonds. When public debt rises, yields rise, and the damage spreads two ways: through the
+  interest bill, and through the banks into lending and output.
+parameters:
+  r_n:   {default: 0.03, range: [0, 0.08], description: Bond yield at normal debt}
+  risk:  {default: 0.05, range: [0, 0.2], description: Rise in the yield for each unit of debt to output}
+  cap_n: {default: 10, range: [5, 20], description: Normal bank capital}
+  dur:   {default: 120, range: [0, 300], description: Bank capital lost for each unit rise in the yield}
+  q:     {default: 0.005, range: [0, 0.02], description: Rise in the loan rate for each unit of lost capital}
+  r_Ln:  {default: 0.05, range: [0.02, 0.1], description: Normal loan rate}
+  b_L:   {default: 250, range: [0, 600], description: Output lost for each unit rise in the loan rate}
+  m_G:   {default: 0.8, range: [0, 2], description: Effect of public spending on output}
+  G_n:   {default: 37, range: [30, 45], description: Normal public spending}
+  c_G:   {default: 0.5, range: [0, 2], description: Spending cut for each unit rise in the interest bill}
+  tax:   {default: 0.4, range: [0.3, 0.5], description: Tax share of output}
+  tau_Y: {default: 1, range: [0.25, 4], description: Years for output to adjust}
+state_variables:
+  B: {initial: 110, short_description: Public debt}
+  Y: {initial: 100, short_description: Output}
+equations:
+  b_Y:  {formula: B / Y, short_description: Debt to output}
+  r_B:  {formula: r_n + risk * (b_Y - 1), short_description: Bond yield}
+  Int:  {formula: r_B * B, short_description: Interest bill}
+  Cuts: {formula: c_G * (Int - r_n * 100), short_description: Spending cuts}
+  G:    {formula: G_n - Cuts, short_description: Public spending}
+  Def:  {formula: G + Int - tax * Y, short_description: Deficit}
+  Cap:  {formula: cap_n - dur * (r_B - r_n), short_description: Bank capital}
+  r_L:  {formula: r_Ln + q * (cap_n - Cap), short_description: Loan rate}
+  Y_d:  {formula: 100 + m_G * (G - G_n) - b_L * (r_L - r_Ln), short_description: Demand}
+derivatives:
+  - {state_for: B, formula: Def}
+  - {state_for: Y, formula: (Y_d - Y) / tau_Y}
+minsky_plots:
+  widgets:
+    - {title: Debt and yield, ports: {y_left: [{variable: b_Y, label: Debt / output}], y_right: [{variable: r_B, label: Bond yield}]}}
+    - {title: Output and bank capital, ports: {y_left: [{variable: Y, label: Output}], y_right: [{variable: Cap, label: Bank capital}]}}
+canvas:
+  loops:
+    - {title: The interest snowball, through: [B, b_Y, r_B, Int, Def],
+       says: "A higher yield adds to the deficit, which adds to the debt that raised the yield."}
+    - {title: The doom loop through banks, through: [Y, b_Y, r_B, Cap, r_L, Y_d],
+       says: "Higher yields lower the value of the bonds banks hold. Weaker banks charge more for loans, output falls, and debt looks heavier still."}
+    - {title: Cuts contain the deficit, through: [B, b_Y, r_B, Int, Cuts, G, Def],
+       says: "Spending cuts offset part of the interest bill."}
+simulation: {t0: 0, tmax: 20, time_unit: year}

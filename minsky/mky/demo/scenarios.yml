@@ -28,28 +28,28 @@ parameters:
   omega:   {default: 0.65, range: [0.4, 0.8], description: Wage share of output}
 
 state_variables:
-  K:       {initial: 300, description: Capital of firms}
-  Loans:   {initial: 170, description: Bank loans to firms}
-  Dep:     {initial: 170, description: Bank deposits of households}
-  E_F:     {initial: 130, description: Net worth of firms}
-  E_H:     {initial: 170, description: Net worth of households}
-  inv_rate: {initial: 0.05, description: Investment as a share of capital}
-  YD_e:    {initial: 85, description: Income households are used to}
+  K:       {initial: 300, short_description: Capital, description: Capital of firms}
+  Loans:   {initial: 170, short_description: Loans, description: Bank loans to firms}
+  Dep:     {initial: 170, short_description: Deposits, description: Bank deposits of households}
+  E_F:     {description: Net worth of firms}
+  E_H:     {description: Net worth of households}
+  inv_rate: {initial: 0.05, short_description: Investment rate, description: Investment as a share of capital}
+  YD_e:    {initial: 85, short_description: Usual income, description: Income households are used to}
 
 equations:
-  r_P:        {formula: "Switch(rule, r_bar, Max(r_bar + phi * (use - 1), 0))", description: Policy rate}
-  r_L:        {formula: r_P + spread, description: Loan rate}
-  use:        {formula: v * Y / K, description: Capacity use; 1 is normal}
-  inv_plan:   {formula: delta + b_use * (use - 1) - b_rate * (r_L - r_norm), description: Investment that firms plan}
-  inv_target: {formula: (1 - crunch) * inv_plan, description: Investment that banks will fund}
-  Inv:        {formula: inv_rate * K, description: Investment}
-  Depr:       {formula: delta * K, description: Capital worn out}
-  Y:          {formula: Cons + Inv, description: Output}
-  Wages:      {formula: omega * Y, description: Wages}
-  Int:        {formula: r_L * Loans, description: "Interest on loans, passed on to depositors"}
-  Prof:       {formula: Y - Wages - Int - Depr, description: "Profit, all paid to households"}
-  YD:         {formula: Wages + Int + Prof, description: Income of households}
-  Cons:       {formula: c_basic + c_inc * YD_e + c_dep * Dep, description: Household spending}
+  r_P:        {formula: "Switch(rule, r_bar, Max(r_bar + phi * (use - 1), 0))", short_description: Policy rate}
+  r_L:        {formula: r_P + spread, short_description: Loan rate}
+  use:        {formula: v * Y / K, short_description: Capacity use, description: Capacity use; 1 is normal}
+  inv_plan:   {formula: delta + b_use * (use - 1) - b_rate * (r_L - r_norm), short_description: Planned investment, description: Investment that firms plan}
+  inv_target: {formula: (1 - crunch) * inv_plan, short_description: Funded investment, description: Investment that banks will fund}
+  Inv:        {formula: inv_rate * K, short_description: Investment}
+  Depr:       {formula: delta * K, short_description: Capital worn out}
+  Y:          {formula: Cons + Inv, short_description: Output}
+  Wages:      {formula: omega * Y, short_description: Wages}
+  Int:        {formula: r_L * Loans, short_description: Interest, description: "Interest on loans, passed on to depositors"}
+  Prof:       {formula: Y - Wages - Int - Depr, short_description: Profit, description: "Profit, all paid to households"}
+  YD:         {formula: Wages + Int + Prof, short_description: Income of households}
+  Cons:       {formula: c_basic + c_inc * YD_e + c_dep * Dep, short_description: Household spending}
   debt_ratio: {formula: Loans / Y, description: Debt of firms to output}
 
 derivatives:
@@ -60,38 +60,38 @@ godley_tables:
   tables:
     - name: Banks
       description: Firms pay with money they borrow, and what they earn from households repays it.
-      asset_columns:     [{name: Loans}]
-      liability_columns: [{name: Dep}]
-      flows:
-        - {label: Wages,       entries: {Loans: Wages, Dep: Wages}}
-        - {label: Interest,    entries: {Loans: Int,   Dep: Int}}
-        - {label: Profit,      entries: {Loans: Prof,  Dep: Prof}}
-        - {label: Consumption, entries: {Loans: -Cons, Dep: -Cons}}
+      asset_columns:     [Loans]
+      liability_columns: [Dep]
     - name: Firms
-      asset_columns:     [{name: K}]
-      liability_columns: [{name: Loans}]
-      equity_column:     {name: E_F}
-      flows:
-        - {label: Wages,        entries: {Loans: Wages, E_F: -Wages}}
-        - {label: Interest,     entries: {Loans: Int,   E_F: -Int}}
-        - {label: Profit,       entries: {Loans: Prof,  E_F: -Prof}}
-        - {label: Consumption,  entries: {Loans: -Cons, E_F: Cons}}
-        - {label: Investment,   entries: {K: Inv,   E_F: Inv}}
-        - {label: Depreciation, entries: {K: -Depr, E_F: -Depr}}
+      account: Loans
+      asset_columns:     [K]
+      liability_columns: [Loans]
+      equity_column:     E_F
     - name: Households
-      asset_columns: [{name: Dep}]
-      equity_column: {name: E_H}
-      flows:
-        - {label: Wages,       entries: {Dep: Wages, E_H: Wages}}
-        - {label: Interest,    entries: {Dep: Int,   E_H: Int}}
-        - {label: Profit,      entries: {Dep: Prof,  E_H: Prof}}
-        - {label: Consumption, entries: {Dep: -Cons, E_H: -Cons}}
+      account: Dep
+      asset_columns: [Dep]
+      equity_column: E_H
+
+payments:
+  - {label: Wages,        from: Firms,      to: Households, amount: Wages}
+  - {label: Interest,     from: Firms,      to: Households, amount: Int}
+  - {label: Profit,       from: Firms,      to: Households, amount: Prof}
+  - {label: Consumption,  from: Households, to: Firms,      amount: Cons}
+  - {label: Investment,   from: Firms,      to: Firms,      amount: Inv, for: K}
+  - {label: Depreciation, changes: {K: -Depr}}
 
 scenarios:
   baseline:                 {}
   rate rise:                {r_bar: r_bar + 0.03, from: 5, description: The central bank adds 3 points to its rate in year 5 and keeps it there}
   credit crunch:            {crunch: 0.15, from: 5, until: 8, description: "From year 5 to year 8, banks do not fund 15% of planned investment"}
   crunch with rate cuts:    {crunch: 0.15, rule: 1, from: 5, until: 8, description: "The same crunch, but the policy rate follows output while it lasts"}
+
+expect:
+  - {scenario: baseline, steady: [Y, K, Loans, debt_ratio], says: Nothing moves until something happens}
+  - {scenario: rate rise, measure: last Y, minus: baseline, below: -2, says: A lasting rate rise lowers output for good}
+  - {scenario: credit crunch, measure: min Y, between: [93, 95], says: Output falls about 6% while the crunch lasts}
+  - {scenario: credit crunch, measure: last Y, minus: baseline, between: [-1, 1], says: Output recovers after the crunch}
+  - {scenario: crunch with rate cuts, measure: min Y, minus: credit crunch, above: 1, says: Rate cuts soften the crunch}
 
 minsky_plots:
   widgets:
@@ -106,8 +106,12 @@ minsky_plots:
 
 canvas:
   loops:
-    - {title: Spending circuit, through: [YD_e, Cons, Y, Wages, YD]}
-    - {title: Busy firms invest more, through: [Y, use, inv_plan, inv_target, inv_rate, Inv]}
+    - {title: Spending circuit, through: [YD_e, Cons, Y, Wages, YD],
+       says: "What households spend is what firms earn and pay out again, so a fall in spending keeps going."}
+    - {title: Busy firms invest more, through: [Y, use, inv_plan, inv_target, inv_rate, Inv],
+       says: "When output falls, capacity stands idle, firms invest less, and output falls again."}
+    - {title: The central bank leans against it, through: [Y, use, r_P, r_L, inv_plan, inv_target, inv_rate, Inv],
+       says: "In scenario 3 the policy rate falls with output, and cheaper loans hold investment up."}
   controls: [scenario, r_bar, phi, b_rate]
   start_here:
     - "Set scenario to 2, then Reset and Play. Output falls about 6% while the crunch lasts, and recovers after it."
