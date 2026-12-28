@@ -14,7 +14,7 @@ minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      all the agent reads: how to choose a model's parts, model.yml, every function and command, what each returns
-│   ├── test_mky.py   122 tests, run in real Minsky
+│   ├── test_mky.py   123 tests, run in real Minsky
 │   └── demo/         a four-sector rate-hike model, written from the guide alone, a small one with four scenarios,
 │                     and three that are mostly loops: debt boom, doom loop and housing; each states what it shows
 ├── cases/            questions worked through with the compiler
@@ -86,6 +86,7 @@ agent does useful work with it, have not been run.
 | 2026-12-27 | `stress` draws random settings, tests every result under `expect` in each, and shows which setting separates the cases that break one |
 | 2026-12-28 | One spelling for each setting, and a warning for any key that does nothing. `verify` fails a model whose books do not balance, which was only a warning. A dashed arrow on a loop says what happens there, such as `adds to Loans`. The guide explains when to plot one variable against another, and every demo has an `expect` that the tests check. The 141 older `agent-minsky` models that compile give the same `.mky` apart from those arrows, once a copy is converted to today's spellings; the originals keep theirs, because that project's own tools read them |
 | 2026-12-28 | Files work in Minsky 3.3.1 as well as in 3.34.2. The older version always gives a plot four places on each side and goes by the place, so plots with fewer had right-hand lines on the left axis and one-against-another plots drawn against time: 8 of 24 in the demos and `cases/velocity`. Every plot now leaves room for four, and the tests also run in 3.3.1 |
+| 2026-12-28 | The canvas opens on a dashboard at full size: the main settings and Start here, with every plot beside them. Minsky 3.3 shrinks the plots on a tab whenever the canvas is zoomed out, and this one stays readable. The Dashboard tab is still there. `canvas.plots: right` draws plots in their sections, as before |
 
 ## Using the compiler
 
@@ -103,7 +104,7 @@ agent does useful work with it, have not been run.
     python mky/mky.py render model.yml --run --set hike=0.05     # the same after a run, plots filled in
     python mky/mky.py render model.yml --compare                 # every scenario in the same plots
     python mky/mky.py render model.yml --tab --run               # its Dashboard tab after a run
-    python mky/mky.py render model.yml --view "Start here"       # what a bookmark shows
+    python mky/mky.py render model.yml --view Dashboard          # what a bookmark shows
 
 Feedback loops are drawn as loops, with icons turned to follow them and curved wires.
 `canvas: {loops: false}` in a `model.yml` gives straight trees instead.

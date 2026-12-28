@@ -1140,7 +1140,7 @@ class Model:
         for n in self.canvas['controls']:
             if n not in self.params or 'series' in self.params[n]:
                 self.bad.found.append(f"canvas.controls: {n!r} is not one of the model's parameters{near(n, self.params)}")
-        for key, allowed in (('tables', 'top left right bottom'), ('plots', 'right left bottom top'),
+        for key, allowed in (('tables', 'top left right bottom'), ('plots', 'dashboard right left bottom top'),
                              ('spacing', 'normal compact wide'), ('arrange', 'wide down across')):
             v = c.get(key) or allowed.split()[0]
             if v not in allowed.split():
@@ -1165,6 +1165,14 @@ class Model:
                         self.bad.found.append(f"canvas: {n!r} is in two sections")
                     taken[kind, n] = len(self.sections)
             self.sections.append(section)
+        self.dashboard = bool(self.plots) and self.canvas['plots'] == 'dashboard'
+        if self.dashboard:
+            for s in self.sections:
+                if s['plots']:
+                    self.warnings.append(f"canvas section '{s['title']}' lists plots, but every plot is on the dashboard. Leave them out, or set canvas.plots to right to draw them in the sections")
+                    s['plots'] = []
+            self.sections = [s for s in self.sections if any(s[k] for k in known)]
+            taken.update({('plots', p['title']): None for p in self.plots})
         rest = {'title': 'Other' if not all(s['made'] for s in self.sections) else 'Model' if self.sections else '', 'note': '', 'made': False,
                 **{k: [n for n in seq if (k, n) not in taken] for k, seq in
                    (('equations', list(self.nodes)), ('tables', [t['name'] for t in self.tables]), ('plots', [p['title'] for p in self.plots]))}}
@@ -2739,7 +2747,8 @@ class Lowering:
             own, made = [x for x in given if not x.get('made')], [{k: v for k, v in x.items() if k != 'made'} for x in given if x.get('made')] + made
             things = {'equations': [n for n in (*self.out, *self.rates) if n not in self.net],
                       'tables': [t['name'] for t in self.books],
-                      'plots': [str(w.get('title') or '') for w in (self.spec.get('minsky_plots') or {}).get('widgets') or []]}
+                      'plots': [str(w.get('title') or '') for w in (self.spec.get('minsky_plots') or {}).get('widgets') or []]
+                      if canvas_.get('plots') not in (None, 'dashboard') else []}
             rest = {k: [n for n in v if not any(n in (x.get(k) or []) for x in (*own, *made))] for k, v in things.items()}
             if any(rest.values()):
                 own.append({'title': 'Other' if own else 'Model', **rest})
@@ -3092,7 +3101,7 @@ def stack(blocks, gap):
 
 
 # The hover text of each note the compiler writes, by which read and edit know it again
-START, ABOUT_MODEL, STEP, OWN_STEP = 'Start here', 'Start here: about', 'Start here: step', 'Start here: to try'
+START, ABOUT_MODEL, STEP, OWN_STEP, PLOTS = 'Start here', 'Start here: about', 'Start here: step', 'Start here: to try', 'Start here: plots'
 CAPTION, OF_TABLE, OF_PLOT, SETTING = 'What it is: ', 'About table: ', 'About plot: ', 'Setting: '
 DASHBOARD, ON_TAB, TAB_NOTE = 'Dashboard', 'On this tab: ', 'On this tab: note'
 
@@ -3137,6 +3146,7 @@ class Drawer:
         self.m, self.next_id = model, next_id
         self.items, self.wires, self.described = [], [], set()
         self.links, self.pending, self.filled = {}, set(), set()
+        self.on_dashboard = []
         self.label = label or (lambda n: model.info[n]['label'])
         self.says = captions(model) if model.canvas['captions'] else {}
 
@@ -3336,7 +3346,7 @@ class Drawer:
         """A plot's size, where its legend goes, and the room that needs beside the frame and above it."""
         left, right = p['left'], p['right']
         w, h = size or (p['size'][0], max(p['size'][1], 36 * max(1, len(left), len(right))))
-        # The legend goes right of the frame, or above it if there are variables on the right. Its place is in units of the drawing inside.
+        # The legend goes right of the frame, or above it if there are variables on the right or the plot is on the dashboard, where width is short. Its place is in units of the drawing inside.
         used = 0.071 * (h - 10) if p['title'] else 0
         inner, spot, beside, above = h - 10 - used, (.1, .95), 0, 0
         if {**PLOT_DEFAULTS, **p['options']}['legend'] == 'outside':
@@ -3344,7 +3354,7 @@ class Drawer:
             letters, rows = max(map(len, [*names, ' '])), len(names)
             if self.m.menu:                             # render can show every scenario at once, and then names them here
                 letters, rows = max(letters, *map(len, self.m.menu)), max(rows, math.ceil((len(self.m.menu) + len(left) + len(right)) / 2))
-            if right:
+            if right or self.m.dashboard:
                 above = 0.09 * inner * rows + 8
                 spot = 0, 1 + (used + above) / inner
             else:
@@ -3430,6 +3440,7 @@ class Drawer:
     def start_here(self):
         """What the model is, how to read and run it, and what its author suggests trying."""
         m, c, sim = self.m, self.m.canvas, self.m.sim
+        wide = 42 if m.dashboard else 90
         since = f"from {sim['time_unit'] or 't ='} {sim['t0']:g}"
         steps = [f"Press Play in the toolbar. The model runs {since}{f' to {sim['tmax']:g}' if math.isfinite(sim['tmax']) else ' until you press it again'}"
                  + (', and the plots fill in as it goes.' if m.plots else '.')]
@@ -3439,10 +3450,10 @@ class Drawer:
             steps.append(f"Read the {len(titled)} sections {order[c['arrange']]}."
                          + (' The Bookmarks menu jumps to each one.' if c['bookmarks'] else ''))
         if c['tabs'] and c['tabs'][0]['plots']:
-            steps.append(f"The {c['tabs'][0]['title']} tab has the plots{' and the main settings' if c['tabs'][0]['controls'] else ''} on one page.")
+            steps.append(f"The {c['tabs'][0]['title']} tab has the plots{' and the main settings' if c['tabs'][0]['controls'] else ''} {'again, on a page of their own' if m.dashboard else 'on one page'}.")
         if m.params:
             steps.append('A blue box with a dot is a setting. Drag the dot, then press Reset and Play to see what changes.'
-                         + (' The main ones are beside this note.' if c['controls'] else ''))
+                         + (f" The main ones are {'above' if m.dashboard else 'beside'} this note." if c['controls'] else ''))
         if m.menu:
             steps.append(f"The setting {SCENARIO} picks what happens: {m.info[SCENARIO]['about']}. It can also be changed while the model runs.")
         named = [self.named(x) for x in c['steps']]
@@ -3451,9 +3462,9 @@ class Drawer:
             steps.append('In a table, each column is a balance and each row is something that changes it. A row balances when its last cell is 0.')
         if m.loops:
             steps.append('A reinforcing loop makes a change grow. A balancing loop works against it.')
-        about = [self.note(wrapped(' '.join(m.description.split()), 90), ABOUT_MODEL)] if m.description else []
+        about = [self.note(wrapped(' '.join(m.description.split()), wide), ABOUT_MODEL)] if m.description else []
         return stack([self.note('Start here', START, 1.4), *about]
-                     + [self.note(wrapped(f'{k}. {x}', 90), STEP if k <= len(steps) else OWN_STEP) for k, x in enumerate(steps + named, 1)], 8)
+                     + [self.note(wrapped(f'{k}. {x}', wide), STEP if k <= len(steps) else OWN_STEP) for k, x in enumerate(steps + named, 1)], 8)
 
     def controls(self):
         """The parameters worth changing, each with its slider and what it does."""
@@ -3461,7 +3472,7 @@ class Drawer:
         wide = max(text_width(self.label(n)) for n in names)
 
         def row(n):
-            note = self.note(wrapped(text[SETTING + self.label(n)], 60), SETTING + self.label(n))
+            note = self.note(wrapped(text[SETTING + self.label(n)], 31 if self.m.dashboard else 60), SETTING + self.label(n))
             h = max(ROW, note.height)
 
             def draw(x, y):
@@ -3469,6 +3480,26 @@ class Drawer:
                 note.draw(x + wide + 12, y + (h - note.height) / 2)
             return Block(wide + 12 + note.width, h, draw)
         return stack([self.note('Main settings', START, 1.4), *map(row, names)], 4)
+
+
+def dashboard(d, words, settings):
+    """
+    The settings and the words down the left and every plot beside them, so that at full size a window shows the settings next to
+    the first plots. Plots go two across and three down, and then on to the right.
+    """
+    left = columns(settings + words, 0, 0, count=1)[0]
+    x, y = (extent(left)[0] + 0.6 * GAP_X if left else 0), 0
+    head = d.note('Plots', PLOTS, 1.4)
+    out, y = left + [(head, x, 0)], head.height + 10
+    plots = d.on_dashboard = [d.plot(p) for p in d.m.plots]
+    for k in range(0, len(plots), 6):
+        block = plots[k:k + 6]
+        wide, low = [max(b.width for b in block[i::2]) for i in range(min(2, len(block)))], y
+        for row in (block[i:i + 2] for i in range(0, len(block), 2)):
+            out += [(b, x + i * (wide[0] + 0.6 * GAP_X), low) for i, b in enumerate(row)]
+            low += max(b.height for b in row) + 0.5 * GAP_Y
+        x += sum(wide) + 0.6 * GAP_X * len(wide)
+    return out
 
 
 def switch_size(cases):
@@ -3977,9 +4008,9 @@ def overview(d):
         kind = {1: 'reinforcing', -1: 'balancing', 0: 'off at the start'}[m.moves(loop + loop[:1])[-1]]
         named = ' and '.join(called(m, n) for n in loop[:2])
         named = named[:1].upper() + named[1:] if m.info[loop[0]]['tip'] else named
-        lines.append(f"{k}  {m.of_loop(loop, 'title') or named} ({kind})")
+        lines.append(wrapped(f"{k}  {m.of_loop(loop, 'title') or named} ({kind})", 42 if m.dashboard else 200))
     key = 'The arrows on a loop show which way each variable moves when the one marked start rises.'
-    return stack([d.note('What drives this model', LOOP_TIP, 1.3), d.note('\n'.join(lines), LOOP_TIP), d.note(wrapped(key, 66), LOOP_TIP)], 8)
+    return stack([d.note('What drives this model', LOOP_TIP, 1.3), d.note('\n'.join(lines), LOOP_TIP), d.note(wrapped(key, 42 if m.dashboard else 66), LOOP_TIP)], 8)
 
 
 def tap(node, name):
@@ -4317,9 +4348,12 @@ def canvas(d, links):
     head = ([d.note(m.name, m.description, 1.6)] if m.name else []) + ([d.note(byline, 'About this model')] if byline else [])
     head += [d.note(n) for n in m.notes]
     head = columns(head, 0, 0, count=1, gap=0.3)[0]
-    front = ([stack([d.start_here(), *([overview(d)] if m.loops else [])], 26)] if m.canvas['start_here'] else []) + ([d.controls()] if m.canvas['controls'] else [])
+    words = [stack([d.start_here(), *([overview(d)] if m.loops else [])], 26)] if m.canvas['start_here'] else []
+    settings = [d.controls()] if m.canvas['controls'] else []
+    front = words + settings
     under = extent(head)[1] + GAP_Y * gap if head else 0
-    opening = [head + moved(pack(front, limit, gap), 0, under) for limit in ((0, math.inf) if len(front) > 1 else (0,))]
+    opening = [head + moved(x, 0, under) for x in ([dashboard(d, words, settings)] if m.dashboard else
+                                                   [pack(front, limit, gap) for limit in ((0, math.inf) if len(front) > 1 else (0,))])]
     used = {*m.canvas['controls']} | {n for a in (*m.eqs.values(), *(m.derivs[n] for n in m.derivs if n not in m.stocks)) for n in names_in(a)}
     sections = [Section(d, {**s, 'equations': [n for n in s['equations'] if n not in on]}, links, rings.get(i, ())) for i, s in enumerate(m.sections)]
     sections[-1].trees += [d.block(d.tree(('var', n))) for n in m.params if n not in used]
@@ -4334,9 +4368,11 @@ def canvas(d, links):
             spots.append((inside, x, y))
             w, h = extent(inside)
             x, y = (x, y + h + 3 * GAP_Y * gap) if m.canvas['arrange'] == 'down' else (x + w + 4 * GAP_X * gap, y)
-    marks = [('Start here', *spots[0][1:], *extent(spots[0][0]))] * bool(front)
+    marks = [(DASHBOARD if m.dashboard else 'Start here', *spots[0][1:], *extent(spots[0][0]))] * bool(front or m.dashboard)
     marks += [(s.name, x, y, *extent(inside)) for s, (inside, x, y) in zip(sections, spots[len(spots) - len(sections):]) if s.name]
-    return [p for inside, x, y in spots for p in moved(inside, x, y)], marks
+    placed = [p for inside, x, y in spots for p in moved(inside, x, y)]
+    # Plots on the dashboard are written last: Minsky misses a mistake in the units when a plot comes before what it shows
+    return sorted(placed, key=lambda p: p[0] in d.on_dashboard), marks
 
 
 def build(spec, files=None, chains=None):
@@ -4366,7 +4402,8 @@ def build(spec, files=None, chains=None):
     if m.canvas['bookmarks']:
         bookmark(shelf, WHOLE, around_all(d.items), 0)
         for title, x, y, w, h in marks:
-            bookmark(shelf, re.sub(r'^\d+[.):]? +', '', title), (x + 50, y + 50, x + 50 + w, y + 50 + h))
+            # The dashboard keeps full size: Minsky 3.3 shrinks what is on a tab along with the canvas
+            bookmark(shelf, re.sub(r'^\d+[.):]? +', '', title), (x + 50, y + 50, x + 50 + w, y + 50 + h), 1 if m.dashboard and title == DASHBOARD else READABLE)
     for tag in ('dimensions', 'conversions'):
         put(root, tag)
     write_tabs(root, [(x['title'], tab_page(d, x, by_name(d.items))) for x in m.canvas['tabs']])
@@ -5012,7 +5049,8 @@ class Reader:
             out['chain_config'] = {'default': 'as_drawn', 'named_configurations': {'as_drawn': {'chains': chains}}}
         steps = [re.sub(r'^\d+\. ', '', ' '.join(i.findtext('detailedText').split())) for i in self.items if i.findtext('tooltip') == OWN_STEP]
         controls = [self.ids[None, tip[len(SETTING):]] for tip in ours if tip.startswith(SETTING) and (None, tip[len(SETTING):]) in self.ids]
-        layout = {**({'start_here': steps} if steps else {}), **({'controls': controls} if controls else {}), **self._sections(tables, plots)}
+        beside = bool(plots) and bool({START, 'Section'} & {*ours}) and PLOTS not in ours            # one of ours with its plots in the sections
+        layout = {**({'plots': 'right'} if beside else {}), **({'start_here': steps} if steps else {}), **({'controls': controls} if controls else {}), **self._sections(tables, [] if PLOTS in ours else plots)}
         tabs = self._tabs(tables, params)
         usual = [{'title': DASHBOARD, 'plots': [p['title'] for p in plots], 'tables': [], 'controls': controls, 'notes': notes}]
         plain_ = lambda x: [{k: v if k == 'title' else sorted(' '.join(n.split()) for n in v) for k, v in t.items()} for t in x]

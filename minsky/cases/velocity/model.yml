@@ -290,15 +290,12 @@ canvas:
     - title: Person 1 spends
       note: "Spending follows income, expected inflation and the correction of the balance. The two views differ in fix_1, the gradual response, and in the limit on Spend_1, the hard minimum."
       equations: [push_now, k_1, want_1, fix_1, Plan_1, Spend_1, sales_2, aim_2, infl_2, pe_1, Price_2]
-      plots: [Inflation, Price level]
     - title: Person 2 spends
       note: The same behavior, without the push.
       equations: [k_2, want_2, fix_2, Plan_2, Spend_2, sales_1, aim_1, infl_1, pe_2, Price_1]
-      plots: [Real output, Money of person 1]
     - title: Results
       note: "Money times velocity is prices times output. With money constant, prices rise only if velocity rises or output falls."
       equations: [Money, Income, velocity, weeks, share_1, Output, P_level, doublings, inflation]
-      plots: [Velocity, Money held]
 
 notes:
   - "Prices do not fall in the standard setting (down = 0). Set down to 1 to let them fall as easily as they rise."

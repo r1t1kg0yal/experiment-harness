@@ -269,7 +269,6 @@ chain_config:
 
 canvas:
   tables: top
-  plots: right
   spacing: normal
   loops:                 # the four that carry the story; others are found and drawn too
     - {title: Interest squeezes investment, through: [Loans, Int_L, Prof_pre, Prof_F, prof_rate, inv_target, inv_rate, Inv, Lend],
@@ -291,22 +290,17 @@ canvas:
     - title: "1. The policy rate rises and loans reprice slowly"
       note: The policy rate climbs 300bp from year 5 to year 7. The loan rate follows with a two-year average lag.
       equations: [r_P, r_L, r_B, r_D]
-      plots: [Policy rate and pass-through]
     - title: "2. Debt service squeezes firms' profits"
       note: The loan rate falls on a debt larger than a year's output. Interest takes more of operating profit and the net profit rate drops.
       equations: [Int_L, Surplus, Depr, Prof_pre, Tax_F, Prof_F, prof_rate, burden, Div_F]
-      plots: [Interest burden and profit rate]
     - title: "3. Firms invest and borrow less"
       note: Lower profits cut investment plans, and a heavier burden cuts the share paid for with loans.
       equations: [util, inv_target, inv_rate, Inv, debt_share, Lend, Repay, debt_ratio]
-      plots: [Investment and new borrowing, Private debt to GDP]
     - title: "4. Output and jobs fall, and wage growth slows"
       note: Spending sets output, output sets jobs, and fewer jobs slow wages and prices.
       equations: [Y, Y_real, emp, g_w, infl, Wages, omega, P, Y_full, Y_trend, Reval]
-      plots: [Output against trend, Employment and wage growth]
     - title: "5. Who gains and who pays"
       note: Higher rates move income from borrowers to lenders and widen the public deficit. The four balances always sum to zero.
       equations: [Int_D, Int_B, Int_R, Inc_H, tax_rate, Tax_H, YD, YD_e, Cons, Prof_B, Div_B, G, Deficit, Issue, Bal_H, Bal_F, Bal_B, Bal_G]
-      plots: [Sector balances]
 
 simulation: {t0: 0, tmax: 25, time_unit: year, step_max: 0.02, n_steps: 5}

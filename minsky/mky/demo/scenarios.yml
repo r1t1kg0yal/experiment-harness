@@ -121,9 +121,7 @@ canvas:
       tables: [Banks, Firms, Households]
     - title: Rates and investment
       equations: [r_P, r_L, use, inv_plan, inv_target, inv_rate, Inv, Depr]
-      plots: [Policy rate, Investment and spending]
     - title: Output and income
       equations: [Y, Wages, Int, Prof, YD, YD_e, Cons, debt_ratio]
-      plots: [Output, Debt of firms to output]
 
 simulation: {t0: 0, tmax: 40, time_unit: year}

@@ -798,7 +798,7 @@ minsky_plots:
   (`solid`, `dash`, `dot`, `dashDot`):
   `{variable: Y, label: Output, color: "#1f77b4", width: 2, dash: dash}`.
 - `legend` is `outside` (the default), `left`, `right` or `false`. Outside means beside
-  the frame, or above it if the plot has a right-hand axis. `left` and `right` are inside
+  the frame, or above it on the dashboard and if the plot has a right-hand axis. `left` and `right` are inside
   the frame, where the legend can cover the lines.
 - `markers: [t_shock]` draws an upright dashed line where the horizontal axis equals that parameter or variable, and
   names it in the legend by its `short_description`. In a model whose `scenarios` have dates, plots against time
@@ -820,7 +820,8 @@ The same file opens in Minsky 3.3 and in later versions, with the same results a
 - Legends show the names of variables, not each `label`, so choose names that can be read.
 - `markers` are not drawn.
 - Plots and settings on a tab shrink when the canvas is zoomed out, for instance by the `00 Whole model` bookmark, while
-  the text stays the same size. Reset Zoom on the canvas puts them right.
+  the text stays the same size. The `01 Dashboard` bookmark or Reset Zoom puts them right. The dashboard on the canvas is
+  not affected, so use that one.
 - Saving the file loses the markers, the time unit and the author, version, category and date. Keep `model.yml`.
 
 ### One variable against another
@@ -928,12 +929,12 @@ equations one at a time.
 ```yaml
 canvas:
   tables: top            # top, left, right or bottom; default top
-  plots: right           # right, left, bottom or top; default right
+  plots: dashboard       # all beside Start here; or right, left, bottom or top to draw them in their sections
   spacing: normal        # compact, normal or wide
   arrange: wide          # wide fits a screen; down or across puts sections in one line
   ratio: 1.7             # width over height to aim for, such as 1, 1.7 or "16:9"
   columns: 3             # columns of equations; chosen for you if left out
-  bookmarks: true        # bookmarks for the whole model, Start here and each section
+  bookmarks: true        # bookmarks for the whole model, the dashboard and each section
   loops:                 # true, the default, chooses them for you; false draws none
     - title: Spending circuit
       through: [Dep_F, Y, Wages, Dep_H, Cons]
@@ -948,22 +949,23 @@ canvas:
       note: Lending drives firms' deposits and so output.
       tables: [Bank, Firms]
       equations: [g_L, Lend, Repay, Int_L, debt_ratio]
-      plots: [Debt to output]
     - title: Households
       tables: [Households]
       equations: [Y, Wages, Cons]
-      plots: [Loans and output]
 ```
 
-Everything is optional. Without `canvas`, tables go on top, equations below, and
-plots on the right.
+Everything is optional. Without `canvas`, the dashboard comes first, then tables, then equations.
+
+- **Dashboard.** The canvas opens on it: `controls` and Start here on the left, and every plot beside them, two across, in
+  the order of `minsky_plots`. A window of 1400 by 850 shows the settings and usually the first four plots at full size, so put
+  the plots that matter most first. `plots: right` (or `left`, `bottom`, `top`) draws each plot in its section instead.
 
 - **Shape.** With `arrange: wide`, sections run down each column and then on to the next, in the order you list them.
   `ratio` asks for another shape, from 0.2 to 5: 0.7 for a printed page, 1 for a square, `"16:9"` for a slide (in quotes, or
   YAML reads it as a time). It comes close only when there are enough sections to move around. `down` puts all sections in
   one column and `across` in one row, which gets very long in a large model.
-- **Sections.** Each is a headed area with its own tables, equations and plots, and has a bookmark. List tables by `name`,
-  equations by name and plots by `title`, each in one section only. Anything left out goes in a last section called Other.
+- **Sections.** Each is a headed area with its own tables and equations, and has a bookmark. List tables by `name` and
+  equations by name, each in one section only. With `plots: right` or another side, a section lists `plots` by `title` too. Anything left out goes in a last section called Other.
 - **Stocks.** A stock in a table is drawn there and is not listed. Any other stock is listed under `equations`.
 - **Chains.** The automatic styles in section 8 join equations only within a section. Chains you write yourself can cross
   sections; the result is drawn where the last equation of the chain is.
@@ -974,9 +976,9 @@ plots on the right.
 
 Someone who opens the file has not read your `model.yml`. Four things explain it to them:
 
-- **Start here** heads the canvas: the model's `description`, how to run it, how to read the boxes and tables, and the steps
+- **Start here** is on the dashboard: the model's `description`, how to run it, how to read the boxes and tables, and the steps
   you give under `start_here`. Make each step one change and what it shows, and run it first to be sure that it does.
-- **Main settings** stands beside it if you list parameters under `controls`: each with its slider, `description` and range.
+- **Main settings** stands above it if you list parameters under `controls`: each with its slider, `description` and range.
   Choose the three to six that drive the story. A slider here is the same one as wherever else that parameter appears.
 - **The loops** are listed under Start here as `What drives this model`, and each is explained where it is drawn. These words
   matter most, because the loops are why the model moves as it does. See Feedback loops, below.
@@ -995,7 +997,7 @@ A large model does not fit on a screen. The file opens with two ways around that
 
 ```
 canvas ───────────────────────────────┐      Dashboard tab ───────────────────┐
-│ 01 Start here    03 Households      │      │ what it is about   ┌────┐┌────┐ │
+│ 01 Dashboard     03 Households      │      │ what it is about   ┌────┐┌────┐ │
 │ ┌───────────┐    ┌───────────┐      │      │ settings           │plot││plot│ │
 │ │           │    │           │      │  ──→ │ scenarios          └────┘└────┘ │
 │ └───────────┘    └───────────┘      │      │ things to try      ┌────┐┌────┐ │
@@ -1008,13 +1010,13 @@ canvas ────────────────────────�
 
 | | Shape | How it opens |
 |---|---|---|
-| Canvas | About 1.5 to 1.8 times as wide as tall, or your `ratio` | At full size, at Start here |
+| Canvas | About 1.2 to 2 times as wide as tall, or near your `ratio`; a small model can be taller than wide, with the dashboard above the rest | At full size, at the dashboard |
 | Dashboard and other tabs | At least 1.3 times as wide as tall, however many plots | Zoomed out until the whole page fits, but never below 0.6 |
-| Bookmarks | A window of 1400 by 850 | Zoomed to fit their own part of the canvas, but never below 0.6; a larger part opens at its top left |
+| Bookmarks | A window of 1400 by 850 | `01 Dashboard` at full size; the rest zoomed to fit their own part of the canvas, but never below 0.6. A larger part opens at its top left |
 
-- **The Dashboard tab** is there whenever the model has a plot. It holds every plot, the `controls`, what each scenario does,
+- **The Dashboard tab** is the same on a page of its own, without the wires, whenever the model has a plot. It holds every plot, the `controls`, what each scenario does,
   the `description`, the `start_here` steps and the `notes`. Its settings work: drag one, then Reset and Play.
-- **Bookmarks**, in Minsky's Bookmarks menu, are `00 Whole model`, `01 Start here`, then the sections in order.
+- **Bookmarks**, in Minsky's Bookmarks menu, are `00 Whole model`, `01 Dashboard` (`01 Start here` if no plots are on it), then the sections in order.
 
 ```yaml
 canvas:
@@ -1634,7 +1636,6 @@ canvas:
       equations: [g_L, Lend, Repay, Int_L, Spend_B]
     - title: Output and spending
       equations: [Y, Wages, Cons, debt_ratio]
-      plots: [Loans and output, Debt to output]
 
 simulation: {t0: 0, tmax: 60, time_unit: year}
 ```
@@ -1767,10 +1768,8 @@ canvas:
       tables: [Banks, Firms, Households]
     - title: Rates and investment
       equations: [r_P, r_L, use, inv_plan, inv_target, inv_rate, Inv, Depr]
-      plots: [Policy rate, Investment and spending]
     - title: Output and income
       equations: [Y, Wages, Int, Prof, YD, YD_e, Cons, debt_ratio]
-      plots: [Output, Debt of firms to output]
 
 simulation: {t0: 0, tmax: 40, time_unit: year}
 ```
@@ -1878,6 +1877,7 @@ compile again: some mistakes, such as an algebraic loop, can only be looked for 
 | `canvas.loops ... has no says` | The canvas shows what moves round that loop but not why. Add a `says`. |
 | `no room for what it says` | The words do not fit inside that loop. Shorten its `says` or `title`. |
 | `canvas.loops: nothing to draw` | No loop meets the conditions in section 9. The model is drawn without loops. |
+| `lists plots, but every plot is on the dashboard` | Leave `plots` out of the section, or set `canvas.plots` to `right`. |
 | `is in two sections` | List it in one canvas section only. |
 | `is not one of the model's` | A canvas section names something that does not exist, or a stock drawn in its table. |
 | `is not one of the model's parameters` | `canvas.controls` takes parameters only, not stocks or equations. |
