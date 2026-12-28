@@ -37,9 +37,17 @@ derivatives:
   - {state_for: D, formula: Borrow}
   - {state_for: a, formula: g_a * a}
   - {state_for: N, formula: g_N * N}
+expect:
+  - {measure: min emp, until: 35, above: 0.9, says: The first two slumps are mild}
+  - {measure: min emp, below: 0.89, says: Later slumps are deeper}
+  - {measure: when_max emp, until: 15, between: [5, 7], says: Employment peaks first}
+  - {measure: when_max d_Y, until: 15, between: [12, 14.5], says: "Debt to output peaks years later, in the slump"}
+  - {set: {k_1: 0}, steady: emp, says: "If investment ignores profit, there is no cycle"}
 minsky_plots:
   widgets:
     - {title: Employment and wages, ports: {y_left: [{variable: emp, label: Employment rate}], y_right: [{variable: pi_s, label: Profit share}]}}
+    - {title: The cycle, description: "Each turn is wider than the last, so the swings are growing.",
+       ports: {y_left: [{variable: pi_s, label: Profit share}], x: emp}, options: {xlabel: Employment rate, ylabel: Profit share}}
     - {title: Debt to output, ports: {y_left: [{variable: d_Y, label: Debt / output}]}}
 canvas:
   loops:

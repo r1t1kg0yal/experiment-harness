@@ -206,6 +206,30 @@ class Guide(unittest.TestCase):
         for message, f in cases.items():
             with self.subTest(message):
                 self.assertTrue(any(message in w for w in mky.check(changed(BANK, f))))
+        for message in ('does not balance', 'opening balances are out by'):         # the file still builds, but it is not to be handed over
+            with self.subTest(f'verify: {message}'):
+                report = mky.verify(changed(BANK, cases[message]))
+                self.assertEqual((report['ok'], len(report['errors'])), (False, 1))
+                self.assertIn(message, report['errors'][0])
+                self.assertFalse(any(message in w for w in report['warnings']))
+
+    def test_every_other_key_is_reported(self):
+        cases = {"parameters.r_L: 'label' is not used": lambda s: s['parameters']['r_L'].update(label='Loan rate'),
+                 "'layout' is not used": lambda s: s.update(layout='wide'),
+                 "godley_tables: 'enabled' is not used": lambda s: s['godley_tables'].update(enabled=False),
+                 "'grid' is not used; put it under options": lambda s: s['minsky_plots']['widgets'][0].update(grid=False)}
+        for message, f in cases.items():
+            with self.subTest(message):
+                self.assertTrue(any(message in w for w in mky.check(changed(BANK, f))))
+
+    def test_demos_show_what_they_claim(self):
+        for path in sorted((HERE / 'demo').glob('*.yml')):
+            with self.subTest(path.name):
+                spec = yaml.safe_load(path.read_text(encoding='utf-8'))
+                report = mky.verify(spec)
+                self.assertTrue(spec['expect'])
+                self.assertEqual((report['ok'], report['errors'], report['warnings']), (True, [], []))
+                self.assertEqual(path.with_suffix('.mky').read_text(encoding='utf-8'), mky.build(spec))
 
     # The agent reads GUIDE.md and never mky.py, so whatever mky.py accepts or returns has to be in the guide.
 
@@ -235,7 +259,7 @@ class Guide(unittest.TestCase):
         self.told('stress: keys', {*some, *some['separates']['a'], *some['cases'][0], *none['cases'][0]})
 
     def test_every_key_option_and_function_name_is_in_the_guide(self):
-        self.told('model.yml keys', {k for used, _ in mky.KEYS.values() for k in used})
+        self.told('model.yml keys', {k for used in mky.KEYS.values() for k in used})
         self.told('measures', mky.MEASURES)
         self.told('formula functions', {*mky.MATH, *mky.MANY_ARG} - {'and_', 'or_', 'not_', 'pow', 'lt', 'le', 'eq'})
         source = Path(mky.__file__).read_text(encoding='utf-8')

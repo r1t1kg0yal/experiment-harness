@@ -908,10 +908,21 @@
    <to>310</to>
   </Wire>
   <Wire>
+   <tooltip>Profit&#0032;share</tooltip>
+   <id>336</id>
+   <from>334</from>
+   <to>329</to>
+  </Wire>
+  <Wire>
+   <id>340</id>
+   <from>338</from>
+   <to>331</to>
+  </Wire>
+  <Wire>
    <tooltip>Debt&#0032;/&#0032;output</tooltip>
-   <id>335</id>
-   <from>333</from>
-   <to>328</to>
+   <id>355</id>
+   <from>353</from>
+   <to>348</to>
   </Wire>
  </wires>
  <items>
@@ -2758,15 +2769,28 @@
   </Item>
   <Item>
    <id>321</id>
+   <type>Item</type>
+   <x>2106.5</x>
+   <y>1060.6</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>418</width>
+   <height>20</height>
+   <ports></ports>
+   <bookmark>false</bookmark>
+   <detailedText>Each&#0032;turn&#0032;is&#0032;wider&#0032;than&#0032;the&#0032;last,&#0032;so&#0032;the&#0032;swings&#0032;are&#0032;growing.</detailedText>
+   <tooltip>About&#0032;plot:&#0032;The&#0032;cycle</tooltip>
+  </Item>
+  <Item>
+   <id>322</id>
    <type>PlotWidget</type>
    <x>2136.5</x>
-   <y>1150.6</y>
+   <y>1178.6</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>300</width>
    <height>200</height>
    <ports>
-    <int>322</int>
     <int>323</int>
     <int>324</int>
     <int>325</int>
@@ -2776,6 +2800,95 @@
     <int>329</int>
     <int>330</int>
     <int>331</int>
+    <int>332</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>The&#0032;cycle</name>
+   <grid>true</grid>
+   <legend>boundingBox</legend>
+   <plotType>line</plotType>
+   <xlabel>Employment&#0032;rate</xlabel>
+   <ylabel>Profit&#0032;share</ylabel>
+   <legendGeometry>
+    <legendLeft>1.0857</legendLeft>
+    <legendTop>1</legendTop>
+    <legendFontSz>0.03</legendFontSz>
+   </legendGeometry>
+   <palette>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+   </palette>
+  </Item>
+  <Item>
+   <id>333</id>
+   <type>Variable:flow</type>
+   <x>1919.5</x>
+   <y>1178.6</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>334</int>
+    <int>335</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>\pi_s</name>
+  </Item>
+  <Item>
+   <id>337</id>
+   <type>Variable:flow</type>
+   <x>2136.5</x>
+   <y>1314.6</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>338</int>
+    <int>339</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>emp</name>
+  </Item>
+  <Item>
+   <id>341</id>
+   <type>PlotWidget</type>
+   <x>289</x>
+   <y>1468.6</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>300</width>
+   <height>200</height>
+   <ports>
+    <int>342</int>
+    <int>343</int>
+    <int>344</int>
+    <int>345</int>
+    <int>346</int>
+    <int>347</int>
+    <int>348</int>
+    <int>349</int>
+    <int>350</int>
+    <int>351</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Debt&#0032;to&#0032;output</name>
@@ -2811,17 +2924,17 @@
    </palette>
   </Item>
   <Item>
-   <id>332</id>
+   <id>352</id>
    <type>Variable:flow</type>
-   <x>1919.5</x>
-   <y>1150.6</y>
+   <x>72</x>
+   <y>1468.6</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>333</int>
-    <int>334</int>
+    <int>353</int>
+    <int>354</int>
    </ports>
    <bookmark>false</bookmark>
    <name>d_Y</name>
@@ -2845,9 +2958,9 @@
  <bookmarks>
   <Bookmark>
    <name>00&#0032;Whole&#0032;model</name>
-   <x>-11.4</x>
-   <y>-11.4</y>
-   <zoom>0.5699</zoom>
+   <x>-10.8</x>
+   <y>-10.8</y>
+   <zoom>0.5384</zoom>
   </Bookmark>
   <Bookmark>
    <name>01&#0032;Start&#0032;here</name>
@@ -2860,7 +2973,7 @@
  <conversions></conversions>
  <publicationItems>
   <Item>
-   <id>336</id>
+   <id>356</id>
    <type>Item</type>
    <x>185.6</x>
    <y>46</y>
@@ -2874,7 +2987,7 @@
    <tooltip>On&#0032;this&#0032;tab:&#0032;title</tooltip>
   </Item>
   <Item>
-   <id>337</id>
+   <id>357</id>
    <type>Item</type>
    <x>223</x>
    <y>124</y>
@@ -2894,24 +3007,33 @@
    <items>
     <PublicationItem>
      <item>302</item>
-     <x>688.5</x>
-     <y>297.2</y>
-     <zoomX>1.55</zoomX>
-     <zoomY>1.55</zoomY>
+     <x>613.5</x>
+     <y>230.4</y>
+     <zoomX>1.05</zoomX>
+     <zoomY>1.05</zoomY>
      <rotation>0</rotation>
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>321</item>
-     <x>688.5</x>
-     <y>631.2</y>
-     <zoomX>1.55</zoomX>
-     <zoomY>1.55</zoomY>
+     <item>322</item>
+     <x>1071.2</x>
+     <y>230.4</y>
+     <zoomX>1.05</zoomX>
+     <zoomY>1.05</zoomY>
      <rotation>0</rotation>
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>336</item>
+     <item>341</item>
+     <x>613.5</x>
+     <y>464.4</y>
+     <zoomX>1.05</zoomX>
+     <zoomY>1.05</zoomY>
+     <rotation>0</rotation>
+     <editorMode>false</editorMode>
+    </PublicationItem>
+    <PublicationItem>
+     <item>356</item>
      <x>185.6</x>
      <y>46</y>
      <zoomX>1</zoomX>
@@ -2920,7 +3042,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>337</item>
+     <item>357</item>
      <x>223</x>
      <y>124</y>
      <zoomX>1</zoomX>

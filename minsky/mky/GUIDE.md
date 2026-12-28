@@ -50,7 +50,7 @@ if report['ok']:
 ```
 
 **`verify` does not raise an error when the model is wrong.** It puts the reasons in `report['errors']`, so always
-look. `ok` is true when there are no errors and every expectation holds; there can still be warnings, so read those too.
+look. Books that do not balance are among them. `ok` is true when there are no errors and every expectation holds; there can still be warnings, so read those too.
 All other functions raise `mky.MkyError`, whose text gives every reason.
 
 `mky.py` is one file, needs only the Python standard library, and never touches
@@ -95,7 +95,7 @@ What `verify` returns:
 
 | Key | Holds |
 |---|---|
-| `errors` | Why the model cannot be compiled or run, one text each. If it does not compile, the other keys stay empty |
+| `errors` | Why the model cannot be compiled or run, and every table whose rows or opening balances do not balance, one text each. If it does not compile, the other keys stay empty |
 | `warnings` | What looks wrong, one text each |
 | `net_worth` | The opening net worth it worked out, as `{E_B: 5.0}` |
 | `expect` | One dict per expectation: `says`, `scenario`, `what` was measured, its `value`, what was `wanted`, and whether it `holds`. If the run failed, `error` says why, `value` is `nan` and `wanted` is `a result`. `worst` names the variable that moved most under `steady` |
@@ -131,9 +131,7 @@ names `as_drawn`, and tabs that differ from the usual Dashboard, but not the oth
 `verify` on what `read` returns checks that the books balance and the model runs, and its `ok` says nothing about the results.
 
 Tables come back with rows written by hand (section 6), `equity_columns` as a list, and `other_columns` for columns that
-the file marks as neither asset, liability nor equity. An older `model.yml` can also have `detailed_description`, which means `description`;
-`algebraic_variables`, which describes the targets of `data_sources`; `categories`, a fact like `category`; and `pen`, the
-number of a line's color. They still work, but do not write them yourself.
+the file marks as neither asset, liability nor equity.
 
 ## 2. The smallest model
 
@@ -778,20 +776,6 @@ Interest                          Dep_F  -Int_L        E_B  +Int_L   one falls, 
 Repayment        Loans  -Repay    Dep_F  -Repay                      both sides shrink
 ```
 
-Older models put the same information on each derivative. There the formula and the table entries must agree, because
-Minsky uses only the table:
-
-```yaml
-derivatives:
-  - state_for: Loans
-    formula: Lend - Repay
-    godley:
-      - table: Bank
-        transactions:
-          - {term: Lend,  label: Lending,   sign: "+"}
-          - {term: Repay, label: Repayment, sign: "-"}
-```
-
 ## 7. Plots
 
 ```yaml
@@ -802,11 +786,11 @@ minsky_plots:
       ports:
         y_left:  [{variable: Loans, label: Loans}, {variable: Y, label: Output}]
         y_right: [{variable: r_L, label: Interest rate}]
-    - title: Phase portrait
+    - title: The wage cycle
       ports:
-        y_left: [{variable: omega}]
+        y_left: [{variable: omega, label: Wage share}]
         x: lambda                    # leave out x to plot against time
-      options: {plotType: line, grid: true, legend: outside}
+      options: {xlabel: Employment rate, ylabel: Wage share}
 ```
 
 - `label` is the legend text.
@@ -829,6 +813,34 @@ minsky_plots:
 - A plot needs something on the left. With only `y_right`, Minsky leaves out the marks on
   the time axis.
 - Put series of very different size on opposite axes.
+
+### One variable against another
+
+A plot against time shows when things happen. A plot with `x` shows how two variables move together, and is often the
+clearest picture of a loop. The line is the path the model takes, and its shape tells you what the loop does:
+
+| Shape | The model |
+|---|---|
+| A spiral that winds inward | Overshoots, then settles |
+| A ring, traced again and again | Keeps cycling, each swing like the last |
+| A spiral that winds outward | Swings more each time, and in the end blows up |
+| A line that heads off one way | Runs away without turning, or moves to a new resting place if it stops |
+| One line, traced back and forth | Has a fixed rule between the two, not a cycle |
+
+| Use it for | `x` | `y_left` |
+|---|---|---|
+| A balancing loop that may overshoot | What moves first, such as the employment rate | What answers later, such as the profit share |
+| A reinforcing loop, to see whether it runs away | The stock that builds up, such as debt to output | What it feeds, such as the interest rate |
+| A rule in the model, to check that it does what you meant | What the rule looks at | What it sets |
+
+- Take both variables from one loop, about half a loop apart. Two neighbours on a loop often move together
+  and give a line, not a ring.
+- Use ratios and rates. Levels that grow, such as output and debt in money, only climb to the upper right.
+- Name both axes with `xlabel` and `ylabel`: the axis of `x` has no other label.
+- Keep a plot against time beside it, because a path does not show how long a turn takes.
+- One or two lines are enough. Leave `plotType` at `line`: with `scatter` the order of the points is lost.
+- The path starts where the model starts. If it sets off from an odd place and then settles, the opening values are not
+  those of the steady state (section 16).
 
 ## 8. Connecting equations
 
@@ -880,8 +892,6 @@ chain_config:
       chains:
         - [g_L, Lend]                  # g_L is drawn into Lend
         - [Y, debt_ratio]
-    wages:
-      equation_chains: {Y: Wages}      # the same thing as pairs
 ```
 
 A chain can be longer than two: `[A, B, C]` joins A into B and B into C. In every
@@ -939,51 +949,36 @@ canvas:
 Everything is optional. Without `canvas`, tables go on top, equations below, and
 plots on the right.
 
-- With `arrange: wide` the canvas is wider than it is tall, like a screen. Sections run down
-  each column and then on to the next, in the order you list them. `ratio` asks for another
-  shape, from 0.2 to 5: 0.7 for a printed page, 1 for a square, `"16:9"` for a slide (in quotes, or
-  YAML reads it as a time). It sets the shape, not the size, and comes close when there are enough
-  sections to move around; a model of a few equations has little choice, and a large one without
-  sections can come out nearly square. `down` puts them all in
+- **Shape.** With `arrange: wide`, sections run down each column and then on to the next, in the order you list them.
+  `ratio` asks for another shape, from 0.2 to 5: 0.7 for a printed page, 1 for a square, `"16:9"` for a slide (in quotes, or
+  YAML reads it as a time). It comes close only when there are enough sections to move around. `down` puts all sections in
   one column and `across` in one row, which gets very long in a large model.
-- Each section is a headed area with its own tables, equations and plots, and has a bookmark.
-- List tables by `name`, equations by name and plots by `title`. A stock that is
-  in no table is listed under `equations`, because that is where its derivative
-  is drawn. A stock in a table is drawn there and is not listed.
-- Each thing goes in one section. Anything left out goes in a last section
-  called Other.
-- The automatic styles in section 8 join equations only within a section. Chains
-  you write yourself can cross sections; the result is drawn where the last
-  equation of the chain is.
-- Section titles should say what that part of the economy does. About one section
-  for every 5 to 10 equations reads well; split one that grows past 12.
+- **Sections.** Each is a headed area with its own tables, equations and plots, and has a bookmark. List tables by `name`,
+  equations by name and plots by `title`, each in one section only. Anything left out goes in a last section called Other.
+- **Stocks.** A stock in a table is drawn there and is not listed. Any other stock is listed under `equations`.
+- **Chains.** The automatic styles in section 8 join equations only within a section. Chains you write yourself can cross
+  sections; the result is drawn where the last equation of the chain is.
+- **Size.** About one section for every 5 to 10 equations reads well; split one that grows past 12. Its title should say what
+  that part of the economy does.
 
 ### Words on the canvas
 
-Someone who opens the file has not read your `model.yml`. Four things explain it to them. The words about loops
-matter most, because the loops are why the model moves as it does:
+Someone who opens the file has not read your `model.yml`. Four things explain it to them:
 
-- **Start here** heads the canvas. It holds the model's `description`, how to run it, how to
-  read the boxes and tables, and the steps you give under `start_here`. Make each step one
-  change and what it shows, and run it first to be sure that it does.
-- **Main settings** stands beside it if you list parameters under `controls`: each with its
-  slider, its `description` and its range. Choose the three to six that drive the story.
-  A slider here is the same one as wherever else that parameter appears.
-- **The loops** are listed under Start here as `What drives this model`, and each is explained where it is drawn.
-  See Feedback loops, below.
-- **Captions** stand above each equation, table and plot, and together below a loop. An equation's caption is the equation
-  itself, then its `description`, or its `short_description` if there is none:
+- **Start here** heads the canvas: the model's `description`, how to run it, how to read the boxes and tables, and the steps
+  you give under `start_here`. Make each step one change and what it shows, and run it first to be sure that it does.
+- **Main settings** stands beside it if you list parameters under `controls`: each with its slider, `description` and range.
+  Choose the three to six that drive the story. A slider here is the same one as wherever else that parameter appears.
+- **The loops** are listed under Start here as `What drives this model`, and each is explained where it is drawn. These words
+  matter most, because the loops are why the model moves as it does. See Feedback loops, below.
+- **Captions** stand above each equation, table and plot, and together below a loop:
 
   ```
-  Int_L = r_L × Loans
-  Interest on loans
+  Int_L = r_L × Loans          written for you from the formula
+  Interest on loans            its description, or its short_description if there is none
   ```
 
-  The first line is written for you from the formula. Write the second for every equation:
-  what it means, not the formula again. Together with the wiring they show the same thing
-  three ways, so a reader can check one against another.
-
-`edit` keeps the captions in step with the formulas and descriptions.
+  Write the second line for every equation: what it means, not the formula again. `edit` keeps captions in step with both.
 
 ### Bookmarks and tabs
 
@@ -1000,19 +995,17 @@ canvas ────────────────────────�
  a bookmark goes to a place and a zoom        a page of its own that shows the same items again
 ```
 
-**Both are made for a landscape screen**, and so is the canvas behind them:
+**All of it is made for a landscape screen:**
 
 | | Shape | How it opens |
 |---|---|---|
 | Canvas | About 1.5 to 1.8 times as wide as tall, or your `ratio` | At full size, at Start here |
 | Dashboard and other tabs | At least 1.3 times as wide as tall, however many plots | Zoomed out until the whole page fits, but never below 0.6 |
-| Bookmarks | A window of 1400 by 850 | On their own part of the canvas, as below |
+| Bookmarks | A window of 1400 by 850 | Zoomed to fit their own part of the canvas, but never below 0.6; a larger part opens at its top left |
 
-- **The Dashboard tab** holds every plot, the `controls`, what each scenario does, the `description`, the
-  `start_here` steps and the `notes`. Its settings work: drag one, then Reset and Play. It is there whenever the
-  model has a plot.
+- **The Dashboard tab** is there whenever the model has a plot. It holds every plot, the `controls`, what each scenario does,
+  the `description`, the `start_here` steps and the `notes`. Its settings work: drag one, then Reset and Play.
 - **Bookmarks**, in Minsky's Bookmarks menu, are `00 Whole model`, `01 Start here`, then the sections in order.
-  A section is zoomed to fit the window, but never below 0.6, so that it can be read; a larger one opens at its top left.
 
 ```yaml
 canvas:
@@ -1030,13 +1023,11 @@ canvas:
   name things that are near each other.
 - A tab takes `plots`, `tables`, `controls` and `notes`. The description and the steps to try are only on the
   usual Dashboard. What each scenario does comes with `scenario` in `controls`.
-- More plots go into more columns, not further down, and settings that would make a page too tall go into a second
-  column. About six plots fit at full size and about 16 at the smallest zoom. Text is hard to read well before
-  that, so from about 10 plots split the page into tabs by question, such as `Banks` and `Jobs`.
-- Only a page with one tall thing on it, such as a single long table, can be taller than wide. Put a plot beside it.
+- About six plots fit a page at full size and about 16 at the smallest zoom, but text is hard to read well before that. From about
+  10 plots, split the page into tabs by question, such as `Banks` and `Jobs`.
+- A page with only one tall thing on it, such as a long table, is taller than wide. Put a plot beside it.
 - Minsky cannot fit a zoom to the window it is in. In a window much smaller than 1400 by 850, zoom out.
-- `edit` keeps tabs in step with the model without moving what is there. Something new goes at the bottom, or on the
-  right if the page would become too tall, and the zoom is set again to show it.
+- `edit` keeps tabs in step with the model without moving what is there. Something new goes at the bottom or on the right.
 
 ### Feedback loops
 
@@ -1064,7 +1055,7 @@ It changes the drawing, never the results. Without any settings, `build` draws t
 
 **`join_loops: false` draws every loop as a ring of its own**, in the same order and with the same words, apart from the
 sentence on how joined loops act on each other. Each equation is still worked out once, so where two loops share a
-stretch, the later one shows it as a dashed arrow such as `- - - loop 1 - - - >`. Choose by what the reader should see:
+stretch, the later one shows it as a dashed arrow such as `- - - see loop 1 - - - >`. Choose by what the reader should see:
 
 | | Use it when |
 |---|---|
@@ -1089,11 +1080,10 @@ a loop a `short_description` of two to four words, such as `Loan rate`.
 
 - Your own loops are drawn first, then the one with most equations, then any that adds an
   integral, two equations, or one that goes out and back through a single table, such as
-  repayment out of loans. Each equation is drawn once.
-- A dashed arrow, such as `- - - Banks - - - >`, stands for a step that is worked
-  out in that Godley table or on another loop, where there is no wire to draw.
+  repayment out of loans. Each equation is drawn once. Loops are numbered as they come on the canvas.
+- A dashed arrow stands for a step that has no wire to draw. `- - - adds to Loans - - - >` is a payment that a Godley table
+  adds to a stock, `takes from Loans` one that it takes out, and `see loop 2` a step worked out on that loop.
 - A loop goes in the section that lists most of its equations, and takes its other equations there with it, whatever section lists them.
-- Loops are numbered as they come on the canvas, not in the order you list them.
 - Short equations that a loop uses are joined into it from the side, as are the connections
   in a `chain_config`. With `default: planar` written out, nothing is joined.
 - In a discrete model, loops run through stocks and lags. Equations solved together
@@ -1110,24 +1100,25 @@ the equations that are neither on nor beside a drawn loop, as `{name: why}`. Fro
 
 **Put as much of the model on loops as is true of it:**
 
-1. List the loops before you arrange the canvas. Pick the two to four that carry the argument
-   and give them under `loops`, each with a `title` that says what happens, such as
-   `Interest squeezes investment`. `through` names the stocks and equations in order, each one
-   used by the next and the last by the first. A stock in a table uses the amounts of the payments that change it, so
-   write `[Cons, Dep_F]` if `Cons` is what is paid in, not a total such as `Y`. The rest are still chosen for you.
-   Two that share a stretch are drawn as one figure unless `join_loops` is false, so a pair that pulls in opposite directions, such as
-   borrowing that lifts spending and interest that cuts it, shows the argument best.
-   Write a `says` for each: one or two sentences on why a change comes back round, and when it matters. Say what
-   people do ("banks charge more, so firms invest less"), not which way each symbol goes; the arrows show that.
-   Keep a title to three to six words and `says` under about 30. If they do not fit in the loop, `build` stops and tells you.
-2. Put the equations of a loop in the same section, so that it is drawn beside its story.
+1. List the loops before you arrange the canvas. Give the two to four that carry the argument under `loops`. The rest are
+   still chosen for you.
+   - `through` names the stocks and equations in order, each one used by the next and the last by the first. A stock in a
+     table uses the amounts of the payments that change it, so write `[Cons, Dep_F]` if `Cons` is what is paid in, not a
+     total such as `Y`.
+   - `title` says what happens, in three to six words, such as `Interest squeezes investment`.
+   - `says` is one or two sentences, under about 30 words, on why a change comes back round and when it matters. Say what people do
+     ("banks charge more, so firms invest less"), not which way each symbol goes; the arrows show that. If it does not fit in
+     the loop, `build` stops and tells you.
+   - A pair that shares a stretch and pulls in opposite directions, such as borrowing that lifts spending and interest that cuts it,
+     shows an argument best.
+2. Put the equations of a loop in the same section, so that it is drawn beside its story. Add a plot of two of its variables
+   against each other (section 7).
 3. Go through `off_loops`. An equation that is `only a result` may be a missing link: if debt
    to income is only reported, should lending or interest rates respond to it? One with
    `nothing it affects comes back` is an outside force, such as a policy rate; should it
-   respond to the economy?
-4. If it `is on the loop ...`, ask for that loop under `loops`.
-5. Ignore the names that scenarios add: `scenario_now`, `scenario_from`, `scenario_until` and the parameters they change.
-6. Add a link only if you believe it. A ratio that is only plotted and a rate that is truly set
+   respond to the economy? If it `is on the loop ...`, ask for that loop under `loops`. Ignore the names that scenarios
+   add: `scenario_now`, `scenario_from`, `scenario_until` and the parameters they change.
+4. Add a link only if you believe it. A ratio that is only plotted and a rate that is truly set
    from outside belong off the loops. Check with `run` what each new link does.
 
 ### Looking at the canvas
@@ -1144,14 +1135,12 @@ view = mky.render(spec, view='Households')               # what a bookmark shows
 svg = mky.render(spec, 'svg')                            # text; needs no numpy
 ```
 
-- Look at the whole canvas first, with a `scale` such as 0.4 if it is large. Then go
-  through it a `view` or an `area` at a time, because small text cannot be read in a
-  picture of the whole. Look at each tab with the plots filled in;
-  if its text is too small to read at `scale` 1, it is too small on a screen, so split the tab.
+- Look at the whole canvas first, with a `scale` such as 0.4 if it is large. Then go through it a `view` or an `area` at a
+  time, and look at each tab with the plots filled in. Text that is too small to read at `scale` 1 is too small on a screen.
 - To choose an `area`: the canvas starts at about 40 from the left and 50 from the top, and a picture of the whole at `scale` 1 is as many pixels wide and tall as the canvas has units.
 - Check that no boxes, titles or wires run over each other, that table text is large
   enough to read, and that each section reads from left to right.
-- Fix a problem in `model.yml`: split a section, change `columns` or `spacing`, or
+- Fix a problem in `model.yml`: split a section or a tab, change `columns` or `spacing`, or
   join fewer equations (section 8). Then `build` and `render` again.
 - Variables show their opening values, or their last ones after a run. `values=False` leaves the numbers out, which
   also works for a model that cannot be run yet.
@@ -1903,12 +1892,19 @@ compile again: some mistakes, such as an algebraic loop, can only be looked for 
 | `its width in Minsky is not known` | `render` cannot place that character. Use another, or its LaTeX name. |
 | `would both be shown as` | Two names look the same in Minsky. Rename one or set `minsky_name`. |
 
+Two mean that the books do not balance. The file can still be built, and Minsky runs it, but `verify` lists them under
+`errors` and its `ok` is false. `check` and the other functions give them as warnings, because a file made by someone else may
+have them:
+
+| Message | Fix |
+|---|---|
+| `row ... does not balance` | Check the signs against section 6, or write the row as a payment. |
+| `opening balances are out by N` | Leave out the `initial` of net worth, or correct another by N. |
+
 Warnings do not stop it, but each one means something is probably wrong:
 
 | Warning | Fix |
 |---|---|
-| `row ... does not balance` | Check the signs against section 6. |
-| `opening balances are out by N` | Leave out the `initial` of net worth, or correct another by N. |
 | `units: ... is in A, but ... is in B` | Two things are added, compared or set equal that cannot be. Correct the formula, or the `unit` if that is wrong. See section 3. |
 | `units: parameter ... works out in 1/$` | It multiplies an amount of money where a ratio is meant. If it is meant, give the parameter that unit. |
 | `parameter ... is not used by anything` | A forgotten term in a formula, or a parameter to delete. |
@@ -1917,7 +1913,7 @@ Warnings do not stop it, but each one means something is probably wrong:
 | `... is the end of a text cut off at a comma` | Put the whole text in quotes. See section 5. |
 | `is almost never true` | `==` on something that moves without a break. Use `<` or `>`. |
 | `chooses between cases 0 to N, but is ...` | The setting is not one of the cases, so it is rounded or held at the last. |
-| `... is not used` | A misspelled key, which has no effect until corrected. `presets` and `experiments` have none either: write `scenarios`. |
+| `... is not used` | A key that is misspelled or does not exist. It has no effect until corrected. `presets` and `experiments` have none either: write `scenarios`. |
 | `y1min is left out` | Remove it. The right-hand axis then sets its own lower end. |
 | `is shown one step late` | A formula puts a whole series in a variable of its own. Write that part directly where it is used. |
 | `could not confirm that every definition of X agrees` | X appears twice in a form that cannot be compared. Check it by eye. |

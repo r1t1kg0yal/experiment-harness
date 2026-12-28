@@ -10,8 +10,8 @@ parameters:
   alpha_1: {default: 0.7, description: Propensity to consume out of income}
   alpha_2: {default: 0.3, description: Propensity to consume out of wealth}
   theta: {default: 0.2, description: Tax rate}
-  mu_N: {default: 0.18, description: Propensity to import, north}
-  mu_S: {default: 0.25, description: Propensity to import, south}
+  mu_N: {default: 0.18, description: "Propensity to import, north"}
+  mu_S: {default: 0.25, description: "Propensity to import, south"}
   "G_0_{c}": {default: 20, description: "Government spending, {c}"}
 
 state_variables:

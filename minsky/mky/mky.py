@@ -599,7 +599,7 @@ SIMULATION = {'step_min': 'stepMin', 'step_max': 'stepMax', 'n_steps': 'nSteps',
               'order': 'order', 'implicit': 'implicit', 'time_unit': 'timeUnit', 'tmax': 'tmax', 't0': 't0'}
 SIM_DEFAULT = {'step_min': 0, 'step_max': 0.01, 'n_steps': 1, 'rtol': 0.01, 'atol': 0.001, 'order': 4,
                'implicit': False, 'time_unit': '', 'tmax': math.inf, 't0': 0, 'check_units': False}
-ABOUT = ('reference', 'version', 'date', 'category', 'categories')      # model facts kept in its description
+ABOUT = ('reference', 'version', 'date', 'category')      # model facts kept in its description
 FACTS = ('unit', 'category', 'source')                                  # variable facts kept in its help text
 DASHES = ('solid', 'dash', 'dot', 'dashDot')
 LEGENDS = ('outside', 'left', 'right', False)
@@ -639,7 +639,8 @@ def as_shown(label):
 
 
 def entries(section, spec):
-    """A named section as (name, dict) pairs; accepts a mapping or a list of {name: ...}."""
+    """A named section as (name, dict) pairs; accepts a mapping or a list of {name: ...}, and Y: C + I for Y: {formula: C + I}."""
+    main = {'parameters': 'default', 'state_variables': 'initial'}.get(section, 'formula')
     block = spec.get(section) or {}
     if not isinstance(block, dict) and not (isinstance(block, list) and all(isinstance(b, dict) for b in block)):
         raise MkyError(f"{section} gives each name its settings, such as {{Y: {{{'formula: C + I' if section == 'equations' else 'initial: 100' if section == 'state_variables' else 'default: 1'}}}}}")
@@ -647,7 +648,7 @@ def entries(section, spec):
     for k, v in pairs:
         if not isinstance(k, str) or not re.fullmatch(r'[^\W\d]\w*', k):
             raise MkyError(f'{section}: {k!r} is not a usable name; use letters, digits and _ (quote it in YAML)')
-        yield k, v if isinstance(v, dict) else {'value': v}
+        yield k, v if isinstance(v, dict) else {main: v}
 
 
 def near(name, names):
@@ -688,7 +689,7 @@ class Model:
         if not all(isinstance(d, dict) for d in spec.get('derivatives') or []):
             raise MkyError('derivatives is a list, with entries such as {state_for: K, formula: I - delta * K}')
         spec = repeat(spec)
-        self.files, self.warnings, self.bad = files or {}, unused_keys(spec), Gather()
+        self.files, self.warnings, self.unbalanced, self.bad = files or {}, unused_keys(spec), [], Gather()
         written = spec                                                  # as its author wrote it
         spec = with_payments(spec, self.bad)
         before, self.worked_out = with_net_worth(spec)
@@ -752,12 +753,12 @@ class Model:
 
     def _variables(self):
         def note(name, d):
-            text = str(d.get('detailed_description') or d.get('description') or '').strip()
+            text = str(d.get('description') or '').strip()
             facts = [f'{k.capitalize()}: {str(d[k]).strip()}' for k in FACTS if d.get(k)]
             self.info[name] = {'label': d.get('minsky_name') or display(name), 'tip': str(d.get('short_description') or ''),
                                'text': '\n'.join([text] * bool(text) + facts), 'about': text, 'unit': minsky_unit(d.get('unit'))}
         for n, d in entries('parameters', self.spec):
-            v = d.get('default', d.get('value'))
+            v = d.get('default')
             if v is None and not d.get('series'):
                 self.bad.found.append(f'parameter {n} has no default')
             self.params[n] = {'value': float(v or 0), 'range': d.get('range')}
@@ -765,31 +766,30 @@ class Model:
                 self.params[n]['series'] = tuple((str(k), None if x is None or x != x else float(x)) for k, x in d['series'].items())
             note(n, d)
         for n, d in entries('state_variables', self.spec):
-            v = d.get('initial', d.get('value', 0))
+            v = d.get('initial', 0)
             self.states[n] = v if isinstance(v, str) and not _is_number(v) else float(v or 0)
             note(n, d)
         for n, d in entries('equations', self.spec):
             self.eqs[n] = ('num', 0.0)
             note(n, d)
             with self.bad:
-                if 'formula' not in d and 'value' not in d:
+                if 'formula' not in d:
                     raise MkyError(f'equation {n} has no formula')
                 try:
-                    self.eqs[n] = parse(d.get('formula', d.get('value')))
+                    self.eqs[n] = parse(d['formula'])
                 except MkyError as e:
                     raise MkyError(f'equation {n}: {e}') from None
-        targets = dict(entries('algebraic_variables', self.spec))
         for d in self.spec.get('data_sources') or []:
             n = d['target']
             self.eqs[n] = ('data', str(d.get('name') or n), data_points(d, self.files))
-            note(n, targets.get(n) or d)
+            note(n, d)
         seen = [n for part in (self.params, self.states, self.eqs) for n in part]
         double = sorted({n for n in seen if seen.count(n) > 1})
         if double:
             self.bad.found.append(f"defined more than once: {', '.join(double)}")
 
         for d in self.spec.get('derivatives') or []:
-            n = d.get('state_for') or d.get('stock')
+            n = d.get('state_for')
             with self.bad:
                 if n not in self.states:
                     raise MkyError(f"derivatives: state_for is {n!r}, which is not a state variable")
@@ -806,33 +806,23 @@ class Model:
     def _tables(self):
         block = self.spec.get('godley_tables') or {}
         self.tables, helpers, self.cells = [], {}, {}
-        declared = block.get('tables') or [] if block.get('enabled', True) else []
+        declared = block.get('tables') or []
         for t in declared:
             cols = columns_of(t)
             table = {'name': str(t['name']), 'title': str(t.get('display_name') or t['name']), 'cols': cols, 'rows': {},
                      'about': ' '.join(str(t.get('description') or '').split())}
             for f in t.get('flows') or []:
                 for col, term in (f.get('entries') or {}).items():
-                    label = str(f.get('label') or f.get('name') or '')
+                    label = str(f.get('label') or '')
                     with self.bad:
                         try:
                             term = parse(term)
                         except MkyError as e:
                             raise MkyError(f"Godley table {t['name']}, {label or 'a flow'}: {e}") from None
-                        self._entry(table, helpers, col, label, term, 1)
+                        self._entry(table, helpers, col, label, term)
             self.tables.append(table)
-        by_name = {t['name']: t for t in self.tables}
-        if len(by_name) < len(self.tables):
+        if len({t['name'] for t in self.tables}) < len(self.tables):
             raise MkyError('two Godley tables share a name')
-        if self.tables:
-            for d in self.spec.get('derivatives') or []:
-                for g in d.get('godley') or []:
-                    with self.bad:
-                        if g.get('table') not in by_name:
-                            raise MkyError(f"derivative of {d.get('state_for')}: no Godley table named {g.get('table')!r}")
-                        for x in g.get('transactions') or []:
-                            self._entry(by_name[g['table']], helpers, d.get('state_for') or d.get('stock'),
-                                        str(x.get('label') or ''), parse(x['term']), -1 if x.get('sign') == '-' else 1)
         for t in self.tables:
             for col, _ in t['cols']:
                 if col in self.eqs or col in self.params:
@@ -842,7 +832,7 @@ class Model:
                     self.info[col] = {'label': display(col), 'tip': '', 'text': '', 'unit': ''}
         self.stocks = {c for t in self.tables for c, _ in t['cols']}
 
-    def _entry(self, table, helpers, col, label, term, sign):
+    def _entry(self, table, helpers, col, label, term):
         """Add a term to a table. Minsky holds one flow per cell, so sums become several rows."""
         if col not in dict(table['cols']):
             raise MkyError(f"Godley table {table['name']} has no column {col}{near(col, dict(table['cols']))}")
@@ -855,7 +845,7 @@ class Model:
                 self.cells[flow] = f"Godley table {table['name']}, {label or 'a flow'}"
                 self.info[flow] = {'label': display(flow), 'tip': '', 'text': f'Godley flow: {show(atom)}', 'unit': ''}
             row = table['rows'].setdefault((label, flow), {})
-            row[col] = row.get(col, 0) + sign * k
+            row[col] = row.get(col, 0) + k
 
     def _exact_openings(self):
         """Minsky rounds a number typed as an opening balance to six digits, so longer ones become parameters."""
@@ -1009,9 +999,10 @@ class Model:
             for (label, flow), row in t['rows'].items():
                 gap = sum(SIDE[sides[c]] * k for c, k in row.items())
                 if abs(gap) > 1e-9:
-                    self.warnings.append(f"Godley table {t['name']}: row '{label}' ({flow}) does not balance")
+                    self.unbalanced.append(f"Godley table {t['name']}: row '{label}' ({flow}) does not balance")
         for name, gap in self.opening_gaps(self.start()).items():
-            self.warnings.append(f'Godley table {name}: opening balances are out by {gap:g}')
+            self.unbalanced.append(f'Godley table {name}: opening balances are out by {gap:g}')
+        self.warnings += self.unbalanced                                # Minsky runs such a file, so only verify refuses it
         for n in sorted(self.stocks):
             forms = [(f"table {t['name']}", self.net_flow(t, n)) for t in self.tables if n in dict(t['cols'])]
             if n in self.derivs:
@@ -1060,7 +1051,7 @@ class Model:
     def _plots(self):
         self.plots = []
         block = self.spec.get('minsky_plots') or {}
-        for i, w in enumerate((block.get('widgets') or []) if block.get('enabled', True) else []):
+        for i, w in enumerate(block.get('widgets') or []):
             ports, title = w.get('ports') or {}, str(w.get('title') or '')
 
             def pen(p):
@@ -1068,8 +1059,6 @@ class Model:
                 if p.get('variable') not in self.info:
                     self.bad.found.append(f"plot '{title or i + 1}' uses {p.get('variable')!r}, which is not defined{near(p.get('variable'), self.info)}")
                 style = {k: p[k] for k in ('color', 'width', 'dash') if p.get(k) is not None}
-                if 'color' not in style and isinstance(p.get('pen'), int):
-                    style['color'] = hex_colour(PALETTE[p['pen'] % len(PALETTE)])
                 if not re.fullmatch('#[0-9a-fA-F]{6}', style.get('color', '#000000')):
                     raise MkyError(f"plot '{title or i + 1}': colour {style['color']!r} should look like \"#1f77b4\"")
                 if style.get('dash', 'solid') not in DASHES:
@@ -1077,15 +1066,14 @@ class Model:
                 return p['variable'], str(p.get('label') or ''), tuple(sorted(style.items()))
             x = ports.get('x')
             x = x[0] if isinstance(x, list) and x else x
-            options = {k: v for k, v in {**w, **(w.get('options') or {})}.items() if k in PLOT_OPTIONS and v is not None}
-            if options.get('legend') in (True, 'boundingBox'):
+            options = {k: v for k, v in (w.get('options') or {}).items() if k in PLOT_OPTIONS and v is not None}
+            if options.get('legend') is True:
                 options['legend'] = 'outside'
             if options.get('legend', False) not in LEGENDS:
                 raise MkyError(f"plot '{title or i + 1}': legend is {options['legend']!r}; use outside, left, right or false")
             if options.pop('y1min', None) is not None:
                 self.warnings.append(f"plot '{title or i + 1}': y1min is left out, because Minsky then hides the lines on the right-hand axis")
-            every = {**w, **(w.get('options') or {})}
-            marks = every.get('markers', [] if x and x not in ('t', 'time') else [n for n in (STARTS, ENDS) if n in self.eqs]) or []
+            marks = w.get('markers', [] if x and x not in ('t', 'time') else [n for n in (STARTS, ENDS) if n in self.eqs]) or []
             marks = marks if isinstance(marks, list) else [marks]
             for n in marks:
                 if n not in self.info or 'series' in self.params.get(n, {}):
@@ -1233,7 +1221,6 @@ class Model:
         """The named way of joining equations, as {equation: the equation it is drawn into}."""
         named = self.chains.get('named_configurations') or {}
         key = str(name)
-        key = key[7:] if key.startswith('author_') and key[7:] in named else key
         if key in named:
             return self._authored(key, named[key])
         if key == 'planar':
@@ -1252,15 +1239,9 @@ class Model:
                        + ''.join(f', {n}' for n in named))
 
     def _authored(self, key, config):
-        alias = {str(d[k]): d.get('state_for') or d.get('stock') for d in self.spec.get('derivatives') or [] for k in ('name', 'symbol') if d.get(k)}
         wanted = [pair for path in config.get('chains') or [] for pair in zip(path, path[1:])]
-        for a, b in (config.get('equation_chains') or {}).items():
-            b = b.get('chains_to') if isinstance(b, dict) else b
-            b = b if isinstance(b, list) else [b] if b else []
-            wanted += [(a, x) for x in b]
         links = {}
         for a, b in wanted:
-            a, b = alias.get(a, a), alias.get(b, b)
             for n in (a, b):
                 if n not in self.info:
                     raise MkyError(f'chain {key}: {n!r} is not defined')
@@ -1962,7 +1943,7 @@ def with_net_worth(spec):
     Net worth without an opening value is worked out from the rest of its table. Returns the spec and the names worked out.
     """
     tables, states, made = (spec.get('godley_tables') or {}).get('tables') or [], dict(entries('state_variables', spec)), []
-    given = lambda n: states.get(n, {}).get('initial', states.get(n, {}).get('value'))
+    given = lambda n: states.get(n, {}).get('initial')
     waiting = []
     for t in tables:
         own = columns_of(t)
@@ -2035,7 +2016,7 @@ def scenario_menu(spec, files):
         if n in known:
             raise MkyError(f'{n} is a name that scenarios need for themselves; rename yours')
     for n, d in states.items():
-        v = d.get('initial', d.get('value'))
+        v = d.get('initial')
         moved_ = [x for x in names_in(parse(v)) if x in bases] if isinstance(v, str) and not _is_number(v) else []
         if moved_:
             raise MkyError(f'scenarios change {moved_[0]}, which sets the opening value of {n}. A stock opens before any scenario acts, '
@@ -2081,7 +2062,7 @@ def scenario_menu(spec, files):
     def slider_for(n, d):
         if n not in bases:
             return n, d
-        more = {k: f'Baseline value. {d[k]}' for k in ('description', 'short_description', 'detailed_description') if d.get(k)}
+        more = {k: f'Baseline value. {d[k]}' for k in ('description', 'short_description') if d.get(k)}
         return bases[n], {**d, **(more or {'description': f'Baseline value of {n}'}), **({'minsky_name': f"{d['minsky_name']} base"} if d.get('minsky_name') else {})}
     menu = {SCENARIO: {'default': 0, 'range': [0, len(names) - 1], 'description': ', '.join(f'{k} {n}' for k, n in enumerate(names))}}
     lines = [f"0 {names[0]}: {cases[0].get('description') or 'the model as written'}"]
@@ -2180,19 +2161,19 @@ class Lowering:
         self.states = {n: dict(d) for n, d in entries('state_variables', spec)}
         given = dict(entries('equations', spec))
         self.before = {n: float(d['initial']) for n, d in given.items() if d.get('initial') is not None}
-        self.info = {n: {k: v for k, v in d.items() if k not in ('formula', 'value', 'initial')} for n, d in given.items()}
+        self.info = {n: {k: v for k, v in d.items() if k not in ('formula', 'initial')} for n, d in given.items()}
         data, wanted = spec.get('data') or {}, spec.get('estimates') or {}
         names = data.get('series') or []
         self.taken = {*self.params, *self.states, *given}
         self.names = {*self.taken, *names, *(b for d in wanted.values() for b in d.get('x') or {})}
-        bad, self.eqs, self.rates, self.aka = Gather(), {}, {}, {}
+        bad, self.eqs, self.rates = Gather(), {}, {}
         for n, d in given.items():
             with bad:
-                if 'formula' not in d and 'value' not in d:
+                if 'formula' not in d:
                     raise MkyError(f'equation {n} has no formula')
-                self.eqs[n] = self.parse(f'equation {n}', d.get('formula', d.get('value')))
+                self.eqs[n] = self.parse(f'equation {n}', d['formula'])
         for d in spec.get('derivatives') or []:
-            n = d.get('state_for') or d.get('stock')
+            n = d.get('state_for')
             with bad:
                 if n in self.rates:
                     raise MkyError(f'{n} has two derivatives')
@@ -2201,7 +2182,6 @@ class Lowering:
                 if 'formula' not in d:
                     raise MkyError(f'derivative of {n} has no formula')
                 self.rates[n] = self.parse(f'derivative of {n}', d['formula'])
-                self.aka[n] = {k: v for k, v in d.items() if k not in ('stock', 'godley')}
         bad.stop()
         if self.discrete and spec.get('data_sources'):
             raise MkyError('data_sources are read in continuous time; in a discrete model use data, or Piecewise with t')
@@ -2318,7 +2298,7 @@ class Lowering:
 
     def at(self, a, i):
         """A formula in the observed values of period i."""
-        env = {n: float(d.get('default', d.get('value', 0)) or 0) for n, d in self.params.items()}
+        env = {n: float(d.get('default') or 0) for n, d in self.params.items()}
         a = rewrite(undelta(a), lambda x: None if x[0] not in ('var', 'lag') or x[0] == 'var' and x[1] in env else
                     V(x[1]) if x[1] in env else N(self.past(x[1], i - (x[2] if x[0] == 'lag' else 0))))
         try:
@@ -2443,8 +2423,7 @@ class Lowering:
     def tables(self):
         """Every table with its cells parsed, transactions written under derivatives included."""
         block = self.spec.get('godley_tables') or {}
-        self.books = [dict(t) for t in (block.get('tables') or [] if block.get('enabled', True) else [])]
-        by_name = {t['name']: t for t in self.books}
+        self.books = [dict(t) for t in (block.get('tables') or [])]
         self.net = {}
         for t in self.books:
             t['flows'] = [dict(f) for f in t.get('flows') or []]
@@ -2453,17 +2432,9 @@ class Lowering:
                     col = col['name'] if isinstance(col, dict) else col
                     self.states.setdefault(col, {})
                     self.net.setdefault(col, (t['name'], []))
-        for d in self.spec.get('derivatives') or [] if self.books else []:
-            for g in d.get('godley') or []:
-                if g.get('table') not in by_name:
-                    raise MkyError(f"derivative of {d.get('state_for')}: no Godley table named {g.get('table')!r}")
-                for x in g.get('transactions') or []:
-                    sign = '-' if x.get('sign') == '-' else ''
-                    by_name[g['table']]['flows'].append({'label': x.get('label') or '',
-                                                         'entries': {d.get('state_for') or d.get('stock'): f"{sign}({x['term']})"}})
         for t in self.books:
             for f in t['flows']:
-                where = f"Godley table {t['name']}, {f.get('label') or f.get('name') or 'a flow'}"
+                where = f"Godley table {t['name']}, {f.get('label') or 'a flow'}"
                 f['entries'] = {c: self.parse(where, x) for c, x in (f.get('entries') or {}).items()}
                 for c, a in f['entries'].items():
                     if c in self.net and self.net[c][0] == t['name']:
@@ -2592,7 +2563,7 @@ class Lowering:
             self.states[self.clock] = {'initial': 0, 'description': 'Periods since the start'}
             rates[self.clock] = N(1)
             self.sections['Timing'].append(self.clock)
-        self.derivatives = [{**self.aka.get(n, {}), 'state_for': n, 'formula': show(a)} for n, a in rates.items()]
+        self.derivatives = [{'state_for': n, 'formula': show(a)} for n, a in rates.items()]
 
     def before_start(self, n, k):
         v = self.past(n, self.start - k)
@@ -2614,7 +2585,7 @@ class Lowering:
         return 0.0
 
     def open_stocks(self):
-        known = {n: float(d.get('default', d.get('value', 0)) or 0) for n, d in self.params.items() if 'series' not in d}
+        known = {n: float(d.get('default') or 0) for n, d in self.params.items() if 'series' not in d}
         busy = []
 
         def settle(n):
@@ -2624,7 +2595,7 @@ class Lowering:
                 raise MkyError(f'initial values depend on each other: {" -> ".join(busy[busy.index(n):] + [n])}')
             busy.append(n)
             d = self.states[n]
-            v = d.get('initial', d.get('value', 0))
+            v = d.get('initial', 0)
             if v == 'data':
                 self.from_data.add(n)
                 v = self.before_start(n, 1)
@@ -2897,40 +2868,38 @@ def unpack_series(text):
         return None
 
 
-# Keys that mean something here, then keys other tools read from the same file.
-_DOC = 'description short_description detailed_description minsky_name unit category source'
-KEYS = {k: (set(a.split()), set(b.split())) for k, (a, b) in {
+# The keys of each part of a spec. unused_keys warns about any other.
+_DOC = 'description short_description minsky_name unit category source'
+KEYS = {k: {*v.split()} for k, v in {
     '': ('name type description author metadata parameters state_variables equations derivatives data_sources '
-         'algebraic_variables godley_tables minsky_plots chain_config canvas simulation notes unsupported '
-         'data sample estimates for_each scenarios payments expect ' + ' '.join(ABOUT),
-         'layout mode simulation_config default_plot estimator_config dsl_emit_order'),
-    'parameters': (_DOC + ' default value range series', 'type label symbol'),
-    'state_variables': (_DOC + ' initial value', 'label symbol'),
-    'equations': (_DOC + ' formula value initial', 'label symbol'),
-    'data': ('file series', 'description source'),
-    'sample': ('start end frequency', ''),
-    'estimate': ('y x from to', 'description'),
-    'algebraic_variables': (_DOC, 'label symbol'),
-    'derivatives': ('state_for stock formula godley', 'name symbol ' + _DOC),
-    'data_sources': ('name target ' + _DOC, ''),
-    'payment': ('label from to amount using for changes', 'description'),
-    'expect': ('says scenario set until measure minus above below between steady within', ''),
-    'godley table': ('name display_name account flows asset_columns liability_columns equity_column equity_columns other_columns description',
-                     'label'),
-    'godley flow': ('name label entries', 'description'),
-    'godley block': ('table transactions', 'asset_class'),
-    'transaction': ('term label sign', 'description'),
-    'plot': ('title ports width height options description markers ' + ' '.join(PLOT_OPTIONS), 'id column row order'),
-    'plot options': ('markers ' + ' '.join(PLOT_OPTIONS), 'autoscale'),
-    'pen': ('variable label color width dash pen', ''),
-    'chain_config': ('default named_configurations', 'architecture author chains'),
-    'chain': ('label description equation_chains chains', ''),
-    'canvas': ('tables plots spacing arrange ratio columns bookmarks loops join_loops captions start_here controls sections views tabs', ''),
-    'loop': ('title through says', ''),
-    'view': ('title show', ''),
-    'tab': ('title plots tables controls notes', ''),
-    'section': ('title note equations tables plots', 'made'),
-    'simulation': (' '.join(SIM_DEFAULT), 'mode gs_max_iter gs_relax'),
+         'godley_tables minsky_plots chain_config canvas simulation notes unsupported '
+         'data sample estimates for_each scenarios payments expect ' + ' '.join(ABOUT)),
+    'parameters': _DOC + ' default range series',
+    'state_variables': _DOC + ' initial',
+    'equations': _DOC + ' formula initial',
+    'data': 'file series',
+    'sample': 'start end frequency',
+    'estimate': 'y x from to',
+    'derivatives': 'state_for formula',
+    'data_sources': 'name target ' + _DOC,
+    'payment': 'label from to amount using for changes',
+    'expect': 'says scenario set until measure minus above below between steady within',
+    'godley_tables': 'tables',
+    'godley table': 'name display_name account flows asset_columns liability_columns equity_column equity_columns other_columns description',
+    'godley flow': 'label entries',
+    'minsky_plots': 'widgets',
+    'plot': 'title ports width height options description markers',
+    'ports': 'y_left y_right x',
+    'plot options': ' '.join(PLOT_OPTIONS),
+    'pen': 'variable label color width dash',
+    'chain_config': 'default named_configurations',
+    'chain': 'label description chains',
+    'canvas': 'tables plots spacing arrange ratio columns bookmarks loops join_loops captions start_here controls sections views tabs',
+    'loop': 'title through says',
+    'view': 'title show',
+    'tab': 'title plots tables controls notes',
+    'section': 'title note equations tables plots',
+    'simulation': ' '.join(SIM_DEFAULT),
 }.items()}
 
 
@@ -2940,13 +2909,13 @@ def unused_keys(spec):
 
     def look(where, kind, d):
         if isinstance(d, dict):
-            used, others = KEYS[kind]
             for k in d:
-                if k not in used and k not in others and d[k] is None:
+                if k not in KEYS[kind] and d[k] is None:
                     out.append(f'{where}{k!r} is the end of a text cut off at a comma; put the whole text in quotes')
-                elif k not in used and k not in others:
-                    near = difflib.get_close_matches(str(k), used, 1)
-                    out.append(f"{where}{k!r} is not used" + (f' (did you mean {near[0]}?)' if near else ''))
+                elif k not in KEYS[kind]:
+                    near = difflib.get_close_matches(str(k), KEYS[kind], 1)
+                    out.append(f"{where}{k!r} is not used" + ('; put it under options' if kind == 'plot' and k in PLOT_OPTIONS else
+                                                             f' (did you mean {near[0]}?)' if near else ''))
 
     for k in spec:
         if str(k).startswith('tensor'):
@@ -2956,11 +2925,12 @@ def unused_keys(spec):
     instead = {'presets': 'scenarios', 'experiments': 'scenarios', 'plots': 'minsky_plots'}
     look('', '', {k: v for k, v in spec.items() if k not in instead})
     out += [f'{k!r} is not used; write {v} instead' for k, v in instead.items() if k in spec and not (k == 'plots' and v in spec)]
-    for section in ('parameters', 'state_variables', 'equations', 'algebraic_variables'):
+    for section in ('parameters', 'state_variables', 'equations'):
         for n, d in entries(section, spec):
             look(f'{section}.{n}: ', section, d)
     for d in spec.get('data_sources') or []:
         look(f"data source {d.get('name')}: ", 'data_sources', d)
+    look('godley_tables: ', 'godley_tables', spec.get('godley_tables'))
     for t in (spec.get('godley_tables') or {}).get('tables') or []:
         if not isinstance(t, dict) or not t.get('name'):
             raise MkyError('each Godley table needs a name: {name: Bank, asset_columns: [...], liability_columns: [...], equity_column: ...}')
@@ -2968,18 +2938,15 @@ def unused_keys(spec):
             raise MkyError(f"Godley table {t['name']}: flows is a list, with entries such as {{label: Wages, entries: {{Dep_F: -Wages, NW_F: -Wages}}}}")
         look(f"Godley table {t.get('name')}: ", 'godley table', t)
         for f in t.get('flows') or []:
-            look(f"Godley table {t.get('name')}, flow {f.get('label') or f.get('name')}: ", 'godley flow', f)
+            look(f"Godley table {t.get('name')}, flow {f.get('label')}: ", 'godley flow', f)
     for key, kind in (('payments', 'payment'), ('expect', 'expect')):
         for k, d in enumerate(spec.get(key) if isinstance(spec.get(key), list) else [], 1):
             look(f"{key}, {d.get('label') or d.get('says') or k}: " if isinstance(d, dict) else '', kind, d)
     for d in spec.get('derivatives') or []:
-        where = f"derivative of {d.get('state_for') or d.get('stock')}: "
-        look(where, 'derivatives', d)
-        for g in d.get('godley') or []:
-            look(where, 'godley block', g)
-            for x in g.get('transactions') or []:
-                look(where, 'transaction', x)
+        look(f"derivative of {d.get('state_for')}: ", 'derivatives', d)
+    look('minsky_plots: ', 'minsky_plots', spec.get('minsky_plots'))
     for w in (spec.get('minsky_plots') or {}).get('widgets') or []:
+        look(f"plot {w.get('title')!r}: ", 'ports', w.get('ports'))
         look(f"plot {w.get('title')!r}: ", 'plot', w)
         look(f"plot {w.get('title')!r}: ", 'plot options', w.get('options'))
         for p in [p for k in ('y_left', 'y_right') for p in (w.get('ports') or {}).get(k) or []]:
@@ -2989,7 +2956,7 @@ def unused_keys(spec):
         look(f'chain {n}: ', 'chain', c)
     look('canvas: ', 'canvas', spec.get('canvas'))
     for c in (spec.get('canvas') or {}).get('sections') or []:
-        look(f"canvas section {c.get('title')!r}: ", 'section', c)
+        look(f"canvas section {c.get('title')!r}: ", 'section', {k: v for k, v in c.items() if k != 'made'})        # made: written by lower()
     for key, kind in (('loops', 'loop'), ('views', 'view'), ('tabs', 'tab')):
         for c in given if isinstance(given := (spec.get('canvas') or {}).get(key), list) else []:
             look(f"canvas.{key} {c.get('title')!r}: " if isinstance(c, dict) else '', kind, c)
@@ -3843,10 +3810,17 @@ def bend(start, end, ts=None):
     return [tuple((1 - t) ** 3 * a + 3 * t * (1 - t) ** 2 * b + 3 * t * t * (1 - t) * c + t ** 3 * e for a, b, c, e in zip(*p)) for t in ts]
 
 
+def step(m, before, n, elsewhere):
+    """What a dashed arrow into n says: how the one before changes a stock in its table, or the loop that works n out."""
+    if n not in m.stocks:
+        return elsewhere[n]
+    return {1: 'adds to', -1: 'takes from', 0: 'changes'}[m.effect(before, n)] + f" {m.info[n]['label']}"
+
+
 def stops(d, loop, new, elsewhere):
     """
     The icons along a loop. An equation in new is entered where it uses the one before it. The others are worked
-    out in a table or on another loop, so a dashed link names that place and the last of them follows it.
+    out in a table or on another loop, so a dashed link says what happens there and the last of them follows it.
     """
     first = next((i for i, n in enumerate(loop) if n in new and loop[i - 1] not in new), 0)
     loop, out = loop[first:] + loop[:first], []
@@ -3854,7 +3828,7 @@ def stops(d, loop, new, elsewhere):
         before, after = loop[i - 1], loop[(i + 1) % len(loop)]
         if n not in new:
             if before in new or elsewhere[before] != elsewhere[n]:
-                out.append(Stop(d, text=elsewhere[n]))
+                out.append(Stop(d, text=step(d.m, before, n, elsewhere)))
             if after in new or elsewhere[after] != elsewhere[n]:
                 out.append(Stop(d, Node('var', 0, name=n)))
             continue
@@ -4020,7 +3994,7 @@ def lane_stops(d, names, before, after, new, elsewhere, taps):
         prev, following = names[i - 1] if i else before, names[i + 1] if i + 1 < len(names) else after
         if n not in new:
             if prev in new or elsewhere[prev] != elsewhere[n]:
-                out.append((n, Stop(d, text=elsewhere[n])))
+                out.append((n, Stop(d, text=step(d.m, prev, n, elsewhere))))
             if following in new or elsewhere[following] != elsewhere[n]:
                 out.append((n, Stop(d, Node('var', 0, name=n))))
             continue
@@ -4307,8 +4281,8 @@ def single(d, k, loop, new, elsewhere):
 def loop_blocks(d):
     """The loops, joined where they share a stretch, each over the equations worked out on it."""
     m = d.m
-    elsewhere = {c: t['title'] for t in reversed(m.tables) for c, _ in t['cols']}
-    elsewhere.update({n: f'loop {k}' for k, (_, new) in enumerate(m.loops, 1) for n in new})
+    elsewhere = {c: c for c in m.stocks}
+    elsewhere.update({n: f'see loop {k}' for k, (_, new) in enumerate(m.loops, 1) for n in new})
     out, taken = {}, {k: f for f in m.figures for k in f['numbers']}
     for k, (loop, new) in enumerate(m.loops, 1):
         f = taken.get(k)
@@ -5611,7 +5585,7 @@ def edit_tabs(r, d, old, called):
 
 def unused_parameters(spec, known):
     """Warnings for parameters that no formula, table, estimate, plot or scenario's value mentions."""
-    skip = {'description', 'detailed_description', 'short_description', 'label', 'says', 'note', 'title', 'unit', 'source', 'category', 'minsky_name', 'latex'}
+    skip = {'description', 'short_description', 'label', 'says', 'note', 'title', 'unit', 'source', 'category', 'minsky_name', 'latex'}
 
     def words(x):
         if isinstance(x, dict):
@@ -5662,7 +5636,7 @@ class Units:
 
     def __init__(self, spec):
         self.spec, self.steps = spec, spec.get('type') in ('discrete', 'stepped')
-        self.declared = {n: d.get('unit') for k in ('parameters', 'state_variables', 'equations', 'algebraic_variables') for n, d in entries(k, spec)}
+        self.declared = {n: d.get('unit') for k in ('parameters', 'state_variables', 'equations') for n, d in entries(k, spec)}
         self.given = {n: dimensions(u) for n, u in self.declared.items()}
         bases = dict.fromkeys(['$', *(b for d in self.given.values() for b in d or {})])
         self.formulas, self.clash, self.met = self._formulas(), {}, {}
@@ -5677,16 +5651,16 @@ class Units:
         def read(text):
             return Parser(text, names).parse()
         block = self.spec.get('godley_tables') or {}
-        self.tables = [t for t in block.get('tables') or [] if block.get('enabled', True)]
+        self.tables = block.get('tables') or []
         for t in self.tables:
             for f in t.get('flows') or []:
                 for c, text in (f.get('entries') or {}).items():
-                    out.append((f"Godley table {t['name']}, {f.get('label') or f.get('name') or 'a flow'}", ('rate', c), read(text)))
+                    out.append((f"Godley table {t['name']}, {f.get('label') or 'a flow'}", ('rate', c), read(text)))
         for d in self.spec.get('derivatives') or []:
-            n = d.get('state_for') or d.get('stock')
+            n = d.get('state_for')
             out.append((f'derivative of {n}', ('rate', n), read(d['formula'])))
         for n, d in entries('equations', self.spec):
-            out.append((f'equation {n}', ('var', n), read(d.get('formula', d.get('value')))))
+            out.append((f'equation {n}', ('var', n), read(d['formula'])))
         for n, d in entries('state_variables', self.spec):
             v = d.get('initial')
             if isinstance(v, str) and not _is_number(v):
@@ -6183,7 +6157,7 @@ def verify(spec, files=None, progress=None):
     try:
         build(spec, files)
         m = Model(spec, files)
-        out['warnings'] = list(m.warnings)
+        out['errors'], out['warnings'] = list(m.unbalanced), [w for w in m.warnings if w not in m.unbalanced]
         env = m.start()
         out['net_worth'] = {n: env[n] for n in m.worked_out if n in env}
         runner, seen = Runner(spec, files), {}

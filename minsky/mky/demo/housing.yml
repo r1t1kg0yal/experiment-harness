@@ -34,6 +34,11 @@ derivatives:
   - {state_for: P, formula: k_P * Gap}
   - {state_for: M, formula: Loans}
   - {state_for: H, formula: Starts - wear * H}
+expect:
+  - {measure: min P, until: 30, above: 0.8, says: The first price falls are mild}
+  - {measure: min P, below: 0.5, says: Later falls are far deeper}
+  - {set: {a_cr: 0}, measure: min P, above: 0.95, says: Prices hardly swing if new loans do not bid for homes}
+  - {set: {s_1: 0}, measure: min P, above: 1, says: "If builders ignore prices, there is no bust"}
 minsky_plots:
   widgets:
     - {title: House price and homes, ports: {y_left: [{variable: P, label: House price}], y_right: [{variable: H, label: Homes}]}}

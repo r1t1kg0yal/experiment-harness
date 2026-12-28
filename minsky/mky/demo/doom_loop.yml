@@ -32,6 +32,12 @@ equations:
 derivatives:
   - {state_for: B, formula: Def}
   - {state_for: Y, formula: (Y_d - Y) / tau_Y}
+expect:
+  - {measure: last r_B, above: 0.07, says: The yield doubles in 20 years}
+  - {measure: last Y, below: 92, says: Output falls by more than 8%}
+  - {set: {dur: 0}, measure: last Y, above: 98, says: Output hardly falls if banks do not lose capital when yields rise}
+  - {measure: last b_Y, below: 2, says: Spending cuts keep debt below twice output}
+  - {set: {c_G: 0}, measure: last b_Y, above: 3, says: "Without cuts, debt passes three times output"}
 minsky_plots:
   widgets:
     - {title: Debt and yield, ports: {y_left: [{variable: b_Y, label: Debt / output}], y_right: [{variable: r_B, label: Bond yield}]}}
