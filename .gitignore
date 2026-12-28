@@ -4,3 +4,7 @@ braindump*.md
 
 # Minsky's engine for the tests; minsky/README.md says how to build it
 minsky/test-engine/
+
+# Pictures and answers made by minsky/qa/qa.py
+minsky/qa/out/
+minsky/qa/runs/

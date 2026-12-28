@@ -1,0 +1,73 @@
+# Questions for a fresh agent that has only mky.py and GUIDE.md. `ask` is all it sees.
+# look_for is for whoever compares the answers. It never goes to the agent, and neither does the model under compare_with.
+# An ask describes the world and what we want to know. It does not name equations, loops, plots or parts of model.yml:
+# whether the agent thinks of those is what is being tested.
+
+doom_loop:
+  ask: >-
+    A government owes a little more than a year of national income, and a good part of that debt is held by the
+    country's own banks. Bond yields have started to rise. When does a rise like this die out by itself, and when does it turn
+    into a crisis? If the government cuts spending to calm the market, does that help, and what does it cost?
+  tests: Runaway behavior, and finding the point at which it starts
+  look_for:
+    - The government, the banks and whoever holds the deposits have balance sheets, and the bonds appear on both sides
+    - Higher yields hurt twice, through the interest bill and through the banks into lending and output
+    - It finds the tipping point and says where it is, instead of showing one path that explodes
+    - Cuts lower the deficit but also lower output, and it says when each effect is the larger
+    - A path that explodes is reported as a finding, not tuned away or left as an error
+  compare_with: ../mky/demo/doom_loop.yml
+
+debt_boom:
+  ask: >-
+    An economy has grown well for years, with firms borrowing to invest and unemployment falling. Can a boom like
+    this end in a bust although nothing hits it from outside? If so, what turns it, and does each round get milder or worse?
+  tests: Cycles that the model makes by itself, and showing them
+  look_for:
+    - Wages, profit and debt are each worked out, and none of them follows a path given from outside
+    - The turning point comes from inside the model, and the answer names what causes it
+    - A plot of one variable against another shows the cycle, with labels on both axes
+    - It says whether the swings shrink, repeat or grow, and which setting decides that
+    - Employment and shares of income stay within what is possible, or the answer says where they do not
+  compare_with: ../mky/demo/debt_boom.yml
+
+housing:
+  ask: >-
+    Incomes in a city grow steadily, yet house prices there swing widely. Banks lend against the value of the home,
+    and new homes take years to build. Why do prices swing so much, and which would calm them more, stricter limits on
+    mortgages or faster building?
+  tests: Delays, overshooting, and comparing two policies fairly
+  look_for:
+    - Mortgages are an asset of the banks and a debt of households, and new loans pay for homes that somebody sells
+    - Building responds to prices after a delay that is written out, not assumed away
+    - Each policy is a scenario or a setting, tried on the same model and measured in the same way
+    - The answer to which calms prices more comes with the settings for which it flips
+    - Prices stay above zero, also in the bad cases
+  compare_with: ../mky/demo/housing.yml
+
+money_and_prices:
+  ask: >-
+    Two people earn their living by selling services to each other, and pay with bank deposits. The bank makes no new loans.
+    One of them starts to spend more than she earns. Can prices keep on rising although there is no more money
+    than before, or must they stop?
+  tests: Settling an argument by finding the assumption that decides it
+  look_for:
+    - The stock of money stays constant, and the model shows that it does
+    - Each side of the argument has its own version of the one behavior on which they differ
+    - The answer is conditional, saying what people must do for prices to go on or to stop
+    - Prices, output and the turnover of money are all worked out, so the model shows which of them gives way
+    - It does not claim that books that balance settle the matter
+  compare_with: ../cases/velocity/model.yml
+
+rate_hike:
+  ask: >-
+    A central bank raises its policy rate from 2% to 5% over two years and leaves it there. Firms are deep in debt, and most of
+    their loans reprice only slowly. How large is the fall in output, when does it come, who loses and who gains? Include
+    households, firms, banks and the government.
+  tests: A large model that stays correct and readable
+  look_for:
+    - Every payment has two sides, and the four balances add up to zero
+    - Nothing moves before the rate rise, so what follows is its effect
+    - The delay between the rate rise and the fall in output comes from loans repricing, and the answer gives its length
+    - It says who gains, such as those who earn the interest, and not only who loses
+    - The canvas has titled sections that can be read one at a time
+  compare_with: ../mky/demo/model.yml

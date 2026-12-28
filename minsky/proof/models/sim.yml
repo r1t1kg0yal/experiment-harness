@@ -39,4 +39,4 @@ minsky_plots:
     - title: Output and consumption
       ports: {y_left: [{variable: Y, label: Output}, {variable: C, label: Consumption}]}
 
-simulation: {t0: 1, time_unit: period}
+simulation: {t0: 1, tmax: 101, time_unit: period}

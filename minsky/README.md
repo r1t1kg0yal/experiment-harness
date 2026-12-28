@@ -19,6 +19,9 @@ minsky/
 │                     and three that are mostly loops: debt boom, doom loop and housing; each states what it shows
 ├── cases/            questions worked through with the compiler
 │   └── velocity/     can prices keep rising with no new money? model.yml, model.mky and the random searches
+├── qa/               what a change does to the models
+│   ├── qa.py         before and after pictures and numbers: quick, full, two versions of a model, answers of fresh agents
+│   └── questions.yml five questions to put to an agent that has only the two files
 ├── proof/            empirical and discrete-time models, checked against numpy and statsmodels
 ├── reference/        a survey of ways to verify financial models
 └── test-engine/      Minsky's own engine, for our tests only; not in the repo, and the agent never needs it

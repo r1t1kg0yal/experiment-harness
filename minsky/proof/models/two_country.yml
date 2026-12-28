@@ -43,4 +43,4 @@ minsky_plots:
     - title: Output
       ports: {y_left: [{variable: "Y_{c}", label: "{c}"}]}
 
-simulation: {time_unit: period}
+simulation: {tmax: 60, time_unit: period}
