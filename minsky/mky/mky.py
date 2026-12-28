@@ -740,6 +740,10 @@ class Model:
         if (spec.get('canvas') or {}).get('loops') and not self.loops:
             self.warnings.append('canvas.loops: nothing to draw; a loop needs an integral or two equations of its own, '
                                  'and cannot run through equations that several variables or repeated correction solve together')
+        drawn = [{*loop} for loop, _ in self.loops]
+        for x in self.chosen:
+            if {*x['through']} in drawn and not str(x.get('says') or '').strip():
+                self.warnings.append(f"canvas.loops {x.get('title') or ' -> '.join(x['through'])!r} has no says: write in a sentence or two why a change comes back round")
         self.warnings += unused_parameters(written, self.info) + Units(before).problems()
 
     def _variables(self):

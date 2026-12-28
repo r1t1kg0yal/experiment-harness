@@ -1054,7 +1054,7 @@ It applies to the whole canvas. `render` both if you are unsure.
 | `Loop 2: The doom loop` | Your `title` |
 | `Reinforcing: a change feeds on itself`, or `Balancing: a change is pushed back` | Worked out at the opening values |
 | `Off at the start: policy rate does not respond to capacity use yet` | The same, for a loop that a switch or a limit holds still at first |
-| What happens round the loop | Your `says`. Without it, each step in turn: `Output up, wages up, ...` |
+| What happens round the loop | Your `says`. Without it, each step in turn: `Output up, wages up, ...`, and a warning if you listed the loop |
 | ▲ or ▼ by each variable | Which way it moves when the one marked `start` rises |
 | The sentence above two joined loops | Where they meet and part, and whether they work together or against each other |
 
@@ -1851,6 +1851,7 @@ compile again: some mistakes, such as an algebraic loop, can only be looked for 
 | `closes a loop` | The chains form a circle. Leave one link out. |
 | `canvas.loops ... there is no link from A to B` | The formula of B does not use A. Correct the order under `through`, or name the step between them. |
 | `canvas.loops ... is left out` | Loops listed above it already draw all its equations. Drop it or move it up. |
+| `canvas.loops ... has no says` | The canvas shows what moves round that loop but not why. Add a `says`. |
 | `no room for what it says` | The words do not fit inside that loop. Shorten its `says` or `title`. |
 | `canvas.loops: nothing to draw` | No loop meets the conditions in section 9. The model is drawn without loops. |
 | `is in two sections` | List it in one canvas section only. |

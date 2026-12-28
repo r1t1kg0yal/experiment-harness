@@ -405,6 +405,13 @@ class Layouts(unittest.TestCase):
                 self.assertTrue(all(math.isfinite(v) for v in values.values() if v == v))
                 self.assertTrue(last)
 
+    def test_a_named_loop_without_a_says_is_reported(self):
+        self.assertEqual([w for w in mky.check(DOOM) if 'has no says' in w], [])
+        first, *rest = DOOM['canvas']['loops']
+        spec = {**DOOM, 'canvas': {'loops': [{k: v for k, v in first.items() if k != 'says'}, *rest]}}
+        self.assertEqual([w.split(':')[0] for w in mky.check(spec) if 'has no says' in w], ["canvas.loops 'The interest snowball' has no says"])
+        self.assertEqual([w for w in mky.check({**DOOM, 'canvas': {}}) if 'has no says' in w], [])      # loops the compiler chose
+
     def test_loops_can_be_drawn_apart(self):
         for name, spec in {'doom loop': DOOM, **{n: yaml.safe_load((HERE / f'demo/{n}.yml').read_text(encoding='utf-8')) for n in ('model', 'scenarios')}}.items():
             with self.subTest(name):
