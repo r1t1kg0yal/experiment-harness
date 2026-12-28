@@ -813,6 +813,15 @@ minsky_plots:
 - A plot needs something on the left. With only `y_right`, Minsky leaves out the marks on
   the time axis.
 - Put series of very different size on opposite axes.
+- Keep to four lines on each side. Minsky 3.3 has room for no more, and draws the rest on the other axis.
+
+The same file opens in Minsky 3.3 and in later versions, with the same results and the same lines on the same axes. In 3.3:
+
+- Legends show the names of variables, not each `label`, so choose names that can be read.
+- `markers` are not drawn.
+- Plots and settings on a tab shrink when the canvas is zoomed out, for instance by the `00 Whole model` bookmark, while
+  the text stays the same size. Reset Zoom on the canvas puts them right.
+- Saving the file loses the markers, the time unit and the author, version, category and date. Keep `model.yml`.
 
 ### One variable against another
 
@@ -1878,6 +1887,7 @@ compile again: some mistakes, such as an algebraic loop, can only be looked for 
 | `an edit cannot change the name Minsky shows` | `edit` leaves the names in the file as they are. Give each `minsky_name` as `read` returned it, or `build` a new file. |
 | `is also the hover text of` | Minsky deletes a bookmark that has the same name as an item's `short_description`. Change that text. |
 | `markers names ...` | List parameters or variables under `markers`. For a fixed time, make it a parameter. |
+| `Minsky 3.3 has room for 4 on a side` | A plot has more than four lines under `y_left` or `y_right`. Split it into two plots. |
 | `result does not come from a run of this model` | Give `render` the result of `run` on the same spec or `.mky` text. |
 | `works out every case of a switch` | A case that is not chosen divides by zero or takes the log of zero. See section 5. |
 | `canvas.ratio is ...` | Give width over height as a number, or as `"16:9"` in quotes. |

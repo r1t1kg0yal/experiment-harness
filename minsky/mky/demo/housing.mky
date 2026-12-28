@@ -728,21 +728,21 @@
   </Wire>
   <Wire>
    <tooltip>House&#0032;price</tooltip>
-   <id>246</id>
-   <from>244</from>
+   <id>258</id>
+   <from>256</from>
    <to>239</to>
   </Wire>
   <Wire>
    <tooltip>Homes</tooltip>
-   <id>250</id>
-   <from>248</from>
-   <to>240</to>
+   <id>262</id>
+   <from>260</from>
+   <to>243</to>
   </Wire>
   <Wire>
    <tooltip>Mortgage&#0032;debt</tooltip>
-   <id>265</id>
-   <from>263</from>
-   <to>258</to>
+   <id>289</id>
+   <from>287</from>
+   <to>270</to>
   </Wire>
  </wires>
  <items>
@@ -2249,6 +2249,18 @@
     <int>240</int>
     <int>241</int>
     <int>242</int>
+    <int>243</int>
+    <int>244</int>
+    <int>245</int>
+    <int>246</int>
+    <int>247</int>
+    <int>248</int>
+    <int>249</int>
+    <int>250</int>
+    <int>251</int>
+    <int>252</int>
+    <int>253</int>
+    <int>254</int>
    </ports>
    <bookmark>false</bookmark>
    <name>House&#0032;price&#0032;and&#0032;homes</name>
@@ -2281,44 +2293,104 @@
      <width>1</width>
      <dashStyle>solid</dashStyle>
     </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>1</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
    </palette>
   </Item>
   <Item>
-   <id>243</id>
+   <id>255</id>
    <type>Variable:integral</type>
    <x>835.5</x>
-   <y>1196.2</y>
+   <y>1121.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>244</int>
-    <int>245</int>
+    <int>256</int>
+    <int>257</int>
    </ports>
    <bookmark>false</bookmark>
    <name>P</name>
    <init>1.05</init>
   </Item>
   <Item>
-   <id>247</id>
+   <id>259</id>
    <type>Variable:integral</type>
    <x>1260.5</x>
-   <y>1196.2</y>
+   <y>1121.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>248</int>
-    <int>249</int>
+    <int>260</int>
+    <int>261</int>
    </ports>
    <bookmark>false</bookmark>
    <name>H</name>
    <init>100</init>
   </Item>
   <Item>
-   <id>251</id>
+   <id>263</id>
    <type>PlotWidget</type>
    <x>1580</x>
    <y>1156.4</y>
@@ -2327,16 +2399,28 @@
    <width>300</width>
    <height>200</height>
    <ports>
-    <int>252</int>
-    <int>253</int>
-    <int>254</int>
-    <int>255</int>
-    <int>256</int>
-    <int>257</int>
-    <int>258</int>
-    <int>259</int>
-    <int>260</int>
-    <int>261</int>
+    <int>264</int>
+    <int>265</int>
+    <int>266</int>
+    <int>267</int>
+    <int>268</int>
+    <int>269</int>
+    <int>270</int>
+    <int>271</int>
+    <int>272</int>
+    <int>273</int>
+    <int>274</int>
+    <int>275</int>
+    <int>276</int>
+    <int>277</int>
+    <int>278</int>
+    <int>279</int>
+    <int>280</int>
+    <int>281</int>
+    <int>282</int>
+    <int>283</int>
+    <int>284</int>
+    <int>285</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Mortgage&#0032;debt</name>
@@ -2369,20 +2453,80 @@
      <width>1</width>
      <dashStyle>solid</dashStyle>
     </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
    </palette>
   </Item>
   <Item>
-   <id>262</id>
+   <id>286</id>
    <type>Variable:integral</type>
    <x>1367.5</x>
-   <y>1156.4</y>
+   <y>1081.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>263</int>
-    <int>264</int>
+    <int>287</int>
+    <int>288</int>
    </ports>
    <bookmark>false</bookmark>
    <name>M</name>
@@ -2422,7 +2566,7 @@
  <conversions></conversions>
  <publicationItems>
   <Item>
-   <id>266</id>
+   <id>290</id>
    <type>Item</type>
    <x>218.4</x>
    <y>46</y>
@@ -2436,7 +2580,7 @@
    <tooltip>On&#0032;this&#0032;tab:&#0032;title</tooltip>
   </Item>
   <Item>
-   <id>267</id>
+   <id>291</id>
    <type>Item</type>
    <x>211</x>
    <y>124</y>
@@ -2464,7 +2608,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>251</item>
+     <item>263</item>
      <x>642</x>
      <y>581.1</y>
      <zoomX>1.4</zoomX>
@@ -2473,7 +2617,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>266</item>
+     <item>290</item>
      <x>218.4</x>
      <y>46</y>
      <zoomX>1</zoomX>
@@ -2482,7 +2626,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>267</item>
+     <item>291</item>
      <x>211</x>
      <y>124</y>
      <zoomX>1</zoomX>

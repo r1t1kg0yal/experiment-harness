@@ -14,7 +14,7 @@ minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      all the agent reads: how to choose a model's parts, model.yml, every function and command, what each returns
-│   ├── test_mky.py   121 tests, run in real Minsky
+│   ├── test_mky.py   122 tests, run in real Minsky
 │   └── demo/         a four-sector rate-hike model, written from the guide alone, a small one with four scenarios,
 │                     and three that are mostly loops: debt boom, doom loop and housing; each states what it shows
 ├── cases/            questions worked through with the compiler
@@ -24,7 +24,8 @@ minsky/
 │   └── questions.yml five questions to put to an agent that has only the two files
 ├── proof/            empirical and discrete-time models, checked against numpy and statsmodels
 ├── reference/        a survey of ways to verify financial models
-└── test-engine/      Minsky's own engine, for our tests only; not in the repo, and the agent never needs it
+├── engine-3.3.1/     how to build the engine of Minsky 3.3.1 for the tests
+└── test-engine/      Minsky's own engines, for our tests only; not in the repo, and the agent never needs them
 ```
 
 ## What it does today
@@ -84,6 +85,7 @@ agent does useful work with it, have not been run.
 | 2026-12-27 | First case, `cases/velocity`, by a fresh agent with only `mky.py` and the guide, which now has a section on time, delays, where each stock goes and what gives way. Its eight scenarios match a separate solver and Minsky 3.34.2. `sweep` no longer stops when a case overflows |
 | 2026-12-27 | `stress` draws random settings, tests every result under `expect` in each, and shows which setting separates the cases that break one |
 | 2026-12-28 | One spelling for each setting, and a warning for any key that does nothing. `verify` fails a model whose books do not balance, which was only a warning. A dashed arrow on a loop says what happens there, such as `adds to Loans`. The guide explains when to plot one variable against another, and every demo has an `expect` that the tests check. The 141 older `agent-minsky` models that compile give the same `.mky` apart from those arrows, once a copy is converted to today's spellings; the originals keep theirs, because that project's own tools read them |
+| 2026-12-28 | Files work in Minsky 3.3.1 as well as in 3.34.2. The older version always gives a plot four places on each side and goes by the place, so plots with fewer had right-hand lines on the left axis and one-against-another plots drawn against time: 8 of 24 in the demos and `cases/velocity`. Every plot now leaves room for four, and the tests also run in 3.3.1 |
 
 ## Using the compiler
 
@@ -107,14 +109,20 @@ Feedback loops are drawn as loops, with icons turned to follow them and curved w
 `canvas: {loops: false}` in a `model.yml` gives straight trees instead.
 
 Reading a `model.yml` needs PyYAML, running one in continuous time needs scipy, and a PNG needs numpy.
-The tests check the output in two unmodified versions of Minsky, 3.34.2 and the
-installed Ravel app's 3.18.0:
+The tests check the output in three versions of Minsky: 3.34.2, the installed Ravel app's
+3.18.0, and 3.3.1 from February 2024. Bookmarks, tabs and marker lines are only checked
+in the first two; the guide lists what 3.3.1 shows differently:
 
     uv run --python /opt/homebrew/bin/python3 --with scipy,pyyaml,numpy python -m unittest discover mky
 
 `test-engine/pyminsky.so` is the engine of unmodified Minsky 3.34.2 as one file (62 MB,
 for a Mac with Homebrew's Python 3.14). It is not in the repo. To make it, clone that tag of
 `highperformancecoder/minsky` with its submodules and run `make NOWERROR=1 pyminsky.so`.
+
+`test-engine/minsky-3.3.1` (57 MB) is made by `engine-3.3.1/build.sh`. Minsky 3.3.1 has no
+`pyminsky`, so `engine-3.3.1/pyminsky.py` passes the same calls to its REST engine. `changes.patch`
+holds what it takes to compile on this Mac, a smaller drawing area that today's cairo can handle,
+and a command that lists every value. How it calculates and draws a model is unchanged.
 
 ## Do conditions mean the same as in Minsky?
 

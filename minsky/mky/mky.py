@@ -606,6 +606,7 @@ LEGENDS = ('outside', 'left', 'right', False)
 PLOT_DEFAULTS = {'grid': True, 'legend': 'outside', 'plotType': 'line'}
 MARKER = {'color': '#8c8c8c', 'dash': 'dash'}
 PALETTE = [(0, 0, 0), (1, 0, 0), (0, .6, 0), (0, 0, 1), (1, 0, 1), (0, 1, 1), (1, .647, 0), (.627, .125, .941)]
+PER_SIDE = 4       # lines on each side of a plot in Minsky 3.3, which has room for no more or fewer
 PLOT_OPTIONS = ('logx', 'logy', 'ypercent', 'grid', 'subgrid', 'legend', 'plotType', 'xlabel', 'ylabel', 'y1label',
                 'xmin', 'xmax', 'ymin', 'ymax', 'y1min', 'y1max')
 
@@ -1080,6 +1081,9 @@ class Model:
                     self.bad.found.append(f"plot '{title or i + 1}': markers names {n!r}; list parameters or variables, and a line is drawn at the value of each")
             if {STARTS, ENDS} & {*marks} and not (x and x not in ('t', 'time')):        # Minsky before July 2025 stretches the axis to any marker
                 options.setdefault('xmin', float((self.spec.get('simulation') or {}).get('t0') or 0))
+            for side in ('y_left', 'y_right'):
+                if len(ports.get(side) or []) > PER_SIDE:
+                    self.warnings.append(f"plot '{title or i + 1}' has {len(ports[side])} lines under {side}; Minsky 3.3 has room for {PER_SIDE} on a side and draws the rest wrongly. Split it into two plots")
             self.plots.append({'title': title, 'markers': marks, 'left': [pen(p) for p in ports.get('y_left') or []],
                                'right': [pen(p) for p in ports.get('y_right') or []],
                                'x': pen(x)[0] if x and x not in ('t', 'time') else None, 'options': options,
@@ -3349,14 +3353,16 @@ class Drawer:
         return w, h, spot, beside, above
 
     def plot(self, p):
-        left, right, n = p['left'], p['right'], max(1, len(p['left']), len(p['right']))
+        left, right, n = p['left'], p['right'], max(PER_SIDE, len(p['left']), len(p['right']))
         w, h, spot, beside, above = self.frame(p)
         lw = max([text_width(self.label(v)) for v, *_ in left] or [0])
         rw = max([text_width(self.label(v)) for v, *_ in right] or [0])
-        # Minsky styles lines in the order they are wired, whatever ports they use
+        # Minsky styles lines in the order they are wired, whatever ports they use. Minsky 3.3 goes by port, so the right-hand lines have a second place
         styles = {side * len(left) + i: {'color': hex_colour(PALETTE[(i + side * len(left)) % len(PALETTE)]), **dict(style)}
                   for side, pens in enumerate((left, right)) for i, (_, _, style) in enumerate(pens)}
-        styles.update({len(left) + len(right) + i: MARKER for i in range(len(p['markers']))})       # Minsky styles marker lines after these
+        by_port = {n + i: styles[len(left) + i] for i in range(len(right))}
+        marks = range(len(left) + len(right), len(left) + len(right) + len(p['markers']))           # Minsky styles marker lines after these
+        styles = {**by_port, **styles, **{i: {**MARKER, **({'color': by_port[i]['color']} if i in by_port else {})} for i in marks}}
         x_plot, options = lw + GAP_X + w / 2, {**PLOT_DEFAULTS, **p['options']}
         def draw(x0, y0):
             y0 += above
@@ -3371,7 +3377,7 @@ class Drawer:
             if p['markers']:
                 fill(e, 'verticalMarkers', 'string', [self.label(v) for v in p['markers']])
             palette = put(e, 'palette')
-            for i in range(max(2 * n, len(styles))):
+            for i in range(max(2 * n, *(k + 1 for k in styles))):
                 look, style = styles.get(i, {}), put(palette, 'LineStyle')
                 rgb = bytes.fromhex(look.get('color', '#000000')[1:])
                 colour = put(style, 'colour')

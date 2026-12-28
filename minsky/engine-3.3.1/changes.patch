@@ -1,0 +1,237 @@
+diff --git a/RESTService/RESTService.cc b/RESTService/RESTService.cc
+index dc73b2408..f75a9d500 100644
+--- a/RESTService/RESTService.cc
++++ b/RESTService/RESTService.cc
+@@ -47,6 +47,13 @@ namespace minsky
+ }
+ 
+ 
++string json_spirit_quote(const string& x)
++{
++  string r="\"";
++  for (char c: x) {if (c=='"'||c=='\\') r+='\\'; r+=c;}
++  return r+"\"";
++}
++
+ string toREST(string x)
+ {
+   replace(x.begin(),x.end(),'.','/');
+@@ -61,6 +68,23 @@ void processBuffer(const string& buffer)
+       cerr << buffer << "command doesn't starts with /"<<endl;
+       return;
+     }
++  if (buffer=="/dumpValues")
++    {
++      cout<<"/dumpValues=>{";
++      bool first=true;
++      cout.precision(17);
++      for (auto& v: rminsky.variableValues)
++        {
++          double x=NAN;
++          try {if (v.second->size()>0) x=v.second->value();} catch (...) {}
++          if (!first) cout<<",";
++          first=false;
++          cout<<json_spirit_quote(v.first)<<":";
++          if (std::isnan(x)) cout<<"NaN"; else if (std::isinf(x)) cout<<(x>0?"Infinity":"-Infinity"); else cout<<x;
++        }
++      cout<<"}"<<endl;
++      return;
++    }
+   if (buffer=="/list")
+     {
+       for (auto& i: rminsky.registry)
+diff --git a/engine/evalOp.cc b/engine/evalOp.cc
+index fd7379301..fa31767a2 100644
+--- a/engine/evalOp.cc
++++ b/engine/evalOp.cc
+@@ -196,7 +196,7 @@ namespace minsky
+   
+   template <>
+   double EvalOp<OperationType::inf>::evaluate(double in1, double in2) const
+-  {return numeric_limits<double>::max();}
++  {return std::numeric_limits<double>::max();}
+   template <> 
+   double EvalOp<OperationType::inf>::d1(double x1, double x2) const
+   {return 0;}
+@@ -526,7 +526,7 @@ namespace minsky
+   
+   template <>
+   double EvalOp<OperationType::Gamma>::evaluate(double in1, double in2) const
+-  {return in1 > 0? boost::math::tgamma(in1) : numeric_limits<double>::max();}
++  {return in1 > 0? boost::math::tgamma(in1) : std::numeric_limits<double>::max();}
+   template <>
+   double EvalOp<OperationType::Gamma>::d1(double x1, double x2) const
+   {return boost::math::digamma(fabs(x1))*boost::math::tgamma(fabs(x1));}
+@@ -536,7 +536,7 @@ namespace minsky
+   
+   template <>
+   double EvalOp<OperationType::polygamma>::evaluate(double in1, double in2) const
+-  {return in1 > 0? boost::math::polygamma(::floor(in2),in1) : numeric_limits<double>::max();}
++  {return in1 > 0? boost::math::polygamma(::floor(in2),in1) : std::numeric_limits<double>::max();}
+   template <>
+   double EvalOp<OperationType::polygamma>::d1(double x1, double x2) const
+   {return boost::math::polygamma(::floor(x2)+1,fabs(x1));}
+diff --git a/model/canvas.cc b/model/canvas.cc
+index 610401b0f..95161d90c 100644
+--- a/model/canvas.cc
++++ b/model/canvas.cc
+@@ -852,7 +852,7 @@ namespace minsky
+   bool Canvas::redraw()
+   {
+     // nb using maxint here doesn't seem to work
+-    return redraw(-1e9,-1e9,2e9,2e9);
++    return redraw(-4e6,-4e6,8e6,8e6);
+   }
+ 
+   bool Canvas::redrawUpdateRegion()
+diff --git a/Makefile b/Makefile
+index ca68286f2..84cc76f75 100644
+--- a/Makefile
++++ b/Makefile
+@@ -21,7 +21,7 @@ endif
+ 
+ ifneq ($(MAKECMDGOALS),clean)
+ # make sure EcoLab is built first, even before starting to include Makefiles
+-build_ecolab:=$(shell cd ecolab; if $(MAKE) $(MAKEOVERRIDES) $(JOBS) all-without-models >build.log 2>&1; then echo "ecolab built"; fi)
++build_ecolab:=$(shell cd ecolab; if $(MAKE) $(MAKEOVERRIDES) $(JOBS) ecolab-libs >build.log 2>&1; then echo "ecolab built"; fi)
+ $(warning $(build_ecolab))
+ ifneq ($(build_ecolab),ecolab built)
+ $(error "Making ecolab failed: check ecolab/build.log")
+diff --git a/ecolab/include/cairoSurfaceImage.h b/ecolab/include/cairoSurfaceImage.h
+index f8d85df..4456eda 100644
+--- a/ecolab/include/cairoSurfaceImage.h
++++ b/ecolab/include/cairoSurfaceImage.h
+@@ -26,7 +26,7 @@ namespace ecolab
+     cairo::SurfacePtr surface;
+     /// @return true if something drawn
+     virtual bool redraw(int x0, int y0, int width, int height)=0;
+-    virtual void redrawWithBounds() {redraw(-1e9,-1e9,2e9,2e9);} //TODO better name for this?
++    virtual void redrawWithBounds() {redraw(-4e6,-4e6,8e6,8e6);} //TODO better name for this?
+   };
+   
+   struct CairoSurface: public Exclude<CairoSurfaceRedraw>
+diff --git a/ecolab/src/tclmain.cc b/ecolab/src/tclmain.cc
+index 06d9a12..5b7f3a0 100644
+--- a/ecolab/src/tclmain.cc
++++ b/ecolab/src/tclmain.cc
+@@ -409,7 +409,7 @@ NEWCMD(mem,0)
+   tclreturn() << r;
+ }
+ 
+-NEWCMD(stack,0)
++NEWCMD(stack_cmd,0)
+ {
+   PARALLEL;
+   rusage u;
+@@ -425,7 +425,7 @@ NEWCMD(stack,0)
+ NEWCMD(cputime,0) {}
+ NEWCMD(rss,0) {}
+ NEWCMD(mem,0) {}
+-NEWCMD(stack,0) {}
++NEWCMD(stack_cmd,0) {}
+ #endif
+ 
+ 
+diff --git a/exprtk/exprtk.hpp b/exprtk/exprtk.hpp
+index b4530ba..daa9fbf 100644
+--- a/exprtk/exprtk.hpp
++++ b/exprtk/exprtk.hpp
+@@ -6345,7 +6345,7 @@ namespace exprtk
+ 
+          void collect_nodes(typename expression_node<T>::noderef_list_t& node_delete_list) exprtk_override
+          {
+-            expression_node<T>::ndb_t::template collect(branch_, node_delete_list);
++            expression_node<T>::ndb_t::collect(branch_, node_delete_list);
+          }
+ 
+          std::size_t node_depth() const exprtk_final
+@@ -6405,7 +6405,7 @@ namespace exprtk
+ 
+          void collect_nodes(typename expression_node<T>::noderef_list_t& node_delete_list) exprtk_override
+          {
+-            expression_node<T>::ndb_t::template collect(branch_, node_delete_list);
++            expression_node<T>::ndb_t::collect(branch_, node_delete_list);
+          }
+ 
+          std::size_t node_depth() const exprtk_override
+@@ -6468,7 +6468,7 @@ namespace exprtk
+ 
+          void collect_nodes(typename expression_node<T>::noderef_list_t& node_delete_list) exprtk_override
+          {
+-            expression_node<T>::ndb_t::template collect(branch_, node_delete_list);
++            expression_node<T>::ndb_t::collect(branch_, node_delete_list);
+          }
+ 
+          std::size_t node_depth() const exprtk_override exprtk_final
+@@ -6512,7 +6512,7 @@ namespace exprtk
+ 
+          void collect_nodes(typename expression_node<T>::noderef_list_t& node_delete_list) exprtk_override
+          {
+-            expression_node<T>::ndb_t::template collect(branch_, node_delete_list);
++            expression_node<T>::ndb_t::collect(branch_, node_delete_list);
+          }
+ 
+          std::size_t node_depth() const exprtk_override exprtk_final
+@@ -7956,7 +7956,7 @@ namespace exprtk
+ 
+          void collect_nodes(typename expression_node<T>::noderef_list_t& node_delete_list) exprtk_override
+          {
+-            expression_node<T>::ndb_t::template collect(index_, node_delete_list);
++            expression_node<T>::ndb_t::collect(index_, node_delete_list);
+          }
+ 
+          std::size_t node_depth() const exprtk_override
+@@ -12202,7 +12202,7 @@ namespace exprtk
+ 
+          void collect_nodes(typename expression_node<T>::noderef_list_t& node_delete_list) exprtk_override
+          {
+-            expression_node<T>::ndb_t::template collect(branch_, node_delete_list);
++            expression_node<T>::ndb_t::collect(branch_, node_delete_list);
+          }
+ 
+          std::size_t node_depth() const exprtk_override
+@@ -15669,7 +15669,7 @@ namespace exprtk
+ 
+          void collect_nodes(typename expression_node<T>::noderef_list_t& node_delete_list) exprtk_override
+          {
+-            expression_node<T>::ndb_t::template collect(branch_, node_delete_list);
++            expression_node<T>::ndb_t::collect(branch_, node_delete_list);
+          }
+ 
+          std::size_t node_depth() const exprtk_override
+@@ -15720,7 +15720,7 @@ namespace exprtk
+ 
+          void collect_nodes(typename expression_node<T>::noderef_list_t& node_delete_list) exprtk_override
+          {
+-            expression_node<T>::ndb_t::template collect(branch_, node_delete_list);
++            expression_node<T>::ndb_t::collect(branch_, node_delete_list);
+          }
+ 
+          std::size_t node_depth() const exprtk_override
+@@ -15787,7 +15787,7 @@ namespace exprtk
+ 
+          void collect_nodes(typename expression_node<T>::noderef_list_t& node_delete_list) exprtk_override
+          {
+-            expression_node<T>::ndb_t::template collect(branch_, node_delete_list);
++            expression_node<T>::ndb_t::collect(branch_, node_delete_list);
+          }
+ 
+          std::size_t node_depth() const exprtk_override
+@@ -15854,7 +15854,7 @@ namespace exprtk
+ 
+          void collect_nodes(typename expression_node<T>::noderef_list_t& node_delete_list) exprtk_override
+          {
+-            expression_node<T>::ndb_t::template collect(branch_, node_delete_list);
++            expression_node<T>::ndb_t::collect(branch_, node_delete_list);
+          }
+ 
+          std::size_t node_depth() const exprtk_override
+@@ -16422,7 +16422,7 @@ namespace exprtk
+ 
+          void collect_nodes(typename expression_node<T>::noderef_list_t& node_delete_list) exprtk_override
+          {
+-            expression_node<T>::ndb_t::template collect(branch_, node_delete_list);
++            expression_node<T>::ndb_t::collect(branch_, node_delete_list);
+          }
+ 
+          std::size_t node_depth() const exprtk_override

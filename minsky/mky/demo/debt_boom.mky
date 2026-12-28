@@ -897,32 +897,32 @@
   </Wire>
   <Wire>
    <tooltip>Employment&#0032;rate</tooltip>
-   <id>316</id>
-   <from>314</from>
+   <id>328</id>
+   <from>326</from>
    <to>309</to>
   </Wire>
   <Wire>
    <tooltip>Profit&#0032;share</tooltip>
-   <id>320</id>
-   <from>318</from>
-   <to>310</to>
+   <id>332</id>
+   <from>330</from>
+   <to>313</to>
   </Wire>
   <Wire>
    <tooltip>Profit&#0032;share</tooltip>
-   <id>336</id>
-   <from>334</from>
-   <to>329</to>
+   <id>360</id>
+   <from>358</from>
+   <to>341</to>
   </Wire>
   <Wire>
-   <id>340</id>
-   <from>338</from>
-   <to>331</to>
+   <id>364</id>
+   <from>362</from>
+   <to>349</to>
   </Wire>
   <Wire>
    <tooltip>Debt&#0032;/&#0032;output</tooltip>
-   <id>355</id>
-   <from>353</from>
-   <to>348</to>
+   <id>391</id>
+   <from>389</from>
+   <to>372</to>
   </Wire>
  </wires>
  <items>
@@ -2701,6 +2701,18 @@
     <int>310</int>
     <int>311</int>
     <int>312</int>
+    <int>313</int>
+    <int>314</int>
+    <int>315</int>
+    <int>316</int>
+    <int>317</int>
+    <int>318</int>
+    <int>319</int>
+    <int>320</int>
+    <int>321</int>
+    <int>322</int>
+    <int>323</int>
+    <int>324</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Employment&#0032;and&#0032;wages</name>
@@ -2733,42 +2745,102 @@
      <width>1</width>
      <dashStyle>solid</dashStyle>
     </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>1</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
    </palette>
   </Item>
   <Item>
-   <id>313</id>
+   <id>325</id>
    <type>Variable:flow</type>
    <x>1924</x>
-   <y>916.6</y>
+   <y>841.6</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>314</int>
-    <int>315</int>
+    <int>326</int>
+    <int>327</int>
    </ports>
    <bookmark>false</bookmark>
    <name>emp</name>
   </Item>
   <Item>
-   <id>317</id>
+   <id>329</id>
    <type>Variable:flow</type>
    <x>2362.5</x>
-   <y>916.6</y>
+   <y>841.6</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>318</int>
-    <int>319</int>
+    <int>330</int>
+    <int>331</int>
    </ports>
    <bookmark>false</bookmark>
    <name>\pi_s</name>
   </Item>
   <Item>
-   <id>321</id>
+   <id>333</id>
    <type>Item</type>
    <x>2106.5</x>
    <y>1060.6</y>
@@ -2782,7 +2854,7 @@
    <tooltip>About&#0032;plot:&#0032;The&#0032;cycle</tooltip>
   </Item>
   <Item>
-   <id>322</id>
+   <id>334</id>
    <type>PlotWidget</type>
    <x>2136.5</x>
    <y>1178.6</y>
@@ -2791,16 +2863,28 @@
    <width>300</width>
    <height>200</height>
    <ports>
-    <int>323</int>
-    <int>324</int>
-    <int>325</int>
-    <int>326</int>
-    <int>327</int>
-    <int>328</int>
-    <int>329</int>
-    <int>330</int>
-    <int>331</int>
-    <int>332</int>
+    <int>335</int>
+    <int>336</int>
+    <int>337</int>
+    <int>338</int>
+    <int>339</int>
+    <int>340</int>
+    <int>341</int>
+    <int>342</int>
+    <int>343</int>
+    <int>344</int>
+    <int>345</int>
+    <int>346</int>
+    <int>347</int>
+    <int>348</int>
+    <int>349</int>
+    <int>350</int>
+    <int>351</int>
+    <int>352</int>
+    <int>353</int>
+    <int>354</int>
+    <int>355</int>
+    <int>356</int>
    </ports>
    <bookmark>false</bookmark>
    <name>The&#0032;cycle</name>
@@ -2835,26 +2919,86 @@
      <width>1</width>
      <dashStyle>solid</dashStyle>
     </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
    </palette>
   </Item>
   <Item>
-   <id>333</id>
+   <id>357</id>
    <type>Variable:flow</type>
    <x>1919.5</x>
-   <y>1178.6</y>
+   <y>1103.6</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>334</int>
-    <int>335</int>
+    <int>358</int>
+    <int>359</int>
    </ports>
    <bookmark>false</bookmark>
    <name>\pi_s</name>
   </Item>
   <Item>
-   <id>337</id>
+   <id>361</id>
    <type>Variable:flow</type>
    <x>2136.5</x>
    <y>1314.6</y>
@@ -2863,14 +3007,14 @@
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>338</int>
-    <int>339</int>
+    <int>362</int>
+    <int>363</int>
    </ports>
    <bookmark>false</bookmark>
    <name>emp</name>
   </Item>
   <Item>
-   <id>341</id>
+   <id>365</id>
    <type>PlotWidget</type>
    <x>289</x>
    <y>1468.6</y>
@@ -2879,16 +3023,28 @@
    <width>300</width>
    <height>200</height>
    <ports>
-    <int>342</int>
-    <int>343</int>
-    <int>344</int>
-    <int>345</int>
-    <int>346</int>
-    <int>347</int>
-    <int>348</int>
-    <int>349</int>
-    <int>350</int>
-    <int>351</int>
+    <int>366</int>
+    <int>367</int>
+    <int>368</int>
+    <int>369</int>
+    <int>370</int>
+    <int>371</int>
+    <int>372</int>
+    <int>373</int>
+    <int>374</int>
+    <int>375</int>
+    <int>376</int>
+    <int>377</int>
+    <int>378</int>
+    <int>379</int>
+    <int>380</int>
+    <int>381</int>
+    <int>382</int>
+    <int>383</int>
+    <int>384</int>
+    <int>385</int>
+    <int>386</int>
+    <int>387</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Debt&#0032;to&#0032;output</name>
@@ -2921,20 +3077,80 @@
      <width>1</width>
      <dashStyle>solid</dashStyle>
     </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
+    <LineStyle>
+     <colour>
+      <r>0</r>
+      <g>0</g>
+      <b>0</b>
+      <a>1</a>
+     </colour>
+     <width>1</width>
+     <dashStyle>solid</dashStyle>
+    </LineStyle>
    </palette>
   </Item>
   <Item>
-   <id>352</id>
+   <id>388</id>
    <type>Variable:flow</type>
    <x>72</x>
-   <y>1468.6</y>
+   <y>1393.6</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>353</int>
-    <int>354</int>
+    <int>389</int>
+    <int>390</int>
    </ports>
    <bookmark>false</bookmark>
    <name>d_Y</name>
@@ -2973,7 +3189,7 @@
  <conversions></conversions>
  <publicationItems>
   <Item>
-   <id>356</id>
+   <id>392</id>
    <type>Item</type>
    <x>185.6</x>
    <y>46</y>
@@ -2987,7 +3203,7 @@
    <tooltip>On&#0032;this&#0032;tab:&#0032;title</tooltip>
   </Item>
   <Item>
-   <id>357</id>
+   <id>393</id>
    <type>Item</type>
    <x>223</x>
    <y>124</y>
@@ -3015,7 +3231,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>322</item>
+     <item>334</item>
      <x>1071.2</x>
      <y>230.4</y>
      <zoomX>1.05</zoomX>
@@ -3024,7 +3240,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>341</item>
+     <item>365</item>
      <x>613.5</x>
      <y>464.4</y>
      <zoomX>1.05</zoomX>
@@ -3033,7 +3249,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>356</item>
+     <item>392</item>
      <x>185.6</x>
      <y>46</y>
      <zoomX>1</zoomX>
@@ -3042,7 +3258,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>357</item>
+     <item>393</item>
      <x>223</x>
      <y>124</y>
      <zoomX>1</zoomX>

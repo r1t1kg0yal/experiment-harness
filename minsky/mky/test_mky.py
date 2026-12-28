@@ -37,7 +37,8 @@ FILES = {'us_annual.csv': re.search(r'```csv\n(.*?)```', TEXT, re.S)[1]}
 SIM, US = MODELS['Model SIM'], MODELS['US national income, annual']
 BANK = MODELS['Credit economy']
 GOODWIN = MODELS['Goodwin cycle']
-VERSIONS = {'3.34.2': 'test-engine', '3.18.0': '/Applications/ravel.app/Contents/Resources/build'}      # both unmodified
+VERSIONS = {'3.34.2': 'test-engine', '3.18.0': '/Applications/ravel.app/Contents/Resources/build', '3.3.1': 'engine-3.3.1'}      # their own calculations and drawing
+TABS_RIGHT = ('3.34.2', '3.18.0')          # Minsky 3.3 shrinks what is on a tab with the zoom of the canvas, and has no lines that mark a date
 
 RUN = '''
 import json, sys
@@ -174,6 +175,22 @@ class Guide(unittest.TestCase):
                         want[n] = 0
                     near = min(values, key=lambda v: abs(v - want[n]))
                     self.assertAlmostEqual(near / (want[n] or 1), 1 if want[n] else 0, 4, n)
+
+    def test_plots_keep_their_axes_in_every_minsky(self):
+        """Minsky 3.3 has room for four lines on each side of a plot and goes by the place of a wire, so a file must always leave room for four."""
+        axes = lambda spec: [[[x['variable'] for x in w['ports'].get(side) or []] for side in ('y_left', 'y_right')] + [w['ports'].get('x')] for w in spec['minsky_plots']['widgets']]
+        styled = changed(BANK, lambda s: s.pop('canvas') and s['minsky_plots'].update(widgets=[{'title': 'Three', 'markers': ['t_slump', 'r_L'], 'ports': {
+            'y_left': [{'variable': 'Loans'}, {'variable': 'Y'}], 'y_right': [{'variable': 'r_L', 'color': '#1f77b4'}]}}]))
+        for spec in (GOODWIN, DOOM, BANK, styled):
+            text = mky.build(spec)
+            for version in VERSIONS:
+                with self.subTest(spec['name'], minsky=version):
+                    self.assertEqual(axes(mky.read(tabs_in_minsky(text, version)[1])), axes(mky.read(text)))
+        plot = next(i for i in mky.parse_xml(mky.build(styled)).iterfind('items/Item') if i.findtext('type') == 'PlotWidget')
+        colours = [mky.hex_colour([float(c.findtext(k)) for k in 'rgb']) for c in plot.iterfind('palette/*/colour')]
+        self.assertEqual([colours[2], colours[4]], ['#1f77b4'] * 2)             # the right-hand line, by order and by place
+        many = changed(BANK, lambda s: s['minsky_plots']['widgets'][0]['ports'].update(y_left=['Loans', 'Y', 'Wages', 'r_L', 'Dep_H']))
+        self.assertIn('has 5 lines under y_left', ' '.join(mky.check(many)))
 
     def test_messages_in_the_guide_are_real(self):
         cases = {
@@ -663,7 +680,7 @@ class Scenarios(unittest.TestCase):
             m = mky.Model(spec)
             for k, name in enumerate(spec['scenarios']):
                 with self.subTest(name, until=until):
-                    t, shown = self.chosen(spec, k, until, '3.18.0' if k == 1 else '3.34.2')
+                    t, shown = self.chosen(spec, k, until, [*VERSIONS][k % 3])
                     result = mky.run(spec, {'scenario': name}, until=t)
                     for n, d in m.info.items():
                         want = shown[plain(d['label'])]
@@ -1098,7 +1115,7 @@ class ViewsAndTabs(unittest.TestCase):
                 for e in tab.iterfind('items/PublicationItem') for i in [items[e.findtext('item')]]}
 
     def test_every_view_and_tab_opens_in_minsky(self):
-        for spec, version in itertools.product((self.DEMO, self.BIG, self.OWN, self.many(self.DEMO, 16)), VERSIONS):
+        for spec, version in itertools.product((self.DEMO, self.BIG, self.OWN, self.many(self.DEMO, 16)), TABS_RIGHT):
             with self.subTest(spec['name'], minsky=version):
                 text = mky.build(spec)
                 got, saved = tabs_in_minsky(text, version)
@@ -1158,7 +1175,7 @@ class ViewsAndTabs(unittest.TestCase):
             self.assertGreater(w / h, 1.3, style['name'])
 
     def test_the_scenario_slider_works_on_the_tab(self):
-        for spec, version in itertools.product((self.DEMO, self.many(self.DEMO, 16)), VERSIONS):
+        for spec, version in itertools.product((self.DEMO, self.many(self.DEMO, 16)), TABS_RIGHT):
             text = mky.build(spec)
             zoom = self.extent(text)['Dashboard'][2]
             with self.subTest(minsky=version, zoom=zoom):
@@ -1228,7 +1245,7 @@ class ViewsAndTabs(unittest.TestCase):
     def test_minsky_draws_the_markers(self):
         """Only once the scenario has begun, and none in the baseline."""
         text = mky.build(self.DEMO)
-        for k, version in itertools.product((0, 2), VERSIONS):
+        for k, version in itertools.product((0, 2), TABS_RIGHT):
             with self.subTest(scenario=k, minsky=version):
                 chosen = mky.edit(text, changed(mky.read(text), lambda s: s['parameters']['scenario'].update(default=k)))
                 without = re.sub(r'<verticalMarkers>.*?</verticalMarkers>', '', chosen, flags=re.S)
