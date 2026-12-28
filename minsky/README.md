@@ -14,12 +14,13 @@ minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      all the agent reads: how to choose a model's parts, model.yml, every function and command, what each returns
-│   ├── test_mky.py   119 tests, run in real Minsky
+│   ├── test_mky.py   121 tests, run in real Minsky
 │   └── demo/         a four-sector rate-hike model, written from the guide alone, a small one with four scenarios,
-│                     and three that are mostly loops: debt boom, doom loop and housing
+│                     and three that are mostly loops: debt boom, doom loop and housing; each states what it shows
 ├── cases/            questions worked through with the compiler
 │   └── velocity/     can prices keep rising with no new money? model.yml, model.mky and the random searches
 ├── proof/            empirical and discrete-time models, checked against numpy and statsmodels
+├── reference/        a survey of ways to verify financial models
 └── test-engine/      Minsky's own engine, for our tests only; not in the repo, and the agent never needs it
 ```
 
@@ -79,6 +80,7 @@ agent does useful work with it, have not been run.
 | 2026-12-27 | Loops that share a stretch are drawn as one figure, with a second path inside where there is one, and this is the default; `join_loops: false` draws each on its own. The words on the canvas centre on the loops: what drives the model, what happens round each loop (`says`), how joined loops act on each other, and an arrow by each variable for the way it moves |
 | 2026-12-27 | First case, `cases/velocity`, by a fresh agent with only `mky.py` and the guide, which now has a section on time, delays, where each stock goes and what gives way. Its eight scenarios match a separate solver and Minsky 3.34.2. `sweep` no longer stops when a case overflows |
 | 2026-12-27 | `stress` draws random settings, tests every result under `expect` in each, and shows which setting separates the cases that break one |
+| 2026-12-28 | One spelling for each setting, and a warning for any key that does nothing. `verify` fails a model whose books do not balance, which was only a warning. A dashed arrow on a loop says what happens there, such as `adds to Loans`. The guide explains when to plot one variable against another, and every demo has an `expect` that the tests check. The 141 older `agent-minsky` models that compile give the same `.mky` apart from those arrows, once a copy is converted to today's spellings; the originals keep theirs, because that project's own tools read them |
 
 ## Using the compiler
 
