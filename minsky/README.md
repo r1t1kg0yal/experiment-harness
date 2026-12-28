@@ -14,7 +14,7 @@ minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      how to write model.yml for it
-│   ├── test_mky.py   66 tests, run in real Minsky
+│   ├── test_mky.py   71 tests, run in real Minsky
 │   └── demo/         a four-sector rate-hike model, written from the guide alone
 ├── proof/            empirical and discrete-time models, checked against numpy and statsmodels
 └── test-engine/      Minsky's own engine, for our tests only; not in the repo, and the agent never needs it
@@ -37,10 +37,10 @@ An agent with `mky.py`, `GUIDE.md` and Python can do all of this without Minsky:
 
 | Area | Covered | Not covered |
 |---|---|---|
-| Models | SFC with Godley tables, system dynamics; continuous or discrete time | Agent-based models, arrays |
+| Models | SFC with Godley tables, system dynamics; continuous or discrete time; conditions, and switches between versions of a model | Agent-based models, arrays |
 | Data | CSV series inside the model, history then forecast, scenarios, one set of equations for several countries | Fetching data |
 | Estimation | Ordinary least squares | Instruments, systems, Bayesian methods |
-| Drawing | Positions, sections, plots, joined equations, feedback loops, a Start here panel, main settings, each equation written out beside its wiring, a canvas shaped like a screen | Changing the layout of an existing file |
+| Drawing | Positions, sections, plots, joined equations, feedback loops, a Start here panel, main settings, each equation written out beside its wiring, a canvas shaped like a screen or to any ratio | Changing the layout of an existing file |
 | Pictures | The canvas as Minsky shows it before or after a run, with the plots filled in, as PNG or SVG | Bar plots after a run; log axes, groups, sheets, ravels, tables shown as icons |
 | Existing `.mky` files | 146 of 170 gave the same results after `edit` with no changes; the rest were refused with a reason | Files older than Minsky 2.19 |
 
@@ -64,6 +64,7 @@ agent does useful work with it, have not been run.
 | 2026-12-27 | An agent in a sandbox without Minsky went through everything `mky.py` does, from writing `model.yml` to the drawn canvas, and reported no failures. Every command except `estimates`, which the demo has no use for, also ran here on the demo with Python 3.12 and numpy 1.26 |
 | 2026-12-27 | The canvas explains itself: a Start here panel, the main settings with their sliders, and a caption on each equation, table and plot. Legends moved off the lines. `render` can show the plots after a run. Fixed: wrong line colours in plots with more lines on the right than on the left |
 | 2026-12-27 | The canvas is wider than tall: the demo went from 2360 by 7642 to 4837 by 2853. Loops are drawn unless turned off, can be named, and hold more of a model: in the demo 41 of 50 equations are on or beside one, up from 32. `loops` also says why the others are not. Each equation is written out above its wiring. Fixed: `edit` given the original `model.yml` moved plots, and tables with a display name, that had not changed |
+| 2026-12-27 | Switches: `Switch(rule, a, b, c)` lets one setting choose between versions of a model, and a Minsky switch with any number of cases is read as that. Fixed: `Piecewise((a / b, b > 0), (0, True))` gave no value in Minsky at b = 0, because Minsky works out both cases, while `run` gave 0. The compiler now protects `b`, and `run` stops where Minsky would. `canvas.ratio` sets the shape of the canvas |
 
 ## Using the compiler
 
@@ -89,6 +90,21 @@ installed Ravel app's 3.18.0:
 `test-engine/pyminsky.so` is the engine of unmodified Minsky 3.34.2 as one file (62 MB,
 for a Mac with Homebrew's Python 3.14). It is not in the repo. To make it, clone that tag of
 `highperformancecoder/minsky` with its submodules and run `make NOWERROR=1 pyminsky.so`.
+
+## Do conditions mean the same as in Minsky?
+
+Checked on 2026-12-27 with 1,500 random formulas mixing `Piecewise`, `Switch`, logic, division and
+logs, half in Minsky 3.34.2 and half in 3.18.0:
+
+| Result | Formulas |
+|---|---|
+| `run` and Minsky give the same value | 1,309 |
+| Neither has a value | 168 |
+| `run` gives none where Minsky lets a missing or infinite part drop out, as in `Min(log(0), 2)` | 23 |
+| Different values | 0 |
+
+All 1,500 also came back from the `.mky` as the same formula. In 11 real files that have switches and
+that `run` accepts, every variable matched Minsky after three units of time.
 
 ## Is the picture right?
 

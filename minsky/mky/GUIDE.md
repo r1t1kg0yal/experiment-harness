@@ -264,7 +264,8 @@ name.
 | `< <= > >= == !=` | Comparisons; the result is 1 or 0 |
 | `and` `or` `not` | Logic |
 | `Min(a, b, ...)` `Max(a, b, ...)` | Smallest, largest |
-| `Piecewise((value, condition), ..., (otherwise, True))` | Choosing between cases |
+| `Piecewise((value, condition), ..., (otherwise, True))` | Choosing by conditions |
+| `Switch(setting, a, b, c, ...)` | Choosing by a number: `a` at 0, `b` at 1, `c` at 2 |
 | `exp(x)` `ln(x)` `sqrt(x)` `abs(x)` `floor(x)` | The usual functions |
 | `log(x)` `log(x, 10)` | Natural log; log to a given base |
 | `sin cos tan asin acos atan sinh cosh tanh` | Trigonometry, in radians |
@@ -283,6 +284,32 @@ equations:
   tax_rate: {formula: "Piecewise((0.2, t < 10), (0.3, True))"}
   phillips: {formula: "Piecewise((0, u > 0.1), (0.02 * (0.1 - u), True))"}
 ```
+
+### Conditions and switches
+
+Both forms become Minsky's switch. **Use `Switch` to let the reader choose between versions of a
+model**, such as policy rules, with one setting:
+
+```yaml
+parameters:
+  rule: {default: 1, description: "0 fixed rate, 1 responds to inflation, 2 also to jobs"}
+equations:
+  r_P: {formula: "Switch(rule, r_fixed, r_infl, r_both)", description: Policy rate}
+```
+
+- The slider of a parameter that only chooses moves by whole numbers, from 0 to the last case.
+  Say in its `description` what each number means, list it under `canvas.controls`, and compare the
+  cases with `sweep`, as in `--vary rule=0,1,2`.
+- The setting is rounded down. Below 0 it gives the first case, and past the end the last.
+- A number works as a condition too, and holds from 1 up: `Piecewise((a, use_rule), (b, True))` is
+  the same as `Switch(use_rule, b, a)`. Inside `and`, `or` and `not` it holds above 0.5.
+- **Minsky works out every case, also those not chosen, and one without a value spoils the result.**
+  A condition on the same variable is enough protection when the division, log or power is written
+  inside the case: `Piecewise((a / b, b > 0), (0, True))` works, because the compiler adds a second
+  switch that keeps `b` from being 0 there. It is not enough when the division has an equation of its
+  own, or when the condition is about something else. Then write `a / Max(b, 0.0001)`.
+- In continuous time do not use `==` on anything that moves: `t == 5` is almost never exactly
+  true. Write `t >= 5 and t < 6`. With parameters, or in a discrete model, `==` is fine.
 
 ### Quoting
 
@@ -489,6 +516,7 @@ canvas:
   plots: right           # right, left, bottom or top; default right
   spacing: normal        # compact, normal or wide
   arrange: wide          # wide fits a screen; down or across puts sections in one line
+  ratio: 1.7             # width over height to aim for, such as 1, 1.7 or "16:9"
   columns: 3             # columns of equations; chosen for you if left out
   bookmarks: true        # a Minsky bookmark for each section
   loops:                 # true, the default, chooses them for you; false draws none
@@ -513,7 +541,10 @@ Everything is optional. Without `canvas`, tables go on top, equations below, and
 plots on the right.
 
 - With `arrange: wide` the canvas is wider than it is tall, like a screen. Sections run down
-  each column and then on to the next, in the order you list them. `down` puts them all in
+  each column and then on to the next, in the order you list them. `ratio` asks for another
+  shape, from 0.2 to 5: 0.7 for a printed page, 1 for a square, `"16:9"` for a slide (in quotes, or
+  YAML reads it as a time). It sets the shape, not the size, and comes close when there are enough
+  sections to move around; a model of a few equations has little choice. `down` puts them all in
   one column and `across` in one row, which gets very long in a large model.
 - Each section is a headed area with its own tables, equations and plots, and an
   entry in Minsky's Bookmarks menu.
@@ -1143,6 +1174,7 @@ simulation: {tmax: 100}
 |---|---|
 | A shock at time 10 | `"Piecewise((before, t < 10), (after, True))"`, with `before` and `after` as parameters |
 | A temporary shock | `"Piecewise((base + shock, t >= 10 and t < 12), (base, True))"` |
+| A choice of rule or closure | `"Switch(rule, a, b, c)"`, with `rule` a parameter; see section 5 |
 | A gradual path | A `data_sources` entry with a few points |
 | Slow adjustment to a target | Make it a stock: `{state_for: x, formula: (x_target - x) / tau}` |
 | A lagged value | `x(-1)` in a discrete model; in continuous time the same slow adjustment, with `tau` as the average lag |
@@ -1191,7 +1223,9 @@ The compiler stops at the first error. Fix it and compile again.
 | `is not one of the model's` | A canvas section names something that does not exist, or a stock drawn in its table. |
 | `is not one of the model's parameters` | `canvas.controls` takes parameters only, not stocks or equations. |
 | `result does not come from a run of this model` | Give `render` the result of `run` on the same spec or `.mky` text. |
-| `needs smooth formulas` | `Diff` or `implicit: true` reached a comparison, `floor`, `frac` or data. Write the rate of change yourself, or drop `implicit`. |
+| `works out every case of a switch` | A case that is not chosen divides by zero or takes the log of zero. See section 5. |
+| `canvas.ratio is ...` | Give width over height as a number, or as `"16:9"` in quotes. |
+| `needs smooth formulas` | `Diff` or `implicit: true` reached a switch, a comparison, `floor`, `frac` or data. Write the rate of change yourself, or drop `implicit`. |
 | `render does not cover` | The drawing has something `render` cannot draw. The file itself may be fine; look at it in Minsky. |
 | `use a smaller scale` | The picture would be too large. Lower `scale` or draw an `area`. |
 | `its width in Minsky is not known` | `render` cannot place that character. Use another, or its LaTeX name. |
@@ -1205,6 +1239,8 @@ Warnings do not stop it, but each one means something is probably wrong:
 | `opening balances are out by N` | Change an `initial`, usually equity's, by N. |
 | `chain ... left out, because ...` | That link is impossible for the reason given. Everything else is still joined. |
 | `... is the end of a text cut off at a comma` | Put the whole text in quotes. See section 5. |
+| `is almost never true` | `==` on something that moves without a break. Use `<` or `>`. |
+| `chooses between cases 0 to N, but is ...` | The setting is not one of the cases, so it is rounded or held at the last. |
 | `... is not used` | A misspelled key, which has no effect until corrected. |
 | `y1min is left out` | Remove it. The right-hand axis then sets its own lower end. |
 | `is shown one step late` | A formula puts a whole series in a variable of its own. Write that part directly where it is used. |

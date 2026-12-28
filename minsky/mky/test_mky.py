@@ -349,6 +349,17 @@ class Layouts(unittest.TestCase):
                     boxes = [(x, y, x + b.width, y + b.height) for b, x, y in placed]
                     self.assertEqual([1 for a, b in itertools.combinations(boxes, 2) if mky.touch(a, b, 0)], [])
 
+    def test_the_canvas_takes_a_chosen_shape(self):
+        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        for ratio, want in ((0.6, 0.6), (1, 1), ('4:3', 4 / 3), ('16:9', 16 / 9), (2.4, 2.4), (3.5, 3.5)):
+            with self.subTest(ratio):
+                m = mky.Model({**demo, 'canvas': {**demo['canvas'], 'ratio': ratio}})
+                w, h = mky.extent(mky.canvas(mky.Drawer(m), m.beside_loops())[0])
+                self.assertAlmostEqual(w / h / want, 1, delta=0.12)
+        for canvas in ({'ratio': 0}, {'ratio': 969}, {'ratio': 'wide'}, {'ratio': True}, {'ratio': 2, 'arrange': 'down'}):
+            with self.subTest(canvas), self.assertRaisesRegex(mky.MkyError, 'canvas.ratio'):
+                mky.build({**demo, 'canvas': canvas})
+
     def test_nothing_touches_on_a_loop(self):
         demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
         for name, spec in {**MODELS, 'demo': demo}.items():
@@ -362,14 +373,15 @@ class Layouts(unittest.TestCase):
 
     def test_loop_wires_start_and_end_at_minskys_ports(self):
         demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
-        with tempfile.TemporaryDirectory() as folder:
-            source = Path(folder) / 'demo.mky'
-            source.write_text(mky.build(with_loops(demo)), encoding='utf-8')
-            p = subprocess.run([sys.executable, '-c', PORTS, str(HERE.parent / 'test-engine'), str(source), str(source.with_suffix('.png'))],
-                               capture_output=True, text=True, timeout=120)
-        gaps = json.loads(next(x for x in p.stdout.splitlines() if x.startswith('RESULT'))[6:])
-        self.assertGreater(len(gaps), 250)
-        self.assertLess(max(gaps), 4)
+        for spec, least in ((demo, 250), (REGIME, 40)):
+            with self.subTest(spec['name']), tempfile.TemporaryDirectory() as folder:
+                source = Path(folder) / 'model.mky'
+                source.write_text(mky.build(with_loops(spec)), encoding='utf-8')
+                p = subprocess.run([sys.executable, '-c', PORTS, str(HERE.parent / 'test-engine'), str(source), str(source.with_suffix('.png'))],
+                                   capture_output=True, text=True, timeout=120)
+                gaps = json.loads(next(x for x in p.stdout.splitlines() if x.startswith('RESULT'))[6:])
+                self.assertGreater(len(gaps), least)
+                self.assertLess(max(gaps), 4)
 
     def test_metadata_and_chains_are_read_back(self):
         again = mky.read(mky.build(BANK))
@@ -385,6 +397,89 @@ class Layouts(unittest.TestCase):
             want = [{k: set(v) if isinstance(v, list) else v for k, v in s.items()} for s in BANK['canvas']['sections']]
             want[0]['tables'] = {'Private Banks', 'Firms', 'Households'}       # a .mky keeps only the displayed title
             self.assertEqual(got, want)
+
+
+REGIME = yaml.safe_load("""
+name: Policy regimes
+type: continuous
+parameters:
+  rule: {default: 1, description: "0 fixed rate, 1 inflation, 2 inflation and jobs"}
+  r_fix: {default: 0.03}
+  a: {default: 1.5}
+state_variables:
+  emp: {initial: 0.97}
+  infl: {initial: 0.04}
+equations:
+  r_P: {formula: "Switch(rule, r_fix, 0.03 + a * (infl - 0.02), 0.03 + a * (infl - 0.02) + emp - 0.95)"}
+  gap: emp - 0.95
+  pick: {formula: "Switch(t / 3, r_P, gap, infl, 4, 5, 6)"}
+derivatives:
+  - {state_for: emp, formula: "0.02 - 2 * (r_P - infl) - 0.5 * gap + 0 * pick"}
+  - {state_for: infl, formula: 0.4 * gap}
+simulation: {tmax: 20}
+""")
+
+
+class Switches(unittest.TestCase):
+    """Conditions and switches mean the same in Minsky, in run and when read back."""
+
+    def spec(self, **eqs):
+        return {'name': 'Switches', 'type': 'continuous', 'state_variables': {'S': {'initial': 1}}, 'equations': eqs,
+                'derivatives': [{'state_for': 'S', 'formula': '0 * S'}],
+                'parameters': {n: {'default': v} for n, v in {'nil': 0, 'minus': -1.5, 'half': 0.5, 'near': 1.9, 'two': 2, 'many': 9}.items()}}
+
+    def test_cases_logic_and_guards(self):
+        want = {}
+        for n, k in {'nil': 0, 'minus': 0, 'half': 0, 'near': 1, 'two': 2, 'many': 99}.items():
+            for cases in (2, 3, 5, 7):
+                want[f"Switch({n}, {', '.join(str(10 + i) for i in range(cases))})"] = 10 + min(k, cases - 1)
+        want |= {'Piecewise((1, near), (2, True))': 1, 'Piecewise((1, half), (2, True))': 2, 'near and two': 1, 'not half': 1, 'half or nil': 0,
+                 'Piecewise((1 / nil, nil > 0), (7, True))': 7, 'Piecewise((7, nil <= 0), (3 / (2 * nil), True))': 7,
+                 'Piecewise((log(minus), minus > 0), (minus ** 0.5, minus > 1), (7, True))': 7, 'Piecewise((sqrt(minus), minus > 0), (7, True))': 7,
+                 'Piecewise((6 / two, two > 0), (7, True))': 3, 'Piecewise((1, two < 0), (6 / Piecewise((two, two > 1), (1, True)), True))': 3}
+        spec = self.spec(**{f'X{i}': f for i, f in enumerate(want)})
+        text = mky.build(spec)
+        again = mky.read(text)
+        for n in spec['equations']:
+            self.assertEqual(mky.ordered(mky.Model(again).eqs[n]), mky.ordered(mky.Model(spec).eqs[n]), again['equations'][n])
+            self.assertNotIn('Piecewise((1, minus', again['equations'][n]['formula'])
+        ours = mky.run(spec, until=0.01)
+        for version in VERSIONS:
+            got = {k.lstrip(':'): v for k, v in in_minsky(text, 0.01, version)[1].items()}
+            for n, (f, v) in zip(spec['equations'], want.items()):
+                with self.subTest(f, minsky=version):
+                    self.assertAlmostEqual(got[n], v)
+                    self.assertAlmostEqual(ours[n][-1], v)
+
+    def test_a_case_without_a_value_is_reported(self):
+        spec = self.spec(ratio='1 / nil', X='Piecewise((ratio, nil > 0), (7, True))')
+        self.assertTrue(math.isnan(in_minsky(mky.build(spec), 0.01)[1][':X']))
+        self.assertTrue(math.isnan(mky.run(spec, until=0.01)['X'][-1]))
+        spec = self.spec(X='Piecewise((1 / nil, two > 3), (7, True))')
+        spec['derivatives'][0]['formula'] = 'X'
+        with self.assertRaisesRegex(mky.MkyError, r'every case of a switch, and 1 / nil has no value'):
+            mky.run(spec, until=0.01)
+
+    def test_a_setting_that_chooses(self):
+        self.assertEqual(mky.check(REGIME), [])
+        text = mky.build(REGIME)
+        rule = next(i for i in mky.parse_xml(text).iterfind('items/Item') if i.findtext('name') == 'rule')
+        self.assertEqual([rule.findtext('slider/' + k) for k in ('min', 'max', 'step')], ['0', '2', '1'])
+        self.assertEqual(mky.edit(text, mky.read(text)), text)
+        for k in range(3):
+            spec = changed(REGIME, lambda s: s['parameters']['rule'].update(default=k))
+            t, got = in_minsky(mky.build(spec), 10)
+            ours = mky.run(spec, until=t)
+            for n in ('emp', 'infl', 'pick'):
+                with self.subTest(n, rule=k):
+                    self.assertAlmostEqual(got[':' + n], ours[n][-1], delta=1e-5 * max(1, abs(ours[n][-1])))
+
+    def test_doubtful_conditions_are_reported(self):
+        self.assertRegex(' '.join(mky.check(changed(REGIME, lambda s: s['parameters']['rule'].update(default=3)))), 'rule chooses between cases 0 to 2, but is 3')
+        odd = changed(REGIME, lambda s: s['equations'].update(gap='Piecewise((1, t == 5), (0, True))'))
+        self.assertRegex(' '.join(mky.check(odd)), 'almost never true')
+        with self.assertRaisesRegex(mky.MkyError, 'at least two cases'):
+            mky.build(self.spec(X='Switch(two, 1)'))
 
 
 class RoundTrip(unittest.TestCase):

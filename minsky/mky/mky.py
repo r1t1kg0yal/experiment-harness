@@ -56,7 +56,8 @@ class MkyError(Exception):
 # A parsed formula is nested tuples:
 #   ('num', v) ('var', name) ('time',) ('const', op) ('data', name, ((t, v), ...))
 #   ('sum', plus, minus) ('prod', over, under) ('fn', op, args)
-#   ('if', ((condition, value), ...), otherwise)
+#   ('if', ((condition, value), ...), otherwise)        a condition holds from 1 up
+#   ('fn', 'switch', (setting, case 0, case 1, case 2, ...))
 # and, until lower() has written them out:
 #   ('lag', name, periods) ('delta', a) ('observed', name) ('fitted', estimate)
 
@@ -111,6 +112,84 @@ def compare(op, a, b):
     if op == '!=':
         return ('fn', 'not_', (('fn', 'eq', (a, b)),))
     return ('fn', {'<': 'lt', '<=': 'le', '==': 'eq'}[op], (a, b))
+
+
+def choose(pairs, otherwise):
+    """The first value whose condition holds. A choice inside the last case joins the list."""
+    if not pairs:
+        return otherwise
+    return ('if', (*pairs, *otherwise[1]), otherwise[2]) if otherwise[0] == 'if' else ('if', tuple(pairs), otherwise)
+
+
+def switch(setting, cases):
+    """Case 0, 1, 2 and so on, by a setting that is rounded down and held between the first and the last."""
+    return choose(((setting, cases[1]),), cases[0]) if len(cases) == 2 else ('fn', 'switch', (setting, *cases))
+
+
+ONE = ('num', 1.0)
+
+
+def _risky(a, touched, protect):
+    """a with protect() around whatever could leave it without a value and depends on something in touched."""
+    if a[0] == 'if' or a[:2] == ('fn', 'switch') or not isinstance(a[0], str):
+        return a
+    inner = lambda x: _risky(x, touched, protect)
+    safe = lambda x: protect(inner(x)) if touched & {*names_in(x), *('t',) * mentions(x, ('time',))} else inner(x)
+    if a[0] == 'sum':
+        return ('sum', tuple(map(inner, a[1])), tuple(map(inner, a[2])))
+    if a[0] == 'prod':
+        return ('prod', tuple(map(inner, a[1])), tuple(map(safe, a[2])))
+    if a[0] != 'fn':
+        return a
+    op, x = a[1], a[2]
+    if op in ('ln', 'log') or op == 'pow' and not (x[1][0] == 'num' and x[1][1] >= 0 and x[1][1] == int(x[1][1])):
+        return ('fn', op, (safe(x[0]), *map(inner, x[1:])))
+    return ('fn', op, tuple(map(inner, x)))
+
+
+def guarded(a):
+    """
+    Minsky works out every case of a switch and multiplies those not chosen by 0, so 1/b spoils the result at b = 0 even
+    under the condition b > 0. Here such a b is replaced by 1 whenever its case is not chosen.
+    """
+    if a[0] in ('var', 'num', 'const', 'time', 'data'):
+        return a
+    a = tuple(tuple(guarded(y) if isinstance(y[0], str) else tuple(map(guarded, y)) for y in x) if isinstance(x, tuple) and x and not isinstance(x[0], str)
+              else guarded(x) if isinstance(x, tuple) and x else x for x in a)
+    if a[0] != 'if':
+        return a
+    tests, cases = [c for c, _ in a[1]], [*(v for _, v in a[1]), a[2]]
+    for k, v in enumerate(cases):
+        touched = {n for c in tests[:k + 1] for n in (*names_in(c), *('t',) * mentions(c, ('time',)))}
+        before = tuple((c, ONE) for c in tests[:k])
+        cases[k] = _risky(v, touched, lambda x: ('if', (*before, (tests[k], x)), ONE) if k < len(tests) else choose(before, x))
+    return ('if', tuple(zip(tests, cases)), cases[-1])
+
+
+def unguarded(a):
+    """A formula as its author wrote it, without what guarded() added."""
+    if a[0] != 'if':
+        return tuple(_unguarded(x) if isinstance(x, tuple) else x for x in a) if a[0] != 'data' else a
+    tests, cases = [ordered(c) for c, _ in a[1]], [*(v for _, v in a[1]), a[2]]
+
+    def strip(x, k):
+        def f(y):
+            if y[0] != 'if':
+                return None
+            own, values = [ordered(c) for c, _ in y[1]], [*(v for _, v in y[1]), y[2]]
+            shared = min(k + 1, len(tests))
+            if own[:shared] != tests[:shared] or values[:k] != [ONE] * k:
+                return None
+            if k == len(tests):                         # a choice in the last case has joined the list
+                return strip(choose(y[1][k:], y[2]), k)
+            return strip(values[k], k) if values[k + 1:] == [ONE] else None
+        return rewrite(x, f)
+    cases = [unguarded(strip(v, k)) for k, v in enumerate(cases)]
+    return ('if', tuple(zip((unguarded(c) for c, _ in a[1]), cases)), cases[-1])
+
+
+def _unguarded(x):
+    return unguarded(x) if x and isinstance(x[0], str) else tuple(_unguarded(y) for y in x)
 
 
 class Parser:
@@ -237,7 +316,11 @@ class Parser:
         if name == 'Piecewise':
             if not args or any(a[0] != 'pair' for a in args) or args[-1][2] != ('num', 1.0):
                 raise MkyError(f"Piecewise needs (value, condition) pairs ending in (value, True): {self.text}")
-            return ('if', tuple((c, v) for _, v, c in args[:-1]), args[-1][1]) if n > 1 else args[0][1]
+            return choose(tuple((c, v) for _, v, c in args[:-1]), args[-1][1])
+        if name == 'Switch':
+            if n < 3:
+                raise MkyError(f'Switch needs a setting and at least two cases, as in Switch(rule, a, b): {self.text}')
+            return switch(args[0], args[1:])
         if any(a[0] == 'pair' for a in args):
             raise MkyError(f"unexpected pair in {name}(...): {self.text}")
         if name in ONE_ARG and n == 1:
@@ -298,7 +381,7 @@ def show(a, level=0):
         return f'({s})' if level else s
     if op == 'pow':
         return f'{show(args[0], 5)}**{show(args[1], 5)}' if level < 5 else f'({show(a)})'
-    name = {'min': 'Min', 'max': 'Max', 'and_': 'And', 'or_': 'Or', 'not_': 'Not', 'differentiate': 'Diff'}.get(op, op)
+    name = {'min': 'Min', 'max': 'Max', 'and_': 'And', 'or_': 'Or', 'not_': 'Not', 'differentiate': 'Diff', 'switch': 'Switch'}.get(op, op)
     return f"{name}({', '.join(show(x) for x in args)})"
 
 
@@ -348,6 +431,8 @@ def written(a, label, level=0):
     if kind != 'fn':
         return show(a, level)
     op, args = a[1], a[2]
+    if op == 'switch':
+        return ', '.join(f'{inner(v)} if {inner(args[0])} is {k}' for k, v in enumerate(args[1:-1])) + f', otherwise {inner(args[-1])}'
     if op in ('lt', 'le', 'eq'):
         s = f"{inner(args[0], 1)} {dict(lt='<', le='≤', eq='=')[op]} {inner(args[1], 1)}"
         return f'({s})' if level else s
@@ -390,13 +475,48 @@ def _sub(y, f):
 
 
 CONSTANTS = {'pi': math.pi, 'euler': math.e, 'zero': 0.0, 'one': 1.0, 'inf': math.inf}
-MATH = dict(sqrt=math.sqrt, exp=math.exp, ln=math.log, sin=math.sin, cos=math.cos, tan=math.tan, asin=math.asin,
+class NoRoot(ValueError):
+    """Minsky takes the root of a negative number without its sign, so it spoils nothing where it is not chosen."""
+
+
+def root(x):
+    if x < 0:
+        raise NoRoot('the square root of a negative number')
+    return math.sqrt(x)
+
+
+MATH = dict(sqrt=root, exp=math.exp, ln=math.log, sin=math.sin, cos=math.cos, tan=math.tan, asin=math.asin,
             acos=math.acos, atan=math.atan, sinh=math.sinh, cosh=math.cosh, tanh=math.tanh, abs=abs,
             floor=math.floor, frac=lambda x: x - math.floor(x), Gamma=math.gamma, fact=lambda x: math.gamma(x + 1),
             not_=lambda x: float(x <= 0.5), pow=math.pow, log=lambda x, b: math.log(x) / math.log(b),
             lt=lambda x, y: float(x < y), le=lambda x, y: float(x <= y), eq=lambda x, y: float(x == y),
             min=min, max=max, and_=lambda *x: float(all(v > 0.5 for v in x)),
             or_=lambda *x: float(any(v > 0.5 for v in x)))
+
+
+def chosen(a, env, work):
+    """The case a switch is set to. As in Minsky, there is no result if a case that is not chosen has no value."""
+    if a[0] == 'if':
+        cases = [*(v for _, v in a[1]), a[2]]
+        k = [work(c, env) >= 1 for c, _ in a[1]] + [True]
+        k = k.index(True)
+    else:
+        cases, x = a[2][1:], work(a[2][0], env)
+        k = min(max(int(x), 0), len(cases) - 1) if math.isfinite(x) else 0 if x < 0 else len(cases) - 1
+        if x != x:
+            return math.nan
+    for i, v in enumerate(cases):
+        if i != k and v[0] not in ('num', 'const'):
+            try:
+                got = work(v, env)
+            except NoRoot:
+                continue
+            except (ArithmeticError, ValueError):
+                got = math.nan
+            if not isinstance(got, dict) and not math.isfinite(got):
+                raise ArithmeticError(f'Minsky works out every case of a switch, and {show(unguarded(v))} has no value even though it is not chosen; '
+                                      'keep it from dividing by zero or taking the log of zero there')
+    return work(cases[k], env)
 
 
 def value(a, env):
@@ -414,9 +534,8 @@ def value(a, env):
         return sum(value(x, env) for x in a[1]) - sum(value(x, env) for x in a[2])
     if kind == 'prod':
         return math.prod(value(x, env) for x in a[1]) / math.prod(value(x, env) for x in a[2])
-    if kind == 'if':
-        return next((value(v, env) for c, v in a[1] if value(c, env) >= 1), None) \
-            if any(value(c, env) >= 1 for c, _ in a[1]) else value(a[2], env)
+    if kind == 'if' or a[:2] == ('fn', 'switch'):
+        return chosen(a, env, value)
     if kind == 'data':
         t, pts = env[None], a[2]
         if t <= pts[0][0]:
@@ -485,6 +604,17 @@ def entries(section, spec):
         if not isinstance(k, str) or not re.fullmatch(r'[^\W\d]\w*', k):
             raise MkyError(f'{section}: {k!r} is not a usable name; use letters, digits and _ (quote it in YAML)')
         yield k, v if isinstance(v, dict) else {'value': v}
+
+
+def shape_of(ratio):
+    """canvas.ratio as width over height: 1.7, or "16:9"."""
+    if ratio is None:
+        return None
+    m = re.fullmatch(r'\s*([\d.]+)\s*:\s*([\d.]+)\s*', ratio) if isinstance(ratio, str) else None
+    sides = m.groups() if m else (ratio, 1)
+    if isinstance(ratio, bool) or not all(_is_number(x) and float(x) > 0 for x in sides) or not 0.2 <= float(sides[0]) / float(sides[1]) <= 5:
+        raise MkyError(f'canvas.ratio is {ratio!r}; use width over height from 0.2 to 5, such as 1.7, or "16:9" in quotes')
+    return float(sides[0]) / float(sides[1])
 
 
 class Model:
@@ -671,11 +801,32 @@ class Model:
             self.eqs[n] = substitute(self.eqs[n], resolve(f'equation {n}'))
         for n in self.derivs:
             self.derivs[n] = substitute(self.derivs[n], resolve(f'derivative of {n}'))
+        self.source = {**self.eqs, **self.derivs, **(self.source or {})}
+        self.selectors = {}
+        for n, a in (*self.eqs.items(), *self.derivs.items()):
+            self._selectors(n, a)
+        for part in (self.eqs, self.derivs):
+            part.update({n: guarded(a) for n, a in part.items()})
         for n, v in self.states.items():
             if isinstance(v, str) and v not in self.params:
                 raise MkyError(f'initial value of {n} is {v!r}; use a number or a parameter name')
             if n not in self.stocks and n not in self.derivs:
                 raise MkyError(f'state variable {n} has no derivative and is in no Godley table')
+
+    def _selectors(self, n, a):
+        """Parameters that only choose between cases step by 1 on their sliders. Comparisons that are almost never true are reported."""
+        if a[0] == 'if' or a[:2] == ('fn', 'switch'):
+            for x, cases in [(c, 2) for c, _ in a[1]] if a[0] == 'if' else [(a[2][0], len(a[2]) - 1)]:
+                if x[0] == 'var' and x[1] in self.params and 'series' not in self.params[x[1]]:
+                    p = self.params[x[1]]
+                    self.selectors[x[1]] = p['cases'] = max(cases, p.get('cases', 0))
+                    if p['value'] not in range(p['cases']):
+                        self.warnings.append(f"{n}: {x[1]} chooses between cases 0 to {cases - 1}, but is {p['value']:g}")
+        if a[:2] == ('fn', 'eq') and self.spec.get('type') == 'continuous' and any(
+                mentions(x, ('time',)) or any(v not in self.params for v in names_in(x)) for x in a[2]):
+            self.warnings.append(f'{n}: {show(a)} compares values that change without a break, so it is almost never true; use < or > instead')
+        for x in parts(a):
+            self._selectors(n, x)
 
     def _order(self):
         """Equations in calculation order; an algebraic loop is an error, as it is in Minsky."""
@@ -842,7 +993,7 @@ class Model:
     def _check_smooth(self):
         """Minsky differentiates every formula for an implicit solve, and the argument of Diff."""
         def jumps(a):
-            if a[0] == 'data' or a[0] == 'fn' and a[1] in ('lt', 'le', 'eq', 'floor', 'frac'):
+            if a[0] in ('data', 'if') or a[0] == 'fn' and a[1] in ('lt', 'le', 'eq', 'floor', 'frac', 'switch'):
                 return True
             return any(jumps(x) for x in parts(a))
 
@@ -892,6 +1043,9 @@ class Model:
             if v not in allowed.split():
                 raise MkyError(f"canvas.{key} is {v!r}; use {', '.join(allowed.split())}")
             self.canvas[key] = v
+        self.canvas['ratio'] = shape_of(c.get('ratio'))
+        if self.canvas['ratio'] and self.canvas['arrange'] != 'wide':
+            raise MkyError(f"canvas.ratio needs arrange: wide; {self.canvas['arrange']} puts every section in one line")
         self.nodes = self.targets()
         self.sections, taken = [], {}
         known = {'equations': set(self.nodes), 'tables': {t['name'] for t in self.tables}, 'plots': {p['title'] for p in self.plots}}
@@ -2094,9 +2248,8 @@ def evaluate(a, env):
     if a[0] == 'prod':
         n = len(a[1])
         return on_series(lambda *v: math.prod(v[:n]) / math.prod(v[n:]), *(evaluate(x, env) for x in (*a[1], *a[2])))
-    if a[0] == 'if':
-        return next((evaluate(v, env) for c, v in a[1] if evaluate(c, env) >= 1), None) \
-            if any(evaluate(c, env) >= 1 for c, _ in a[1]) else evaluate(a[2], env)
+    if a[0] == 'if' or a[:2] == ('fn', 'switch'):
+        return chosen(a, env, evaluate)
     if a[0] == 'fn':
         xs = [evaluate(x, env) for x in a[2]]
         if a[1] in ON_SERIES and isinstance(xs[0], dict):
@@ -2172,7 +2325,7 @@ KEYS = {k: (set(a.split()), set(b.split())) for k, (a, b) in {
     'pen': ('variable label color width dash pen', ''),
     'chain_config': ('default named_configurations', 'architecture author chains'),
     'chain': ('label description equation_chains chains', ''),
-    'canvas': ('tables plots spacing arrange columns bookmarks loops captions start_here controls sections', ''),
+    'canvas': ('tables plots spacing arrange ratio columns bookmarks loops captions start_here controls sections', ''),
     'section': ('title note equations tables plots', ''),
     'simulation': (' '.join(SIM_DEFAULT), 'mode gs_max_iter gs_relax'),
 }.items()}
@@ -2383,7 +2536,8 @@ def captions(m, formulas=True):
     for n, p in m.params.items():
         if 'series' not in p:
             lo, hi = slider_ends(p)
-            out[SETTING + label(n)] = f"{says.get(n) or label(n)} ({lo:g} to {hi:g})"
+            ends = f'{lo:g} or {hi:g}' if p.get('cases') and hi - lo == 1 else f'{lo:g} to {hi:g}'
+            out[SETTING + label(n)] = f'{says.get(n) or label(n)} ({ends})'
     out.update({OF_TABLE + t['title']: t['about'] for t in m.tables if t['about']})
     out.update({OF_PLOT + p['title']: p['about'] for p in m.plots if p['about']})
     return {**out, **({ABOUT_MODEL: ' '.join(m.description.split())} if m.description else {})}
@@ -2471,8 +2625,7 @@ class Drawer:
         if kind == 'if':
             result = a[2]
             for cond, val in reversed(a[1]):
-                sel = cond if cond[0] == 'fn' and cond[1] in BOOLEAN else compare('>=', cond, ('num', 1.0))
-                result = Node('SwitchIcon', 60, [(1, self.tree(sel)), (2, result if isinstance(result, Node) else self.tree(result)),
+                result = Node('SwitchIcon', 60, [(1, self.tree(cond)), (2, result if isinstance(result, Node) else self.tree(result)),
                                                  (3, self.tree(val))])
             return result
         if kind == 'sum':
@@ -2487,6 +2640,8 @@ class Drawer:
                 return self.binary('divide', a[1] or (('num', 1.0),), a[2])
             return self.binary('multiply', a[1][:1], a[1][1:])
         op, args = a[1], a[2]
+        if op == 'switch':
+            return Node('SwitchIcon', 28 + switch_size(len(args) - 1), [(k, self.tree(x)) for k, x in enumerate(args, 1)])
         if len(args) == 1:
             return Node(f'Operation:{op}', 44, [(1, self.tree(args[0]))])
         return self.binary(op, args[:1], args[1:])
@@ -2557,7 +2712,8 @@ class Drawer:
             put(e, 'init', d['init'])
             return ports
         if k == 'SwitchIcon':
-            return self.item(k, x, y, 4, 32, 32)[1]
+            size = switch_size(len(node.inputs) - 1)
+            return self.item(k, x, y, 1 + len(node.inputs), size, size)[1]
         if k == 'DataOp':
             e, ports = self.item(k, x, y, 2)
             put(e, 'name', d['name'])
@@ -2705,14 +2861,21 @@ class Drawer:
         return stack([self.note('Main settings', START, 1.4), *map(row, names)], 4)
 
 
+def switch_size(cases):
+    """Width and height of a switch: Minsky wants 8 for each case."""
+    return max(32, 8 * cases)
+
+
 def slider_ends(p):
+    if p.get('cases'):
+        return p['range'] or (0, p['cases'] - 1)
     return p['range'] or (min(0, 2 * p['value']), max(0, 2 * p['value']) or 1)
 
 
 def slider(e, p):
     lo, hi = slider_ends(p)
     s = put(e, 'slider')
-    for k, v in (('stepRel', False), ('visible', True), ('min', float(lo)), ('max', float(hi)), ('step', (float(hi) - float(lo)) / 100)):
+    for k, v in (('stepRel', False), ('visible', True), ('min', float(lo)), ('max', float(hi)), ('step', 1.0 if p.get('cases') else (float(hi) - float(lo)) / 100)):
         put(s, k, v)
 
 
@@ -2797,15 +2960,15 @@ def pack(blocks, limit, gap=1.0):
     return out
 
 
-def beside(body, blocks, limit, gap=1.0):
-    """The body with each block to the right of whatever is level with it, where it adds least to the whole."""
+def beside(body, blocks, limit, gap=1.0, low=False):
+    """The body with each block to the right of whatever is level with it, where it adds least to the whole, or least to its height if low."""
     placed, step = list(body), 1.6 * GAP_X * gap
     for b in blocks:
         w, h = extent(placed)
         best = None
         for y in sorted({0, *(v + a.height + GAP_Y * gap for a, _, v in placed)}):
             x = max((u + a.width + step for a, u, v in placed if v < y + b.height + GAP_Y * gap and y < v + a.height + GAP_Y * gap), default=0)
-            cost = (x + b.width > limit, max(w, x + b.width) * max(h, y + b.height), y, x)
+            cost = (x + b.width > limit, max(h, y + b.height) if low else 0, max(w, x + b.width) * max(h, y + b.height), y, x)
             if best is None or cost < best[0]:
                 best = cost, x, y
         placed.append((b, *best[1:]))
@@ -2826,8 +2989,8 @@ class Section:
         self.plots = [d.plot(p) for p in m.plots if p['title'] in section['plots']]
         self.title = [d.note(section['title'], 'Section', 1.3)] * bool(section['title']) + [d.note(section['note'], 'Section note')] * bool(section['note'] and section['title'])
 
-    def layout(self, limit):
-        """Everything placed from (0, 0), about limit wide: tables and plots on the sides asked for, the rest between them."""
+    def layout(self, limit, low=False):
+        """Everything placed from (0, 0), about limit wide, and as low as that allows if low: tables and plots on the sides asked for, the rest between them."""
         c, gap = self.c, self.gap
         side = max((b.width for b in self.plots), default=0) + 1.6 * GAP_X * gap if c['plots'] == 'right' and self.plots else 0
         room = max(limit - side, max((b.width for b in self.rings + self.trees), default=0))
@@ -2844,7 +3007,7 @@ class Section:
                 row, h = pack(blocks, limit, gap), extent(body)[1]
                 body = row + moved(body, 0, extent(row)[1] + 1.5 * GAP_Y * gap) if where != 'bottom' else body + moved(row, 0, h + 1.5 * GAP_Y * gap if body else 0)
             elif where == 'right':
-                body = beside(body, blocks, limit, gap)
+                body = beside(body, blocks, limit, gap, low)
             else:
                 row = columns(blocks, 0, 0, 0.6, None, gap)[0]
                 body = row + moved(body, extent(row)[0] + 1.6 * GAP_X * gap, 0)
@@ -2852,14 +3015,14 @@ class Section:
         return title + moved(body, 0, extent(title)[1] + 0.6 * GAP_Y if title else 0)
 
 
-SCREEN = 1.7                                            # width over height of a wide screen
+SCREEN = 1.7                                            # width over height, unless canvas.ratio says otherwise
 WIDTHS = 700, 900, 1100, 1300, 1500, 1750, 2000, 2300, 2700, 3200, 3800
 
 
-def newspaper(choices, gap):
+def newspaper(choices, gap, shape=None):
     """
-    Sections down each column and on to the next, nearest to the shape of a screen. choices has, for each section, the
-    layouts it can take. Returns [(layout, x, y)].
+    Sections down each column and on to the next, nearest to shape (width over height) without wasting room. choices has,
+    for each section, the layouts it can take. Returns [(layout, x, y)].
     """
     sizes, between, below = [[extent(x) for x in options] for options in choices], 3 * GAP_X * gap, 2.2 * GAP_Y * gap
     best = None
@@ -2882,7 +3045,7 @@ def newspaper(choices, gap):
                 y += t
             wide = [max(sizes[i][picks[i]][0] for i in g) for g in groups]
             w, h = sum(wide) + between * (len(wide) - 1), max(sum(tall[i] for i in g) for g in groups) - below
-            cost = abs(math.log(w / h / SCREEN)) + 0.6 * math.log(w * h)
+            cost = (3 if shape else 1) * abs(math.log(w / h / (shape or SCREEN))) + 0.6 * math.log(w * h)
             if best is None or cost < best[0] - 1e-9:
                 best = cost, groups, wide, picks, tall
     _, groups, wide, picks, tall = best
@@ -2929,7 +3092,7 @@ class Icon:
 
     def __init__(self, d, node, way, x=0.0, y=0.0):
         k, self.node, self.way, self.x, self.y = node.kind, node, way, x, y
-        self.half = 0
+        self.half, self.size = 0, switch_size(len(node.inputs) - 1)
         if k in ('var', 'def', 'IntOp'):
             self.half = shown_width(d.label(node.data['name'])) / 2
         elif k == 'VarConstant':
@@ -2937,18 +3100,19 @@ class Icon:
             self.half = 16 if not v or 0.1 <= v < 1000 else 18 if 1000 <= v < 1e4 else 20 if 0.01 <= v < 0.1 else 24 if 0.001 <= v < 0.01 else 33
         elif k == 'DataOp':
             self.half = 5 * len(node.data['name']) + 14
-        self.back, self.front = (10, 24 + 2 * self.half) if k == 'IntOp' else (26, 26) if k == 'SwitchIcon' else (self.half,) * 2 if self.half else (10, 14)
-        self.tall = 24 if k == 'SwitchIcon' else 14
+        self.back, self.front = (10, 24 + 2 * self.half) if k == 'IntOp' else (self.size / 2 + 10,) * 2 if k == 'SwitchIcon' else (self.half,) * 2 if self.half else (10, 14)
+        self.tall = self.size / 2 + 8 if k == 'SwitchIcon' else 14
 
     def out(self):
         """((x, y), direction) of the wire that leaves."""
         k = self.node.kind
-        return (self.x + self.way * (22 + 2 * self.half if k == 'IntOp' else 16 if k == 'SwitchIcon' else self.half or 12), self.y), (self.way, 0)
+        return (self.x + self.way * (22 + 2 * self.half if k == 'IntOp' else self.size / 2 if k == 'SwitchIcon' else self.half or 12), self.y), (self.way, 0)
 
     def into(self, port):
         k = self.node.kind
         if k == 'SwitchIcon':
-            return ((self.x, self.y - 24), (0, 1)) if port == 1 else ((self.x - 24 * self.way, self.y + (-8 if port == 2 else 8)), (self.way, 0))
+            half, step = self.size / 2, self.size / (len(self.node.inputs) - 1)
+            return ((self.x, self.y - half - 8), (0, 1)) if port == 1 else ((self.x - (half + 8) * self.way, self.y - half + step * (port - 1.5)), (self.way, 0))
         if k == 'def':
             return (self.x + self.way * (2 - self.half), self.y), (self.way, 0)
         single = k == 'DataOp' or k != 'IntOp' and max([p for p, _ in self.node.inputs] or [1]) == 1
@@ -3206,8 +3370,9 @@ def canvas(d, links):
     sections[-1].trees += [d.block(d.tree(('var', n))) for n in m.params if n not in used]
     sections = [s for s in sections if s.rings or s.trees or s.tables or s.plots]
     if m.canvas['arrange'] == 'wide':
-        choices = [opening] * bool(opening[0]) + [[s.layout(w) for w in WIDTHS] for s in sections]
-        spots = newspaper(choices, gap) if choices else []
+        lows = (False, True) if m.canvas['ratio'] else (False,)
+        choices = [opening] * bool(opening[0]) + [[s.layout(w, low) for low in lows for w in WIDTHS] for s in sections]
+        spots = newspaper(choices, gap, m.canvas['ratio']) if choices else []
     else:
         spots, x, y = [(opening[-1], 0, 0)] * bool(opening[0]), 0, extent(opening[-1])[1] + 2 * GAP_Y * gap if opening[0] else 0
         for inside in (s.layout(1500) for s in sections):
@@ -3474,9 +3639,7 @@ class Reader:
             return ('num', float(init) if _is_number(init) else 0.0)
         if kind == 'SwitchIcon':
             sel, cases = self.one(p[1], i), [self.one(q, i) for q in p[2:]]
-            if sel[0] == 'fn' and sel[1] in BOOLEAN and len(cases) == 2:
-                return ('if', ((sel, cases[1]),), cases[0])
-            return ('if', tuple((compare('<', sel, ('num', k + 1.0)), c) for k, c in enumerate(cases[:-1])), cases[-1])
+            return switch(sel, cases)
         if kind == 'DataOp':
             data = i.find('dataOpData')
             pts = tuple(sorted((float(q.findtext('first')), float(q.findtext('second'))) for q in data)) if data is not None else ()
@@ -3529,7 +3692,7 @@ class Reader:
             if a[0] == 'data':
                 data.append({'name': a[1], 'target': n, **info, 'source': {'inline': dict(a[2])}})
             else:
-                holder = self._lift_data(a, data, lambda base: identifier(base, {*self.keys, *extra}), extra)
+                holder = self._lift_data(unguarded(a), data, lambda base: identifier(base, {*self.keys, *extra}), extra)
                 eqs[n] = {'formula': show(holder), **info}
         for n, copies in self.copies.items():
             info = self._info(n, copies)
@@ -3548,7 +3711,7 @@ class Reader:
                         else:
                             states[n]['initial'] = start[1]
                     derivs.append({'state_for': n, 'formula': show(self._lift_data(
-                        self.one(p[1], op), data, lambda base: identifier(base, {*self.keys, *extra}), extra))})
+                        unguarded(self.one(p[1], op)), data, lambda base: identifier(base, {*self.keys, *extra}), extra))})
             elif wired is not None:
                 self.defining[n] = wired
                 define(n, self.one(self.ports(wired)[1], wired), info)
@@ -4083,7 +4246,7 @@ class Runner:
         m.eqs = plain
         m._order()                                      # a rate of change can bring in further variables
         for n, a in (*m.eqs.items(), *zip(self.names, self.rates)):
-            odd = sorted({op for op in _functions(a) if op not in MATH and op not in ON_SERIES})
+            odd = sorted({op for op in _functions(a) if op not in MATH and op not in ON_SERIES and op != 'switch'})
             if odd:
                 raise MkyError(f"{n} uses {', '.join(odd)}, an array operation that run does not cover")
         self.fixed = set()                              # worked out once: estimates, and anything else that never changes
@@ -4129,6 +4292,8 @@ class Runner:
         if kind == 'if':
             return ('if', tuple((c, d(v)) for c, v in a[1]), d(a[2]))
         op, x = a[1], a[2]
+        if op == 'switch':
+            return fn(op, x[0], *map(d, x[1:]))
         if op in ('min', 'max'):
             inner = x[0]
             out = d(x[0])
@@ -4224,6 +4389,10 @@ class Runner:
                 pairs = itertools.combinations(a[2], 2)
             elif a[:2] == ('fn', 'abs'):
                 pairs = ((a[2][0], ('num', 0.0)),)
+            elif a[:2] == ('fn', 'switch'):
+                pairs = [(a[2][0], ('num', float(k))) for k in range(1, len(a[2]) - 1)]
+            elif a[0] == 'if':
+                pairs = [(c, ONE) for c, _ in a[1] if c[:2] not in {('fn', b) for b in BOOLEAN}]
             if a[:2] == ('fn', 'gather') and steady(a[2][1]):              # a series bends at every one of its periods
                 i0, i1 = at(a[2][1], start), at(a[2][1], end)
                 if i0 != i1:
