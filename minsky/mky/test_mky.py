@@ -231,6 +231,8 @@ class Guide(unittest.TestCase):
                             'loops': mky.loops(BANK), 'layouts': mky.layouts(BANK)}.items():
             self.told(f'{what}: keys', {k for x in found for k in x})
         self.assertLessEqual({'error', 'worst'}, {k for x in failed['expect'] for k in x})
+        some, none = mky.stress({**small('a * x', a=1), 'expect': [{'measure': 'last x', 'below': 1}, {'measure': 'at 999 x', 'below': 1}]}, {'a': (-1, 1)}, 20)
+        self.told('stress: keys', {*some, *some['separates']['a'], *some['cases'][0], *none['cases'][0]})
 
     def test_every_key_option_and_function_name_is_in_the_guide(self):
         self.told('model.yml keys', {k for used, _ in mky.KEYS.values() for k in used})
@@ -930,6 +932,60 @@ class Checking(unittest.TestCase):
                 mky.check({**BANK, 'expect': [x]})
         with self.assertRaisesRegex(mky.MkyError, 'expect is a list'):
             mky.check({**BANK, 'expect': {'Y': 1}})
+
+    def test_stress(self):
+        # x' = a x from x = 1, so x ends below 1 exactly when a < 0, whatever b is
+        spec = {**small('a * x', {'y': 'b'}, a=-0.5, b=1), 'expect': [{'measure': 'last x', 'below': 1, 'says': 'x shrinks'}, {'measure': 'last y', 'above': 0},
+                                                                       {'measure': 'last x', 'set': {'a': 0.1}, 'above': 1}, {'measure': 'at 999 x', 'above': 0}]}
+        spec['simulation'] = {**spec['simulation'], 'tmax': 5}
+        before = copy.deepcopy(spec)
+        ticks = []
+        found = mky.stress(spec, {'a': (-1, 1), 'b': (1, 2)}, cases=60, progress=lambda i, n: ticks.append((i, n)))
+        self.assertEqual((spec, ticks[-1], len(ticks)), (before, (240, 240), 240))
+        shrinks, always, own, never = found
+        for c in shrinks['cases']:
+            self.assertEqual(c['holds'], c['settings']['a'] < 0)
+            self.assertAlmostEqual(c['value'], math.exp(5 * c['settings']['a']), 4)
+        self.assertEqual(shrinks['held'] + shrinks['broken'], 60)
+        self.assertEqual(shrinks['closest']['settings']['a'] > 0, True)
+        self.assertEqual((next(iter(shrinks['separates'])), shrinks['separates']['a']['apart']), ('a', 1))
+        self.assertLess(shrinks['separates']['b']['apart'], 0.6)
+        self.assertEqual([(x['held'], x['broken'], x['unsolved'], x['closest'], x['separates']) for x in (always, own)], [(60, 0, 0, None, {})] * 2)
+        self.assertEqual((never['unsolved'], 'error' in never['cases'][0]), (60, True))
+        one = mky.stress(spec, {'a': (-1, 1), 'b': (1, 2)}, cases=60, only=[1])
+        self.assertEqual(one, [shrinks])
+        self.assertNotEqual(mky.stress(spec, {'a': (-1, 1), 'b': (1, 2)}, cases=60, only=1, seed=2), one)
+        self.assertEqual(mky.stress(spec, {'b': (1, 2)}, cases=5, only=1, set={'a': 0.2})[0]['broken'], 5)
+        # with scenarios: minus takes the same draw for both runs
+        cases = {**BANK, 'scenarios': {'baseline': {}, 'dear': {'r_L': 0.1, 'from': 10}}, 'expect': [{'scenario': 'dear', 'measure': 'last Y', 'minus': 'baseline', 'below': 0}]}
+        for c in mky.stress(cases, {'omega': (0.5, 0.7)}, cases=3)[0]['cases']:
+            a, b = (mky.run(cases, {**c['settings'], 'scenario': s})['Y'][-1] for s in ('dear', 'baseline'))
+            self.assertEqual(c['value'], a - b)
+
+    def test_stress_messages(self):
+        spec = {**small('a * x', a=-0.5), 'expect': [{'measure': 'last x', 'below': 1}]}
+        cases = {'nothing to test': lambda: mky.stress({**spec, 'expect': []}, {'a': (0, 1)}), 'did you mean a': lambda: mky.stress(spec, {'aa': (0, 1)}),
+                 'write its lowest and highest': lambda: mky.stress(spec, {'a': (1, 0)}), 'say what to vary': lambda: mky.stress(spec, {}),
+                 'both varied and set': lambda: mky.stress(spec, {'a': (0, 1)}, set={'a': 1}), 'no expectation 2': lambda: mky.stress(spec, {'a': (0, 1)}, only=[2]),
+                 'whole number of 1 or more': lambda: mky.stress(spec, {'a': (0, 1)}, cases=0), 'names its own scenario': lambda: mky.stress(spec, {'a': (0, 1)}, set={'scenario': 1})}
+        for message, f in cases.items():
+            with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
+                f()
+
+    def test_stress_from_a_terminal(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'm.yml').write_text(yaml.safe_dump({**small('a * x', {'y': 'b'}, a=-0.5, b=1), 'expect': [
+                {'measure': 'last x', 'below': 1, 'says': 'x shrinks'}, {'measure': 'last y', 'above': 0}]}), encoding='utf-8')
+            run = lambda *a, **k: subprocess.run([sys.executable, str(HERE / 'mky.py'), *a], cwd=d, capture_output=True, text=True, **k)
+            typed = run('stress', 'm.yml', '--vary', 'a=-0.1:0.1', '--set', 'b=2', '--only', '1', '--cases', '20', '--seed', '3', '--until', '4', '-o', 'c.csv')
+            self.assertEqual(typed.returncode, 0, typed.stderr)
+            self.assertRegex(typed.stdout, r'(?s)20 random cases, seed 3.*last x below 1  .x shrinks.*Broken closest.*with a=0\.0.*not a proof')
+            rows = (Path(d) / 'c.csv').read_text().splitlines()
+            self.assertEqual((rows[0], len(rows)), ('expectation,says,a,value,outcome', 21))
+            menu = run(input='13\nm.yml\na=-0.1:0.1\nb=2\n1\n20\n3\n4\nc2.csv\nq\n')
+            self.assertIn(typed.stdout.replace('c.csv', 'c2.csv'), menu.stdout)
+            self.assertEqual((Path(d) / 'c2.csv').read_text().splitlines(), rows)
+            self.assertIn('write name=lowest:highest', run('stress', 'm.yml', '--vary', 'a=1,2').stderr)
 
     def test_verify_from_a_terminal(self):
         with tempfile.TemporaryDirectory() as d:

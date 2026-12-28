@@ -14,7 +14,7 @@ minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      all the agent reads: how to choose a model's parts, model.yml, every function and command, what each returns
-│   ├── test_mky.py   116 tests, run in real Minsky
+│   ├── test_mky.py   119 tests, run in real Minsky
 │   └── demo/         a four-sector rate-hike model, written from the guide alone, a small one with four scenarios,
 │                     and three that are mostly loops: debt boom, doom loop and housing
 ├── cases/            questions worked through with the compiler
@@ -32,6 +32,7 @@ An agent with `mky.py`, `GUIDE.md` and Python can do all of this without Minsky:
           │
           ▼                            ┌─→ build       a .mky that opens in Minsky
    writes model.yml ───┐               ├─→ verify      every mistake, and whether the results are the ones expected
+                       │               ├─→ stress      which of those results break with random settings, and where
                        │               ├─→ run, sweep  results as numbers or CSV
                        │               ├─→ compare     every scenario, side by side
                        ├──→  mky.py  ──┼─→ render      a picture of the canvas, as Minsky lays it out
@@ -44,7 +45,7 @@ An agent with `mky.py`, `GUIDE.md` and Python can do all of this without Minsky:
 |---|---|---|
 | Models | SFC with Godley tables, filled in from a list of payments written once each, system dynamics; continuous or discrete time; conditions, switches between versions of a model, and named scenarios with a start and an end | Agent-based models, arrays |
 | Data | CSV series inside the model, history then forecast, scenarios, one set of equations for several countries | Fetching data |
-| Checking | Every mistake in one message; books, opening balances, units, unused parameters, accounts that run out; results the model must show, listed under `expect` | Whether the economics is right |
+| Checking | Every mistake in one message; books, opening balances, units, unused parameters, accounts that run out; results the model must show, listed under `expect`, tested at one set of values or at hundreds drawn at random | Whether the economics is right |
 | Estimation | Ordinary least squares | Instruments, systems, Bayesian methods |
 | Drawing | Positions, sections, plots, joined equations, feedback loops, a Start here panel, main settings, each equation written out beside its wiring, a canvas shaped like a screen or to any ratio; bookmarks for each section and for views you name; tabs, with every plot, the settings and the scenarios on one Dashboard | Changing the layout of an existing file |
 | Pictures | The canvas, a tab or a bookmark as Minsky shows it before or after a run, with the plots filled in, as PNG or SVG; several runs or scenarios in the same plots | Bar plots after a run; log axes, groups, sheets, ravels, tables shown as icons |
@@ -77,12 +78,14 @@ agent does useful work with it, have not been run.
 | 2026-12-27 | `GUIDE.md` is all an agent has to read: it lists every function with what it returns, every command, the names the compiler reserves, and a complete model with scenarios. Tests fail if `mky.py` accepts or returns something the guide leaves out. Two fresh agents, told not to open `mky.py`, built, ran, drew and edited models of their own from the guide alone. Fixed, both found by them: `edit` lost descriptions when a formula changed, of that equation and of the parameters and stocks in it, and the CSV from `compare` had two columns called `scenario`. Also fixed: `edit` crashed on two real files, because tabs did not find a setting written `:x`, which in Minsky means x of the whole model |
 | 2026-12-27 | Loops that share a stretch are drawn as one figure, with a second path inside where there is one, and this is the default; `join_loops: false` draws each on its own. The words on the canvas centre on the loops: what drives the model, what happens round each loop (`says`), how joined loops act on each other, and an arrow by each variable for the way it moves |
 | 2026-12-27 | First case, `cases/velocity`, by a fresh agent with only `mky.py` and the guide, which now has a section on time, delays, where each stock goes and what gives way. Its eight scenarios match a separate solver and Minsky 3.34.2. `sweep` no longer stops when a case overflows |
+| 2026-12-27 | `stress` draws random settings, tests every result under `expect` in each, and shows which setting separates the cases that break one |
 
 ## Using the compiler
 
     python mky/mky.py                                            # menu
     python mky/mky.py build model.yml -o model.mky
     python mky/mky.py verify model.yml                           # is it right, and does it show what it should?
+    python mky/mky.py stress model.yml --vary hike=0:0.05        # do those results survive random settings?
     python mky/mky.py run model.yml --set hike=0.05
     python mky/mky.py sweep model.yml --vary hike=0:0.05:6
     python mky/mky.py compare model.yml --measure "min Y"          # its scenarios side by side
@@ -141,7 +144,7 @@ has to assume.
 |---|---|
 | Books and units, checked by `verify` | Every payment has two sides, for any parameter values |
 | `expect` | A claim holds at the chosen values |
-| Random search with `sweep` or `run` | No counterexample among the cases tried. Not a proof |
+| Random settings with `stress` | No counterexample among the cases tried. Not a proof |
 | Data | Which version describes the world. The model cannot say |
 
     python cases/velocity/search.py                              # menu

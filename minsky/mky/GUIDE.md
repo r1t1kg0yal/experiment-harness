@@ -19,6 +19,8 @@ model.yml ──> build() ──> model.mky ──> opens and runs in Minsky
     │
     ├──────> verify() ──> what is wrong, what looks wrong, and whether the results are the ones you expect (section 3)
     │
+    ├──────> stress() ──> how often those results fail with random settings, and where (section 3)
+    │
     ├──────> render() ──> a picture of the canvas, without Minsky (section 9)
     │
     └──────> run(), sweep(), compare() ──> results as numbers, without Minsky (section 17)
@@ -53,7 +55,7 @@ All other functions raise `mky.MkyError`, whose text gives every reason.
 
 `mky.py` is one file, needs only the Python standard library, and never touches
 the disk when called this way: you read and write the files. PyYAML is needed only to turn YAML text into a
-dict, scipy only to run a model in continuous time (`run`, `sweep`, `compare` and `verify`), and numpy only to
+dict, scipy only to run a model in continuous time (`run`, `sweep`, `compare`, `verify` and `stress`), and numpy only to
 make a PNG.
 
 From a terminal: `python mky.py build model.yml -o model.mky`. With no arguments
@@ -74,6 +76,7 @@ Section 17 lists every command. Each does the same as the function of that name,
 | `lower(spec)` | A spec with lags, data, estimates and scenarios written out as plain equations | 1 |
 | `run(spec, set=None, until=None, every=None)` | `{'t': [...], 'Y': [...], ...}`: the times, then every parameter, stock and equation | 17 |
 | `sweep(spec, vary, measures=None, until=None, every=None)` | A list with one dict per case: its settings, then its measures, or `error` | 17 |
+| `stress(spec, vary, cases=300, only=None, set=None, seed=1, until=None)` | A list with one dict per expectation: how often it held and broke, and where | 3 |
 | `compare(spec, scenarios=None, set=None, until=None, every=None)` | `{scenario: what run returns}` | 17 |
 | `measure(result, 'min Y')` | One number from what `run` returned | 17 |
 | `estimates(spec)` | `{name: {observations, R2, DW, coefficients: {b_1: {value, se, t}}}}` | 10 |
@@ -85,7 +88,7 @@ Section 17 lists every command. Each does the same as the function of that name,
 
 - **`files`:** every function that takes a `spec` also takes `files={'us.csv': text}`, for a model that names CSV files (section 10).
 - **A `.mky`:** `read` it first. Only `render` takes the text of one as it is.
-- **`progress`:** `verify`, `sweep`, `compare` and `render` take a function of your own, called as `progress(done, total)`
+- **`progress`:** `verify`, `sweep`, `stress`, `compare` and `render` take a function of your own, called as `progress(done, total)`
   while they work. Use it to print something during a long sweep.
 
 What `verify` returns:
@@ -273,25 +276,19 @@ To find out instead of assuming:
 Write the claims under `expect` (section 3) before you tune anything. Include cases whose answer you know without the model: with the shock at 0
 nothing moves, with no lending the stock of money does not grow, a very long delay is the same as no reaction.
 
-Then try to break the claim. Draw settings at random from the whole range you find believable, not only near the baseline:
+Then try to break the claims with `stress`. It draws settings at random from the whole range you find believable, not only near the
+baseline, and counts how often each claim fails (section 3):
 
 ```python
-import random
-random.seed(1)
-believable = {'r_L': (0.01, 0.12), 'tau_repay': (3, 25), 'omega': (0.5, 0.75)}
-cases = [{name: random.uniform(*ends) for name, ends in believable.items()} for _ in range(300)]
-rows = mky.sweep(spec, cases, ['last debt_ratio'])
-solved = [r for r in rows if 'error' not in r]
-broken = [r for r in solved if not r['last debt_ratio'] < 3]      # the claim: debt stays below 3 times output
-print(len(cases), 'cases,', len(solved), 'solved,', len(broken), 'break the claim')
+for x in mky.stress(spec, {'r_L': (0.01, 0.12), 'tau_repay': (3, 25), 'omega': (0.5, 0.75)}):
+    print(x['held'], 'held,', x['broken'], 'broke,', x['unsolved'], 'had no result:', x['says'] or x['what'])
 ```
 
-- A parameter that a scenario changes is set as `name_base` (section 3).
-- A case with an `error` is evidence for neither side. Report how many there were, and look at what they share too: often it is a path
-  that grows without limit.
-- If some cases break it, look for what they share. That is the condition the claim needs, and usually the most useful result.
+- If some cases break a claim, look at what separates them from the rest. That is the condition the claim needs, and usually the most useful
+  result.
 - If none do, the claim held in those cases and within those ranges. It is not a proof. Say how many cases and which ranges.
-- Run the cases that break it for three times as long. Some claims only need more time.
+- A case with no result is evidence for neither side. Report how many there were: often it is a path that grows without limit.
+- Run it again with a longer `until`. Some claims only need more time.
 - Balanced books rule out money from nowhere. They do not make the behavior true: two models with opposite conclusions can both balance.
 
 ## 3. Sections
@@ -519,6 +516,35 @@ FAILS  credit crunch: min Y is 96.1, wanted between 93 and 95  (Output falls abo
 - `verify` also runs every scenario and warns about each account that opens at 0 or more and falls below it, such as
   deposits that run out.
 - `build` and `check` read `expect` for mistakes but do not run it. It is not stored in the `.mky`.
+
+### Trying to break what you expect
+
+`verify` tests each expectation at one set of values. `stress` tests it at many, drawn at random and evenly between the two ends you give:
+
+```python
+found = mky.stress(spec, {'r_L': (0.01, 0.12), 'omega': (0.5, 0.75)}, cases=200)
+```
+
+    python mky.py stress model.yml --vary r_L=0.01:0.12 omega=0.5:0.75 --cases 200 -o cases.csv
+
+It returns one dict per expectation:
+
+| Key | Holds |
+|---|---|
+| `number`, `says`, `scenario`, `what`, `wanted` | Which expectation it is, counted from 1 in the order of `expect`, and what it asks for |
+| `held`, `broken`, `unsolved` | How many cases went each way. `unsolved` cases had no solution or no value, and count for neither side |
+| `closest` | The broken case closest to the model's own values, or `None` |
+| `separates` | `{setting: {apart, broken, held}}`, the setting that best tells broken cases from the others first. `apart` is 1 if a single limit on it separates them completely and near 0 if it makes no difference. `broken` and `held` give the lowest, middle and highest value in each group. Empty unless there are both |
+| `cases` | Every case: its `settings`, then its `value` and whether it `holds`, or an `error` |
+
+- **Choose which to test** with `only=[2, 5]`. An expectation of a `steady` baseline, or of an exact number, breaks as soon as the settings
+  move, because it is about this calibration. Those that give a direction or a limit are the ones worth testing.
+- **What an expectation sets itself stays as it is,** and so does what its scenario changes. A parameter that scenarios change is
+  varied as `name_base`.
+- `set={'rule': 1}` keeps another setting fixed. To compare versions of a model behind a `Switch`, run `stress` once for each.
+- `until` applies to expectations that give none of their own.
+- With few broken or few held cases, a setting can look `apart` by chance. Draw more cases, or use another `seed`, before relying on it.
+- It runs the model once per case for each scenario and set of settings the expectations use, so 300 cases can take minutes. Start with 50.
 
 ## 4. Names
 
@@ -1798,7 +1824,7 @@ simulation: {tmax: 100}
 | A shock at time 10 | `"Piecewise((before, t < 10), (after, True))"`, with `before` and `after` as parameters |
 | A temporary shock | `"Piecewise((base + shock, t >= 10 and t < 12), (base, True))"` |
 | Several named cases | `scenarios`; see section 3 |
-| A result that must survive recalibration | `expect`; see section 3 |
+| A result that must survive recalibration | `expect`, tested with `stress`; see section 3 |
 | Loans written off | A payment with only `changes: {Loans: -Default}`; see section 6 |
 | A choice of rule or closure | `"Switch(rule, a, b, c)"`, with `rule` a parameter; see section 5 |
 | A gradual path | A `data_sources` entry with a few points |
@@ -1996,6 +2022,7 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
 | `verify model.yml` | | |
 | `run model.yml` | `--set`, `--show`, `--until`, `--every` | A CSV of every variable, with `-o` |
 | `sweep model.yml` | `--vary`, `--measure`, `--until`, `--every` | A CSV of the cases, with `-o` |
+| `stress model.yml` | `--vary NAME=LOW:HIGH`, `--only` for some expectations by number, `--cases`, `--seed`, `--set`, `--until` | A CSV of every case, with `-o` |
 | `compare model.yml` | `--only` for some scenarios, `--set`, `--show`, `--measure`, `--until`, `--every` | A CSV of every variable, with `-o` |
 | `estimates model.yml` | | A CSV of the coefficients, with `-o` |
 | `layouts model.yml` | `--every` lists every combination | One `.mky` per style, in the existing folder given with `-o` |
@@ -2004,8 +2031,8 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
 
 - `-o`, or `--out`, names the file to write. Without it, `build`, `read`, `edit` and `render` write the file shown, beside the
   source, and replace one that is already there.
-- `check`, `verify`, `run`, `sweep`, `estimates`, `loops` and `render` also take a `.mky`. `compare` and `render --compare` need the
-  `model.yml`, because a `.mky` does not keep the names of its scenarios.
+- `check`, `verify`, `run`, `sweep`, `estimates`, `loops` and `render` also take a `.mky`. `compare`, `stress` and `render --compare` need the
+  `model.yml`, because a `.mky` keeps neither the names of its scenarios nor `expect`.
 - `--every` is the time between results, except in `layouts`. `--measure` can be repeated.
 - Scenarios are named as in `--only baseline "credit crunch"` and `--vary "scenario=baseline,credit crunch"`.
 - In the CSV from `compare`, the first column, `scenario`, holds the name.
@@ -2023,7 +2050,8 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
    value after very different routes.
 5. **Run long enough.** Double `until`; if the conclusion changes, the model had
    not settled.
-6. **Look for thresholds.** If neighbouring cases differ sharply, or one returns
+6. **Try to break the conclusion.** Write it under `expect` and run `stress` (section 3).
+7. **Look for thresholds.** If neighbouring cases differ sharply, or one returns
    an `error`, sweep more finely between them.
 
 ### Limits
@@ -2046,13 +2074,15 @@ is what only you can judge:
 
 1. `expect` says that the baseline is steady and states every result that the description, the scenarios and
    `start_here` promise.
-2. The results make economic sense, not only the ones you expected. Look at the paths.
-3. Rates and time constants use the same unit of time, and so do data. In a discrete model, stocks that should be opening
+2. `mky.stress` has tried to break the claims the argument rests on, over ranges you find believable. If some cases break one, the
+   description says under what condition it holds.
+3. The results make economic sense, not only the ones you expected. Look at the paths.
+4. Rates and time constants use the same unit of time, and so do data. In a discrete model, stocks that should be opening
    balances are written `(-1)`.
-4. The model says who wrote it, what it is based on and what each name means.
-5. Large models have canvas sections, and every equation has a description. The loops that carry
+5. The model says who wrote it, what it is based on and what each name means.
+6. Large models have canvas sections, and every equation has a description. The loops that carry
    the argument are under `canvas.loops`, each with a `title` and a `says`, and each equation in `mky.off_loops(spec)` is
    there for a reason.
-6. `mky.render(spec, result=mky.run(spec))` shows a canvas with nothing overlapping or too small
+7. `mky.render(spec, result=mky.run(spec))` shows a canvas with nothing overlapping or too small
    to read, and plots that show what their titles say (section 9). The same goes for each tab, with `tab='Dashboard'`.
-7. Each `start_here` step does what it says when you run it.
+8. Each `start_here` step does what it says when you run it.

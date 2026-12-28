@@ -12,6 +12,7 @@ Headless Minsky: model.yml <-> .mky, without the Minsky software.
     loops(spec)       model spec                 -> its feedback loops, and which of them are drawn as loops
     run(spec)         model spec                 -> {'t': [...], variable: [...]}, solved without Minsky
     sweep(spec, vary) model spec + settings      -> one row of results per combination of settings
+    stress(spec, vary) model spec + ranges       -> how often each result in expect fails with random settings, and where
     compare(spec)     model spec with scenarios  -> {scenario: what run returns for it}
     estimates(spec)   model spec                 -> its coefficients, standard errors and fit
     render(source)    model spec or .mky text    -> a picture of the canvas, laid out as Minsky draws it
@@ -33,14 +34,17 @@ GUIDE.md, beside this file, is the full guide to writing model.yml.
 """
 import argparse
 import base64
+import bisect
 import csv
 import datetime
 import difflib
 import io
 import itertools
 import math
+import random
 import re
 import shlex
+import statistics
 import struct
 import sys
 import textwrap
@@ -6187,16 +6191,10 @@ def verify(spec, files=None, progress=None):
         out['errors'] = e.problems
         return out
 
-    def result(x, scenario, plain=False):
-        change = {**({} if plain else x.get('set') or {}), **({SCENARIO: scenario or m.menu[0]} if m.menu else {})}
-        key = (*sorted(change.items(), key=str), x.get('until'))
-        if key not in seen:
-            seen[key] = runner.run(change, x.get('until'))
-        return seen[key]
     cases, accounts = m.menu or [None], [c for t in m.tables for c, cls in t['cols'] if cls != 'equity']
     for i, case in enumerate(cases, 1):
         try:
-            r = result({}, case)
+            r = _case(runner, {}, case, seen)
         except MkyError as e:
             out['errors'].append(f'scenario {case!r}: {e}' if case else str(e))
             continue
@@ -6208,34 +6206,115 @@ def verify(spec, files=None, progress=None):
         if progress:
             progress(i, len(cases) + len(m.expected))
     for i, x in enumerate(m.expected, 1):
-        what, case = x.get('measure'), x.get('scenario')
-        row = {'says': str(x.get('says') or ''), 'scenario': case or (m.menu[0] if m.menu else ''), 'value': math.nan}
-        try:
-            r = result(x, case)
-            if what is None:
-                names, most = x['steady'] if isinstance(x['steady'], list) else [x['steady']], float(x.get('within', 0.001))
-                far = {n: max(abs(v - r[n][0]) for v in r[n]) / (abs(r[n][0]) or 1) if all(v == v for v in r[n]) else math.nan for n in names}
-                worst = max(names, key=lambda n: math.inf if far[n] != far[n] else far[n])
-                row.update(what=f"steady {', '.join(names)}", wanted=f'within {most:g}', value=far[worst], holds=far[worst] <= most, worst=worst)
-            else:
-                less, told = x.get('minus'), what
-                if less is None:
-                    v = measure(r, what)
-                else:
-                    alone = less == row['scenario'] and bool(x.get('set'))          # the same scenario: what the settings do to it
-                    v = measure(r, what) - measure(result(x, less, alone), what)
-                    told = f"{what} less that of {less}{' without the settings' * alone}"
-                how = next(k for k in ('above', 'below', 'between') if x.get(k) is not None)
-                a = x[how]
-                row.update(what=told, value=v,
-                           wanted=f'between {a[0]:g} and {a[1]:g}' if how == 'between' else f'{how} {a:g}',
-                           holds=v > a if how == 'above' else v < a if how == 'below' else min(a) <= v <= max(a))
-        except MkyError as e:
-            row.update(what=what or 'steady', wanted='a result', holds=False, error=str(e))
-        out['expect'].append(row)
+        out['expect'].append(_judge(runner, x, seen))
         if progress:
             progress(len(cases) + i, len(cases) + len(m.expected))
     out['ok'] = not out['errors'] and all(x['holds'] for x in out['expect'])
+    return out
+
+
+def _case(runner, x, scenario, seen, given=None, until=None, plain=False):
+    """The run an expectation looks at. Its own set and until come before the ones given; plain leaves its set out."""
+    m, until = runner.m, until if x.get('until') is None else x['until']
+    change = {**(given or {}), **({} if plain else x.get('set') or {}), **({SCENARIO: scenario or m.menu[0]} if m.menu else {})}
+    key = (*sorted(change.items(), key=str), until)
+    if key not in seen:
+        seen[key] = runner.run(change, until)
+    return seen[key]
+
+
+def _judge(runner, x, seen, given=None, until=None):
+    """Whether one expectation holds, with the settings given."""
+    what, case, menu = x.get('measure'), x.get('scenario'), runner.m.menu
+    row = {'says': str(x.get('says') or ''), 'scenario': case or (menu[0] if menu else ''), 'value': math.nan}
+    try:
+        r = _case(runner, x, case, seen, given, until)
+        if what is None:
+            names, most = x['steady'] if isinstance(x['steady'], list) else [x['steady']], float(x.get('within', 0.001))
+            far = {n: max(abs(v - r[n][0]) for v in r[n]) / (abs(r[n][0]) or 1) if all(v == v for v in r[n]) else math.nan for n in names}
+            worst = max(names, key=lambda n: math.inf if far[n] != far[n] else far[n])
+            row.update(what=f"steady {', '.join(names)}", wanted=f'within {most:g}', value=far[worst], holds=far[worst] <= most, worst=worst)
+        else:
+            less, told = x.get('minus'), what
+            if less is None:
+                v = measure(r, what)
+            else:
+                alone = less == row['scenario'] and bool(x.get('set'))          # the same scenario: what the settings do to it
+                v = measure(r, what) - measure(_case(runner, x, less, seen, given, until, alone), what)
+                told = f"{what} less that of {less}{' without the settings' * alone}"
+            how = next(k for k in ('above', 'below', 'between') if x.get(k) is not None)
+            a = x[how]
+            row.update(what=told, value=v,
+                       wanted=f'between {a[0]:g} and {a[1]:g}' if how == 'between' else f'{how} {a:g}',
+                       holds=v > a if how == 'above' else v < a if how == 'below' else min(a) <= v <= max(a))
+    except MkyError as e:
+        row.update(what=what or 'steady', wanted='a result', holds=False, error=str(e))
+    return row
+
+
+def _apart(a, b):
+    """How well one setting separates two groups: 1 if a single limit does it, 0 if they are spread alike."""
+    a, b = sorted(a), sorted(b)
+    return max(abs(bisect.bisect_right(a, v) / len(a) - bisect.bisect_right(b, v) / len(b)) for v in a + b)
+
+
+def stress(spec, vary, cases=300, only=None, set=None, seed=1, until=None, files=None, progress=None):
+    """
+    Try to break what the spec expects. vary is {name: (low, high)}; each case draws every one of them at random, evenly
+    between its ends, and tests each expectation, or those whose numbers are in only, counted from 1. set holds other
+    settings fixed. Returns one dict per expectation: how many cases held, broke or had no result, the broken case closest
+    to the model's own values, the settings that separate the two groups, and every case. No broken case is evidence, not proof. progress(done, total) is called after each test.
+    """
+    runner, fixed = Runner(spec, files), dict(set or {})
+    m = runner.m
+    if not m.expected:
+        raise MkyError('nothing to test: list the results this model must show under expect')
+    picked = [*range(1, len(m.expected) + 1)] if only is None else [only] if isinstance(only, int) else [*only]
+    for k in picked:
+        if k not in range(1, len(m.expected) + 1):
+            raise MkyError(f'there is no expectation {k}; they are numbered 1 to {len(m.expected)}, in the order of expect')
+    expected = [m.expected[k - 1] for k in picked]
+    if not isinstance(vary, dict) or not vary:
+        raise MkyError("say what to vary and between which values, such as {'r_L': (0.01, 0.12)}")
+    for n, ends in vary.items():
+        if not isinstance(ends, (list, tuple)) or len(ends) != 2 or not all(_is_number(v) and math.isfinite(float(v)) for v in ends) or not float(ends[0]) < float(ends[1]):
+            raise MkyError(f'{n} is varied over {ends!r}; write its lowest and highest value, such as (0.01, 0.12)')
+        if n in fixed:
+            raise MkyError(f'{n} is both varied and set')
+    if SCENARIO in {**vary, **fixed}:
+        raise MkyError('each expectation names its own scenario, so the scenario cannot be varied or set')
+    if not isinstance(cases, int) or cases < 1:
+        raise MkyError(f'cases is {cases!r}; write a whole number of 1 or more')
+    ends = {n: (float(a), float(b)) for n, (a, b) in vary.items()}
+    draw = random.Random(seed)
+    drawn = [{n: draw.uniform(*e) for n, e in ends.items()} for _ in range(cases)]
+    runner.opening({**fixed, **drawn[0]})               # a wrong name stops it before it starts
+    own, tests = m.start(), [[] for _ in expected]
+    names = [None] * len(tests)
+    for i, c in enumerate(drawn):
+        seen = {}
+        for k, x in enumerate(expected):
+            row = _judge(runner, x, seen, {**fixed, **c}, until)
+            if 'error' not in row:
+                names[k] = row['what'], row['wanted']
+                if row['value'] != row['value']:
+                    row['error'] = 'no value at some times'
+            tests[k].append({'settings': c, 'error': row['error']} if 'error' in row else {'settings': c, 'value': row['value'], 'holds': row['holds']})
+            if progress:
+                progress(i * len(tests) + k + 1, cases * len(tests))
+    out = []
+    for number, x, name, rows in zip(picked, expected, names, tests):
+        held, broken = ([r for r in rows if r.get('holds') is y] for y in (True, False))
+        groups = {n: [[r['settings'][n] for r in g] for g in (broken, held)] for n in ends}
+        apart = {n: _apart(*g) for n, g in groups.items()} if held and broken else {}
+        what, wanted = name or (x.get('measure') or 'steady', 'a result')
+        out.append({
+            'number': number, 'says': str(x.get('says') or ''), 'scenario': x.get('scenario') or (m.menu[0] if m.menu else ''), 'what': what, 'wanted': wanted,
+            'held': len(held), 'broken': len(broken), 'unsolved': cases - len(held) - len(broken),
+            'closest': min(broken, key=lambda r: sum(((r['settings'][n] - own[n]) / (b - a)) ** 2 for n, (a, b) in ends.items()), default=None),
+            'separates': {n: {'apart': apart[n], **{k: (min(g), statistics.median(g), max(g)) for k, g in zip(('broken', 'held'), groups[n])}}
+                          for n in sorted(apart, key=apart.get, reverse=True)},
+            'cases': rows})
     return out
 
 
@@ -7715,6 +7794,18 @@ def grid(texts):
     return out
 
 
+def ranges(texts):
+    """['hike=0:0.05', 'tau=1:4'] -> {'hike': (0.0, 0.05), 'tau': (1.0, 4.0)}"""
+    out = {}
+    for x in texts or []:
+        n, _, v = x.partition('=')
+        ends = v.split(':')
+        if len(ends) != 2 or not all(map(_is_number, ends)):
+            raise MkyError(f'cannot read {x!r}; write name=lowest:highest')
+        out[n.strip()] = tuple(map(float, ends))
+    return out
+
+
 def table(names, rows):
     cells = [[str(n) for n in names]] + [[f'{v:.6g}' if isinstance(v, (int, float)) else str(v) for v in row] for row in rows]
     wide = [max(len(row[i]) for row in cells) for i in range(len(names))]
@@ -7729,13 +7820,13 @@ def save_csv(names, rows, path):
 
 
 def act(command, source, changes=None, out=None, chains=None, every=None, set=None, until=None, show=None, vary=None, measure=None,
-        scale=1.0, area=None, values=True, filled=False, only=None, tab=None, view=None):
+        scale=1.0, area=None, values=True, filled=False, only=None, tab=None, view=None, cases=300, seed=1):
     source, last = str(source), [time.monotonic()]
 
     def counted(done, of):
         if time.monotonic() - last[0] > 3 and done < of:
             last[0] = time.monotonic()
-            print(f'  {done} of {of} runs', flush=True)
+            print(f"  {done} of {of} {'tests' if command == 'stress' else 'runs'}", flush=True)
     if command == 'build':
         spec = load_yaml(source)
         files = csv_files(spec)
@@ -7848,6 +7939,25 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
         table(names, [[row.get(n, '') for n in names] for row in rows])
         if out:
             save_csv(names, [[row.get(n, '') for n in names] for row in rows], out)
+    elif command == 'stress':
+        spec, files = load(source)
+        found = stress(spec, ranges(vary), cases, [int(k) for k in only] if only else None, settings(set), seed, until, files, counted)
+        claim = [f"{x['scenario'] + ': ' if x['scenario'] else ''}{x['what']} {x['wanted']}" + (f"  ({x['says']})" if x['says'] else '') for x in found]
+        print(f'{cases} random cases, seed {seed}\n\n{"":>3}{"held":>7}{"broken":>8}{"no result":>11}')
+        for x, words in zip(found, claim):
+            print(f"{x['number']:>3}{x['held']:>7}{x['broken']:>8}{x['unsolved']:>11}  {words}")
+        for x, words in zip(found, claim):
+            if x['broken']:
+                near = x['closest']
+                print(f"\n{x['number']}  {words}\n   Broken closest to the model's own values: {near['value']:.6g} with " + ', '.join(f'{n}={v:.4g}' for n, v in near['settings'].items()))
+            if x['separates']:
+                table(['setting', 'apart', *(f'{k} {w}' for k in ('broken', 'held') for w in ('min', 'median', 'max'))],
+                      [[n, round(s['apart'], 2), *s['broken'], *s['held']] for n, s in x['separates'].items()])
+        print('\nA result that never broke has held in these cases and ranges. That is not a proof.')
+        if out:
+            names = list(ranges(vary))
+            save_csv(['expectation', 'says', *names, 'value', 'outcome'], [[x['number'], x['says'], *(c['settings'][n] for n in names), c.get('value', ''),
+                     c.get('error') or ('held' if c['holds'] else 'broken')] for x in found for c in x['cases']], out)
     elif command == 'compare':
         spec, files = load(source)
         runs = compare(spec, only or None, settings(set), until, every, files, counted)
@@ -7875,7 +7985,8 @@ MENU = (('build', 'Build a .mky from a model.yml'), ('read', 'Read a .mky into a
         ('estimates', 'Show the coefficients a model.yml estimates'), ('render', 'Draw the canvas of a model.yml or .mky as Minsky shows it'),
         ('run', 'Run a model.yml or .mky without Minsky'), ('sweep', 'Run it over many parameter values'),
         ('compare', 'Run each scenario of a model.yml and set them side by side'),
-        ('verify', 'Check a model.yml, and that it shows the results it expects'))
+        ('verify', 'Check a model.yml, and that it shows the results it expects'),
+        ('stress', 'Try to break the results a model.yml expects, with random settings'))
 
 
 def interactive():
@@ -7904,6 +8015,18 @@ def interactive():
             more['only'] = [x.strip() for x in input('Scenarios, separated by commas (Enter for all): ').split(',') if x.strip()]
         if command == 'sweep':
             more['vary'] = shlex.split(input('Vary, such as hike=0:0.05:6 tau=1,2,4: '))
+        if command == 'stress':
+            more['vary'] = shlex.split(input('Vary between, such as hike=0:0.05 tau=1:4: '))
+            more['set'] = shlex.split(input('Keep fixed, such as rule=1 (Enter for none): '))
+            more['only'] = input('Expectations to test, by number (Enter for all): ').replace(',', ' ').split() or None
+            if not all(k.isdecimal() for k in more['only'] or []):
+                print('Those must be numbers.')
+                continue
+            count, seed, until = input('Cases (Enter for 300): ').strip(), input('Seed (Enter for 1): ').strip(), input('Stop at (Enter for the model\'s own): ').strip()
+            if any(x and not x.isdecimal() for x in (count, seed)) or until and not _is_number(until):
+                print('Those must be numbers.')
+                continue
+            more.update(cases=int(count or 300), seed=int(seed or 1), until=float(until) if until else None)
         if command in ('sweep', 'compare'):
             more['measure'] = [x.strip() for x in input('Measure, such as min emp, last Y (Enter for the plotted ones): ').split(',') if x.strip()] or None
         if command == 'render':
@@ -7940,7 +8063,7 @@ def interactive():
                 continue
             more.update(until=float(until) if until else None, every=float(gap) if gap else None)
         ask = {'check': None, 'loops': None, 'estimates': 'Save as CSV (Enter to skip): ', 'layouts': 'Folder to build them in (Enter to only list): ', 'run': 'Save all results as CSV (Enter to skip): ',
-               'sweep': 'Save as CSV (Enter to skip): ', 'compare': 'Save all results as CSV (Enter to skip): ', 'render': 'Save as .png or .svg (Enter for a .png beside the model): '}.get(command, 'Save as (Enter for the default): ')
+               'sweep': 'Save as CSV (Enter to skip): ', 'stress': 'Save every case as CSV (Enter to skip): ', 'compare': 'Save all results as CSV (Enter to skip): ', 'render': 'Save as .png or .svg (Enter for a .png beside the model): '}.get(command, 'Save as (Enter for the default): ')
         out = input(ask).strip().strip('"\'') if ask else None
         try:
             act(command, source, changes, out or None, chains or None, **more)
@@ -7969,6 +8092,13 @@ def main():
             p.add_argument('--only', nargs='+', metavar='SCENARIO', help='the scenarios to run; all of them if left out')
         if name == 'sweep':
             p.add_argument('--vary', nargs='+', required=True, metavar='NAME=VALUES', help='name=1,2,4 or name=from:to:count')
+        if name == 'stress':
+            p.add_argument('--vary', nargs='+', required=True, metavar='NAME=LOW:HIGH', help='settings to draw at random, each between two values')
+            p.add_argument('--set', nargs='+', metavar='NAME=NUMBER', help='parameters or opening stocks to keep at another value')
+            p.add_argument('--only', nargs='+', type=int, metavar='NUMBER', help='the expectations to test, counted from 1; all of them if left out')
+            p.add_argument('--cases', type=int, default=300, help='how many to draw; 300 if left out')
+            p.add_argument('--seed', type=int, default=1, help='another seed draws other cases')
+            p.add_argument('--until', type=float, help='stop time for expectations that give none; the model\'s own if left out')
         if name in ('sweep', 'compare'):
             p.add_argument('--measure', action='append', metavar='"min NAME"', help='repeat for more; the last value of each plotted variable if left out')
         if name == 'render':
@@ -7986,7 +8116,7 @@ def main():
             p.add_argument('--every', type=float, help='time between results; a 200th of the run if left out')
         if name not in ('check', 'verify', 'loops'):
             p.add_argument('-o', '--out', help={'layouts': 'folder to build each one in', 'run': 'CSV file for every variable',
-                                                'sweep': 'CSV file', 'compare': 'CSV file for every variable', 'estimates': 'CSV file', 'render': '.png or .svg file to write'}.get(name, 'file to write'))
+                                                'sweep': 'CSV file', 'stress': 'CSV file for every case', 'compare': 'CSV file for every variable', 'estimates': 'CSV file', 'render': '.png or .svg file to write'}.get(name, 'file to write'))
     a = ap.parse_args()
     try:
         act(**vars(a))
