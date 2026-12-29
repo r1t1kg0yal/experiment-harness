@@ -5386,7 +5386,8 @@ class Reader:
                         item, named = self.owner[w.findtext('from')][0], w.findtext('tooltip')
                         if a[1] in self.copies and named == (self._info(a[1], self.copies[a[1]]).get('short_description') or self.keys[a[1]][1]):
                             named = None                # what the plot calls it by itself
-                        drawn[-1].append((a[1], w.findtext('tooltip') or item.findtext('tooltip') or plain_name(item.findtext('name') or '')))
+                        shared = next((tip for i in (item, *self.copies.get(a[1], ())) if (tip := i.findtext('tooltip'))), None)      # by all its copies
+                        drawn[-1].append((a[1], w.findtext('tooltip') or shared or plain_name(item.findtext('name') or '')))
                         got.append({'variable': a[1], **({'label': named} if named else {}),
                                     **({} if first is None else pen_style(styles, first + len(got)))})
                 return got

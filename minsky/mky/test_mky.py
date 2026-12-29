@@ -2002,6 +2002,19 @@ class Hover(unittest.TestCase):
         renamed = changed(self.SPEC, lambda s: s['state_variables']['Loans'].update(short_description='Credit'))
         self.assertEqual(self.lines(mky.edit(self.TEXT, renamed)), ['Credit', 'GDP'])
 
+    def test_our_pictures_name_lines_as_minsky_does(self):
+        """Minsky gives every copy of a variable the hover text of one, so a line without a label has it too."""
+        def f(s):
+            for n in ('Loans', 'Y'):
+                s['state_variables' if n == 'Loans' else 'equations'][n].update(description=None)
+            s['minsky_plots']['widgets'][0]['ports'] = {'y_left': [{'variable': 'Loans', 'label': 'Loans'}, {'variable': 'Y'}]}
+        text = mky.build(changed(self.SPEC, f))
+        self.assertNotIn('Output', [w.findtext('tooltip') for w in mky.parse_xml(text).iterfind('wires/Wire')])
+        reader = mky.Reader(text)
+        reader.spec()
+        self.assertEqual([name for _, name in next(iter(reader.pens.values()))[0]], ['Loans', 'Output'])
+        self.assertEqual(self.lines(text), ['Loans', 'Output'])
+
     def test_a_marker_shows_its_name_alone(self):
         def f(s):
             s['minsky_plots']['widgets'][0]['markers'] = ['r_L']
