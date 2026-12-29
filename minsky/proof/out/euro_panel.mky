@@ -19228,7 +19228,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Four&#0032;euro&#0032;economies</detailedText>
-   <tooltip>One&#0032;equation&#0032;set&#0032;written&#0032;once&#0032;and&#0032;repeated&#0032;for&#0032;four&#0032;countries,&#0032;each&#0032;estimated&#0032;on&#0032;its&#0032;own&#0032;data&#0032;and&#0032;each&#0032;with&#0032;its&#0032;own&#0032;balanced&#0032;table&#0032;of&#0032;claims&#0032;on&#0032;the&#0032;rest&#0032;of&#0032;the&#0032;world.</tooltip>
+   <tooltip>One&#0032;equation&#0032;set&#0032;written&#0032;once&#0032;and&#0032;repeated&#0032;for&#0032;four&#0032;&#0010;countries,&#0032;each&#0032;estimated&#0032;on&#0032;its&#0032;own&#0032;data&#0032;and&#0032;each&#0032;with&#0032;its&#0032;&#0010;own&#0032;balanced&#0032;table&#0032;of&#0032;claims&#0032;on&#0032;the&#0032;rest&#0032;of&#0032;the&#0032;world.</tooltip>
   </Item>
   <Item>
    <id>1</id>
@@ -19242,7 +19242,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Start&#0032;here</detailedText>
-   <tooltip>Start&#0032;here</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model</tooltip>
   </Item>
   <Item>
    <id>2</id>
@@ -19256,7 +19256,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>One&#0032;equation&#0032;set&#0032;written&#0032;once&#0032;and&#0032;repeated&#0010;for&#0032;four&#0032;countries,&#0032;each&#0032;estimated&#0032;on&#0032;its&#0010;own&#0032;data&#0032;and&#0032;each&#0032;with&#0032;its&#0032;own&#0032;balanced&#0010;table&#0032;of&#0032;claims&#0032;on&#0032;the&#0032;rest&#0032;of&#0032;the&#0032;world.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;about</tooltip>
+   <tooltip>What&#0032;this&#0032;model&#0032;is&#0032;about</tooltip>
   </Item>
   <Item>
    <id>3</id>
@@ -19270,7 +19270,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>1.&#0032;Press&#0032;Play&#0032;in&#0032;the&#0032;toolbar.&#0032;The&#0032;model&#0010;runs&#0032;from&#0032;year&#0032;1995.5&#0032;to&#0032;2023.5,&#0032;and&#0032;the&#0010;plots&#0032;fill&#0032;in&#0032;as&#0032;it&#0032;goes.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>4</id>
@@ -19284,7 +19284,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>2.&#0032;Read&#0032;the&#0032;5&#0032;sections&#0032;in&#0032;order:&#0032;down&#0032;each&#0010;column,&#0032;then&#0032;on&#0032;to&#0032;the&#0032;next.&#0032;The&#0032;Bookmarks&#0010;menu&#0032;jumps&#0032;to&#0032;each&#0032;one.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>5</id>
@@ -19298,7 +19298,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>3.&#0032;The&#0032;Dashboard&#0032;tab&#0032;has&#0032;the&#0032;plots&#0032;again,&#0010;on&#0032;a&#0032;page&#0032;of&#0032;their&#0032;own.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>6</id>
@@ -19312,7 +19312,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>4.&#0032;A&#0032;blue&#0032;box&#0032;with&#0032;a&#0032;dot&#0032;is&#0032;a&#0032;setting.&#0010;Drag&#0032;the&#0032;dot,&#0032;then&#0032;press&#0032;Reset&#0032;and&#0032;Play&#0032;to&#0010;see&#0032;what&#0032;changes.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>7</id>
@@ -19326,7 +19326,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>5.&#0032;A&#0032;red&#0032;box&#0032;is&#0032;calculated.&#0032;A&#0032;name&#0032;that&#0010;appears&#0032;in&#0032;several&#0032;places&#0032;is&#0032;the&#0032;same&#0010;variable&#0032;everywhere.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>8</id>
@@ -19340,7 +19340,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>6.&#0032;In&#0032;a&#0032;table,&#0032;each&#0032;column&#0032;is&#0032;a&#0032;balance&#0010;and&#0032;each&#0032;row&#0032;is&#0032;something&#0032;that&#0032;changes&#0032;it.&#0010;A&#0032;row&#0032;balances&#0032;when&#0032;its&#0032;last&#0032;cell&#0032;is&#0032;0.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>9</id>
@@ -19354,7 +19354,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Plots</detailedText>
-   <tooltip>Start&#0032;here:&#0032;plots</tooltip>
+   <tooltip>What&#0032;the&#0032;model&#0032;does&#0032;over&#0032;time</tooltip>
   </Item>
   <Item>
    <id>10</id>
@@ -19368,7 +19368,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Model</detailedText>
-   <tooltip>Section</tooltip>
+   <tooltip>A&#0032;part&#0032;of&#0032;the&#0032;model</tooltip>
   </Item>
   <Item>
    <id>11</id>
@@ -19554,7 +19554,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>A_{DEU}&#0032;=&#0032;Y_{DEU}&#0032;in&#0032;the&#0032;data&#0032;+&#0032;M_{DEU}&#0032;in&#0032;the&#0010;data&#0032;-&#0032;C_{DEU}&#0032;in&#0032;the&#0032;data&#0032;-&#0032;X_{DEU}&#0032;in&#0032;the&#0032;data&#0010;Other&#0032;domestic&#0032;spending,&#0032;DEU</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;A_{DEU}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;A_{DEU}</tooltip>
   </Item>
   <Item>
    <id>16</id>
@@ -19652,6 +19652,7 @@
    <bookmark>false</bookmark>
    <name>A_{DEU}</name>
    <detailedText>Other&#0032;domestic&#0032;spending,&#0032;DEU</detailedText>
+   <tooltip>Other&#0032;domestic&#0032;spending,&#0032;DEU</tooltip>
   </Item>
   <Item>
    <id>40</id>
@@ -19665,7 +19666,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>A_{FRA}&#0032;=&#0032;Y_{FRA}&#0032;in&#0032;the&#0032;data&#0032;+&#0032;M_{FRA}&#0032;in&#0032;the&#0010;data&#0032;-&#0032;C_{FRA}&#0032;in&#0032;the&#0032;data&#0032;-&#0032;X_{FRA}&#0032;in&#0032;the&#0032;data&#0010;Other&#0032;domestic&#0032;spending,&#0032;FRA</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;A_{FRA}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;A_{FRA}</tooltip>
   </Item>
   <Item>
    <id>41</id>
@@ -19763,6 +19764,7 @@
    <bookmark>false</bookmark>
    <name>A_{FRA}</name>
    <detailedText>Other&#0032;domestic&#0032;spending,&#0032;FRA</detailedText>
+   <tooltip>Other&#0032;domestic&#0032;spending,&#0032;FRA</tooltip>
   </Item>
   <Item>
    <id>65</id>
@@ -19776,7 +19778,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>A_{ITA}&#0032;=&#0032;Y_{ITA}&#0032;in&#0032;the&#0032;data&#0032;+&#0032;M_{ITA}&#0032;in&#0032;the&#0010;data&#0032;-&#0032;C_{ITA}&#0032;in&#0032;the&#0032;data&#0032;-&#0032;X_{ITA}&#0032;in&#0032;the&#0032;data&#0010;Other&#0032;domestic&#0032;spending,&#0032;ITA</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;A_{ITA}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;A_{ITA}</tooltip>
   </Item>
   <Item>
    <id>66</id>
@@ -19874,6 +19876,7 @@
    <bookmark>false</bookmark>
    <name>A_{ITA}</name>
    <detailedText>Other&#0032;domestic&#0032;spending,&#0032;ITA</detailedText>
+   <tooltip>Other&#0032;domestic&#0032;spending,&#0032;ITA</tooltip>
   </Item>
   <Item>
    <id>90</id>
@@ -19887,7 +19890,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>A_{ESP}&#0032;=&#0032;Y_{ESP}&#0032;in&#0032;the&#0032;data&#0032;+&#0032;M_{ESP}&#0032;in&#0032;the&#0010;data&#0032;-&#0032;C_{ESP}&#0032;in&#0032;the&#0032;data&#0032;-&#0032;X_{ESP}&#0032;in&#0032;the&#0032;data&#0010;Other&#0032;domestic&#0032;spending,&#0032;ESP</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;A_{ESP}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;A_{ESP}</tooltip>
   </Item>
   <Item>
    <id>91</id>
@@ -19985,6 +19988,7 @@
    <bookmark>false</bookmark>
    <name>A_{ESP}</name>
    <detailedText>Other&#0032;domestic&#0032;spending,&#0032;ESP</detailedText>
+   <tooltip>Other&#0032;domestic&#0032;spending,&#0032;ESP</tooltip>
   </Item>
   <Item>
    <id>115</id>
@@ -19998,7 +20002,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>X_{DEU}&#0032;=&#0032;X_{DEU}&#0032;in&#0032;the&#0032;data&#0010;Exports,&#0032;DEU</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;X_{DEU}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;X_{DEU}</tooltip>
   </Item>
   <Item>
    <id>116</id>
@@ -20032,6 +20036,7 @@
    <bookmark>false</bookmark>
    <name>X_{DEU}</name>
    <detailedText>Exports,&#0032;DEU</detailedText>
+   <tooltip>Exports,&#0032;DEU</tooltip>
   </Item>
   <Item>
    <id>123</id>
@@ -20045,7 +20050,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>X_{FRA}&#0032;=&#0032;X_{FRA}&#0032;in&#0032;the&#0032;data&#0010;Exports,&#0032;FRA</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;X_{FRA}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;X_{FRA}</tooltip>
   </Item>
   <Item>
    <id>124</id>
@@ -20079,6 +20084,7 @@
    <bookmark>false</bookmark>
    <name>X_{FRA}</name>
    <detailedText>Exports,&#0032;FRA</detailedText>
+   <tooltip>Exports,&#0032;FRA</tooltip>
   </Item>
   <Item>
    <id>131</id>
@@ -20092,7 +20098,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>X_{ITA}&#0032;=&#0032;X_{ITA}&#0032;in&#0032;the&#0032;data&#0010;Exports,&#0032;ITA</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;X_{ITA}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;X_{ITA}</tooltip>
   </Item>
   <Item>
    <id>132</id>
@@ -20126,6 +20132,7 @@
    <bookmark>false</bookmark>
    <name>X_{ITA}</name>
    <detailedText>Exports,&#0032;ITA</detailedText>
+   <tooltip>Exports,&#0032;ITA</tooltip>
   </Item>
   <Item>
    <id>139</id>
@@ -20139,7 +20146,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>X_{ESP}&#0032;=&#0032;X_{ESP}&#0032;in&#0032;the&#0032;data&#0010;Exports,&#0032;ESP</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;X_{ESP}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;X_{ESP}</tooltip>
   </Item>
   <Item>
    <id>140</id>
@@ -20173,6 +20180,7 @@
    <bookmark>false</bookmark>
    <name>X_{ESP}</name>
    <detailedText>Exports,&#0032;ESP</detailedText>
+   <tooltip>Exports,&#0032;ESP</tooltip>
   </Item>
   <Item>
    <id>147</id>
@@ -20186,7 +20194,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Y_{DEU}&#0032;=&#0032;C_{DEU}&#0032;+&#0032;A_{DEU}&#0032;+&#0032;X_{DEU}&#0032;-&#0032;M_{DEU}&#0010;GDP,&#0032;DEU</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;Y_{DEU}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Y_{DEU}</tooltip>
   </Item>
   <Item>
    <id>148</id>
@@ -20316,6 +20324,7 @@
    <bookmark>false</bookmark>
    <name>Y_{DEU}</name>
    <detailedText>GDP,&#0032;DEU</detailedText>
+   <tooltip>GDP,&#0032;DEU</tooltip>
   </Item>
   <Item>
    <id>182</id>
@@ -20329,7 +20338,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>C_{DEU}&#0032;=&#0032;C_{DEU}(-1)&#0032;×&#0032;exp(estimate&#0032;cons_DEU)&#0010;Consumption,&#0032;DEU</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;C_{DEU}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;C_{DEU}</tooltip>
   </Item>
   <Item>
    <id>183</id>
@@ -20348,6 +20357,7 @@
    <name>C_{DEU\_lag1}</name>
    <init>264.746</init>
    <detailedText>C_DEU,&#0032;1&#0032;period&#0032;earlier</detailedText>
+   <tooltip>C\_DEU,&#0032;1&#0032;period&#0032;earlier</tooltip>
   </Item>
   <Item>
    <id>186</id>
@@ -20429,6 +20439,7 @@
    <name>Y_{DEU\_lag1}</name>
    <init>473.947</init>
    <detailedText>Y_DEU,&#0032;1&#0032;period&#0032;earlier</detailedText>
+   <tooltip>Y\_DEU,&#0032;1&#0032;period&#0032;earlier</tooltip>
   </Item>
   <Item>
    <id>202</id>
@@ -20653,6 +20664,7 @@
    <bookmark>false</bookmark>
    <name>C_{DEU}</name>
    <detailedText>Consumption,&#0032;DEU</detailedText>
+   <tooltip>Consumption,&#0032;DEU</tooltip>
   </Item>
   <Item>
    <id>268</id>
@@ -20666,7 +20678,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>M_{DEU}&#0032;=&#0032;M_{DEU}(-1)&#0032;×&#0032;exp(estimate&#0032;imp_DEU)&#0010;Imports,&#0032;DEU</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;M_{DEU}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;M_{DEU}</tooltip>
   </Item>
   <Item>
    <id>269</id>
@@ -20685,6 +20697,7 @@
    <name>M_{DEU\_lag1}</name>
    <init>102.095</init>
    <detailedText>M_DEU,&#0032;1&#0032;period&#0032;earlier</detailedText>
+   <tooltip>M\_DEU,&#0032;1&#0032;period&#0032;earlier</tooltip>
   </Item>
   <Item>
    <id>272</id>
@@ -20892,6 +20905,7 @@
    <bookmark>false</bookmark>
    <name>M_{DEU}</name>
    <detailedText>Imports,&#0032;DEU</detailedText>
+   <tooltip>Imports,&#0032;DEU</tooltip>
   </Item>
   <Item>
    <id>328</id>
@@ -20905,7 +20919,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Y_{FRA}&#0032;=&#0032;C_{FRA}&#0032;+&#0032;A_{FRA}&#0032;+&#0032;X_{FRA}&#0032;-&#0032;M_{FRA}&#0010;GDP,&#0032;FRA</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;Y_{FRA}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Y_{FRA}</tooltip>
   </Item>
   <Item>
    <id>329</id>
@@ -21035,6 +21049,7 @@
    <bookmark>false</bookmark>
    <name>Y_{FRA}</name>
    <detailedText>GDP,&#0032;FRA</detailedText>
+   <tooltip>GDP,&#0032;FRA</tooltip>
   </Item>
   <Item>
    <id>363</id>
@@ -21048,7 +21063,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>C_{FRA}&#0032;=&#0032;C_{FRA}(-1)&#0032;×&#0032;exp(estimate&#0032;cons_FRA)&#0010;Consumption,&#0032;FRA</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;C_{FRA}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;C_{FRA}</tooltip>
   </Item>
   <Item>
    <id>364</id>
@@ -21067,6 +21082,7 @@
    <name>C_{FRA\_lag1}</name>
    <init>167.0802</init>
    <detailedText>C_FRA,&#0032;1&#0032;period&#0032;earlier</detailedText>
+   <tooltip>C\_FRA,&#0032;1&#0032;period&#0032;earlier</tooltip>
   </Item>
   <Item>
    <id>367</id>
@@ -21148,6 +21164,7 @@
    <name>Y_{FRA\_lag1}</name>
    <init>304.451</init>
    <detailedText>Y_FRA,&#0032;1&#0032;period&#0032;earlier</detailedText>
+   <tooltip>Y\_FRA,&#0032;1&#0032;period&#0032;earlier</tooltip>
   </Item>
   <Item>
    <id>383</id>
@@ -21372,6 +21389,7 @@
    <bookmark>false</bookmark>
    <name>C_{FRA}</name>
    <detailedText>Consumption,&#0032;FRA</detailedText>
+   <tooltip>Consumption,&#0032;FRA</tooltip>
   </Item>
   <Item>
    <id>449</id>
@@ -21385,7 +21403,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>M_{FRA}&#0032;=&#0032;M_{FRA}(-1)&#0032;×&#0032;exp(estimate&#0032;imp_FRA)&#0010;Imports,&#0032;FRA</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;M_{FRA}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;M_{FRA}</tooltip>
   </Item>
   <Item>
    <id>450</id>
@@ -21404,6 +21422,7 @@
    <name>M_{FRA\_lag1}</name>
    <init>64.6867</init>
    <detailedText>M_FRA,&#0032;1&#0032;period&#0032;earlier</detailedText>
+   <tooltip>M\_FRA,&#0032;1&#0032;period&#0032;earlier</tooltip>
   </Item>
   <Item>
    <id>453</id>
@@ -21611,6 +21630,7 @@
    <bookmark>false</bookmark>
    <name>M_{FRA}</name>
    <detailedText>Imports,&#0032;FRA</detailedText>
+   <tooltip>Imports,&#0032;FRA</tooltip>
   </Item>
   <Item>
    <id>509</id>
@@ -21624,7 +21644,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Y_{ITA}&#0032;=&#0032;C_{ITA}&#0032;+&#0032;A_{ITA}&#0032;+&#0032;X_{ITA}&#0032;-&#0032;M_{ITA}&#0010;GDP,&#0032;ITA</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;Y_{ITA}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Y_{ITA}</tooltip>
   </Item>
   <Item>
    <id>510</id>
@@ -21754,6 +21774,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ITA}</name>
    <detailedText>GDP,&#0032;ITA</detailedText>
+   <tooltip>GDP,&#0032;ITA</tooltip>
   </Item>
   <Item>
    <id>544</id>
@@ -21767,7 +21788,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>C_{ITA}&#0032;=&#0032;C_{ITA}(-1)&#0032;×&#0032;exp(estimate&#0032;cons_ITA)&#0010;Consumption,&#0032;ITA</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;C_{ITA}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;C_{ITA}</tooltip>
   </Item>
   <Item>
    <id>545</id>
@@ -21786,6 +21807,7 @@
    <name>C_{ITA\_lag1}</name>
    <init>143.919</init>
    <detailedText>C_ITA,&#0032;1&#0032;period&#0032;earlier</detailedText>
+   <tooltip>C\_ITA,&#0032;1&#0032;period&#0032;earlier</tooltip>
   </Item>
   <Item>
    <id>548</id>
@@ -21867,6 +21889,7 @@
    <name>Y_{ITA\_lag1}</name>
    <init>244.6545</init>
    <detailedText>Y_ITA,&#0032;1&#0032;period&#0032;earlier</detailedText>
+   <tooltip>Y\_ITA,&#0032;1&#0032;period&#0032;earlier</tooltip>
   </Item>
   <Item>
    <id>564</id>
@@ -22091,6 +22114,7 @@
    <bookmark>false</bookmark>
    <name>C_{ITA}</name>
    <detailedText>Consumption,&#0032;ITA</detailedText>
+   <tooltip>Consumption,&#0032;ITA</tooltip>
   </Item>
   <Item>
    <id>630</id>
@@ -22104,7 +22128,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>M_{ITA}&#0032;=&#0032;M_{ITA}(-1)&#0032;×&#0032;exp(estimate&#0032;imp_ITA)&#0010;Imports,&#0032;ITA</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;M_{ITA}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;M_{ITA}</tooltip>
   </Item>
   <Item>
    <id>631</id>
@@ -22123,6 +22147,7 @@
    <name>M_{ITA\_lag1}</name>
    <init>52.9093</init>
    <detailedText>M_ITA,&#0032;1&#0032;period&#0032;earlier</detailedText>
+   <tooltip>M\_ITA,&#0032;1&#0032;period&#0032;earlier</tooltip>
   </Item>
   <Item>
    <id>634</id>
@@ -22330,6 +22355,7 @@
    <bookmark>false</bookmark>
    <name>M_{ITA}</name>
    <detailedText>Imports,&#0032;ITA</detailedText>
+   <tooltip>Imports,&#0032;ITA</tooltip>
   </Item>
   <Item>
    <id>690</id>
@@ -22343,7 +22369,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Y_{ESP}&#0032;=&#0032;C_{ESP}&#0032;+&#0032;A_{ESP}&#0032;+&#0032;X_{ESP}&#0032;-&#0032;M_{ESP}&#0010;GDP,&#0032;ESP</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;Y_{ESP}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Y_{ESP}</tooltip>
   </Item>
   <Item>
    <id>691</id>
@@ -22473,6 +22499,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ESP}</name>
    <detailedText>GDP,&#0032;ESP</detailedText>
+   <tooltip>GDP,&#0032;ESP</tooltip>
   </Item>
   <Item>
    <id>725</id>
@@ -22486,7 +22513,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>C_{ESP}&#0032;=&#0032;C_{ESP}(-1)&#0032;×&#0032;exp(estimate&#0032;cons_ESP)&#0010;Consumption,&#0032;ESP</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;C_{ESP}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;C_{ESP}</tooltip>
   </Item>
   <Item>
    <id>726</id>
@@ -22505,6 +22532,7 @@
    <name>C_{ESP\_lag1}</name>
    <init>69.796</init>
    <detailedText>C_ESP,&#0032;1&#0032;period&#0032;earlier</detailedText>
+   <tooltip>C\_ESP,&#0032;1&#0032;period&#0032;earlier</tooltip>
   </Item>
   <Item>
    <id>729</id>
@@ -22586,6 +22614,7 @@
    <name>Y_{ESP\_lag1}</name>
    <init>114.401</init>
    <detailedText>Y_ESP,&#0032;1&#0032;period&#0032;earlier</detailedText>
+   <tooltip>Y\_ESP,&#0032;1&#0032;period&#0032;earlier</tooltip>
   </Item>
   <Item>
    <id>745</id>
@@ -22810,6 +22839,7 @@
    <bookmark>false</bookmark>
    <name>C_{ESP}</name>
    <detailedText>Consumption,&#0032;ESP</detailedText>
+   <tooltip>Consumption,&#0032;ESP</tooltip>
   </Item>
   <Item>
    <id>811</id>
@@ -22823,7 +22853,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>M_{ESP}&#0032;=&#0032;M_{ESP}(-1)&#0032;×&#0032;exp(estimate&#0032;imp_ESP)&#0010;Imports,&#0032;ESP</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;M_{ESP}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;M_{ESP}</tooltip>
   </Item>
   <Item>
    <id>812</id>
@@ -22842,6 +22872,7 @@
    <name>M_{ESP\_lag1}</name>
    <init>26.413</init>
    <detailedText>M_ESP,&#0032;1&#0032;period&#0032;earlier</detailedText>
+   <tooltip>M\_ESP,&#0032;1&#0032;period&#0032;earlier</tooltip>
   </Item>
   <Item>
    <id>815</id>
@@ -23049,6 +23080,7 @@
    <bookmark>false</bookmark>
    <name>M_{ESP}</name>
    <detailedText>Imports,&#0032;ESP</detailedText>
+   <tooltip>Imports,&#0032;ESP</tooltip>
   </Item>
   <Item>
    <id>871</id>
@@ -23062,7 +23094,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Data</detailedText>
-   <tooltip>Section</tooltip>
+   <tooltip>A&#0032;part&#0032;of&#0032;the&#0032;model</tooltip>
   </Item>
   <Item>
    <id>872</id>
@@ -23076,7 +23108,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Series&#0032;stored&#0032;in&#0032;this&#0032;file,&#0032;and&#0032;their&#0032;value&#0032;in&#0032;the&#0032;current&#0032;period.</detailedText>
-   <tooltip>Section&#0032;note</tooltip>
+   <tooltip>What&#0032;this&#0032;part&#0032;of&#0032;the&#0032;model&#0032;does</tooltip>
   </Item>
   <Item>
    <id>873</id>
@@ -23094,6 +23126,7 @@
    <name>Y_{DEU\_obs}</name>
    <tensorData>GhQGeIqY-J&#0039;Z\ge&amp;X9\hKU/%FS=699p\jVE&amp;,tNj1*i1&lt;.&amp;=eIR(j!OE06&lt;t5OSF8H%5*;)\OSX&#0039;AKmq`eY68M:&lt;[V_Sh&lt;K._3JeY-k&#0034;UZ5VQ2o7Hj_s1+ZCrLE&#0039;+F$&lt;B@RB.b@hq&lt;?sIZ2=mD&amp;oY@N:FNTB:#dhO)`njJ&#0039;;%U&amp;E&gt;&#0034;a=0,P&lt;cI^`,(?;HT7qVt2idC+?&gt;Kc33O7T?=4e&#0034;C[a*FV&lt;DEcJikK@KZ)#3FO359_&#0034;n&amp;(oc$!q0RSk\~-gD&lt;;I&lt;[&gt;2&amp;?KSEZZO))jGMbr8[WHsA_9EpB%&lt;&#0039;&#0034;E&amp;8k[7pYW[BI.b@PjBJ,7\LUBCgQL?&amp;5FbKSPH.o13E8*^:@e@\N*SXoq1[.$l&#0039;OMtPl*D-pUk4k&#0039;[=TWk$jUAo&gt;`_,Wq&amp;CC?`s3?P&lt;Su=k-mgkq\g5`WHXo!3k&amp;cDDc04!IDO6h7mGN$naHLLgY/KLq/%J-!R9f./+i9(1uDfcXZ3/fC[~B54~aK_l&gt;(?Z\&#0034;n8WC!1Tjn~j(&#0034;Wq&amp;5LP5g`1~^JUfVbJq7l?p$EmqY,A2#&lt;lk+.[lRGis975@u!@o[uEHpeRNk:&amp;/2=&amp;!on8QS8.fUtAZDe[8jYhXQ~R^R6fW53&amp;tdl_9oq[bR!rdWai_87.s(iHrgo0D;lr~tkJmm6&lt;ZoOFF_@gGZaY,[fBp1JImW&gt;\7&lt;J45bV4[AA3O5%-9^3uCM\7K~5ng9Gm?&gt;38_LQG1#(QLB&lt;kk)QF&lt;Jmqp~Ta~[qoJL1?~ru&amp;ohkq?@atkE31426&amp;-5suu+4b&#0039;NNb*KYV7G!;Q$H-MEQG;B3Urq)-i#+P`TQeSgZtc0cHEldo6d4f9X6$!rXIsLB!u3Y(Z\k_&#0039;I6Jc+EMT2r2ZgF.;&amp;C#V~&#0034;9H~_jGAJp_3NJ\No_rE.u0p;6eLCq&lt;HqG^Tg$D.[nYA2Bc(#0U5)?e-^@?&gt;C9_12YJ&amp;8aYR$G&gt;u%ml1Za@WO,`kp6XBKIX~b7Z3dT-IlGI?,)l_fJg^b!GX&lt;)J/dbht\0u;+E&#0034;6gsE&#0034;6h&gt;E%Z)^E%Z)NE#rs&gt;E8D%!e^i=.i5QuF;$`nQ*!&amp;RF&amp;T@lC!_rcoJ5a7;J-uAo!\OU\(q;8=@Go#&lt;7=^9r(BH,i&gt;SO[rE)GPf^cB1j^cB1j^q%7k^q%7k^j3_@^j3_H0*K!#pd3mHJM./?&amp;GSTM$\9r6^(C&#0039;+i!Y)h&#0034;MPHB6Jr6&amp;0*K!#pd3mHJM./?&amp;GSTM$\9r6^(C&#0039;+i!Y)h&#0034;MPHB6Jr6&amp;0*K!#pd3mHJM./?&amp;GSTM$\9r&lt;Hr8g[!acZ:U;.QK^*rJ&gt;JM.@X;;d?6?PN:0^_[0gQmhSKMMG%B</tensorData>
    <detailedText>Y_DEU&#0032;from&#0032;data</detailedText>
+   <tooltip>Y\_DEU&#0032;from&#0032;data</tooltip>
   </Item>
   <Item>
    <id>875</id>
@@ -23112,6 +23145,7 @@
    <name>clock</name>
    <init>0</init>
    <detailedText>Periods&#0032;since&#0032;the&#0032;start</detailedText>
+   <tooltip>Periods&#0032;since&#0032;the&#0032;start</tooltip>
   </Item>
   <Item>
    <id>878</id>
@@ -23176,6 +23210,7 @@
    <bookmark>false</bookmark>
    <name>Y_{DEU\_data}</name>
    <detailedText>Y_DEU&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>Y\_DEU&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>896</id>
@@ -23193,6 +23228,7 @@
    <name>M_{DEU\_obs}</name>
    <tensorData>GhQGeIq[&gt;S(rp:AMBrlic.3_8F&#0039;9aTq:s:L3IHU=27&#0034;-cH.Uish/.GlmI%~4\(f~.;S#1_bX=%4&lt;b&gt;7N-je?60eKLuOXNZLN$~dGKhAIUC%V5XkJ4e.r:B%/qgCWRkBWZN2dKh:o9~/gs)N,[^%6^;/:K/N~;k)mSjNPNr)Rm;CbUAdk7e+TG1$(&amp;#F5MO4E`&#0039;&#0039;G~I*Vf7+:FKKjDRcuJ/V/O&#0039;+oHZZ`#K)Y&gt;X=#QuB9YPRjfPl4_HL5A&lt;(t.YpmKk$nGkRiF_t@\-~&#0034;;M8Sb6*$Bl\S,7l$P\NU726k(hR&#0039;?VnEMVn^^DrMA0Aqhj&#0039;uh?HnsD&amp;=XB\d`RIbl&amp;kFRCWJ4r4TE387j-!&gt;,Pau&#0034;REP:mot2rN+m&gt;,rmJ)+p6Pt.O)GQhr17G!;&#0039;HDhrVYH10^a2PonaLM,&#0039;^&#0034;rAq0WqI/\1qP;aQ!,&gt;Q)r&amp;ZjFF2k^i8p77`BlYeV.h;;c&gt;l&gt;+VqD_h(dl&#0034;(jeH$/#d~;#(8o#I_@_biD\p3/?_3DO6RDX9_BGY;E8=@EXJl*A&gt;30bY)99Rej%9tfLdjHar!e~e&amp;.*&#0034;P#cb$*c2(G&#0039;ID1VU7mK^&lt;8p\F7G[k#kR17s,LVlF%%8&gt;4A_%;oOt\MOX^[)Mcf@qIp6qlV;UNET,-__FnBTI.?U9Et@,&#0034;U8qC7E%$QU)t%!Jc*GT&lt;$Z&amp;acOU~&#0034;[hK`*Z[`m-WR;8RDS=X8DD&lt;ARU2Z;oRcDM1h33O^$ZEa7n/o~&#0039;i^?sk37oPeLa0Y&lt;TPjrEk$K(&#0039;PQ[Ft5O8?Gn,A$$-?HVV)^HXS_2`d%P[VX7#c87`5\hoX`%+g~Z_*&lt;%96j@t&lt;B1B%7i2gcnGoNVA5e%75(7UbHmXAsLWN;N&gt;)d23,0T0ddlgmFYh6T7eT.eM7pO&gt;l_)IN3lk&#0039;u$HL&lt;DUE)&lt;9932Y6m(XP(X_G105UVs.\c(\HI[a)uKn3&lt;WBN3F;,34t^2Nk&amp;A#Wpo_2is#gb0jI_/%B&lt;j6,9gf=XSb2rr&amp;BjXo#XsUp(IdahOdA$\EF.Y;`;,5\&amp;a(Ca8&#0034;?225B2/3r5;aV=i=I~=gpCk=~p$&gt;b=.:4(Ib)Z+\mh,ie09[S0C~?VhfC+k9A2?S;T?cEGjdk`4:`r&amp;Eb4^6_&amp;ok06(=X~Yo)Po+C.1c:=Cc3&#0039;VD3ir$ajM6i#ELpMm^?\Ee=njUV9+^~nM&amp;b8B3(Em.=HkGp&lt;a;6&#0034;,KR=C&amp;7E?8g?\Ee=njUV9+^~nM&amp;b8B3(Em.=HkGp&lt;a;6&#0034;,KR=C&amp;7E?8g?\Ee=njUV9+^~nM&amp;b8B3(Em-&#0034;q4bqH7D:2@7?K6\Hr8s_,$u&amp;[U&lt;&#0034;-&gt;^*rP@OY;T&gt;d?3`Z)+lo`</tensorData>
    <detailedText>M_DEU&#0032;from&#0032;data</detailedText>
+   <tooltip>M\_DEU&#0032;from&#0032;data</tooltip>
   </Item>
   <Item>
    <id>898</id>
@@ -23274,6 +23310,7 @@
    <bookmark>false</bookmark>
    <name>M_{DEU\_data}</name>
    <detailedText>M_DEU&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>M\_DEU&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>919</id>
@@ -23291,6 +23328,7 @@
    <name>C_{DEU\_obs}</name>
    <tensorData>GhQGeIqVko&#0039;Z~)VL.GE;`O&lt;o@WATZSkBVR4HP,knS0CU8)&amp;fg/8jbu$rVbUILM^M$A8%?!;43oZ&lt;!onY,u[&lt;gcE~[!&#0039;)EhB%20&gt;Y&#0039;)Nu\k~o9D\8V,&amp;pYjp)I*R#_Gs6/.P%Xd0eZlIP&gt;b:l7BA7q%EI%8R+*P1V&gt;lM,n-i&lt;7\b9uTLql&lt;N&amp;r)[D*)deT74Ljmh#nLB_q4m\FfC,p6KWF~hB8~O7kcs&#0034;;BB,a.pX[V0H!m2`:EGtYI;-74B%u`b*hR8V2Dr888Y&#0039;?4S(GPZ4haF)YI_p?[!?Q`-3&#0034;B\lFl+seV:OTle1:(=k&lt;&lt;BXA:dbYh&#0039;\o-BR~h!UJ3P~kdrEI=AtSh3Zh*l1^\)=Z9o%.cBLYGhP1)&#0039;^u`Vn&gt;-0cHT&amp;FeYT_qCqfDo\!Uj5H&gt;.jIOJ2~?h3.Ieai+4EOrUe%+!WOmO2~`M)&gt;e`JTE+Stqi2r@=TP?hXrV,;mrA&gt;aJ^IVFn&#0039;h\GuO&gt;hW6WitOWO:)jDB~&gt;VF+/4UagcHADj*D+al68Eh57\_DV=*E#T/)8jLf^(aX!5:.*;$d4k4rc1+6^!)#9l&#0039;9D0mqq$eP,Zq/09qrQ^4AQ@0-%,M&amp;cbp1&amp;&lt;bVZ!J!,&lt;&#0034;Mg#r.om2G~D07J!n,~WG@=k`=j&#0039;#@k=5CU*@&gt;k#kL[[C`&#0039;QZdC&amp;?k9\GYH+r/EqIlH^VW\LckG&gt;rNo.p@27.00NK~edlXblhJf,JkA,Z=)h7/Am+YeHC+j&amp;CRk?TJg;Ro&#0039;`8()=cc\0,kh\A44en1OsJ0nYlpjDX%O*OW&#0034;&lt;nYB!GmmBP6Eid&gt;/?$/Mk5Lc.0[Zu)Dce8cYf9CqM=^q=kF6)Ks)~`RlZJ&gt;3F1@H+3U./^n5?*fVN[Ad&#0034;F%XmDWM80XF&amp;Dk-&gt;E~!2PU1h8H8amYNim$$mJJIf=8M0GIQm4bq+p:=o&lt;i[sB1okHo(Pi6;H^%MX1QM~e$1YcmKrm%K,c8n7M%#)dL^!0760:H^u^*i!G;FG!G;FG!G;LI&#0034;(q^K&#0034;6T[I!9X@FguMF5;q&#0034;J/7\h/!6StAZi!;:DNdt&#0039;D.GtnZ$Fhp3C#IFTV1HeiQN8~@&gt;R%\hE*;,)^h&amp;)?!LEm@#@%`u$TJMR$TJMR)`Scr)`Scr#&lt;2rJ#&lt;;4,^_[&amp;Z#^dfbKtnK+?O2$&amp;n:eXo!ac4\+n13$(BRqLHm/!5^_[&amp;Z#^dfbKtnK+?O2$&amp;n:eXo!ac4\+n13$(BRqLHm/!5^_[&amp;Z#^dfbKtnK+?O2$&amp;n3qm~$@G_/MZR6&#0034;pnGP?&#0034;hlDS7=d*!Hr8g[!acZ:U;.QcV&gt;gW/AjGkd</tensorData>
    <detailedText>C_DEU&#0032;from&#0032;data</detailedText>
+   <tooltip>C\_DEU&#0032;from&#0032;data</tooltip>
   </Item>
   <Item>
    <id>921</id>
@@ -23372,6 +23410,7 @@
    <bookmark>false</bookmark>
    <name>C_{DEU\_data}</name>
    <detailedText>C_DEU&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>C\_DEU&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>942</id>
@@ -23389,6 +23428,7 @@
    <name>X_{DEU\_obs}</name>
    <tensorData>GhQGeIq[&gt;S(rt58b8`BM`cPr_.i0GCkAtk)msPf&lt;Bi/WNA/aI1-+CFsrU@7Dn%Q9cI@%Ph;RTIk%&#0034;DZr,V-9+6VP?`,,^FC-sN&amp;K0j,~`&amp;ga8INBU^A&#0034;8D6Tc^3fYT@`[[T&#0039;,~+-Vr&lt;O&#0034;o79GqPni&#0039;nBGe@+4\$Z3~NLu*p0rl(N8^,$1j.Q,9Q:I+nrYik&#0039;%&amp;&amp;qibs4_Cln?H=poqL?A_A**sJ3Pp`a5qRbQ8.sR+&lt;pYf$s&amp;ajp&amp;EoEp-&amp;b`X@p.+mhN=Yq.iH&#0039;o9Ci.uCiCcto6_F,tI!ac.-S$\k~\n0M;-umHcdG$Rh,;FbatJ7ON~W9n:747^-/YhGF=$B=^&lt;#[*WgA#9UYMJXgiR+3P[iQ2*9@NUm&gt;R+$r::?Qd$Z;Srpfj5OjBecV`)P$)5RRJ~~&gt;&#0034;8YQ+E/&#0034;94h;Q.RhjIeWGhXtG\&#0039;~#QW^&amp;nA\c)B--1CTOh(&amp;+&#0039;5[UZ:0)P(-LG^Gf`tfdFX218jZeCjHPoDjGct=%OJ`cMI2&amp;c&amp;*:IDf.);?K7l!P(/HCF16!=pFa0fb8dX;e.YQt4?lL.d;*;N)uF\rDh;&gt;r.pQu*Ab5&#0034;5SbQlg~:6Q-D&gt;(r&amp;J%A)Bb?F`!+^IpKNF+4$Rt#n:Q8u?&#0034;pm?NM`a9?6cOEJ&amp;&gt;l;CC7ntEXT&#0039;UF@`c&amp;#F&#0039;fc-;ai_33r=4m#o`\D:aV.4e*7$UGV_E#50o,A6#)4+CQf8^+jV0(@EkX?KPBH_7p7u5JPM3Ro&#0039;CCd&amp;0(BREBUA_!drNdo[)A0VP0~J\r5gdBA$!hMq:,:f&amp;DuWqmHbB;M_b4(/utU#ErMVgeGia-*NdHK#@7&amp;q5&amp;r&#0034;qml\FOIP85o/R1O&#0039;&gt;aHsI%_1NU&lt;gU9XVdK4J=6BLY,CNASOSUI_~M!%FBYH!GNULD~^#A@Lir&gt;1l;Wk\FRJ3U^WW,4BHY)gfh6MMS/,O+gniq@~bIPB#hL2s&#0039;\D5\r-C``So&gt;W?EIj`=CJlMr9K#eI&#0034;?qb)2B)lQEB)lQGB*)~IB*&amp;kN/d,Db\.ETpE#*C.E7R0Iq0~o&#0039;gtbLejG.D&#0034;8&amp;,^U&#0034;&lt;7H?J5a64i&#0034;U-Zi;CCdJb&amp;s[!%n7V!4W#J6/[@1&#0034;b@$_B)lQEB)lQEB*)~IB*)~I(BQ2l&gt;R7hNE#*C.E#*EN$\9r6^(C&#0039;+i!Y)h&#0034;MPHB6Jr6&amp;0*K!#pd3mHJM./?&amp;GSTM$\9r6^(C&#0039;+i!Y)h&#0034;MPHB6Jr6&amp;0*K!#pd3mHJM./?&amp;GSTM$\9r6^(C&#0039;+i!Y)h&#0034;MPHB6K!b&#0039;?PN:0^_[0g..BZV0+*)(i/7YD&#0039;_nE&lt;(BqN$n3qm~3qE:UjOZMl</tensorData>
    <detailedText>X_DEU&#0032;from&#0032;data</detailedText>
+   <tooltip>X\_DEU&#0032;from&#0032;data</tooltip>
   </Item>
   <Item>
    <id>944</id>
@@ -23470,6 +23510,7 @@
    <bookmark>false</bookmark>
    <name>X_{DEU\_data}</name>
    <detailedText>X_DEU&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>X\_DEU&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>965</id>
@@ -23487,6 +23528,7 @@
    <name>Y_{FRA\_obs}</name>
    <tensorData>GhQHPHVd[Q*6)tD6q_5n$rN1*A/Kp2BCBO((m[,%CYfXn`&#0034;9,V~&lt;EFET%sS@[MgDp?:)\(*(&lt;ar;kfuoOck&lt;QVHJZ4(oE&lt;aVPI[lFe-pXo?Wi^SGf%)htMNLkiK@T9^`/~r1&amp;MmP4-ES\esB^q8r-s?mDNiOhTYL1#dR~n$3O&gt;7~blG\of1BLc[C/e_DZ5@TMThmbS[Jpna:Z3d~Wfq,98%mqop:jY\R.R;f@WEbW=$&#0039;DbLs463mB-ELHnU$\6J1ZiL8V7rfbU~&#0039;Mh~4TAC,:p&#0039;tnaUu_`jmuYm^:)o2\,c9dF_mIF*lB!$f~V)U9D6YVBd2~D8YZ%rL8gA(~0Q+9ZZ_)e!5KU[?Uu&amp;he-&gt;=GOMb[g+o&gt;hW?(iG`WGn?P%-&amp;Q;JgYe[*&amp;MPkZ,AN.P3X@nnehL[ijnP=Te!dAKnd7bI*MLR&lt;\Vi+&#0034;:X&#0039;R:rOdp@k8d9EYimfQhgb-F?9u~QsF?/5MUuKbJHIH;*._KtcsYgrVm(mJENX+1)Fi?J;u&#0034;Dt5Yg48d?=HZh(6XP5*A,9F15$~32aF)^K+-~V_acD=_TQF,cpSs5[rGIP#=MtK*%F&amp;6)GIn+,&lt;^i`[&#0039;=8Zdfhe:!rX-~jr6Z)UC?./:3j_jgl=Xt\534Ab*F%m*EGSO?L6k-PuoP*E[_lZIN+*=Fr&#0034;~r%*2,5Y7\fC#t^;&gt;d(H--?&#0039;fJ#3C+=1o_%Da&gt;B,9ucEpD(ZK&gt;1dFSC62e$\@2n@[L7^u\3GIr8k)@MFnMFV):oOOLp%aB_`&lt;1q(9cDsk&lt;$Z+aSKRHbiXU7-FjY[5Xp%;ipE;fb&#0039;:&gt;U9^1q&#0034;:H,.K`nH9HO?V2M2SE,&#0039;48~m4)?nLQb;.3Mbd!`/[pq_Vbmj3hgX3HRgk(M_Fsq+FqSh/s92U?p[H$AI_E-Fn473:kIk&#0034;~4a,+k3h&gt;CQ%`9LA3S,J0acKZY/C7=O/1K`P`JVN-~&gt;&gt;6TfrT?nY4.t(JUD&#0034;Y=(g,CbG,5;[7sELU/9g#A8#&#0039;Yp70hVkS_;2CQB\VCI6sKDDu9+3:0bOgHCF;5#Mbs3WE^&lt;@SU:$i53Tf8J#k)!N=M3@3Lu9&#0034;j$^5^?hKB::/%(\n&amp;m5ZSCmUfEntkINB&amp;l;&#0039;p8r9Hb~D1b4V:bM-RRDqYK;^T&lt;d9WMt&lt;$[Gg~ZeQh&#0039;(JZ&#0034;m0Tf6f^UH[9g\E;+d&#0034;?^d3;J&amp;ts!7kWj%IN~+(c$2O&lt;7$EKTocoZd3\&gt;JXlEo(*W7+VAUJ==MSiT#WHKt.P)5o&gt;fB;!Q&gt;Y`g7U,9M+&#0039;-~&#0039;/b9ojIL3^K=0:/E&lt;8-W)6g-W-e9:.:_23YcdPlI==_WDc`nTh[tGL,ocd&gt;3`KEBrTQZVk[!WSW5`OFaE?FeENs~;eMcK5b3Henfl/5+&gt;8&gt;Z#kB1\M~a[)~En&#0039;PaGV/oK&#0034;MB[,05Zb07phBnfl/5+&gt;8&gt;Z#kB1\M~a[)~En&#0039;PaGV/oK&#0034;MB[,05Zb07phBnfl/5+&gt;8&gt;Z#kB1\M~a[)~En&#0039;POV`ke8E&lt;2`0+rPmaGWGm,k&lt;.A(Q#dqj@(7G&amp;p~V\M__:2&#0034;,&lt;@7r;Zft</tensorData>
    <detailedText>Y_FRA&#0032;from&#0032;data</detailedText>
+   <tooltip>Y\_FRA&#0032;from&#0032;data</tooltip>
   </Item>
   <Item>
    <id>967</id>
@@ -23568,6 +23610,7 @@
    <bookmark>false</bookmark>
    <name>Y_{FRA\_data}</name>
    <detailedText>Y_FRA&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>Y\_FRA&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>988</id>
@@ -23585,6 +23628,7 @@
    <name>M_{FRA\_obs}</name>
    <tensorData>GhQHPGt\or(rgPX6*!k`(69r&lt;d?[[khs=(64BdZnGd+9d%d,IV$~&gt;7J&amp;A\u`&#0039;bsmTjm~8T&gt;4I,XX4CAeU+&#0039;d@;$F?R&lt;\tQu;7+oSJOU&lt;6cFPA!FT0t+aa?$&#0039;n*`%M?CkpJqHHb8bX-XTRastpiRloYg&#0034;7)aiJ&gt;)een)*AT&gt;,mLjJ56&#0039;f[nIeH#I1PK[9XAUC4pniHW:qJ.Y8(oXn(n-6&amp;(snE-;758g.6noKb&gt;AHXn,ouYe~R4tPI@b8j&amp;-EME=AW(=[@G^.JXZK=In6jf&#0034;fsPHdaD!ZJWFh1tGIsmPBa;o&amp;[Ul6&#0034;Ej*\VjS&#0034;#Zs5=uTh8a;Z8&#0034;6725OkH7I&amp;.^LJ+T@.GqL?6Qg7.B:5D29imOkNenERpmYs7d+rW6A(/2?P6\~g`?t7Yo1N%p7qX[+.%&#0034;7^-&#0039;\=ZL+&amp;qsK38#pZ,3k\?C8$Te+eP5S.V1_YT-iapP&amp;~HUR?rfcc0..&lt;PlE:0`~`A0iN!l-FPc@?[&amp;bes~bg*DI4[S$o:/+OE#u`_EF_?dU@+#AH1+of[dG,\m-.aEGe%&#0039;l!`E:GRl2YPZ7Ec&#0039;50ec!mMj@cW8-&#0034;6(*&#0034;1A\tZ:KK(!`=;n#K1igZAG7=@e0k`P=H~AI.QHenCo7/419O8L1X&amp;ZP&amp;,&lt;N&amp;ZG:WSh^gLI&gt;+&lt;Rt:BIKGbCcs4YJLF%#mn9;1u4o=S~6$Z%@V\sXcqIu3.$aZR,)-&gt;\&#0039;HHm`p&amp;bi%JIGD9JL5p%NQ=ja^TK74/ChfXQkth02WQMQ`0t&gt;3hgL*D&#0034;M=![MrFNl8Ku(882@LL@l;mo*L2&#0034;=^#N`AGE(==M0[($5ZIVBh40hWe#+&amp;lREOu![@J:a&#0039;17PcHgKeR7n!e5)g\~K\,J(p&lt;p?-T%*)(Pl%sE3s2p26`l0$&gt;ojM9EB*KS1#%SYd/1Mg$L&#0034;)D*_q-EFN5Yaf$\psH6OPG)-DU&lt;nZgaLEO(#=t)ZM;4Bq~8BsesHHPG5l)0%:*G.^.sEPgW6C*SFKVq(@(O^H\)ni(+S7/30E4^&gt;2Jq?&#0039;+(/*%kR3G_=I8kXIe&gt;5`)QI3YB3*VbECdr8T:kUDIF`,Ae4ZFb$bOTkOj)*UIu6Ta-#s9an%VjP&gt;V8PP#0EX.0tl&lt;&gt;M&amp;E,4LdV&gt;2+naq^TuaKVRenhc_o_hpL&lt;5@pf:\k\tO7TB^b(&lt;7J3W&gt;YYI3G/ZF!fH$XUZp&#0034;TGqDjhn6`F\dij3%/S*Pu42(^3VH9e)U~DbO@&#0034;[+&amp;fhdo**=:.Lk83ZW?hlL`TjWRFdYT[#fnJNC^7:)Z?Gr9Ne4,giE^l-2t&#0034;-`@^.$0if$,jHZ?,jJ@YWMi`mVkQp\SXMSsF_^1ue7kl1:oC!^9:_A0/Tk7^FO~QRdo!$&lt;:/@FP3^%V3l3u/[W&amp;%7??3GNcj@,.H6!a\&gt;&amp;`cBB(I;@1GnK++O;C2h&#0034;F1U?7?A&lt;O?3GNcj@,.H6!a\&gt;&amp;`cBB(I;@1GnK++O;C2h&#0034;F1U?7?A&lt;O?3GNcj@,.H6!a\&gt;&amp;`cBB(I;@Qnfj24M7cC?73XAtH&#0039;-1+6s_/0,*&lt;[u~L_*P+tjRS;&#0039;shC~@8M+</tensorData>
    <detailedText>M_FRA&#0032;from&#0032;data</detailedText>
+   <tooltip>M\_FRA&#0032;from&#0032;data</tooltip>
   </Item>
   <Item>
    <id>990</id>
@@ -23666,6 +23710,7 @@
    <bookmark>false</bookmark>
    <name>M_{FRA\_data}</name>
    <detailedText>M_FRA&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>M\_FRA&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1011</id>
@@ -23683,6 +23728,7 @@
    <name>C_{FRA\_obs}</name>
    <tensorData>GhQHPGu0`J*63%~!6%MW0b;::6EsAIq^h*-(`s9i9Z85s)Bgn=?k6Y;kLjEDB4uD8&amp;j3LB#1HC2d^7NDMcB2g,?)cTF3o$90EuG9*C-uE&gt;A!NVo?V?)cT^fchs^BS*^(cnobr!4j((_.~[=op0#!d229@rK2~6+&lt;kLfY&gt;Rkeu~o3:5s(YDSEA)2YIKm&#0034;I&amp;dVi#sV&amp;^r4h`2Ide;bn$)K+-.[Gurk!uI;P@tuT.iUTXLG#T8:fcQ3t_Q81kkAHZTL#5O=?J_nJ$d2#(\?@i&amp;@8pT@bL4tpR&#0039;Njb`i=bE7.5F!l%@W)[#=?Z2#fg!rbU8r\7~;0L3QIAp019%Wc&#0034;n1*,mS:;pOgEeu=Q0M;s%jOuC=2~+7BG5I~-nNGHQX1=R1HB:KXAohf&#0039;Y*:H:d^&gt;l&#0039;0kt[K&gt;^KU6O(+2G7&#0039;K$B&#0039;EC01+m+jJ?L!:po3?bpc(f1*XbO7cGLY?%k=1W?ZC-bIQ0R%KNWG~qfSi`+IhMnGHRi_F+h&#0034;^C-1OZ:Dk2Pm=6$_Q&lt;\JT?IA\mpN\M+2)~UFWMg(2uQd[,^k-WVV`~U&#0034;?Fg`oV&#0039;VrXU-c1k/+O*q\.oj5-`+-G&#0034;^SW+*M&#0034;S\,F_.su7c\u,gJ[(.$F[nT6\#h=,^?e.D^^FkOU8tPhnocKd&#0039;cM#U~E~;r?Pkj&amp;#7k.U&#0039;HK*4U:E5&amp;UkB7.hS/DD^!qG~2aRtfLVD$nBGJPPDJto?ih$UJ)q&#0039;bGBRP;Xs-mAq=&gt;\-~YYN/f^k$?#&amp;WtP_?$Jt1i)o^NTjgZIZ%5OtN8;^j=/R6~g\!tReF6Dm-FDB$iA)2(9uF,pN.h_hcqQa^nQrR&lt;&gt;~6&gt;@j6=#FaVr[&amp;&amp;a.=n2!jlfmFll@L&lt;q0&#0039;`;dB&amp;bk-gg&gt;*Wk/E2[*B@&gt;=U42^Y0DE8-iZVKPBqcT-+~G1UJRo[gJ#kITsBfI?&#0039;_Me3uqW2_;[-L!2u(H(J=@\h92mL++V$Qlr([7Z3!s3@.pQZX.G)0WSWa,B)uI1sN3_=\&lt;3+t`:-W8=2R+tnrmm/K+~JJWUn/bXoOeM4bGT&lt;rU:pbAX5~,`2(U~aG1[Z912IJ%9-NcukjPg,-UioI6%LPGQm@Ju)$~s`sk&#0034;nsh,LVVeOchWYZfapBF!2$@hA^fmT&#0034;__I$cfjF[=d3oXe,1%(J@49qk0GiZ7IqAI4F6@_,&lt;n!F\P)t[&#0039;4S9o9G!XA1c*N1rjeGb3\tnjlHIa\W3~&lt;5U!&gt;uqPr^F&lt;&lt;pHd9fr25SB;&lt;cGXAe-&lt;igt;mbnQV7B_Hg$e-U7aSPZ4\Vbj9fVbh$#c:&#0034;4[3YQZ+eAY?&amp;:L-)*$.L7tQU&#0034;gXF_9p_e=!9l;eMfL6Cifk$[#M8XOLCPZVkG2c:4@a3q=KU7ECCK(EkFu?A,rsGnKTkj@..JO;B&amp;n6=,&gt;X#^I$Q,3226Mi\_u01&amp;uu~Eicpnfm-`aGZ,r+YQ/gKY.S9&amp;b7.,7ECCK(EkFu?A,rsGnKVAO;EV`.-*f?0+)u%aGWAk&#0039;_7u[(PTLMj@(4F$@,LiM_R$d$fkJTl2Uea</tensorData>
    <detailedText>C_FRA&#0032;from&#0032;data</detailedText>
+   <tooltip>C\_FRA&#0032;from&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1013</id>
@@ -23764,6 +23810,7 @@
    <bookmark>false</bookmark>
    <name>C_{FRA\_data}</name>
    <detailedText>C_FRA&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>C\_FRA&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1034</id>
@@ -23781,6 +23828,7 @@
    <name>X_{FRA\_obs}</name>
    <tensorData>GhQHPI8CW#*63&amp;,#_^V?JM\[[d^54t\&amp;UZ-0RVA*:!F.Nljf%;me/X3:_KBERkbWl/K#:&amp;&lt;!G3hFHiSS;8e5T!i==:9i1F92,hUbaX&lt;mt?q*BJ5&lt;Ic5IID)uJ$7&amp;bC-R*L/0/[SbR!s5bb@DpNAr1(.&#0034;+g*6q#r%g[9;2^AB^~/EF#IS%BbfUZ$_8j)g37&gt;ONF!qtu&amp;&lt;[a`&lt;)-U,.=4#[p2?=)0JA!r.9nruog6fKe:So;lZU,`)&#0039;FKg&#0039;ZcZj8qI--&amp;tD*4\o&gt;#tS;*foudp92VRMo33_O\=KAj07hW^RLpfi_eRfH&gt;JU45aME$R^=-&#0034;ct..VRTI2Z6[dS?MOe0&amp;X&lt;&amp;1`o^*t=em8h:rkgZ,NBdFVHh&#0034;*Rb7btW~KaDpMCAT#$=h&gt;Zasp.G&#0039;OsJa[iaG[rm6=PascX26f):C(phGF*kB;m&gt;Ua:KmoDHW1mm3HX\2#Un5&amp;bZ@)DFan#KVkB)(G2l;_4I,ND2=Xl1YOaH[RpPPQQAYbQ*ehS2,&amp;024k)LU@3hCQgGn71\;Nk:MKb0UM28:58end*_&lt;&#0034;9h&amp;~#cEip+XU#4pGUY\pMYf?8m5O*0&amp;[V(_&#0034;kOMliI/~n+M6$YRQfK(~)lf)*;=U6W3J89&#0039;:2Agh6N_UJRr5;KagPuS9oQN[1/BWP_HiYU?a)d8HLKB)&#0034;W~Il&gt;.(SDZ9O&#0034;nU;6uDJMqT@%DW(%c*7Xm(!rQG&amp;WEU%hd?+*hBXs\l$&#0034;)AV8HQ&lt;7qg&amp;rPRm*hC0k!#Mj5&#0039;.II&#0034;V3!F&amp;N_pn9,f_9BQ5.-:h`rfR&#0034;\d-m8f!i%u-L;T&#0034;Dl-&gt;0?osh&gt;7VaQum;OPIkHrEmZB,=a:##%%ms!EEP(r%#&#0039;.WAdi~[;4cJB&#0039;+&#0034;Xtr_*@Q4!HtI&gt;K&#0034;&#0039;_+^Ed&lt;Y0;&gt;&#0034;2ofVc=&amp;W&amp;U4$.ViS=p-A88+ZaK-D*$oH_Y)N)^XDD_YeUpAdT=NRkGJSh.qA8%T_\K`SG4R&gt;q&#0039;Eq855$&gt;PLtbZ=0&amp;D&#0039;Vl7&#0034;*p=fH5mOAr=M&lt;j_&amp;e9rSusH(f0nl8Q@YhAkp7XnntgT&amp;@K&amp;:h&lt;//\^:.W6r)^GeFn&lt;)Q4~s@`k*s+gtAMd=JHn.bBjH9L`&#0034;hBg4anl~f\Tl&#0039;5*Ttg&#0034;_gL~%+FaE~-T\_n:q*.mp3WJ+gI50&lt;*a2N32[n&lt;gnb3$VX&amp;@c&#0034;Y6tpg:&#0034;DUM,a0UXO)hoK^`CUZ:h-jkXqMlStfcdjIq4GWg%Wr9ju$0PHDs-Aa&#0039;,9i4\[&gt;3`KEBrTQZVk[!WSW5`OFaE?FeENs~;eMcK5b3He_rFLLN/W/&gt;rAR;)WG-[a&#0039;@[?R&#0034;Ef;WM)pJSM)pJS20E[!eC:IsMkVh~\gZj&lt;W7+S@Th[tGL,po/&gt;3`KEBrTQYVk[!WSW5`oFaE?FeENqg:hQHH5TP+^j@,.H6!a\&gt;&amp;`cBB(I;@1GnK++O;C2h&#0034;F1U?7?A&lt;O?3GNcj@,.H6!a\&gt;&amp;`cBB(I;@1GnK++O;C2h&#0034;F1U?7?A&lt;O?3GNcj@,.H6!a\&gt;&amp;`cBB(I;@1H&#0039;-1+6s_/0,*&lt;[u~L_*P+tjRSOiWGK?6o(cOV`ke8E&lt;4-eGfT3\2T?H</tensorData>
    <detailedText>X_FRA&#0032;from&#0032;data</detailedText>
+   <tooltip>X\_FRA&#0032;from&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1036</id>
@@ -23862,6 +23910,7 @@
    <bookmark>false</bookmark>
    <name>X_{FRA\_data}</name>
    <detailedText>X_FRA&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>X\_FRA&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1057</id>
@@ -23879,6 +23928,7 @@
    <name>Y_{ITA\_obs}</name>
    <tensorData>GhQHPGu3&#0034;%*63%U1QP*4Cs90+A(:((kI3ArIPe5OBcp?DFJ^fF=&lt;r(Co@[Dm9-mN6`,J19;4%iX4GIfC@gn4b!(TB*8OJVP4&gt;Ki7&amp;2HY#[Uhomm6A5?h0o&lt;Pch$L=*Dqs&gt;e0F/NXh&#0039;[HN2rKq[l8\jk(;f8IX!.PqhjL_EDP6Vm(&#0039;~fGnY&#0034;Ms5J9::9k=Q^~/.f=.0TOHch\.S2PcFj5?+UV)CG&lt;eoBs1&lt;ZAVN[l+/&#0034;YbO$*Fo@;m*SXc++*i&#0034;&#0034;*No;`~b~,On~UfBY$+WS0k&#0039;b5F*4tYE//?KSV&gt;Y@k;c%.aMJ0&lt;dP&gt;_mabm0p4:;JdboMOf%bQ!e2Q&#0034;cB?uY&lt;!Rl/WF_^!YOXuYF.1idiqA1&amp;~g*8/l6m)8jcgC6_T-fRWBqH)f&gt;EBZ60oAe:plouB&lt;e?c%\c&#0039;8A&lt;F=%gR?#j\C&gt;^.mp_W~i:/en&amp;L29&amp;YY_Qg#9Cmj2K_XP&#0034;q$aTZA;5(G1/BNmbr~?suHe_.`hs;fEl,L`UJNi+&#0034;2`A&amp;;IXBQ2mTJ^=Gaef**r([U&#0039;,DY`5ariS^&gt;t(T($U/8&#0039;ohlUp7($[+gm7^)n~i`Qg_HJ7:scdWnN&#0034;::&amp;1i2hF`n9DtBl9M=OYtqRpMeVG&#0039;+cq8sEYoAA(k^YL(YkLnrcGaks,?7_P:nAi)4(IP5=NL6U*R`eXE^0&#0039;L9mXH!b*3St/Xm&lt;@g&gt;)YlLn.2!2EV&#0034;LAAX$7?DQ_^h+ULMoH04I&gt;M)Ec=\QjV^_KsRs5GVOnoYuZ3_3GY1n:f=;`nbmN12`f(bd4e4&amp;uS&lt;;rTJt#:\mW3C-R2,3EBTeg&#0034;)JV1F.\a[O/C/8j&#0034;Y&#0039;#A9;6+7DdC\C:Ph-.Hh(hju(_QWcjfJW0B)Q&lt;&lt;+5[@t9&amp;,&#0039;USD@uq3;p8J.~kJQCC_~(A[HrtSa^&#0034;DCuVm:8Tm!^%&#0034;/6$gWlU.7?&amp;u,=Q),ri\luYJW5&amp;FtJ?K&amp;r(VWRmR\UK3W\9&lt;(G^&lt;;R4FY&#0034;%up`o[KmRQosM?BLD$K1RnMq4,Q#sda&#0034;j$s\Hqq/mRWhg7*BD0RKI@CHB`?&gt;,H&amp;(fqlET_a(Sp9M-PGs$&#0039;;/?Sp&#0034;~45[$[WFMiQLKk6T,D_bIO3BQAn+Ul(a7&amp;5t%gcG/c0G@XNDD&#0039;16G0/Gk`g0WOYLd(2/h:hRGCmX&gt;GtJ&#0039;Y&amp;7h9WdHT5DcWdP@.Y4n`jmmi0,Q0r,)D1n&amp;MCkoZCRe/&gt;5A;J2fN7%K/q&#0039;6PYebg`&amp;[1K.q`c9e(U3X^(r8&#0034;CD3(\am*Dpi=IdI_Z2W&#0034;[Yel3)5JFW,B@FW,B`l?(P?W7+VAVbU$YSiT#W#3lWH)5o&gt;fB;EgDSWPrXFXHBIe=!6k;.lcO9V%S41NaJu/C[h$,;4Y~#kB1\M~a[)~En&#0039;PaGV/oK&#0034;MB[,05Zb07phBnfl/5+&gt;8&gt;Z#kB1\M~a[)~En&#0039;PaGV/oK&#0034;MB[,05Zb07phBnfl/5+&gt;8&gt;Z#kB1\M~a[)~En&#0039;PaGV/o)L9`OMah#0ntM6_NP&amp;rc73aH(H-s~k7U@qBU6-7O~VnEr0BC#U70!;f</tensorData>
    <detailedText>Y_ITA&#0032;from&#0032;data</detailedText>
+   <tooltip>Y\_ITA&#0032;from&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1059</id>
@@ -23960,6 +24010,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ITA\_data}</name>
    <detailedText>Y_ITA&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>Y\_ITA&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1080</id>
@@ -23977,6 +24028,7 @@
    <name>M_{ITA\_obs}</name>
    <tensorData>GhQHPHVd[A!69(Y1^UROXN%QA7&amp;&gt;9MmOnCPd[uR+d&lt;3jKbKAXpKi&amp;oU:,mh9OHPB.,)BZf:+0Q~&amp;u!.?BJu&#0039;30+oKdZ,oZj@O+Xl&amp;@GE1Mp%(Y~)S9\484*j\`\&gt;ufu&amp;5dF7~%o.&lt;e,;(d@cAGq!1s9E)?+a;&#0034;nPb)&#0034;;J-&#0034;2&amp;0m9jLtHdgAlpP[2lU/9WKIG.SO:i+[0Z&lt;n\;*N&lt;m#7=S,+^,0-7`3L7?oi(O`oW&#0034;&gt;C^4!jD&#0039;Cs#CH&#0034;o-JTkWPUe~N:R8qrA@4&lt;iX86P%ai&gt;UhEN1&lt;8n_a_DK82&gt;-[ce^)+8-U[fu*&amp;D)OrFZQUlG&gt;:,n)Y$\qeYo\=W#r[g`.:OUqZYjN$@T~MEMgm=9Dn\pH9[pC[[/S.[L=`D4C5/(h1=aU(bGFJn8cA(jR[16:S%fcDZoL1;*T=8_A5Z`\;O\=&#0034;5aTXVtlUggIsWYFg&#0039;GkbJXMQC1,2Eb)gIb`FOGSD*k)IT9mai/0OEo=KXW3-r:5NA3%9;F3RYgTSF#DfrV(s0Z&gt;&#0039;G&gt;1;KT9$e*9m,.ElPhu&#0039;g5L[*b)JfU?g$5k%jI-64llU1*!PqO.T7[KgC\JaG%~i?4.\Gom&gt;&#0034;nGG1&gt;%/GjE.3#7&gt;#7!+Z=@Ist=k=/,j,nJ&gt;@F&gt;~E$?qRM+!Gm@(t4hQ3AX&lt;:I?~X&#0034;GO8=fWl:joAZa.=5!pK\X;T@ts5a&lt;,&amp;IEp(f1\UKZ3b4If!YY@DeD*W(!$9K$dY&amp;A#UT&lt;k[VmU&#0034;)j.*U2ESK*h2Kh:)*(`nB[R@C(VF#bpfm+uT/W9[8U+l^0r4&#0034;C25ZAUBiiRsYYqSk/q(79!CQhN&#0034;$O-Qet_$[bt.=8,T5*$NajhC#8\J2E)NpH8:=)bZ=?(a6%DbK[s&#0034;d?9~CUYk%U[ZLMcm*$@DKk^&gt;Qnn3@Mn9~c)F(qsXR*O0DO$R5Ak0XrJVO@%f[8+&#0034;\@erjJH6_5ZY#Oo_&lt;Zg7kQ&#0034;&gt;aqcr5rGZX?+X^0q.48!~)&lt;NunrS.gO~O4N^fO2:CodP4ZVHH*9dN9PeRD[cInpDu&#0039;cPgfT$Khdl/WZ)~hL#g/_Dku\DTUnX4.iT2`&gt;tX`[.Wr7N2b0Wiq^43\@&gt;8^en`d;rLMtMVX&#0039;mNaa1L?(50~T^.KN2e00Qr*pI*dI?M*UiXop$&lt;~9Z^8/0=*.ro&lt;L)7u^@tQGoQ\n*/6#BC+5+/rEm2:==NNa0+M&#0039;h&#0039;%`sT\4p/&#0039;$W6idlo\=;5^0a8&#0034;GZ$4`u)9o[N-)1Jh_Wc9RqO3[8c:lAX41+*CIh@,RgJiCou6L1ZKjJiZ2gTMA&lt;2;(#3g;(#5=Th[tGL,ocd&gt;3`KEBrTQZ(IVO?F[=L\;5^0a8&#0034;GZ$*Hc\no[N-)do0nPc9RqO3WjLolAX41W?X&#0039;J~En&#0039;PaGV/oK&#0034;MB[,05Zb07phBnfl/5+&gt;8&gt;Z#kB1\M~a[)~En&#0039;PaGV/oK&#0034;MB[,05Zb07phBnfl/5+&gt;8&gt;Z#kB1\M~a[)~En&#0039;PaGV/oK&#0034;MB[,05Zb0+rPmaGWGm,k&lt;.A(Q#dqj@(7G&amp;p~V\MaUksnfj24M7fcCc%&#0034;@P2tI&#0034;L</tensorData>
    <detailedText>M_ITA&#0032;from&#0032;data</detailedText>
+   <tooltip>M\_ITA&#0032;from&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1082</id>
@@ -24058,6 +24110,7 @@
    <bookmark>false</bookmark>
    <name>M_{ITA\_data}</name>
    <detailedText>M_ITA&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>M\_ITA&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1103</id>
@@ -24075,6 +24128,7 @@
    <name>C_{ITA\_obs}</name>
    <tensorData>GhQHPI8CW#*63%mV&amp;1c5Tg0R@;DYV3hqk^%n3JQ1b!EpsZkO#&lt;J\0ZB\=$6JXHZ#e8796&lt;ZnTp%*C:GA#rKgB7kp\B7$I/onmN4;$VRFp@n&amp;ZL5&lt;Ic9HggFs\$,E&#0034;q2X6?~9@/5VVpCNl7&gt;G4$Hdf)E&#0039;38R`N=k.&#0034;b!#@U?Pp%fV(+#.%aH%^(b8&#0034;&gt;Kre!O-jBFF6&amp;&#0039;&#0039;6g[obFCc4%XgV\GDOB)uS;*9Hq,8f6Bc-%#(jg&lt;o)GWDbP9O:)6`m?^5hZn90Xf8sgLa1#&amp;%8)`AUKT&#0034;mG7._V=%$tn:6*\XJ9T6*.E-Sb7YbOYN8.il&gt;4i8[\io0%B5hHd9f\V@q9/mN+#rWG^F:[/&#0034;k4KpraoS@mV1q~lD8^VK`?kra&amp;V~C5rDq@tUPj:NXCR/\?G+&#0034;4&gt;rU,Hi24TZI/Q6a?AGd1UA$&#0039;&gt;;JDrq&amp;G$Veg&gt;39QkATbdU&gt;\=-m1UG9Zt=rQUJ`)&gt;LK&amp;FC8fp#5[n;:3P-!i4A`pR&amp;nRA[/5&#0034;%&#0039;/77V%_[$sWXBWDVOV!rj?i)In&#0039;-4&lt;\dS@1pR$7oh8m2`YC;)ZNO)2&#0034;?aX`nj&amp;&#0039;Z_Mf65tlG?j(Y&#0034;n^V~B\#@V?aM5QaMM8pHWEH&gt;5&#0034;EjJ&#0039;UrPXr~5@,W=UVBX/&amp;Y[U%?_anTc*FLgre)&amp;jL;f*+Uc^?7!&lt;TQ3rJSc#$&#0034;&#0034;9iOalL\IQkH&amp;5d&gt;4:*lfipO2p?h#U)$`JLIsGS&#0034;N;X,37X+kW@n+T!&#0039;s[99[VJ*S;i-),%LlVWN-OH8VeZtM[Xl&gt;ppsq;NR.eSs;l&#0039;L%Y!t6C%FY*?iCa8#f?%\hU)b&gt;u^AI8`O`Rii_,WG(?A&#0034;3:~$qIc9em4Pf.=[^&gt;XkZ8\[&#0034;`F!1,R&lt;&#0039;g1e~DWGNtc#&#0034;t;e6f04pl1lTjE^uFj0TX#V1P7l-QRY1$;T-SauOW?nTbC&lt;Z*&#0039;g&amp;&gt;b%pj3%3OkA%miUJVB7eT&gt;O&gt;;%u)+9&amp;65lBgqX#/;K3jK$hpTU&gt;J;lP`NN;!qe~;\lYH*q*Ue&lt;H5H2MsZ.Rj26@2?I5P(3Mm4EQEb$E)J1;&#0039;l9JHGSoln)#8QSH7(6JduH)=&gt;T+H~N&amp;F:bb/neDuT=(4&lt;IUZaglPhnDe,KKJ+8KtTJ[?)@@BY8(S6;j_MOb_r96L=Vd!~tVhUGgWh+rdFfj~GUQnq@+B+q[~:KoIQo&#0039;ju;AjrpLfC@PQ(?1eBOgB[REZN78`E1K%k~c:&#0034;4[3YQW_lHIbGWA@IcVTqN!KfTTaQFi\%)&amp;[_/qeqX2da9nY&#0039;@[?R&#0034;Ef;WM)pJSM)pJS*HaF.FO~QRdo30B:/@FP3WjL/l3u/[W&amp;%=aUs;N%OZF.u-L+:SRA_o?B;WsJSXDMHFVa6ne&lt;(P5?3GNcj@,.H6!a\&gt;&amp;`cBB(I;@1GnK++O;C2h&#0034;F1U?7?A&lt;O?3GNcj@,.H6!a\&gt;&amp;`cBB(I;@1GnK++O;C2h&#0034;F1U?7?A&lt;O?3GNcj@,.H6!a\&gt;&amp;`cBB(Q#dqj@(7G&amp;p~V\MaUksnfj24M7cC?73XAtH&#0039;-1+6sd5lpFdKk7G7_A</tensorData>
    <detailedText>C_ITA&#0032;from&#0032;data</detailedText>
+   <tooltip>C\_ITA&#0032;from&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1105</id>
@@ -24156,6 +24210,7 @@
    <bookmark>false</bookmark>
    <name>C_{ITA\_data}</name>
    <detailedText>C_ITA&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>C\_ITA&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1126</id>
@@ -24173,6 +24228,7 @@
    <name>X_{ITA\_obs}</name>
    <tensorData>GhQHPI8CW#*63&amp;,9#hOcVaP&lt;:9#69Zj1&#0034;bV%t6&gt;VbXo=.jl!Y^-da_l_@grA#W41S7^17f8YjiS7nbGS#FI&#0039;\dL&lt;$K0gs!d:oeS8Hm$?4VHoN+rNuUkr*\E/hu2qXo&gt;C31F40LBG&lt;_XQ+h&amp;CD+7&gt;VQUE`NX&#0039;n;I*7=A[c&#0039;[(431G7@5a3r&gt;_IUfCY3&gt;Ht+@i%P_V;bD7F5r:A8Ak,+oR`HkdkKQ&lt;4#(r^*Mr)m&#0034;tlscldp:6iJQK51p&#0034;WHWJ/NeGra3%F+~5i52TsBqM.k3/Qcc.$0)b9;PkJ8)`ktebNpY.DUd!`&#0034;#I&#0034;Unc~9RP@++^A7W9#5A*&#0034;~LD!hF?~hV:EjK1d[u;[^?-PBM?A&lt;e!o[-882Vf&amp;`G4(RaPP&#0034;fT&#0039;.RR8/i[&amp;i@%47D?S:Bt/`d;tV)%32p3K;5X,KDU&#0039;?V9Gaf(em[j=/$Ne1PthJSi7U[Fu&#0034;Lq!mLp9eT:b8?MIQIQjT1\;i&#0039;&lt;3-b&#0034;Zdlnkaaj*;o8HGoc0a!Q8X&#0039;#FMtON@$(2Y*ftRF4c&#0039;_ZrkF7&amp;\X0SChL)O?B~[AmMZ,hVnc0Bq*A7OW8em6JRZgmjO(&gt;ltq2gi;g*p/8VnBOJChC#J;1$-$VL0M,;8A&#0039;*0@f:O?TB?YB2D,ltn?1N&#0034;N;0&lt;[%3&#0034;8[afA1L0EZ+jmH%Ool.!&gt;q:8H2!T4N@&amp;&#0039;A4D6Vb56FTmaurqjjorkWB[6e?!1*s2;~gP:UUY/Bpssg[&#0039;YQ:/QKEK6O3jnReSKL1p8%o@:6,kRdta/Y)7Fmc?m2Rf*Qp#FaXaFXS)6^%&#0039;7r3X+eQWUe)So_3K&amp;dJ(~H5s_e;=cNa7lH^&#0034;&gt;_LpKI90[Z@ZkkTRf=nVqn7#shV_ra~&amp;$&#0039;HqNV%R?%o$@m)a8+a^Dnm2*3.atHHM/PhaUT_&amp;q&#0039;I#q!2:.g3i`\0)&#0034;=a3d+%WCYKF^map@Zj8a&#0039;4X#o5&#0039;8#XGX;*-B17D&amp;*4!05&lt;&amp;GIf\_MTmA~mq`HsoA0lu,&amp;YA~P77P@+6irQs&amp;.64;n3uo=55c`6=ceTlEP%Z&lt;r1a&#0034;onVu#&#0039;L.&#0039;5rVVD/-9i8[2`_ekNa*&lt;&#0034;r&lt;ssJbjTj&#0039;,mV^DF_CQp_QZ82UA*^Qp$Z^D&amp;GJB&amp;R+X0,a6u:s[1-4[K_Dsi~t*&gt;+l4MlomaZB-D:\X?Gr*&gt;Z3:d)nKs96(%RDV%&lt;X)_F+&#0039;=r11K.q`c:jd_3X^&#0039;Gl7CFfWO#K8V9V~(NB/#$2X5,Q4&#0034;3?WrdK&#0039;0-.0k#Ws:^PSY/_S-`E6-PGj\DPGg96B;!O8SUigHF[kYTe/&gt;5A;.lWK7%K/q1Nd&lt;pbg`&amp;[ZVY;.c9e(U3\,&gt;RlE&amp;K&lt;WO#H7UWu=LGnK++O;C2h&#0034;F1U?7?A&lt;O?3GNcj@,.H6!a\&gt;&amp;`cBB(I;@1GnK++O;C2h&#0034;F1U?7?A&lt;O?3GNcj@,.H6!a\&gt;&amp;`cBB(I;@1GnK++O;C2h&#0034;F1U?7?A&lt;O?3GP9aGWGm,k&lt;.A(Q#dqj@(7G&amp;p~V\MaUksnfj24M7cC?79pf1&#0034;8RC&amp;1B7CT</tensorData>
    <detailedText>X_ITA&#0032;from&#0032;data</detailedText>
+   <tooltip>X\_ITA&#0032;from&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1128</id>
@@ -24254,6 +24310,7 @@
    <bookmark>false</bookmark>
    <name>X_{ITA\_data}</name>
    <detailedText>X_ITA&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>X\_ITA&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1149</id>
@@ -24271,6 +24328,7 @@
    <name>Y_{ESP\_obs}</name>
    <tensorData>GhQGeHY?Gk*62.!M@`o71PX$b)NdSf4n%LFLCCq&#0039;L;d?%,\LWTIWsQDSFaIA&gt;Hn5a)`C/VP_Q1!1)oM?;,K5fK\D-CRZf@9A&amp;qi:QgT(&#0034;kLhY1hp+ILr8)KYcgURQ;d&amp;Mqm^W8frk~$7[S?~`n3R:RG+C4Hmj`9Xp#N#D;X7^tldP0=e%r8691^Fu\&#0034;)nn0j0?3Im27@~Y&#0034;TD/MU$s=(+)em#BV%W&#0039;[TVd!~sVXN&amp;8BO&#0039;XI8WZ&#0039;&#0039;8G$NgL~Gc:$5-nmKZj,2&amp;T&#0034;DVD~*:F/?QT7Gh\ob`?4j5C&gt;`37Oqt684\ltUSI;AAMGA:RCY!1mtiKK&gt;I[D*1eCV.&#0034;r2qnG&#0039;lJ~MW60@Z~^&amp;,OF!Tj!`O09I8E.&#0039;9P`5H0W#?PeV7&amp;qp+Mal;g;%o,a9P$;SctUX.o32kXCuVm8r35otZ$3Vo0-85&#0034;(nq2;DDr(n/Jq`,:+Bq&#0034;q0H7N4ZVh6^&amp;-BmIe29$a*$Z4)sis;05lWFVJke0mJ(D&amp;Uc&#0039;UV!Ai9lp?*eXkN\m,\He:B^Y%:gk&lt;eS4n((TK)h(/dqG1kXVZc5&lt;g+dMUH%&lt;r[B8;WNG$[&#0034;ZQ3Gq5~kQ70nAsQoH+0?kR,6kb`r5&amp;Pl@%C2[pQcGN+h!^#@btC@EMaMY(k&#0039;hj/C&#0039;U?+5ZgpG/hTc(l&lt;3VI@M$[n1)S&gt;dM7%NPE~Ke&amp;sS&gt;2f&#0034;da0U$,lM1&lt;`(-&#0039;sh&#0034;CHaYA`9s?YJ%kPtde,hn`-aY^ClP:&#0034;TGo`3&#0039;GcuNBK(~UNQYg$\6[hUpSc*,G#7?YCg3fY!~LoO#J8j,&lt;&lt;:fjiD0Z^kpKgFnB3,!^c):7es[&#0039;0KeV3#\mcgtm13Kr47B-[YF5&#0039;$IQMXs-YDe);RjaW~JS`_Y&#0034;:Wl1F^?TVHeOr6J$^:LPs1T(n6TIRs`~VGUS5&gt;T@k*n4VagK4E!s+H6,gC0?2Fb^`K$#M5*PHk(uk-I8@lYn4L^fmDB?Ergm7oc.oX&lt;m^aQX8_.P!\l/S*6@;!u.MO=h+r!IY7&lt;.&gt;H`5RRk&#0039;B~tj&amp;a&#0039;bh&amp;XOUm6!T#O&#0034;E?VF5&amp;ic+rY80C()C68VB\N,KVI.i&amp;1&gt;C&amp;EC-0&gt;:(aC[;oD+\M\$[J/j`g-\0u&gt;oihFB1Ll2i~,;)GjS@COuET5urH,P!HH,P!H-&amp;&gt;2*QQRnHS55YNS51.#,34ZD01*AYq&#0039;+mXO=rr7#l,\*Mi~SY^&#0039;ONYjGT*Q6G&lt;a$,34ZD01*AYq&#0039;+mXO=rr7#l,\*Mi~SY^&#0039;ONYjGT*Q6G&lt;a$,34ZD01*AYq&#0039;+mXO=rr7#l149(Ic%dnjSZoML8:^M~uLBq4bqH7D:2@7?K6\Hr8s_M&#0039;Ds##LlA?</tensorData>
    <detailedText>Y_ESP&#0032;from&#0032;data</detailedText>
+   <tooltip>Y\_ESP&#0032;from&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1151</id>
@@ -24352,6 +24410,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ESP\_data}</name>
    <detailedText>Y_ESP&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>Y\_ESP&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1172</id>
@@ -24369,6 +24428,7 @@
    <name>M_{ESP\_obs}</name>
    <tensorData>GhQGeI;%/2(ru)5,V!;[a:N~h/~jeOkJ$pRQeuY_gqD&#0034;hqto2rG9(13/Q#([&gt;;,!Zg(FdO&amp;L+g117+:Y`C&lt;DB,pT-rDlg721!Ds8L1QdLeZcN(Fp@Bhq&lt;.7;ht`f*SEK_G&gt;((QV[p&#0039;B@!1Oc.C\q0J+SXAfgZjIrG\,45\+H7C^b5otA)V9YGk8DZ^K&gt;ug&amp;1;R!gqF?38tUQOFAEM0R_s3H^Uj^iB-+VPbah#D1[eS?G96OlU+naY;iHZVo_h:7MK,&lt;&#0034;kh&gt;&#0034;D&amp;r[7tiLSe-!ZgZH?;QOEVS[7%f9G9X3W=lSp:R/3kh)jJFPU`I:LA_&amp;F/S9!Eh(gU&#0039;4jW&#0034;rkU#N0L1+%&amp;+@T-RN@?\ZYSre/aZDGS&amp;Dq~Z/t?`~?AW&#0034;I(B5~Sj~;,a)uPonPYd#;%2c&amp;kT(*ebHHoaG*D(&#0034;V=koO0=CQ@X?^^Ib3_F&lt;WC3eY2LSJ[)~$*V_M-,lc6rI+g:B!K=&amp;2&#0039;;R_\O+Cb&lt;=,N2IOaTYLF$.J&amp;=#r7,lYA4&lt;n=pYYGUV!XbF`+s\0n_&#0039;__S!uaH!=ksqO+(DA&lt;nb8L2f8G5/-T=MVS^AOW;lkGgJ3a&lt;0[n\2ALK8@D_8kdVI5J)Z#B?lVrrLDLUgIFca^+C&gt;qUSuVdEKcg-/bbmJ2N&#0034;S)&lt;gR~f1:oRmQE8ArZQHGrFQIMmG&#0039;P0moR@DmtYNoP0l~6?d_5`=geRrJ1heSV)P:\JUYaa0Rrmm_S+0r/q:`hO7j`7ZW+M4a`pmfrlc?Hm+=mVU6cS[Qhs!Gh$K;IA1%r8R%83.BFE#dW=rX1oAKHEn3cc)SbR`g&#0034;BAmRarM5&gt;(tMI+52kKFd;&gt;e-A2&#0039;b[.7&lt;&#0039;&#0034;tr32Z$lX!A,Z?LA*[@.h&#0034;oceJSFkQMCQ6A2NGKI=g?@&#0034;`rDNg&#0039;Gg#li(?KX/&#0039;OBGJNdY_bSA\%T&#0039;\DDrk:F0/(PFTXLIpDBY_r`bRNk)~7T_Ls(\K&#0034;UFG-83_~IC^9!0:g;MeE5g-0M9tj2oom~&#0039;AEInLj85\HG-nm(W&amp;JlWD6sPPX0QCO\_Sh.bM\$[J/j`fr3/9JK3/9KV.~;k/o&lt;32pOeTomd:?&#0034;.&#0039;B4[)+\iWILf;5@ir$ajM=VDD-S@YhJ@GT!!TJ^L&#0034;c3U&#0034;(F1V$&gt;_om$E?X&gt;Y`.a$U&#0039;,MuJ6&lt;o2R#~UI9*9%st*9,$U+^~nM&amp;b8B3(Em.=HkGp&lt;a;6&#0034;,KR=C&amp;7E?8g?\Ee=njUV9+^~nM&amp;b8B3(Em.=HkGp&lt;a;6&#0034;,KR=C&amp;7E?8g?\Ee=njUV9+^~nM&amp;b8B3(Em.=HkGp&lt;a;7:Z..Tfh08b-SjGP3h&#0039;`&#0034;KE(Ic%dnjSZoML8:^M~uMMjSobhbV`i0</tensorData>
    <detailedText>M_ESP&#0032;from&#0032;data</detailedText>
+   <tooltip>M\_ESP&#0032;from&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1174</id>
@@ -24450,6 +24510,7 @@
    <bookmark>false</bookmark>
    <name>M_{ESP\_data}</name>
    <detailedText>M_ESP&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>M\_ESP&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1195</id>
@@ -24467,6 +24528,7 @@
    <name>C_{ESP\_obs}</name>
    <tensorData>GhQGeIqY*I(rrPmZA;DhPh6&gt;@+d%G)cMd:i(Q!QW`hq5UhX.n&#0034;Sa5~lhg=1t+7lY:Beq#LLrG6[AnImG++lG:Ld[(fM97:cb8=\3AnL2BCg!j9FP_?s\8UPkHT:IWTBCXJpO(h`!~*#&amp;&lt;bZEW@p&#0034;(tXSZ`jL=aVWYIW:#_je:1\.liO%j0GFjjlD_3V(Jf\SL5M\oZRWbBi4D@rR8\Gp&amp;,=4[hq\&lt;YbJ:NN`:~&lt;/&amp;SJhXYa@._IikmLKhEXN#Z[Dr00ZWhHJRFgkE3T.R)S5P8/:0$T\R4Zs+I/e#rddu_B*cK&amp;1+VhF$[/~58J.\&#0039;Ch(1$XESMcdWAou5~mq~/dOkYZ&amp;QIb&#0039;Qm~1t5qJ/s&lt;F[t-Y`QN8pM-&#0034;l&#0039;lX,[~Nm?k3&lt;[@5/Pn/mT5+a\1N?h6s&#0034;Y7eWp8gNhrmQRFbcHHrSN*OS%Me.b&#0034;aYsh9Fd,d2#C(N`;6GdI,&lt;aaDs#GnpuUX\4Gh&amp;.[eZmO.JW:k``&#0034;4fO&amp;GcDg4OMg2cB.g$mln^h6ZsRq~#%,NiVk3#9@18%HS)^[,6&lt;.A@l@B4mudXDL\\J_EZ&gt;7()NUus5N.mYR&lt;[MXi2&gt;brP/IU1B.(!2*&amp;&gt;76Dma#T&#0039;^!:Z[SS5jR21a#&lt;oTV*Z*^~X[e)&#0039;Te=#eZ\u$\5&#0039;CV8/^Ng*+au[0~,6Rm2sUEarTX(&gt;E\GbjFn:$H\N$a7R3-BBhd[.rcbHsdkQqLnoc-0ZR/B~?L;3*5`[MqD2$XM:!K(0H7jq`JdPX%&amp;E:N+6~i&#0034;N6~Q18J?VC9W0)TLRppZ0OX@41fIF/rqj(YE(4S[ScH-Jl)k`=.Kr-4[bdcR,3UlAISC#dBUgA&#0034;R56/2\mA&gt;$&#0039;kSG#SoV*&lt;7mJaVg?^nD0Wha\k&#0034;?gCF)UgP9,Z13X8^P&gt;6!r5XAT4EJg6T&#0034;3J5C&amp;G.,ZZ~nRc4@%oqn&#0039;8&#0039;~rTBKNuLfC$QDgRO[aCEBgS&lt;H_!*3,5L4ofq7/1D2lEuVlb.miUZHte`4!Q&lt;Tp;?POB/&amp;pWsE\WiZc&lt;0LpMoDLpMoDLl2l^,q_epPW5-lRlHlsq^/458kNuA\WrmhOB1C%+\mh,ie09[S0C~?Vhb~n(F1V(&gt;`cH,E?X=.`.a!T&#0039;,MuJ9O*sp#~UI9,/cp+Z\YrDZ\YrDM\6gP/kTB531Dms31Dnu7E?8g?\Ee=njUV9+^~nM&amp;b8B3(Em.=HkGp&lt;a;6&#0034;,KR=C&amp;7E?8g?\Ee=njUV9+^~nM&amp;b8B3(Em.=HkGp&lt;a;6&#0034;,KR=C&amp;7E?8g?\Ee=njUV9+^~nM&amp;b8AQ08b-SjGP3h&#0039;`&#0034;KE(Ic%dnjSZoML8:^M~uLBq4bqH~aF`D7&#0039;eca</tensorData>
    <detailedText>C_ESP&#0032;from&#0032;data</detailedText>
+   <tooltip>C\_ESP&#0032;from&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1197</id>
@@ -24548,6 +24610,7 @@
    <bookmark>false</bookmark>
    <name>C_{ESP\_data}</name>
    <detailedText>C_ESP&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>C\_ESP&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1218</id>
@@ -24565,6 +24628,7 @@
    <name>X_{ESP\_obs}</name>
    <tensorData>GhQGeInZ,-(rs`YVTcGgA6P;L&gt;e*^ikM0G5/!41(ia1OE0:.$:WtmDC84X:t1&amp;Eh/c8esc&gt;[eSIQ79h@F3Q_mVH-_MXX3(rA&amp;_V/V_&#0034;36D#IK!E:,(1c9HO!HdCk8cZ&gt;~(=dNaPbf&amp;n0*?97li?*DBPtX5`s#n&amp;M*7Xr\j$OW;&gt;klOS[M1_&lt;bMVYmPCnKNH=QO[kZaEjbdj+!&#0039;;p$h*npH9[M&lt;Umq)ntmc[9WT_s![4?Ti?N&amp;)5^[IJrr&#0039;4?Ogo1m3o&lt;8j~$=OH5_`qhmq0k,84)a1m6IQQNrJ!;fOU%2/nghsogL3&lt;*u&amp;mf#OHeN*=;Q3EjD&amp;nrd~jl-(q?Khm9A8N:lUX9eN@Mnp&lt;nE)FM72tZnR2nc&#0034;8^J-*Y3rLMXtW&amp;d&lt;OL~mA*\N5EE*-+9ZBQr1e7%Zn&amp;/#Lh%=ag~t&gt;oC+2J#&#0034;i7qeKlLI\o(1VEW8R,`rX=_8&gt;p85!tKr*G*Z%cUYn=~SrX;&#0034;U&#0034;=r5-o+5QP`n6e)&lt;Y7,!R*;&gt;G5KL[q2p?sS/eQH&gt;H?KC(bP*KsXN-cCJSDO)0B3m&#0039;[LI9\m)=3_r$%m^kmbt1D)fMmtdIk)&#0039;rX.CmD\PG%l~\2$Qu[DibHXtf^\C\e(2^_D*A4D.Qe1m2)4oZnca36/Y-`Va`3@fteBXGpQX_c*X7&gt;fq0e&gt;6mO2UPAC45)d%&amp;Su%[oL7toD&gt;Oqg*mr&gt;ZJXia/[lj?qjeVF.qW0M^@:&lt;dX,g&lt;#;6%Z?2\rkdA0bRH%K6L-oQhlno3G*nh_$5E8Xh&gt;K1h#ioA[S)lf@AFcYK#Eh&lt;\84S1%$HlL$ihZhtgO?gUt8~d3P1)!:EIRap&lt;j&#0034;m:1JU7~2jL8_\aZ$L?&lt;3(&#0034;VPh8Na2s4E3-5h1^.Vhq-Mn=&#0034;@\$c29DY~8+[,`Wd(L~gSkt4D..7VI+*-h$^gBaX&#0034;/Mbo8~J~aEKE3AUl2Z2M@9Dst09*om+-L!J18:V1&#0034;-7tZ5&gt;h=~?c)g+\7ca;G)^Zh`T[V+?eCMcb7[atCqLU_6;&#0039;8dJm5)T9eU*+GAie#)PM$jn3+tc8gLcC/LLH(&amp;KLH(V[QT1&lt;kpD0[4Za4Ri;j!fq8&#0039;uERL_Jd$3$D$/Vhe9i.H5`nq2&#0034;VSk9J8JS=_c*EIQmK`!(r)&amp;/QHA86h7d+E9^,6H&#0034;S6$P=1!c6:IVc6:IVc6^a^c6\Ku&amp;b8B3(Em.=HkGp&lt;a;6&#0034;,KR=C&amp;7E?8g?\Ee=njUV9+^~nM&amp;b8B3(Em.=HkGp&lt;a;6&#0034;,KR=C&amp;7E?8g?\Ee=njUV9+^~nM&amp;b8B3(Em.=HkGp&lt;a;6&#0034;,KR?YXM~uLBq4bqH7D:2@7?K6\Hr8s_,$u&amp;[U&lt;&#0034;-&gt;^*rP@8&amp;#!&#0039;DS.NR</tensorData>
    <detailedText>X_ESP&#0032;from&#0032;data</detailedText>
+   <tooltip>X\_ESP&#0032;from&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1220</id>
@@ -24646,6 +24710,7 @@
    <bookmark>false</bookmark>
    <name>X_{ESP\_data}</name>
    <detailedText>X_ESP&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>X\_ESP&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1241</id>
@@ -24804,6 +24869,7 @@
    <bookmark>false</bookmark>
    <name>cons_{DEU\_y\_now}</name>
    <detailedText>y&#0032;of&#0032;cons_DEU&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>y&#0032;of&#0032;cons\_DEU&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1280</id>
@@ -24962,6 +25028,7 @@
    <bookmark>false</bookmark>
    <name>cons_{DEU\_b\_DEU\_now}</name>
    <detailedText>b_DEU&#0032;of&#0032;cons_DEU&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>b\_DEU&#0032;of&#0032;cons\_DEU&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1319</id>
@@ -25229,6 +25296,7 @@
    <bookmark>false</bookmark>
    <name>cons_{DEU\_g\_DEU\_now}</name>
    <detailedText>g_DEU&#0032;of&#0032;cons_DEU&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>g\_DEU&#0032;of&#0032;cons\_DEU&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1386</id>
@@ -25390,6 +25458,7 @@
    <bookmark>false</bookmark>
    <name>cons_{DEU\_residual}</name>
    <detailedText>Residual&#0032;of&#0032;cons_DEU&#0032;in&#0032;the&#0032;current&#0032;period;&#0032;after&#0032;the&#0032;data&#0032;end,&#0032;the&#0032;last&#0032;one</detailedText>
+   <tooltip>Residual&#0032;of&#0032;cons\_DEU&#0032;in&#0032;the&#0032;current&#0032;period;&#0032;after&#0032;the&#0032;data&#0032;&#0010;end,&#0032;the&#0032;last&#0032;one</tooltip>
   </Item>
   <Item>
    <id>1428</id>
@@ -25429,6 +25498,7 @@
     <step>0.01</step>
    </slider>
    <detailedText>1&#0032;adds&#0032;the&#0032;estimated&#0032;residuals&#0032;back,&#0032;so&#0032;the&#0032;model&#0032;reproduces&#0032;history</detailedText>
+   <tooltip>1&#0032;adds&#0032;the&#0032;estimated&#0032;residuals&#0032;back,&#0032;so&#0032;the&#0032;model&#0032;reproduces&#0032;&#0010;history</tooltip>
   </Item>
   <Item>
    <id>1432</id>
@@ -25574,6 +25644,7 @@
    <bookmark>false</bookmark>
    <name>cons_{DEU\_add}</name>
    <detailedText>Residual&#0032;added&#0032;to&#0032;cons_DEU:&#0032;only&#0032;while&#0032;use_residuals&#0032;is&#0032;1&#0032;and&#0032;the&#0032;data&#0032;last</detailedText>
+   <tooltip>Residual&#0032;added&#0032;to&#0032;cons\_DEU:&#0032;only&#0032;while&#0032;use\_residuals&#0032;is&#0032;1&#0032;&#0010;and&#0032;the&#0032;data&#0032;last</tooltip>
   </Item>
   <Item>
    <id>1472</id>
@@ -25732,6 +25803,7 @@
    <bookmark>false</bookmark>
    <name>cons_{FRA\_y\_now}</name>
    <detailedText>y&#0032;of&#0032;cons_FRA&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>y&#0032;of&#0032;cons\_FRA&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1511</id>
@@ -25890,6 +25962,7 @@
    <bookmark>false</bookmark>
    <name>cons_{FRA\_b\_FRA\_now}</name>
    <detailedText>b_FRA&#0032;of&#0032;cons_FRA&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>b\_FRA&#0032;of&#0032;cons\_FRA&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1550</id>
@@ -26157,6 +26230,7 @@
    <bookmark>false</bookmark>
    <name>cons_{FRA\_g\_FRA\_now}</name>
    <detailedText>g_FRA&#0032;of&#0032;cons_FRA&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>g\_FRA&#0032;of&#0032;cons\_FRA&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1617</id>
@@ -26318,6 +26392,7 @@
    <bookmark>false</bookmark>
    <name>cons_{FRA\_residual}</name>
    <detailedText>Residual&#0032;of&#0032;cons_FRA&#0032;in&#0032;the&#0032;current&#0032;period;&#0032;after&#0032;the&#0032;data&#0032;end,&#0032;the&#0032;last&#0032;one</detailedText>
+   <tooltip>Residual&#0032;of&#0032;cons\_FRA&#0032;in&#0032;the&#0032;current&#0032;period;&#0032;after&#0032;the&#0032;data&#0032;&#0010;end,&#0032;the&#0032;last&#0032;one</tooltip>
   </Item>
   <Item>
    <id>1659</id>
@@ -26501,6 +26576,7 @@
    <bookmark>false</bookmark>
    <name>cons_{FRA\_add}</name>
    <detailedText>Residual&#0032;added&#0032;to&#0032;cons_FRA:&#0032;only&#0032;while&#0032;use_residuals&#0032;is&#0032;1&#0032;and&#0032;the&#0032;data&#0032;last</detailedText>
+   <tooltip>Residual&#0032;added&#0032;to&#0032;cons\_FRA:&#0032;only&#0032;while&#0032;use\_residuals&#0032;is&#0032;1&#0032;&#0010;and&#0032;the&#0032;data&#0032;last</tooltip>
   </Item>
   <Item>
    <id>1703</id>
@@ -26659,6 +26735,7 @@
    <bookmark>false</bookmark>
    <name>cons_{ITA\_y\_now}</name>
    <detailedText>y&#0032;of&#0032;cons_ITA&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>y&#0032;of&#0032;cons\_ITA&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1742</id>
@@ -26817,6 +26894,7 @@
    <bookmark>false</bookmark>
    <name>cons_{ITA\_b\_ITA\_now}</name>
    <detailedText>b_ITA&#0032;of&#0032;cons_ITA&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>b\_ITA&#0032;of&#0032;cons\_ITA&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1781</id>
@@ -27084,6 +27162,7 @@
    <bookmark>false</bookmark>
    <name>cons_{ITA\_g\_ITA\_now}</name>
    <detailedText>g_ITA&#0032;of&#0032;cons_ITA&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>g\_ITA&#0032;of&#0032;cons\_ITA&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1848</id>
@@ -27245,6 +27324,7 @@
    <bookmark>false</bookmark>
    <name>cons_{ITA\_residual}</name>
    <detailedText>Residual&#0032;of&#0032;cons_ITA&#0032;in&#0032;the&#0032;current&#0032;period;&#0032;after&#0032;the&#0032;data&#0032;end,&#0032;the&#0032;last&#0032;one</detailedText>
+   <tooltip>Residual&#0032;of&#0032;cons\_ITA&#0032;in&#0032;the&#0032;current&#0032;period;&#0032;after&#0032;the&#0032;data&#0032;&#0010;end,&#0032;the&#0032;last&#0032;one</tooltip>
   </Item>
   <Item>
    <id>1890</id>
@@ -27428,6 +27508,7 @@
    <bookmark>false</bookmark>
    <name>cons_{ITA\_add}</name>
    <detailedText>Residual&#0032;added&#0032;to&#0032;cons_ITA:&#0032;only&#0032;while&#0032;use_residuals&#0032;is&#0032;1&#0032;and&#0032;the&#0032;data&#0032;last</detailedText>
+   <tooltip>Residual&#0032;added&#0032;to&#0032;cons\_ITA:&#0032;only&#0032;while&#0032;use\_residuals&#0032;is&#0032;1&#0032;&#0010;and&#0032;the&#0032;data&#0032;last</tooltip>
   </Item>
   <Item>
    <id>1934</id>
@@ -27586,6 +27667,7 @@
    <bookmark>false</bookmark>
    <name>cons_{ESP\_y\_now}</name>
    <detailedText>y&#0032;of&#0032;cons_ESP&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>y&#0032;of&#0032;cons\_ESP&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>1973</id>
@@ -27744,6 +27826,7 @@
    <bookmark>false</bookmark>
    <name>cons_{ESP\_b\_ESP\_now}</name>
    <detailedText>b_ESP&#0032;of&#0032;cons_ESP&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>b\_ESP&#0032;of&#0032;cons\_ESP&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>2012</id>
@@ -28011,6 +28094,7 @@
    <bookmark>false</bookmark>
    <name>cons_{ESP\_g\_ESP\_now}</name>
    <detailedText>g_ESP&#0032;of&#0032;cons_ESP&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>g\_ESP&#0032;of&#0032;cons\_ESP&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>2079</id>
@@ -28172,6 +28256,7 @@
    <bookmark>false</bookmark>
    <name>cons_{ESP\_residual}</name>
    <detailedText>Residual&#0032;of&#0032;cons_ESP&#0032;in&#0032;the&#0032;current&#0032;period;&#0032;after&#0032;the&#0032;data&#0032;end,&#0032;the&#0032;last&#0032;one</detailedText>
+   <tooltip>Residual&#0032;of&#0032;cons\_ESP&#0032;in&#0032;the&#0032;current&#0032;period;&#0032;after&#0032;the&#0032;data&#0032;&#0010;end,&#0032;the&#0032;last&#0032;one</tooltip>
   </Item>
   <Item>
    <id>2121</id>
@@ -28355,6 +28440,7 @@
    <bookmark>false</bookmark>
    <name>cons_{ESP\_add}</name>
    <detailedText>Residual&#0032;added&#0032;to&#0032;cons_ESP:&#0032;only&#0032;while&#0032;use_residuals&#0032;is&#0032;1&#0032;and&#0032;the&#0032;data&#0032;last</detailedText>
+   <tooltip>Residual&#0032;added&#0032;to&#0032;cons\_ESP:&#0032;only&#0032;while&#0032;use\_residuals&#0032;is&#0032;1&#0032;&#0010;and&#0032;the&#0032;data&#0032;last</tooltip>
   </Item>
   <Item>
    <id>2165</id>
@@ -28513,6 +28599,7 @@
    <bookmark>false</bookmark>
    <name>imp_{DEU\_y\_now}</name>
    <detailedText>y&#0032;of&#0032;imp_DEU&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>y&#0032;of&#0032;imp\_DEU&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>2204</id>
@@ -28671,6 +28758,7 @@
    <bookmark>false</bookmark>
    <name>imp_{DEU\_q\_DEU\_now}</name>
    <detailedText>q_DEU&#0032;of&#0032;imp_DEU&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>q\_DEU&#0032;of&#0032;imp\_DEU&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>2243</id>
@@ -28784,6 +28872,7 @@
    <bookmark>false</bookmark>
    <name>imp_{DEU\_residual}</name>
    <detailedText>Residual&#0032;of&#0032;imp_DEU&#0032;in&#0032;the&#0032;current&#0032;period;&#0032;after&#0032;the&#0032;data&#0032;end,&#0032;the&#0032;last&#0032;one</detailedText>
+   <tooltip>Residual&#0032;of&#0032;imp\_DEU&#0032;in&#0032;the&#0032;current&#0032;period;&#0032;after&#0032;the&#0032;data&#0032;&#0010;end,&#0032;the&#0032;last&#0032;one</tooltip>
   </Item>
   <Item>
    <id>2272</id>
@@ -28967,6 +29056,7 @@
    <bookmark>false</bookmark>
    <name>imp_{DEU\_add}</name>
    <detailedText>Residual&#0032;added&#0032;to&#0032;imp_DEU:&#0032;only&#0032;while&#0032;use_residuals&#0032;is&#0032;1&#0032;and&#0032;the&#0032;data&#0032;last</detailedText>
+   <tooltip>Residual&#0032;added&#0032;to&#0032;imp\_DEU:&#0032;only&#0032;while&#0032;use\_residuals&#0032;is&#0032;1&#0032;&#0010;and&#0032;the&#0032;data&#0032;last</tooltip>
   </Item>
   <Item>
    <id>2316</id>
@@ -29125,6 +29215,7 @@
    <bookmark>false</bookmark>
    <name>imp_{FRA\_y\_now}</name>
    <detailedText>y&#0032;of&#0032;imp_FRA&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>y&#0032;of&#0032;imp\_FRA&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>2355</id>
@@ -29283,6 +29374,7 @@
    <bookmark>false</bookmark>
    <name>imp_{FRA\_q\_FRA\_now}</name>
    <detailedText>q_FRA&#0032;of&#0032;imp_FRA&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>q\_FRA&#0032;of&#0032;imp\_FRA&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>2394</id>
@@ -29396,6 +29488,7 @@
    <bookmark>false</bookmark>
    <name>imp_{FRA\_residual}</name>
    <detailedText>Residual&#0032;of&#0032;imp_FRA&#0032;in&#0032;the&#0032;current&#0032;period;&#0032;after&#0032;the&#0032;data&#0032;end,&#0032;the&#0032;last&#0032;one</detailedText>
+   <tooltip>Residual&#0032;of&#0032;imp\_FRA&#0032;in&#0032;the&#0032;current&#0032;period;&#0032;after&#0032;the&#0032;data&#0032;&#0010;end,&#0032;the&#0032;last&#0032;one</tooltip>
   </Item>
   <Item>
    <id>2423</id>
@@ -29579,6 +29672,7 @@
    <bookmark>false</bookmark>
    <name>imp_{FRA\_add}</name>
    <detailedText>Residual&#0032;added&#0032;to&#0032;imp_FRA:&#0032;only&#0032;while&#0032;use_residuals&#0032;is&#0032;1&#0032;and&#0032;the&#0032;data&#0032;last</detailedText>
+   <tooltip>Residual&#0032;added&#0032;to&#0032;imp\_FRA:&#0032;only&#0032;while&#0032;use\_residuals&#0032;is&#0032;1&#0032;&#0010;and&#0032;the&#0032;data&#0032;last</tooltip>
   </Item>
   <Item>
    <id>2467</id>
@@ -29737,6 +29831,7 @@
    <bookmark>false</bookmark>
    <name>imp_{ITA\_y\_now}</name>
    <detailedText>y&#0032;of&#0032;imp_ITA&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>y&#0032;of&#0032;imp\_ITA&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>2506</id>
@@ -29895,6 +29990,7 @@
    <bookmark>false</bookmark>
    <name>imp_{ITA\_q\_ITA\_now}</name>
    <detailedText>q_ITA&#0032;of&#0032;imp_ITA&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>q\_ITA&#0032;of&#0032;imp\_ITA&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>2545</id>
@@ -30008,6 +30104,7 @@
    <bookmark>false</bookmark>
    <name>imp_{ITA\_residual}</name>
    <detailedText>Residual&#0032;of&#0032;imp_ITA&#0032;in&#0032;the&#0032;current&#0032;period;&#0032;after&#0032;the&#0032;data&#0032;end,&#0032;the&#0032;last&#0032;one</detailedText>
+   <tooltip>Residual&#0032;of&#0032;imp\_ITA&#0032;in&#0032;the&#0032;current&#0032;period;&#0032;after&#0032;the&#0032;data&#0032;&#0010;end,&#0032;the&#0032;last&#0032;one</tooltip>
   </Item>
   <Item>
    <id>2574</id>
@@ -30191,6 +30288,7 @@
    <bookmark>false</bookmark>
    <name>imp_{ITA\_add}</name>
    <detailedText>Residual&#0032;added&#0032;to&#0032;imp_ITA:&#0032;only&#0032;while&#0032;use_residuals&#0032;is&#0032;1&#0032;and&#0032;the&#0032;data&#0032;last</detailedText>
+   <tooltip>Residual&#0032;added&#0032;to&#0032;imp\_ITA:&#0032;only&#0032;while&#0032;use\_residuals&#0032;is&#0032;1&#0032;&#0010;and&#0032;the&#0032;data&#0032;last</tooltip>
   </Item>
   <Item>
    <id>2618</id>
@@ -30349,6 +30447,7 @@
    <bookmark>false</bookmark>
    <name>imp_{ESP\_y\_now}</name>
    <detailedText>y&#0032;of&#0032;imp_ESP&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>y&#0032;of&#0032;imp\_ESP&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>2657</id>
@@ -30507,6 +30606,7 @@
    <bookmark>false</bookmark>
    <name>imp_{ESP\_q\_ESP\_now}</name>
    <detailedText>q_ESP&#0032;of&#0032;imp_ESP&#0032;in&#0032;the&#0032;data</detailedText>
+   <tooltip>q\_ESP&#0032;of&#0032;imp\_ESP&#0032;in&#0032;the&#0032;data</tooltip>
   </Item>
   <Item>
    <id>2696</id>
@@ -30620,6 +30720,7 @@
    <bookmark>false</bookmark>
    <name>imp_{ESP\_residual}</name>
    <detailedText>Residual&#0032;of&#0032;imp_ESP&#0032;in&#0032;the&#0032;current&#0032;period;&#0032;after&#0032;the&#0032;data&#0032;end,&#0032;the&#0032;last&#0032;one</detailedText>
+   <tooltip>Residual&#0032;of&#0032;imp\_ESP&#0032;in&#0032;the&#0032;current&#0032;period;&#0032;after&#0032;the&#0032;data&#0032;&#0010;end,&#0032;the&#0032;last&#0032;one</tooltip>
   </Item>
   <Item>
    <id>2725</id>
@@ -30803,6 +30904,7 @@
    <bookmark>false</bookmark>
    <name>imp_{ESP\_add}</name>
    <detailedText>Residual&#0032;added&#0032;to&#0032;imp_ESP:&#0032;only&#0032;while&#0032;use_residuals&#0032;is&#0032;1&#0032;and&#0032;the&#0032;data&#0032;last</detailedText>
+   <tooltip>Residual&#0032;added&#0032;to&#0032;imp\_ESP:&#0032;only&#0032;while&#0032;use\_residuals&#0032;is&#0032;1&#0032;&#0010;and&#0032;the&#0032;data&#0032;last</tooltip>
   </Item>
   <Item>
    <id>2769</id>
@@ -30816,7 +30918,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Estimation</detailedText>
-   <tooltip>Section</tooltip>
+   <tooltip>A&#0032;part&#0032;of&#0032;the&#0032;model</tooltip>
   </Item>
   <Item>
    <id>2770</id>
@@ -30830,7 +30932,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Least&#0032;squares,&#0032;worked&#0032;out&#0032;from&#0032;the&#0032;stored&#0032;series&#0032;when&#0032;the&#0032;model&#0032;starts.</detailedText>
-   <tooltip>Section&#0032;note</tooltip>
+   <tooltip>What&#0032;this&#0032;part&#0032;of&#0032;the&#0032;model&#0032;does</tooltip>
   </Item>
   <Item>
    <id>2771</id>
@@ -30848,6 +30950,7 @@
    <name>cons_{DEU\_in}</name>
    <tensorData>GhVQ6YtY&lt;d&#0039;Lbl_:ljM+h49si)X%2&#0039;,*3b:AO8~pf^^&#0039;j+S$jd:YM;/3?@hNkPO`HGduSa^&#0034;plF~Slg(LVqsDhOj8koBGB0C&amp;_d@J,[NZlXR1&lt;CY&gt;iW0s&#0034;hAf&#0034;UHlSZ^Fa\j8:=#2PrAFH^Ujc&#0034;gD$j71k%XC=&#0039;&lt;^&#0039;e6165R5-/%VH*\jk&lt;8)I9+BkSCa`DP:;!&lt;k=Q6V;(2l\rCU&amp;lZA~#dri5f2s:J%TUU%eDURJiGR7~.Qf&#0039;07$!r4Mi$EUS?@nO%-$T`&amp;JsYCAGR7~.Qf&#0039;07$!r4Mi$EUS?@nO%-$T`&amp;JsYCAGR7~.Qf&#0039;07$!r4Mi2,p@GU^9&gt;?4&amp;?&gt;QblDSV=7B-.D-@$$87+&#0034;n(#,PYE:.K</tensorData>
    <detailedText>cons_DEU:&#0032;1&#0032;from&#0032;1995Q3&#0032;to&#0032;2019Q4,&#0032;the&#0032;estimation&#0032;sample</detailedText>
+   <tooltip>cons\_DEU:&#0032;1&#0032;from&#0032;1995Q3&#0032;to&#0032;2019Q4,&#0032;the&#0032;estimation&#0032;sample</tooltip>
   </Item>
   <Item>
    <id>2773</id>
@@ -30880,6 +30983,7 @@
    <bookmark>false</bookmark>
    <name>cons_{DEU\_n}</name>
    <detailedText>cons_DEU:&#0032;observations</detailedText>
+   <tooltip>cons\_DEU:&#0032;observations</tooltip>
   </Item>
   <Item>
    <id>2781</id>
@@ -33952,6 +34056,7 @@
    <bookmark>false</bookmark>
    <name>b_{DEU}</name>
    <detailedText>cons_DEU:&#0032;coefficient&#0032;on&#0032;dlog(Y_DEU)</detailedText>
+   <tooltip>cons\_DEU:&#0032;coefficient&#0032;on&#0032;dlog(Y\_DEU)</tooltip>
   </Item>
   <Item>
    <id>3550</id>
@@ -33985,6 +34090,7 @@
    <bookmark>false</bookmark>
    <name>g_{DEU}</name>
    <detailedText>cons_DEU:&#0032;coefficient&#0032;on&#0032;ln(Y_DEU(-1)&#0032;/&#0032;C_DEU(-1))</detailedText>
+   <tooltip>cons\_DEU:&#0032;coefficient&#0032;on&#0032;ln(Y\_DEU(-1)&#0032;/&#0032;C\_DEU(-1))</tooltip>
   </Item>
   <Item>
    <id>3557</id>
@@ -34130,6 +34236,7 @@
    <bookmark>false</bookmark>
    <name>a_{DEU}</name>
    <detailedText>cons_DEU:&#0032;constant</detailedText>
+   <tooltip>cons\_DEU:&#0032;constant</tooltip>
   </Item>
   <Item>
    <id>3595</id>
@@ -34273,6 +34380,7 @@
    <bookmark>false</bookmark>
    <name>cons_{DEU\_s2}</name>
    <detailedText>cons_DEU:&#0032;residual&#0032;variance</detailedText>
+   <tooltip>cons\_DEU:&#0032;residual&#0032;variance</tooltip>
   </Item>
   <Item>
    <id>3631</id>
@@ -34415,6 +34523,7 @@
    <bookmark>false</bookmark>
    <name>b_{DEU\_se}</name>
    <detailedText>cons_DEU:&#0032;standard&#0032;error&#0032;of&#0032;b_DEU</detailedText>
+   <tooltip>cons\_DEU:&#0032;standard&#0032;error&#0032;of&#0032;b\_DEU</tooltip>
   </Item>
   <Item>
    <id>3666</id>
@@ -34557,6 +34666,7 @@
    <bookmark>false</bookmark>
    <name>g_{DEU\_se}</name>
    <detailedText>cons_DEU:&#0032;standard&#0032;error&#0032;of&#0032;g_DEU</detailedText>
+   <tooltip>cons\_DEU:&#0032;standard&#0032;error&#0032;of&#0032;g\_DEU</tooltip>
   </Item>
   <Item>
    <id>3701</id>
@@ -35064,6 +35174,7 @@
    <bookmark>false</bookmark>
    <name>a_{DEU\_se}</name>
    <detailedText>cons_DEU:&#0032;standard&#0032;error&#0032;of&#0032;a_DEU</detailedText>
+   <tooltip>cons\_DEU:&#0032;standard&#0032;error&#0032;of&#0032;a\_DEU</tooltip>
   </Item>
   <Item>
    <id>3832</id>
@@ -35129,6 +35240,7 @@
    <bookmark>false</bookmark>
    <name>a_{DEU\_t}</name>
    <detailedText>cons_DEU:&#0032;t-statistic&#0032;of&#0032;a_DEU</detailedText>
+   <tooltip>cons\_DEU:&#0032;t-statistic&#0032;of&#0032;a\_DEU</tooltip>
   </Item>
   <Item>
    <id>3848</id>
@@ -35194,6 +35306,7 @@
    <bookmark>false</bookmark>
    <name>b_{DEU\_t}</name>
    <detailedText>cons_DEU:&#0032;t-statistic&#0032;of&#0032;b_DEU</detailedText>
+   <tooltip>cons\_DEU:&#0032;t-statistic&#0032;of&#0032;b\_DEU</tooltip>
   </Item>
   <Item>
    <id>3864</id>
@@ -35259,6 +35372,7 @@
    <bookmark>false</bookmark>
    <name>g_{DEU\_t}</name>
    <detailedText>cons_DEU:&#0032;t-statistic&#0032;of&#0032;g_DEU</detailedText>
+   <tooltip>cons\_DEU:&#0032;t-statistic&#0032;of&#0032;g\_DEU</tooltip>
   </Item>
   <Item>
    <id>3880</id>
@@ -35355,6 +35469,7 @@
    <bookmark>false</bookmark>
    <name>cons_{DEU\_R2}</name>
    <detailedText>cons_DEU:&#0032;R-squared</detailedText>
+   <tooltip>cons\_DEU:&#0032;R-squared</tooltip>
   </Item>
   <Item>
    <id>3904</id>
@@ -35840,6 +35955,7 @@
    <bookmark>false</bookmark>
    <name>cons_{DEU\_e}</name>
    <detailedText>cons_DEU:&#0032;residual&#0032;in&#0032;the&#0032;sample</detailedText>
+   <tooltip>cons\_DEU:&#0032;residual&#0032;in&#0032;the&#0032;sample</tooltip>
   </Item>
   <Item>
    <id>4029</id>
@@ -36045,6 +36161,7 @@
    <bookmark>false</bookmark>
    <name>cons_{DEU\_DW}</name>
    <detailedText>cons_DEU:&#0032;Durbin-Watson</detailedText>
+   <tooltip>cons\_DEU:&#0032;Durbin-Watson</tooltip>
   </Item>
   <Item>
    <id>4080</id>
@@ -36062,6 +36179,7 @@
    <name>cons_{FRA\_in}</name>
    <tensorData>GhVQ6YtY&lt;d&#0039;Lbl_:ljM+h49si)X%2&#0039;,*3b:AO8~pf^^&#0039;j+S$jd:YM;/3?@hNkPO`HGduSa^&#0034;plF~Slg(LVqsDhOj8koBGB0C&amp;_d@J,[NZlXR1&lt;CY&gt;iW0s&#0034;hAf&#0034;UHlSZ^Fa\j8:=#2PrAFH^Ujc&#0034;gD$j71k%XC=&#0039;&lt;^&#0039;e6165R5-/%VH*\jk&lt;8)I9+BkSCa`DP:;!&lt;k=Q6V;(2l\rCU&amp;lZA~#dri5f2s:J%TUU%eDURJiGR7~.Qf&#0039;07$!r4Mi$EUS?@nO%-$T`&amp;JsYCAGR7~.Qf&#0039;07$!r4Mi$EUS?@nO%-$T`&amp;JsYCAGR7~.Qf&#0039;07$!r4Mi2,p@GU^9&gt;?4&amp;?&gt;QblDSV=7B-.D-@$$87+&#0034;n(#,PYE:.K</tensorData>
    <detailedText>cons_FRA:&#0032;1&#0032;from&#0032;1995Q3&#0032;to&#0032;2019Q4,&#0032;the&#0032;estimation&#0032;sample</detailedText>
+   <tooltip>cons\_FRA:&#0032;1&#0032;from&#0032;1995Q3&#0032;to&#0032;2019Q4,&#0032;the&#0032;estimation&#0032;sample</tooltip>
   </Item>
   <Item>
    <id>4082</id>
@@ -36094,6 +36212,7 @@
    <bookmark>false</bookmark>
    <name>cons_{FRA\_n}</name>
    <detailedText>cons_FRA:&#0032;observations</detailedText>
+   <tooltip>cons\_FRA:&#0032;observations</tooltip>
   </Item>
   <Item>
    <id>4090</id>
@@ -39166,6 +39285,7 @@
    <bookmark>false</bookmark>
    <name>b_{FRA}</name>
    <detailedText>cons_FRA:&#0032;coefficient&#0032;on&#0032;dlog(Y_FRA)</detailedText>
+   <tooltip>cons\_FRA:&#0032;coefficient&#0032;on&#0032;dlog(Y\_FRA)</tooltip>
   </Item>
   <Item>
    <id>4859</id>
@@ -39199,6 +39319,7 @@
    <bookmark>false</bookmark>
    <name>g_{FRA}</name>
    <detailedText>cons_FRA:&#0032;coefficient&#0032;on&#0032;ln(Y_FRA(-1)&#0032;/&#0032;C_FRA(-1))</detailedText>
+   <tooltip>cons\_FRA:&#0032;coefficient&#0032;on&#0032;ln(Y\_FRA(-1)&#0032;/&#0032;C\_FRA(-1))</tooltip>
   </Item>
   <Item>
    <id>4866</id>
@@ -39344,6 +39465,7 @@
    <bookmark>false</bookmark>
    <name>a_{FRA}</name>
    <detailedText>cons_FRA:&#0032;constant</detailedText>
+   <tooltip>cons\_FRA:&#0032;constant</tooltip>
   </Item>
   <Item>
    <id>4904</id>
@@ -39487,6 +39609,7 @@
    <bookmark>false</bookmark>
    <name>cons_{FRA\_s2}</name>
    <detailedText>cons_FRA:&#0032;residual&#0032;variance</detailedText>
+   <tooltip>cons\_FRA:&#0032;residual&#0032;variance</tooltip>
   </Item>
   <Item>
    <id>4940</id>
@@ -39629,6 +39752,7 @@
    <bookmark>false</bookmark>
    <name>b_{FRA\_se}</name>
    <detailedText>cons_FRA:&#0032;standard&#0032;error&#0032;of&#0032;b_FRA</detailedText>
+   <tooltip>cons\_FRA:&#0032;standard&#0032;error&#0032;of&#0032;b\_FRA</tooltip>
   </Item>
   <Item>
    <id>4975</id>
@@ -39771,6 +39895,7 @@
    <bookmark>false</bookmark>
    <name>g_{FRA\_se}</name>
    <detailedText>cons_FRA:&#0032;standard&#0032;error&#0032;of&#0032;g_FRA</detailedText>
+   <tooltip>cons\_FRA:&#0032;standard&#0032;error&#0032;of&#0032;g\_FRA</tooltip>
   </Item>
   <Item>
    <id>5010</id>
@@ -40278,6 +40403,7 @@
    <bookmark>false</bookmark>
    <name>a_{FRA\_se}</name>
    <detailedText>cons_FRA:&#0032;standard&#0032;error&#0032;of&#0032;a_FRA</detailedText>
+   <tooltip>cons\_FRA:&#0032;standard&#0032;error&#0032;of&#0032;a\_FRA</tooltip>
   </Item>
   <Item>
    <id>5141</id>
@@ -40343,6 +40469,7 @@
    <bookmark>false</bookmark>
    <name>a_{FRA\_t}</name>
    <detailedText>cons_FRA:&#0032;t-statistic&#0032;of&#0032;a_FRA</detailedText>
+   <tooltip>cons\_FRA:&#0032;t-statistic&#0032;of&#0032;a\_FRA</tooltip>
   </Item>
   <Item>
    <id>5157</id>
@@ -40408,6 +40535,7 @@
    <bookmark>false</bookmark>
    <name>b_{FRA\_t}</name>
    <detailedText>cons_FRA:&#0032;t-statistic&#0032;of&#0032;b_FRA</detailedText>
+   <tooltip>cons\_FRA:&#0032;t-statistic&#0032;of&#0032;b\_FRA</tooltip>
   </Item>
   <Item>
    <id>5173</id>
@@ -40473,6 +40601,7 @@
    <bookmark>false</bookmark>
    <name>g_{FRA\_t}</name>
    <detailedText>cons_FRA:&#0032;t-statistic&#0032;of&#0032;g_FRA</detailedText>
+   <tooltip>cons\_FRA:&#0032;t-statistic&#0032;of&#0032;g\_FRA</tooltip>
   </Item>
   <Item>
    <id>5189</id>
@@ -40569,6 +40698,7 @@
    <bookmark>false</bookmark>
    <name>cons_{FRA\_R2}</name>
    <detailedText>cons_FRA:&#0032;R-squared</detailedText>
+   <tooltip>cons\_FRA:&#0032;R-squared</tooltip>
   </Item>
   <Item>
    <id>5213</id>
@@ -41054,6 +41184,7 @@
    <bookmark>false</bookmark>
    <name>cons_{FRA\_e}</name>
    <detailedText>cons_FRA:&#0032;residual&#0032;in&#0032;the&#0032;sample</detailedText>
+   <tooltip>cons\_FRA:&#0032;residual&#0032;in&#0032;the&#0032;sample</tooltip>
   </Item>
   <Item>
    <id>5338</id>
@@ -41259,6 +41390,7 @@
    <bookmark>false</bookmark>
    <name>cons_{FRA\_DW}</name>
    <detailedText>cons_FRA:&#0032;Durbin-Watson</detailedText>
+   <tooltip>cons\_FRA:&#0032;Durbin-Watson</tooltip>
   </Item>
   <Item>
    <id>5389</id>
@@ -41276,6 +41408,7 @@
    <name>cons_{ITA\_in}</name>
    <tensorData>GhVQ6YtY&lt;d&#0039;Lbl_:ljM+h49si)X%2&#0039;,*3b:AO8~pf^^&#0039;j+S$jd:YM;/3?@hNkPO`HGduSa^&#0034;plF~Slg(LVqsDhOj8koBGB0C&amp;_d@J,[NZlXR1&lt;CY&gt;iW0s&#0034;hAf&#0034;UHlSZ^Fa\j8:=#2PrAFH^Ujc&#0034;gD$j71k%XC=&#0039;&lt;^&#0039;e6165R5-/%VH*\jk&lt;8)I9+BkSCa`DP:;!&lt;k=Q6V;(2l\rCU&amp;lZA~#dri5f2s:J%TUU%eDURJiGR7~.Qf&#0039;07$!r4Mi$EUS?@nO%-$T`&amp;JsYCAGR7~.Qf&#0039;07$!r4Mi$EUS?@nO%-$T`&amp;JsYCAGR7~.Qf&#0039;07$!r4Mi2,p@GU^9&gt;?4&amp;?&gt;QblDSV=7B-.D-@$$87+&#0034;n(#,PYE:.K</tensorData>
    <detailedText>cons_ITA:&#0032;1&#0032;from&#0032;1995Q3&#0032;to&#0032;2019Q4,&#0032;the&#0032;estimation&#0032;sample</detailedText>
+   <tooltip>cons\_ITA:&#0032;1&#0032;from&#0032;1995Q3&#0032;to&#0032;2019Q4,&#0032;the&#0032;estimation&#0032;sample</tooltip>
   </Item>
   <Item>
    <id>5391</id>
@@ -41308,6 +41441,7 @@
    <bookmark>false</bookmark>
    <name>cons_{ITA\_n}</name>
    <detailedText>cons_ITA:&#0032;observations</detailedText>
+   <tooltip>cons\_ITA:&#0032;observations</tooltip>
   </Item>
   <Item>
    <id>5399</id>
@@ -44380,6 +44514,7 @@
    <bookmark>false</bookmark>
    <name>b_{ITA}</name>
    <detailedText>cons_ITA:&#0032;coefficient&#0032;on&#0032;dlog(Y_ITA)</detailedText>
+   <tooltip>cons\_ITA:&#0032;coefficient&#0032;on&#0032;dlog(Y\_ITA)</tooltip>
   </Item>
   <Item>
    <id>6168</id>
@@ -44413,6 +44548,7 @@
    <bookmark>false</bookmark>
    <name>g_{ITA}</name>
    <detailedText>cons_ITA:&#0032;coefficient&#0032;on&#0032;ln(Y_ITA(-1)&#0032;/&#0032;C_ITA(-1))</detailedText>
+   <tooltip>cons\_ITA:&#0032;coefficient&#0032;on&#0032;ln(Y\_ITA(-1)&#0032;/&#0032;C\_ITA(-1))</tooltip>
   </Item>
   <Item>
    <id>6175</id>
@@ -44558,6 +44694,7 @@
    <bookmark>false</bookmark>
    <name>a_{ITA}</name>
    <detailedText>cons_ITA:&#0032;constant</detailedText>
+   <tooltip>cons\_ITA:&#0032;constant</tooltip>
   </Item>
   <Item>
    <id>6213</id>
@@ -44701,6 +44838,7 @@
    <bookmark>false</bookmark>
    <name>cons_{ITA\_s2}</name>
    <detailedText>cons_ITA:&#0032;residual&#0032;variance</detailedText>
+   <tooltip>cons\_ITA:&#0032;residual&#0032;variance</tooltip>
   </Item>
   <Item>
    <id>6249</id>
@@ -44843,6 +44981,7 @@
    <bookmark>false</bookmark>
    <name>b_{ITA\_se}</name>
    <detailedText>cons_ITA:&#0032;standard&#0032;error&#0032;of&#0032;b_ITA</detailedText>
+   <tooltip>cons\_ITA:&#0032;standard&#0032;error&#0032;of&#0032;b\_ITA</tooltip>
   </Item>
   <Item>
    <id>6284</id>
@@ -44985,6 +45124,7 @@
    <bookmark>false</bookmark>
    <name>g_{ITA\_se}</name>
    <detailedText>cons_ITA:&#0032;standard&#0032;error&#0032;of&#0032;g_ITA</detailedText>
+   <tooltip>cons\_ITA:&#0032;standard&#0032;error&#0032;of&#0032;g\_ITA</tooltip>
   </Item>
   <Item>
    <id>6319</id>
@@ -45492,6 +45632,7 @@
    <bookmark>false</bookmark>
    <name>a_{ITA\_se}</name>
    <detailedText>cons_ITA:&#0032;standard&#0032;error&#0032;of&#0032;a_ITA</detailedText>
+   <tooltip>cons\_ITA:&#0032;standard&#0032;error&#0032;of&#0032;a\_ITA</tooltip>
   </Item>
   <Item>
    <id>6450</id>
@@ -45557,6 +45698,7 @@
    <bookmark>false</bookmark>
    <name>a_{ITA\_t}</name>
    <detailedText>cons_ITA:&#0032;t-statistic&#0032;of&#0032;a_ITA</detailedText>
+   <tooltip>cons\_ITA:&#0032;t-statistic&#0032;of&#0032;a\_ITA</tooltip>
   </Item>
   <Item>
    <id>6466</id>
@@ -45622,6 +45764,7 @@
    <bookmark>false</bookmark>
    <name>b_{ITA\_t}</name>
    <detailedText>cons_ITA:&#0032;t-statistic&#0032;of&#0032;b_ITA</detailedText>
+   <tooltip>cons\_ITA:&#0032;t-statistic&#0032;of&#0032;b\_ITA</tooltip>
   </Item>
   <Item>
    <id>6482</id>
@@ -45687,6 +45830,7 @@
    <bookmark>false</bookmark>
    <name>g_{ITA\_t}</name>
    <detailedText>cons_ITA:&#0032;t-statistic&#0032;of&#0032;g_ITA</detailedText>
+   <tooltip>cons\_ITA:&#0032;t-statistic&#0032;of&#0032;g\_ITA</tooltip>
   </Item>
   <Item>
    <id>6498</id>
@@ -45783,6 +45927,7 @@
    <bookmark>false</bookmark>
    <name>cons_{ITA\_R2}</name>
    <detailedText>cons_ITA:&#0032;R-squared</detailedText>
+   <tooltip>cons\_ITA:&#0032;R-squared</tooltip>
   </Item>
   <Item>
    <id>6522</id>
@@ -46268,6 +46413,7 @@
    <bookmark>false</bookmark>
    <name>cons_{ITA\_e}</name>
    <detailedText>cons_ITA:&#0032;residual&#0032;in&#0032;the&#0032;sample</detailedText>
+   <tooltip>cons\_ITA:&#0032;residual&#0032;in&#0032;the&#0032;sample</tooltip>
   </Item>
   <Item>
    <id>6647</id>
@@ -46473,6 +46619,7 @@
    <bookmark>false</bookmark>
    <name>cons_{ITA\_DW}</name>
    <detailedText>cons_ITA:&#0032;Durbin-Watson</detailedText>
+   <tooltip>cons\_ITA:&#0032;Durbin-Watson</tooltip>
   </Item>
   <Item>
    <id>6698</id>
@@ -46490,6 +46637,7 @@
    <name>cons_{ESP\_in}</name>
    <tensorData>GhVQ6YtY&lt;d&#0039;Lbl_:ljM+h49si)X%2&#0039;,*3b:AO8~pf^^&#0039;j+S$jd:YM;/3?@hNkPO`HGduSa^&#0034;plF~Slg(LVqsDhOj8koBGB0C&amp;_d@J,[NZlXR1&lt;CY&gt;iW0s&#0034;hAf&#0034;UHlSZ^Fa\j8:=#2PrAFH^Ujc&#0034;gD$j71k%XC=&#0039;&lt;^&#0039;e6165R5-/%VH*\jk&lt;8)I9+BkSCa`DP:;!&lt;k=Q6V;(2l\rCU&amp;lZA~#dri5f2s:J%TUU%eDURJiGR7~.Qf&#0039;07$!r4Mi$EUS?@nO%-$T`&amp;JsYCAGR7~.Qf&#0039;07$!r4Mi$EUS?@nO%-$T`&amp;JsYCAGR7~.Qf&#0039;07$!r4Mi2,p@GU^9&gt;?4&amp;?&gt;QblDSV=7B-.D-@$$87+&#0034;n(#,PYE:.K</tensorData>
    <detailedText>cons_ESP:&#0032;1&#0032;from&#0032;1995Q3&#0032;to&#0032;2019Q4,&#0032;the&#0032;estimation&#0032;sample</detailedText>
+   <tooltip>cons\_ESP:&#0032;1&#0032;from&#0032;1995Q3&#0032;to&#0032;2019Q4,&#0032;the&#0032;estimation&#0032;sample</tooltip>
   </Item>
   <Item>
    <id>6700</id>
@@ -46522,6 +46670,7 @@
    <bookmark>false</bookmark>
    <name>cons_{ESP\_n}</name>
    <detailedText>cons_ESP:&#0032;observations</detailedText>
+   <tooltip>cons\_ESP:&#0032;observations</tooltip>
   </Item>
   <Item>
    <id>6708</id>
@@ -49594,6 +49743,7 @@
    <bookmark>false</bookmark>
    <name>b_{ESP}</name>
    <detailedText>cons_ESP:&#0032;coefficient&#0032;on&#0032;dlog(Y_ESP)</detailedText>
+   <tooltip>cons\_ESP:&#0032;coefficient&#0032;on&#0032;dlog(Y\_ESP)</tooltip>
   </Item>
   <Item>
    <id>7477</id>
@@ -49627,6 +49777,7 @@
    <bookmark>false</bookmark>
    <name>g_{ESP}</name>
    <detailedText>cons_ESP:&#0032;coefficient&#0032;on&#0032;ln(Y_ESP(-1)&#0032;/&#0032;C_ESP(-1))</detailedText>
+   <tooltip>cons\_ESP:&#0032;coefficient&#0032;on&#0032;ln(Y\_ESP(-1)&#0032;/&#0032;C\_ESP(-1))</tooltip>
   </Item>
   <Item>
    <id>7484</id>
@@ -49772,6 +49923,7 @@
    <bookmark>false</bookmark>
    <name>a_{ESP}</name>
    <detailedText>cons_ESP:&#0032;constant</detailedText>
+   <tooltip>cons\_ESP:&#0032;constant</tooltip>
   </Item>
   <Item>
    <id>7522</id>
@@ -49915,6 +50067,7 @@
    <bookmark>false</bookmark>
    <name>cons_{ESP\_s2}</name>
    <detailedText>cons_ESP:&#0032;residual&#0032;variance</detailedText>
+   <tooltip>cons\_ESP:&#0032;residual&#0032;variance</tooltip>
   </Item>
   <Item>
    <id>7558</id>
@@ -50057,6 +50210,7 @@
    <bookmark>false</bookmark>
    <name>b_{ESP\_se}</name>
    <detailedText>cons_ESP:&#0032;standard&#0032;error&#0032;of&#0032;b_ESP</detailedText>
+   <tooltip>cons\_ESP:&#0032;standard&#0032;error&#0032;of&#0032;b\_ESP</tooltip>
   </Item>
   <Item>
    <id>7593</id>
@@ -50199,6 +50353,7 @@
    <bookmark>false</bookmark>
    <name>g_{ESP\_se}</name>
    <detailedText>cons_ESP:&#0032;standard&#0032;error&#0032;of&#0032;g_ESP</detailedText>
+   <tooltip>cons\_ESP:&#0032;standard&#0032;error&#0032;of&#0032;g\_ESP</tooltip>
   </Item>
   <Item>
    <id>7628</id>
@@ -50706,6 +50861,7 @@
    <bookmark>false</bookmark>
    <name>a_{ESP\_se}</name>
    <detailedText>cons_ESP:&#0032;standard&#0032;error&#0032;of&#0032;a_ESP</detailedText>
+   <tooltip>cons\_ESP:&#0032;standard&#0032;error&#0032;of&#0032;a\_ESP</tooltip>
   </Item>
   <Item>
    <id>7759</id>
@@ -50771,6 +50927,7 @@
    <bookmark>false</bookmark>
    <name>a_{ESP\_t}</name>
    <detailedText>cons_ESP:&#0032;t-statistic&#0032;of&#0032;a_ESP</detailedText>
+   <tooltip>cons\_ESP:&#0032;t-statistic&#0032;of&#0032;a\_ESP</tooltip>
   </Item>
   <Item>
    <id>7775</id>
@@ -50836,6 +50993,7 @@
    <bookmark>false</bookmark>
    <name>b_{ESP\_t}</name>
    <detailedText>cons_ESP:&#0032;t-statistic&#0032;of&#0032;b_ESP</detailedText>
+   <tooltip>cons\_ESP:&#0032;t-statistic&#0032;of&#0032;b\_ESP</tooltip>
   </Item>
   <Item>
    <id>7791</id>
@@ -50901,6 +51059,7 @@
    <bookmark>false</bookmark>
    <name>g_{ESP\_t}</name>
    <detailedText>cons_ESP:&#0032;t-statistic&#0032;of&#0032;g_ESP</detailedText>
+   <tooltip>cons\_ESP:&#0032;t-statistic&#0032;of&#0032;g\_ESP</tooltip>
   </Item>
   <Item>
    <id>7807</id>
@@ -50997,6 +51156,7 @@
    <bookmark>false</bookmark>
    <name>cons_{ESP\_R2}</name>
    <detailedText>cons_ESP:&#0032;R-squared</detailedText>
+   <tooltip>cons\_ESP:&#0032;R-squared</tooltip>
   </Item>
   <Item>
    <id>7831</id>
@@ -51482,6 +51642,7 @@
    <bookmark>false</bookmark>
    <name>cons_{ESP\_e}</name>
    <detailedText>cons_ESP:&#0032;residual&#0032;in&#0032;the&#0032;sample</detailedText>
+   <tooltip>cons\_ESP:&#0032;residual&#0032;in&#0032;the&#0032;sample</tooltip>
   </Item>
   <Item>
    <id>7956</id>
@@ -51687,6 +51848,7 @@
    <bookmark>false</bookmark>
    <name>cons_{ESP\_DW}</name>
    <detailedText>cons_ESP:&#0032;Durbin-Watson</detailedText>
+   <tooltip>cons\_ESP:&#0032;Durbin-Watson</tooltip>
   </Item>
   <Item>
    <id>8007</id>
@@ -51704,6 +51866,7 @@
    <name>imp_{DEU\_in}</name>
    <tensorData>GhVQ6YtY&lt;d&#0039;Lbl_:ljM+h49si)X%2&#0039;,*3b:AO8~pf^^&#0039;j+S$jd:YM;/3?@hNkPO`HGduSa^&#0034;plF~Slg(LVqsDhOj8koBGB0C&amp;_d@J,[NZlXR1&lt;CY&gt;iW0s&#0034;hAf&#0034;UHlSZ^Fa\j8:=#2PrAFH^Ujc&#0034;gD$j71k%XC=&#0039;&lt;^&#0039;e6165R5-/%VH*\jk&lt;8)I9+BkSCa`DP:;!&lt;k=Q6V;(2l\rCU&amp;lZA~#dri5f2s:J%TUU%eDURJiGR7~.Qf&#0039;07$!r4Mi$EUS?@nO%-$T`&amp;JsYCAGR7~.Qf&#0039;07$!r4Mi$EUS?@nO%-$T`&amp;JsYCAGR7~.Qf&#0039;07$!r4Mi2,p@GU^9&gt;?4&amp;?&gt;QblDSV=7B-.D-@$$87+&#0034;n(#,PYE:.K</tensorData>
    <detailedText>imp_DEU:&#0032;1&#0032;from&#0032;1995Q3&#0032;to&#0032;2019Q4,&#0032;the&#0032;estimation&#0032;sample</detailedText>
+   <tooltip>imp\_DEU:&#0032;1&#0032;from&#0032;1995Q3&#0032;to&#0032;2019Q4,&#0032;the&#0032;estimation&#0032;sample</tooltip>
   </Item>
   <Item>
    <id>8009</id>
@@ -51736,6 +51899,7 @@
    <bookmark>false</bookmark>
    <name>imp_{DEU\_n}</name>
    <detailedText>imp_DEU:&#0032;observations</detailedText>
+   <tooltip>imp\_DEU:&#0032;observations</tooltip>
   </Item>
   <Item>
    <id>8017</id>
@@ -52782,6 +52946,7 @@
    <bookmark>false</bookmark>
    <name>q_{DEU}</name>
    <detailedText>imp_DEU:&#0032;coefficient&#0032;on&#0032;dlog(Y_DEU)</detailedText>
+   <tooltip>imp\_DEU:&#0032;coefficient&#0032;on&#0032;dlog(Y\_DEU)</tooltip>
   </Item>
   <Item>
    <id>8274</id>
@@ -52879,6 +53044,7 @@
    <bookmark>false</bookmark>
    <name>p_{DEU}</name>
    <detailedText>imp_DEU:&#0032;constant</detailedText>
+   <tooltip>imp\_DEU:&#0032;constant</tooltip>
   </Item>
   <Item>
    <id>8299</id>
@@ -53022,6 +53188,7 @@
    <bookmark>false</bookmark>
    <name>imp_{DEU\_s2}</name>
    <detailedText>imp_DEU:&#0032;residual&#0032;variance</detailedText>
+   <tooltip>imp\_DEU:&#0032;residual&#0032;variance</tooltip>
   </Item>
   <Item>
    <id>8335</id>
@@ -53164,6 +53331,7 @@
    <bookmark>false</bookmark>
    <name>q_{DEU\_se}</name>
    <detailedText>imp_DEU:&#0032;standard&#0032;error&#0032;of&#0032;q_DEU</detailedText>
+   <tooltip>imp\_DEU:&#0032;standard&#0032;error&#0032;of&#0032;q\_DEU</tooltip>
   </Item>
   <Item>
    <id>8370</id>
@@ -53402,6 +53570,7 @@
    <bookmark>false</bookmark>
    <name>p_{DEU\_se}</name>
    <detailedText>imp_DEU:&#0032;standard&#0032;error&#0032;of&#0032;p_DEU</detailedText>
+   <tooltip>imp\_DEU:&#0032;standard&#0032;error&#0032;of&#0032;p\_DEU</tooltip>
   </Item>
   <Item>
    <id>8431</id>
@@ -53467,6 +53636,7 @@
    <bookmark>false</bookmark>
    <name>p_{DEU\_t}</name>
    <detailedText>imp_DEU:&#0032;t-statistic&#0032;of&#0032;p_DEU</detailedText>
+   <tooltip>imp\_DEU:&#0032;t-statistic&#0032;of&#0032;p\_DEU</tooltip>
   </Item>
   <Item>
    <id>8447</id>
@@ -53532,6 +53702,7 @@
    <bookmark>false</bookmark>
    <name>q_{DEU\_t}</name>
    <detailedText>imp_DEU:&#0032;t-statistic&#0032;of&#0032;q_DEU</detailedText>
+   <tooltip>imp\_DEU:&#0032;t-statistic&#0032;of&#0032;q\_DEU</tooltip>
   </Item>
   <Item>
    <id>8463</id>
@@ -53628,6 +53799,7 @@
    <bookmark>false</bookmark>
    <name>imp_{DEU\_R2}</name>
    <detailedText>imp_DEU:&#0032;R-squared</detailedText>
+   <tooltip>imp\_DEU:&#0032;R-squared</tooltip>
   </Item>
   <Item>
    <id>8487</id>
@@ -53879,6 +54051,7 @@
    <bookmark>false</bookmark>
    <name>imp_{DEU\_e}</name>
    <detailedText>imp_DEU:&#0032;residual&#0032;in&#0032;the&#0032;sample</detailedText>
+   <tooltip>imp\_DEU:&#0032;residual&#0032;in&#0032;the&#0032;sample</tooltip>
   </Item>
   <Item>
    <id>8551</id>
@@ -54084,6 +54257,7 @@
    <bookmark>false</bookmark>
    <name>imp_{DEU\_DW}</name>
    <detailedText>imp_DEU:&#0032;Durbin-Watson</detailedText>
+   <tooltip>imp\_DEU:&#0032;Durbin-Watson</tooltip>
   </Item>
   <Item>
    <id>8602</id>
@@ -54101,6 +54275,7 @@
    <name>imp_{FRA\_in}</name>
    <tensorData>GhVQ6YtY&lt;d&#0039;Lbl_:ljM+h49si)X%2&#0039;,*3b:AO8~pf^^&#0039;j+S$jd:YM;/3?@hNkPO`HGduSa^&#0034;plF~Slg(LVqsDhOj8koBGB0C&amp;_d@J,[NZlXR1&lt;CY&gt;iW0s&#0034;hAf&#0034;UHlSZ^Fa\j8:=#2PrAFH^Ujc&#0034;gD$j71k%XC=&#0039;&lt;^&#0039;e6165R5-/%VH*\jk&lt;8)I9+BkSCa`DP:;!&lt;k=Q6V;(2l\rCU&amp;lZA~#dri5f2s:J%TUU%eDURJiGR7~.Qf&#0039;07$!r4Mi$EUS?@nO%-$T`&amp;JsYCAGR7~.Qf&#0039;07$!r4Mi$EUS?@nO%-$T`&amp;JsYCAGR7~.Qf&#0039;07$!r4Mi2,p@GU^9&gt;?4&amp;?&gt;QblDSV=7B-.D-@$$87+&#0034;n(#,PYE:.K</tensorData>
    <detailedText>imp_FRA:&#0032;1&#0032;from&#0032;1995Q3&#0032;to&#0032;2019Q4,&#0032;the&#0032;estimation&#0032;sample</detailedText>
+   <tooltip>imp\_FRA:&#0032;1&#0032;from&#0032;1995Q3&#0032;to&#0032;2019Q4,&#0032;the&#0032;estimation&#0032;sample</tooltip>
   </Item>
   <Item>
    <id>8604</id>
@@ -54133,6 +54308,7 @@
    <bookmark>false</bookmark>
    <name>imp_{FRA\_n}</name>
    <detailedText>imp_FRA:&#0032;observations</detailedText>
+   <tooltip>imp\_FRA:&#0032;observations</tooltip>
   </Item>
   <Item>
    <id>8612</id>
@@ -55179,6 +55355,7 @@
    <bookmark>false</bookmark>
    <name>q_{FRA}</name>
    <detailedText>imp_FRA:&#0032;coefficient&#0032;on&#0032;dlog(Y_FRA)</detailedText>
+   <tooltip>imp\_FRA:&#0032;coefficient&#0032;on&#0032;dlog(Y\_FRA)</tooltip>
   </Item>
   <Item>
    <id>8869</id>
@@ -55276,6 +55453,7 @@
    <bookmark>false</bookmark>
    <name>p_{FRA}</name>
    <detailedText>imp_FRA:&#0032;constant</detailedText>
+   <tooltip>imp\_FRA:&#0032;constant</tooltip>
   </Item>
   <Item>
    <id>8894</id>
@@ -55419,6 +55597,7 @@
    <bookmark>false</bookmark>
    <name>imp_{FRA\_s2}</name>
    <detailedText>imp_FRA:&#0032;residual&#0032;variance</detailedText>
+   <tooltip>imp\_FRA:&#0032;residual&#0032;variance</tooltip>
   </Item>
   <Item>
    <id>8930</id>
@@ -55561,6 +55740,7 @@
    <bookmark>false</bookmark>
    <name>q_{FRA\_se}</name>
    <detailedText>imp_FRA:&#0032;standard&#0032;error&#0032;of&#0032;q_FRA</detailedText>
+   <tooltip>imp\_FRA:&#0032;standard&#0032;error&#0032;of&#0032;q\_FRA</tooltip>
   </Item>
   <Item>
    <id>8965</id>
@@ -55799,6 +55979,7 @@
    <bookmark>false</bookmark>
    <name>p_{FRA\_se}</name>
    <detailedText>imp_FRA:&#0032;standard&#0032;error&#0032;of&#0032;p_FRA</detailedText>
+   <tooltip>imp\_FRA:&#0032;standard&#0032;error&#0032;of&#0032;p\_FRA</tooltip>
   </Item>
   <Item>
    <id>9026</id>
@@ -55864,6 +56045,7 @@
    <bookmark>false</bookmark>
    <name>p_{FRA\_t}</name>
    <detailedText>imp_FRA:&#0032;t-statistic&#0032;of&#0032;p_FRA</detailedText>
+   <tooltip>imp\_FRA:&#0032;t-statistic&#0032;of&#0032;p\_FRA</tooltip>
   </Item>
   <Item>
    <id>9042</id>
@@ -55929,6 +56111,7 @@
    <bookmark>false</bookmark>
    <name>q_{FRA\_t}</name>
    <detailedText>imp_FRA:&#0032;t-statistic&#0032;of&#0032;q_FRA</detailedText>
+   <tooltip>imp\_FRA:&#0032;t-statistic&#0032;of&#0032;q\_FRA</tooltip>
   </Item>
   <Item>
    <id>9058</id>
@@ -56025,6 +56208,7 @@
    <bookmark>false</bookmark>
    <name>imp_{FRA\_R2}</name>
    <detailedText>imp_FRA:&#0032;R-squared</detailedText>
+   <tooltip>imp\_FRA:&#0032;R-squared</tooltip>
   </Item>
   <Item>
    <id>9082</id>
@@ -56276,6 +56460,7 @@
    <bookmark>false</bookmark>
    <name>imp_{FRA\_e}</name>
    <detailedText>imp_FRA:&#0032;residual&#0032;in&#0032;the&#0032;sample</detailedText>
+   <tooltip>imp\_FRA:&#0032;residual&#0032;in&#0032;the&#0032;sample</tooltip>
   </Item>
   <Item>
    <id>9146</id>
@@ -56481,6 +56666,7 @@
    <bookmark>false</bookmark>
    <name>imp_{FRA\_DW}</name>
    <detailedText>imp_FRA:&#0032;Durbin-Watson</detailedText>
+   <tooltip>imp\_FRA:&#0032;Durbin-Watson</tooltip>
   </Item>
   <Item>
    <id>9197</id>
@@ -56498,6 +56684,7 @@
    <name>imp_{ITA\_in}</name>
    <tensorData>GhVQ6YtY&lt;d&#0039;Lbl_:ljM+h49si)X%2&#0039;,*3b:AO8~pf^^&#0039;j+S$jd:YM;/3?@hNkPO`HGduSa^&#0034;plF~Slg(LVqsDhOj8koBGB0C&amp;_d@J,[NZlXR1&lt;CY&gt;iW0s&#0034;hAf&#0034;UHlSZ^Fa\j8:=#2PrAFH^Ujc&#0034;gD$j71k%XC=&#0039;&lt;^&#0039;e6165R5-/%VH*\jk&lt;8)I9+BkSCa`DP:;!&lt;k=Q6V;(2l\rCU&amp;lZA~#dri5f2s:J%TUU%eDURJiGR7~.Qf&#0039;07$!r4Mi$EUS?@nO%-$T`&amp;JsYCAGR7~.Qf&#0039;07$!r4Mi$EUS?@nO%-$T`&amp;JsYCAGR7~.Qf&#0039;07$!r4Mi2,p@GU^9&gt;?4&amp;?&gt;QblDSV=7B-.D-@$$87+&#0034;n(#,PYE:.K</tensorData>
    <detailedText>imp_ITA:&#0032;1&#0032;from&#0032;1995Q3&#0032;to&#0032;2019Q4,&#0032;the&#0032;estimation&#0032;sample</detailedText>
+   <tooltip>imp\_ITA:&#0032;1&#0032;from&#0032;1995Q3&#0032;to&#0032;2019Q4,&#0032;the&#0032;estimation&#0032;sample</tooltip>
   </Item>
   <Item>
    <id>9199</id>
@@ -56530,6 +56717,7 @@
    <bookmark>false</bookmark>
    <name>imp_{ITA\_n}</name>
    <detailedText>imp_ITA:&#0032;observations</detailedText>
+   <tooltip>imp\_ITA:&#0032;observations</tooltip>
   </Item>
   <Item>
    <id>9207</id>
@@ -57576,6 +57764,7 @@
    <bookmark>false</bookmark>
    <name>q_{ITA}</name>
    <detailedText>imp_ITA:&#0032;coefficient&#0032;on&#0032;dlog(Y_ITA)</detailedText>
+   <tooltip>imp\_ITA:&#0032;coefficient&#0032;on&#0032;dlog(Y\_ITA)</tooltip>
   </Item>
   <Item>
    <id>9464</id>
@@ -57673,6 +57862,7 @@
    <bookmark>false</bookmark>
    <name>p_{ITA}</name>
    <detailedText>imp_ITA:&#0032;constant</detailedText>
+   <tooltip>imp\_ITA:&#0032;constant</tooltip>
   </Item>
   <Item>
    <id>9489</id>
@@ -57816,6 +58006,7 @@
    <bookmark>false</bookmark>
    <name>imp_{ITA\_s2}</name>
    <detailedText>imp_ITA:&#0032;residual&#0032;variance</detailedText>
+   <tooltip>imp\_ITA:&#0032;residual&#0032;variance</tooltip>
   </Item>
   <Item>
    <id>9525</id>
@@ -57958,6 +58149,7 @@
    <bookmark>false</bookmark>
    <name>q_{ITA\_se}</name>
    <detailedText>imp_ITA:&#0032;standard&#0032;error&#0032;of&#0032;q_ITA</detailedText>
+   <tooltip>imp\_ITA:&#0032;standard&#0032;error&#0032;of&#0032;q\_ITA</tooltip>
   </Item>
   <Item>
    <id>9560</id>
@@ -58196,6 +58388,7 @@
    <bookmark>false</bookmark>
    <name>p_{ITA\_se}</name>
    <detailedText>imp_ITA:&#0032;standard&#0032;error&#0032;of&#0032;p_ITA</detailedText>
+   <tooltip>imp\_ITA:&#0032;standard&#0032;error&#0032;of&#0032;p\_ITA</tooltip>
   </Item>
   <Item>
    <id>9621</id>
@@ -58261,6 +58454,7 @@
    <bookmark>false</bookmark>
    <name>p_{ITA\_t}</name>
    <detailedText>imp_ITA:&#0032;t-statistic&#0032;of&#0032;p_ITA</detailedText>
+   <tooltip>imp\_ITA:&#0032;t-statistic&#0032;of&#0032;p\_ITA</tooltip>
   </Item>
   <Item>
    <id>9637</id>
@@ -58326,6 +58520,7 @@
    <bookmark>false</bookmark>
    <name>q_{ITA\_t}</name>
    <detailedText>imp_ITA:&#0032;t-statistic&#0032;of&#0032;q_ITA</detailedText>
+   <tooltip>imp\_ITA:&#0032;t-statistic&#0032;of&#0032;q\_ITA</tooltip>
   </Item>
   <Item>
    <id>9653</id>
@@ -58422,6 +58617,7 @@
    <bookmark>false</bookmark>
    <name>imp_{ITA\_R2}</name>
    <detailedText>imp_ITA:&#0032;R-squared</detailedText>
+   <tooltip>imp\_ITA:&#0032;R-squared</tooltip>
   </Item>
   <Item>
    <id>9677</id>
@@ -58673,6 +58869,7 @@
    <bookmark>false</bookmark>
    <name>imp_{ITA\_e}</name>
    <detailedText>imp_ITA:&#0032;residual&#0032;in&#0032;the&#0032;sample</detailedText>
+   <tooltip>imp\_ITA:&#0032;residual&#0032;in&#0032;the&#0032;sample</tooltip>
   </Item>
   <Item>
    <id>9741</id>
@@ -58878,6 +59075,7 @@
    <bookmark>false</bookmark>
    <name>imp_{ITA\_DW}</name>
    <detailedText>imp_ITA:&#0032;Durbin-Watson</detailedText>
+   <tooltip>imp\_ITA:&#0032;Durbin-Watson</tooltip>
   </Item>
   <Item>
    <id>9792</id>
@@ -58895,6 +59093,7 @@
    <name>imp_{ESP\_in}</name>
    <tensorData>GhVQ6YtY&lt;d&#0039;Lbl_:ljM+h49si)X%2&#0039;,*3b:AO8~pf^^&#0039;j+S$jd:YM;/3?@hNkPO`HGduSa^&#0034;plF~Slg(LVqsDhOj8koBGB0C&amp;_d@J,[NZlXR1&lt;CY&gt;iW0s&#0034;hAf&#0034;UHlSZ^Fa\j8:=#2PrAFH^Ujc&#0034;gD$j71k%XC=&#0039;&lt;^&#0039;e6165R5-/%VH*\jk&lt;8)I9+BkSCa`DP:;!&lt;k=Q6V;(2l\rCU&amp;lZA~#dri5f2s:J%TUU%eDURJiGR7~.Qf&#0039;07$!r4Mi$EUS?@nO%-$T`&amp;JsYCAGR7~.Qf&#0039;07$!r4Mi$EUS?@nO%-$T`&amp;JsYCAGR7~.Qf&#0039;07$!r4Mi2,p@GU^9&gt;?4&amp;?&gt;QblDSV=7B-.D-@$$87+&#0034;n(#,PYE:.K</tensorData>
    <detailedText>imp_ESP:&#0032;1&#0032;from&#0032;1995Q3&#0032;to&#0032;2019Q4,&#0032;the&#0032;estimation&#0032;sample</detailedText>
+   <tooltip>imp\_ESP:&#0032;1&#0032;from&#0032;1995Q3&#0032;to&#0032;2019Q4,&#0032;the&#0032;estimation&#0032;sample</tooltip>
   </Item>
   <Item>
    <id>9794</id>
@@ -58927,6 +59126,7 @@
    <bookmark>false</bookmark>
    <name>imp_{ESP\_n}</name>
    <detailedText>imp_ESP:&#0032;observations</detailedText>
+   <tooltip>imp\_ESP:&#0032;observations</tooltip>
   </Item>
   <Item>
    <id>9802</id>
@@ -59973,6 +60173,7 @@
    <bookmark>false</bookmark>
    <name>q_{ESP}</name>
    <detailedText>imp_ESP:&#0032;coefficient&#0032;on&#0032;dlog(Y_ESP)</detailedText>
+   <tooltip>imp\_ESP:&#0032;coefficient&#0032;on&#0032;dlog(Y\_ESP)</tooltip>
   </Item>
   <Item>
    <id>10059</id>
@@ -60070,6 +60271,7 @@
    <bookmark>false</bookmark>
    <name>p_{ESP}</name>
    <detailedText>imp_ESP:&#0032;constant</detailedText>
+   <tooltip>imp\_ESP:&#0032;constant</tooltip>
   </Item>
   <Item>
    <id>10084</id>
@@ -60213,6 +60415,7 @@
    <bookmark>false</bookmark>
    <name>imp_{ESP\_s2}</name>
    <detailedText>imp_ESP:&#0032;residual&#0032;variance</detailedText>
+   <tooltip>imp\_ESP:&#0032;residual&#0032;variance</tooltip>
   </Item>
   <Item>
    <id>10120</id>
@@ -60355,6 +60558,7 @@
    <bookmark>false</bookmark>
    <name>q_{ESP\_se}</name>
    <detailedText>imp_ESP:&#0032;standard&#0032;error&#0032;of&#0032;q_ESP</detailedText>
+   <tooltip>imp\_ESP:&#0032;standard&#0032;error&#0032;of&#0032;q\_ESP</tooltip>
   </Item>
   <Item>
    <id>10155</id>
@@ -60593,6 +60797,7 @@
    <bookmark>false</bookmark>
    <name>p_{ESP\_se}</name>
    <detailedText>imp_ESP:&#0032;standard&#0032;error&#0032;of&#0032;p_ESP</detailedText>
+   <tooltip>imp\_ESP:&#0032;standard&#0032;error&#0032;of&#0032;p\_ESP</tooltip>
   </Item>
   <Item>
    <id>10216</id>
@@ -60658,6 +60863,7 @@
    <bookmark>false</bookmark>
    <name>p_{ESP\_t}</name>
    <detailedText>imp_ESP:&#0032;t-statistic&#0032;of&#0032;p_ESP</detailedText>
+   <tooltip>imp\_ESP:&#0032;t-statistic&#0032;of&#0032;p\_ESP</tooltip>
   </Item>
   <Item>
    <id>10232</id>
@@ -60723,6 +60929,7 @@
    <bookmark>false</bookmark>
    <name>q_{ESP\_t}</name>
    <detailedText>imp_ESP:&#0032;t-statistic&#0032;of&#0032;q_ESP</detailedText>
+   <tooltip>imp\_ESP:&#0032;t-statistic&#0032;of&#0032;q\_ESP</tooltip>
   </Item>
   <Item>
    <id>10248</id>
@@ -60819,6 +61026,7 @@
    <bookmark>false</bookmark>
    <name>imp_{ESP\_R2}</name>
    <detailedText>imp_ESP:&#0032;R-squared</detailedText>
+   <tooltip>imp\_ESP:&#0032;R-squared</tooltip>
   </Item>
   <Item>
    <id>10272</id>
@@ -61070,6 +61278,7 @@
    <bookmark>false</bookmark>
    <name>imp_{ESP\_e}</name>
    <detailedText>imp_ESP:&#0032;residual&#0032;in&#0032;the&#0032;sample</detailedText>
+   <tooltip>imp\_ESP:&#0032;residual&#0032;in&#0032;the&#0032;sample</tooltip>
   </Item>
   <Item>
    <id>10336</id>
@@ -61275,6 +61484,7 @@
    <bookmark>false</bookmark>
    <name>imp_{ESP\_DW}</name>
    <detailedText>imp_ESP:&#0032;Durbin-Watson</detailedText>
+   <tooltip>imp\_ESP:&#0032;Durbin-Watson</tooltip>
   </Item>
   <Item>
    <id>10387</id>
@@ -61288,7 +61498,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Timing</detailedText>
-   <tooltip>Section</tooltip>
+   <tooltip>A&#0032;part&#0032;of&#0032;the&#0032;model</tooltip>
   </Item>
   <Item>
    <id>10388</id>
@@ -61302,7 +61512,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Values&#0032;from&#0032;earlier&#0032;periods,&#0032;closing&#0032;balances&#0032;and&#0032;the&#0032;clock.</detailedText>
-   <tooltip>Section&#0032;note</tooltip>
+   <tooltip>What&#0032;this&#0032;part&#0032;of&#0032;the&#0032;model&#0032;does</tooltip>
   </Item>
   <Item>
    <id>10389</id>
@@ -61385,6 +61595,7 @@
     <int>10405</int>
    </ports>
    <bookmark>false</bookmark>
+   <tooltip>C\_DEU,&#0032;1&#0032;period&#0032;earlier</tooltip>
    <intVar>10401</intVar>
   </Item>
   <Item>
@@ -61468,6 +61679,7 @@
     <int>10424</int>
    </ports>
    <bookmark>false</bookmark>
+   <tooltip>Y\_DEU,&#0032;1&#0032;period&#0032;earlier</tooltip>
    <intVar>10420</intVar>
   </Item>
   <Item>
@@ -61551,6 +61763,7 @@
     <int>10443</int>
    </ports>
    <bookmark>false</bookmark>
+   <tooltip>C\_FRA,&#0032;1&#0032;period&#0032;earlier</tooltip>
    <intVar>10439</intVar>
   </Item>
   <Item>
@@ -61634,6 +61847,7 @@
     <int>10462</int>
    </ports>
    <bookmark>false</bookmark>
+   <tooltip>Y\_FRA,&#0032;1&#0032;period&#0032;earlier</tooltip>
    <intVar>10458</intVar>
   </Item>
   <Item>
@@ -61717,6 +61931,7 @@
     <int>10481</int>
    </ports>
    <bookmark>false</bookmark>
+   <tooltip>C\_ITA,&#0032;1&#0032;period&#0032;earlier</tooltip>
    <intVar>10477</intVar>
   </Item>
   <Item>
@@ -61800,6 +62015,7 @@
     <int>10500</int>
    </ports>
    <bookmark>false</bookmark>
+   <tooltip>Y\_ITA,&#0032;1&#0032;period&#0032;earlier</tooltip>
    <intVar>10496</intVar>
   </Item>
   <Item>
@@ -61883,6 +62099,7 @@
     <int>10519</int>
    </ports>
    <bookmark>false</bookmark>
+   <tooltip>C\_ESP,&#0032;1&#0032;period&#0032;earlier</tooltip>
    <intVar>10515</intVar>
   </Item>
   <Item>
@@ -61966,6 +62183,7 @@
     <int>10538</int>
    </ports>
    <bookmark>false</bookmark>
+   <tooltip>Y\_ESP,&#0032;1&#0032;period&#0032;earlier</tooltip>
    <intVar>10534</intVar>
   </Item>
   <Item>
@@ -62049,6 +62267,7 @@
     <int>10557</int>
    </ports>
    <bookmark>false</bookmark>
+   <tooltip>M\_DEU,&#0032;1&#0032;period&#0032;earlier</tooltip>
    <intVar>10553</intVar>
   </Item>
   <Item>
@@ -62132,6 +62351,7 @@
     <int>10576</int>
    </ports>
    <bookmark>false</bookmark>
+   <tooltip>M\_FRA,&#0032;1&#0032;period&#0032;earlier</tooltip>
    <intVar>10572</intVar>
   </Item>
   <Item>
@@ -62215,6 +62435,7 @@
     <int>10595</int>
    </ports>
    <bookmark>false</bookmark>
+   <tooltip>M\_ITA,&#0032;1&#0032;period&#0032;earlier</tooltip>
    <intVar>10591</intVar>
   </Item>
   <Item>
@@ -62298,6 +62519,7 @@
     <int>10614</int>
    </ports>
    <bookmark>false</bookmark>
+   <tooltip>M\_ESP,&#0032;1&#0032;period&#0032;earlier</tooltip>
    <intVar>10610</intVar>
   </Item>
   <Item>
@@ -62347,6 +62569,7 @@
     <int>10623</int>
    </ports>
    <bookmark>false</bookmark>
+   <tooltip>Periods&#0032;since&#0032;the&#0032;start</tooltip>
    <intVar>10619</intVar>
   </Item>
   <Item>
@@ -62361,7 +62584,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Solver</detailedText>
-   <tooltip>Section</tooltip>
+   <tooltip>A&#0032;part&#0032;of&#0032;the&#0032;model</tooltip>
   </Item>
   <Item>
    <id>10627</id>
@@ -62375,7 +62598,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Finds&#0032;the&#0032;values&#0032;that&#0032;satisfy&#0032;equations&#0032;which&#0032;depend&#0032;on&#0032;each&#0032;other&#0032;in&#0032;the&#0032;same&#0032;period.</detailedText>
-   <tooltip>Section&#0032;note</tooltip>
+   <tooltip>What&#0032;this&#0032;part&#0032;of&#0032;the&#0032;model&#0032;does</tooltip>
   </Item>
   <Item>
    <id>10628</id>
@@ -62698,6 +62921,7 @@
    <bookmark>false</bookmark>
    <name>C_{DEU\_1a}</name>
    <detailedText>C_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>C\_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>10713</id>
@@ -62923,6 +63147,7 @@
    <bookmark>false</bookmark>
    <name>M_{DEU\_1a}</name>
    <detailedText>M_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>M\_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>10772</id>
@@ -63020,6 +63245,7 @@
    <bookmark>false</bookmark>
    <name>Y_{DEU\_1a}</name>
    <detailedText>Y_DEU&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_DEU&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>10796</id>
@@ -63085,6 +63311,7 @@
    <bookmark>false</bookmark>
    <name>Y_{DEU\_1\_try}</name>
    <detailedText>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>10811</id>
@@ -63406,6 +63633,7 @@
    <bookmark>false</bookmark>
    <name>C_{DEU\_1b}</name>
    <detailedText>C_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>C\_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>10896</id>
@@ -63630,6 +63858,7 @@
    <bookmark>false</bookmark>
    <name>M_{DEU\_1b}</name>
    <detailedText>M_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>M\_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>10955</id>
@@ -63727,6 +63956,7 @@
    <bookmark>false</bookmark>
    <name>Y_{DEU\_1b}</name>
    <detailedText>Y_DEU&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_DEU&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>10979</id>
@@ -63888,6 +64118,7 @@
    <bookmark>false</bookmark>
    <name>Y_{DEU\_1\_slope}</name>
    <detailedText>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y_DEU&#0032;per&#0032;unit&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y\_DEU&#0032;per&#0032;unit&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>11021</id>
@@ -64019,6 +64250,7 @@
    <bookmark>false</bookmark>
    <name>Y_{DEU\_1}</name>
    <detailedText>Improved&#0032;value&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>Improved&#0032;value&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>11055</id>
@@ -64340,6 +64572,7 @@
    <bookmark>false</bookmark>
    <name>C_{DEU\_2a}</name>
    <detailedText>C_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>C\_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>11140</id>
@@ -64564,6 +64797,7 @@
    <bookmark>false</bookmark>
    <name>M_{DEU\_2a}</name>
    <detailedText>M_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>M\_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>11199</id>
@@ -64661,6 +64895,7 @@
    <bookmark>false</bookmark>
    <name>Y_{DEU\_2a}</name>
    <detailedText>Y_DEU&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_DEU&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>11223</id>
@@ -64725,6 +64960,7 @@
    <bookmark>false</bookmark>
    <name>Y_{DEU\_2\_try}</name>
    <detailedText>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>11238</id>
@@ -65046,6 +65282,7 @@
    <bookmark>false</bookmark>
    <name>C_{DEU\_2b}</name>
    <detailedText>C_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>C\_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>11323</id>
@@ -65270,6 +65507,7 @@
    <bookmark>false</bookmark>
    <name>M_{DEU\_2b}</name>
    <detailedText>M_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>M\_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>11382</id>
@@ -65367,6 +65605,7 @@
    <bookmark>false</bookmark>
    <name>Y_{DEU\_2b}</name>
    <detailedText>Y_DEU&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_DEU&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>11406</id>
@@ -65527,6 +65766,7 @@
    <bookmark>false</bookmark>
    <name>Y_{DEU\_2\_slope}</name>
    <detailedText>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y_DEU&#0032;per&#0032;unit&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y\_DEU&#0032;per&#0032;unit&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>11448</id>
@@ -65656,6 +65896,7 @@
    <bookmark>false</bookmark>
    <name>Y_{DEU\_2}</name>
    <detailedText>Improved&#0032;value&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>Improved&#0032;value&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>11482</id>
@@ -65977,6 +66218,7 @@
    <bookmark>false</bookmark>
    <name>C_{DEU\_3a}</name>
    <detailedText>C_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>C\_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>11567</id>
@@ -66201,6 +66443,7 @@
    <bookmark>false</bookmark>
    <name>M_{DEU\_3a}</name>
    <detailedText>M_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>M\_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>11626</id>
@@ -66298,6 +66541,7 @@
    <bookmark>false</bookmark>
    <name>Y_{DEU\_3a}</name>
    <detailedText>Y_DEU&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_DEU&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>11650</id>
@@ -66362,6 +66606,7 @@
    <bookmark>false</bookmark>
    <name>Y_{DEU\_3\_try}</name>
    <detailedText>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>11665</id>
@@ -66683,6 +66928,7 @@
    <bookmark>false</bookmark>
    <name>C_{DEU\_3b}</name>
    <detailedText>C_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>C\_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>11750</id>
@@ -66907,6 +67153,7 @@
    <bookmark>false</bookmark>
    <name>M_{DEU\_3b}</name>
    <detailedText>M_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>M\_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>11809</id>
@@ -67004,6 +67251,7 @@
    <bookmark>false</bookmark>
    <name>Y_{DEU\_3b}</name>
    <detailedText>Y_DEU&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_DEU&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>11833</id>
@@ -67164,6 +67412,7 @@
    <bookmark>false</bookmark>
    <name>Y_{DEU\_3\_slope}</name>
    <detailedText>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y_DEU&#0032;per&#0032;unit&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y\_DEU&#0032;per&#0032;unit&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>11875</id>
@@ -67293,6 +67542,7 @@
    <bookmark>false</bookmark>
    <name>Y_{DEU\_3}</name>
    <detailedText>Improved&#0032;value&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>Improved&#0032;value&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>11909</id>
@@ -67614,6 +67864,7 @@
    <bookmark>false</bookmark>
    <name>C_{DEU\_4a}</name>
    <detailedText>C_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>C\_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>11994</id>
@@ -67838,6 +68089,7 @@
    <bookmark>false</bookmark>
    <name>M_{DEU\_4a}</name>
    <detailedText>M_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>M\_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>12053</id>
@@ -67935,6 +68187,7 @@
    <bookmark>false</bookmark>
    <name>Y_{DEU\_4a}</name>
    <detailedText>Y_DEU&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_DEU&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>12077</id>
@@ -67999,6 +68252,7 @@
    <bookmark>false</bookmark>
    <name>Y_{DEU\_4\_try}</name>
    <detailedText>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>12092</id>
@@ -68320,6 +68574,7 @@
    <bookmark>false</bookmark>
    <name>C_{DEU\_4b}</name>
    <detailedText>C_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>C\_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>12177</id>
@@ -68544,6 +68799,7 @@
    <bookmark>false</bookmark>
    <name>M_{DEU\_4b}</name>
    <detailedText>M_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>M\_DEU&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>12236</id>
@@ -68641,6 +68897,7 @@
    <bookmark>false</bookmark>
    <name>Y_{DEU\_4b}</name>
    <detailedText>Y_DEU&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_DEU&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>12260</id>
@@ -68801,6 +69058,7 @@
    <bookmark>false</bookmark>
    <name>Y_{DEU\_4\_slope}</name>
    <detailedText>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y_DEU&#0032;per&#0032;unit&#0032;of&#0032;Y_DEU</detailedText>
+   <tooltip>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y\_DEU&#0032;per&#0032;unit&#0032;of&#0032;Y\_DEU</tooltip>
   </Item>
   <Item>
    <id>12302</id>
@@ -68914,6 +69172,7 @@
    <bookmark>false</bookmark>
    <name>Y_{DEU\_gap}</name>
    <detailedText>Should&#0032;be&#0032;zero:&#0032;Y_DEU&#0032;less&#0032;its&#0032;own&#0032;equation</detailedText>
+   <tooltip>Should&#0032;be&#0032;zero:&#0032;Y\_DEU&#0032;less&#0032;its&#0032;own&#0032;equation</tooltip>
   </Item>
   <Item>
    <id>12330</id>
@@ -69236,6 +69495,7 @@
    <bookmark>false</bookmark>
    <name>C_{FRA\_1a}</name>
    <detailedText>C_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>C\_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>12415</id>
@@ -69461,6 +69721,7 @@
    <bookmark>false</bookmark>
    <name>M_{FRA\_1a}</name>
    <detailedText>M_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>M\_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>12474</id>
@@ -69558,6 +69819,7 @@
    <bookmark>false</bookmark>
    <name>Y_{FRA\_1a}</name>
    <detailedText>Y_FRA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_FRA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>12498</id>
@@ -69623,6 +69885,7 @@
    <bookmark>false</bookmark>
    <name>Y_{FRA\_1\_try}</name>
    <detailedText>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>12513</id>
@@ -69944,6 +70207,7 @@
    <bookmark>false</bookmark>
    <name>C_{FRA\_1b}</name>
    <detailedText>C_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>C\_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>12598</id>
@@ -70168,6 +70432,7 @@
    <bookmark>false</bookmark>
    <name>M_{FRA\_1b}</name>
    <detailedText>M_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>M\_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>12657</id>
@@ -70265,6 +70530,7 @@
    <bookmark>false</bookmark>
    <name>Y_{FRA\_1b}</name>
    <detailedText>Y_FRA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_FRA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>12681</id>
@@ -70426,6 +70692,7 @@
    <bookmark>false</bookmark>
    <name>Y_{FRA\_1\_slope}</name>
    <detailedText>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y_FRA&#0032;per&#0032;unit&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y\_FRA&#0032;per&#0032;unit&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>12723</id>
@@ -70557,6 +70824,7 @@
    <bookmark>false</bookmark>
    <name>Y_{FRA\_1}</name>
    <detailedText>Improved&#0032;value&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>Improved&#0032;value&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>12757</id>
@@ -70878,6 +71146,7 @@
    <bookmark>false</bookmark>
    <name>C_{FRA\_2a}</name>
    <detailedText>C_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>C\_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>12842</id>
@@ -71102,6 +71371,7 @@
    <bookmark>false</bookmark>
    <name>M_{FRA\_2a}</name>
    <detailedText>M_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>M\_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>12901</id>
@@ -71199,6 +71469,7 @@
    <bookmark>false</bookmark>
    <name>Y_{FRA\_2a}</name>
    <detailedText>Y_FRA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_FRA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>12925</id>
@@ -71263,6 +71534,7 @@
    <bookmark>false</bookmark>
    <name>Y_{FRA\_2\_try}</name>
    <detailedText>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>12940</id>
@@ -71584,6 +71856,7 @@
    <bookmark>false</bookmark>
    <name>C_{FRA\_2b}</name>
    <detailedText>C_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>C\_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>13025</id>
@@ -71808,6 +72081,7 @@
    <bookmark>false</bookmark>
    <name>M_{FRA\_2b}</name>
    <detailedText>M_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>M\_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>13084</id>
@@ -71905,6 +72179,7 @@
    <bookmark>false</bookmark>
    <name>Y_{FRA\_2b}</name>
    <detailedText>Y_FRA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_FRA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>13108</id>
@@ -72065,6 +72340,7 @@
    <bookmark>false</bookmark>
    <name>Y_{FRA\_2\_slope}</name>
    <detailedText>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y_FRA&#0032;per&#0032;unit&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y\_FRA&#0032;per&#0032;unit&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>13150</id>
@@ -72194,6 +72470,7 @@
    <bookmark>false</bookmark>
    <name>Y_{FRA\_2}</name>
    <detailedText>Improved&#0032;value&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>Improved&#0032;value&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>13184</id>
@@ -72515,6 +72792,7 @@
    <bookmark>false</bookmark>
    <name>C_{FRA\_3a}</name>
    <detailedText>C_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>C\_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>13269</id>
@@ -72739,6 +73017,7 @@
    <bookmark>false</bookmark>
    <name>M_{FRA\_3a}</name>
    <detailedText>M_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>M\_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>13328</id>
@@ -72836,6 +73115,7 @@
    <bookmark>false</bookmark>
    <name>Y_{FRA\_3a}</name>
    <detailedText>Y_FRA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_FRA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>13352</id>
@@ -72900,6 +73180,7 @@
    <bookmark>false</bookmark>
    <name>Y_{FRA\_3\_try}</name>
    <detailedText>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>13367</id>
@@ -73221,6 +73502,7 @@
    <bookmark>false</bookmark>
    <name>C_{FRA\_3b}</name>
    <detailedText>C_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>C\_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>13452</id>
@@ -73445,6 +73727,7 @@
    <bookmark>false</bookmark>
    <name>M_{FRA\_3b}</name>
    <detailedText>M_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>M\_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>13511</id>
@@ -73542,6 +73825,7 @@
    <bookmark>false</bookmark>
    <name>Y_{FRA\_3b}</name>
    <detailedText>Y_FRA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_FRA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>13535</id>
@@ -73702,6 +73986,7 @@
    <bookmark>false</bookmark>
    <name>Y_{FRA\_3\_slope}</name>
    <detailedText>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y_FRA&#0032;per&#0032;unit&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y\_FRA&#0032;per&#0032;unit&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>13577</id>
@@ -73831,6 +74116,7 @@
    <bookmark>false</bookmark>
    <name>Y_{FRA\_3}</name>
    <detailedText>Improved&#0032;value&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>Improved&#0032;value&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>13611</id>
@@ -74152,6 +74438,7 @@
    <bookmark>false</bookmark>
    <name>C_{FRA\_4a}</name>
    <detailedText>C_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>C\_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>13696</id>
@@ -74376,6 +74663,7 @@
    <bookmark>false</bookmark>
    <name>M_{FRA\_4a}</name>
    <detailedText>M_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>M\_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>13755</id>
@@ -74473,6 +74761,7 @@
    <bookmark>false</bookmark>
    <name>Y_{FRA\_4a}</name>
    <detailedText>Y_FRA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_FRA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>13779</id>
@@ -74537,6 +74826,7 @@
    <bookmark>false</bookmark>
    <name>Y_{FRA\_4\_try}</name>
    <detailedText>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>13794</id>
@@ -74858,6 +75148,7 @@
    <bookmark>false</bookmark>
    <name>C_{FRA\_4b}</name>
    <detailedText>C_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>C\_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>13879</id>
@@ -75082,6 +75373,7 @@
    <bookmark>false</bookmark>
    <name>M_{FRA\_4b}</name>
    <detailedText>M_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>M\_FRA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>13938</id>
@@ -75179,6 +75471,7 @@
    <bookmark>false</bookmark>
    <name>Y_{FRA\_4b}</name>
    <detailedText>Y_FRA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_FRA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>13962</id>
@@ -75339,6 +75632,7 @@
    <bookmark>false</bookmark>
    <name>Y_{FRA\_4\_slope}</name>
    <detailedText>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y_FRA&#0032;per&#0032;unit&#0032;of&#0032;Y_FRA</detailedText>
+   <tooltip>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y\_FRA&#0032;per&#0032;unit&#0032;of&#0032;Y\_FRA</tooltip>
   </Item>
   <Item>
    <id>14004</id>
@@ -75452,6 +75746,7 @@
    <bookmark>false</bookmark>
    <name>Y_{FRA\_gap}</name>
    <detailedText>Should&#0032;be&#0032;zero:&#0032;Y_FRA&#0032;less&#0032;its&#0032;own&#0032;equation</detailedText>
+   <tooltip>Should&#0032;be&#0032;zero:&#0032;Y\_FRA&#0032;less&#0032;its&#0032;own&#0032;equation</tooltip>
   </Item>
   <Item>
    <id>14032</id>
@@ -75774,6 +76069,7 @@
    <bookmark>false</bookmark>
    <name>C_{ITA\_1a}</name>
    <detailedText>C_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>C\_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>14117</id>
@@ -75999,6 +76295,7 @@
    <bookmark>false</bookmark>
    <name>M_{ITA\_1a}</name>
    <detailedText>M_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>M\_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>14176</id>
@@ -76096,6 +76393,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ITA\_1a}</name>
    <detailedText>Y_ITA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_ITA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>14200</id>
@@ -76161,6 +76459,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ITA\_1\_try}</name>
    <detailedText>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>14215</id>
@@ -76482,6 +76781,7 @@
    <bookmark>false</bookmark>
    <name>C_{ITA\_1b}</name>
    <detailedText>C_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>C\_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>14300</id>
@@ -76706,6 +77006,7 @@
    <bookmark>false</bookmark>
    <name>M_{ITA\_1b}</name>
    <detailedText>M_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>M\_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>14359</id>
@@ -76803,6 +77104,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ITA\_1b}</name>
    <detailedText>Y_ITA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_ITA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>14383</id>
@@ -76964,6 +77266,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ITA\_1\_slope}</name>
    <detailedText>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y_ITA&#0032;per&#0032;unit&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y\_ITA&#0032;per&#0032;unit&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>14425</id>
@@ -77095,6 +77398,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ITA\_1}</name>
    <detailedText>Improved&#0032;value&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>Improved&#0032;value&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>14459</id>
@@ -77416,6 +77720,7 @@
    <bookmark>false</bookmark>
    <name>C_{ITA\_2a}</name>
    <detailedText>C_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>C\_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>14544</id>
@@ -77640,6 +77945,7 @@
    <bookmark>false</bookmark>
    <name>M_{ITA\_2a}</name>
    <detailedText>M_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>M\_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>14603</id>
@@ -77737,6 +78043,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ITA\_2a}</name>
    <detailedText>Y_ITA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_ITA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>14627</id>
@@ -77801,6 +78108,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ITA\_2\_try}</name>
    <detailedText>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>14642</id>
@@ -78122,6 +78430,7 @@
    <bookmark>false</bookmark>
    <name>C_{ITA\_2b}</name>
    <detailedText>C_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>C\_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>14727</id>
@@ -78346,6 +78655,7 @@
    <bookmark>false</bookmark>
    <name>M_{ITA\_2b}</name>
    <detailedText>M_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>M\_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>14786</id>
@@ -78443,6 +78753,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ITA\_2b}</name>
    <detailedText>Y_ITA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_ITA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>14810</id>
@@ -78603,6 +78914,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ITA\_2\_slope}</name>
    <detailedText>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y_ITA&#0032;per&#0032;unit&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y\_ITA&#0032;per&#0032;unit&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>14852</id>
@@ -78732,6 +79044,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ITA\_2}</name>
    <detailedText>Improved&#0032;value&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>Improved&#0032;value&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>14886</id>
@@ -79053,6 +79366,7 @@
    <bookmark>false</bookmark>
    <name>C_{ITA\_3a}</name>
    <detailedText>C_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>C\_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>14971</id>
@@ -79277,6 +79591,7 @@
    <bookmark>false</bookmark>
    <name>M_{ITA\_3a}</name>
    <detailedText>M_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>M\_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>15030</id>
@@ -79374,6 +79689,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ITA\_3a}</name>
    <detailedText>Y_ITA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_ITA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>15054</id>
@@ -79438,6 +79754,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ITA\_3\_try}</name>
    <detailedText>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>15069</id>
@@ -79759,6 +80076,7 @@
    <bookmark>false</bookmark>
    <name>C_{ITA\_3b}</name>
    <detailedText>C_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>C\_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>15154</id>
@@ -79983,6 +80301,7 @@
    <bookmark>false</bookmark>
    <name>M_{ITA\_3b}</name>
    <detailedText>M_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>M\_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>15213</id>
@@ -80080,6 +80399,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ITA\_3b}</name>
    <detailedText>Y_ITA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_ITA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>15237</id>
@@ -80240,6 +80560,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ITA\_3\_slope}</name>
    <detailedText>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y_ITA&#0032;per&#0032;unit&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y\_ITA&#0032;per&#0032;unit&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>15279</id>
@@ -80369,6 +80690,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ITA\_3}</name>
    <detailedText>Improved&#0032;value&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>Improved&#0032;value&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>15313</id>
@@ -80690,6 +81012,7 @@
    <bookmark>false</bookmark>
    <name>C_{ITA\_4a}</name>
    <detailedText>C_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>C\_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>15398</id>
@@ -80914,6 +81237,7 @@
    <bookmark>false</bookmark>
    <name>M_{ITA\_4a}</name>
    <detailedText>M_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>M\_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>15457</id>
@@ -81011,6 +81335,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ITA\_4a}</name>
    <detailedText>Y_ITA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_ITA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>15481</id>
@@ -81075,6 +81400,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ITA\_4\_try}</name>
    <detailedText>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>15496</id>
@@ -81396,6 +81722,7 @@
    <bookmark>false</bookmark>
    <name>C_{ITA\_4b}</name>
    <detailedText>C_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>C\_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>15581</id>
@@ -81620,6 +81947,7 @@
    <bookmark>false</bookmark>
    <name>M_{ITA\_4b}</name>
    <detailedText>M_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>M\_ITA&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>15640</id>
@@ -81717,6 +82045,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ITA\_4b}</name>
    <detailedText>Y_ITA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_ITA&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>15664</id>
@@ -81877,6 +82206,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ITA\_4\_slope}</name>
    <detailedText>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y_ITA&#0032;per&#0032;unit&#0032;of&#0032;Y_ITA</detailedText>
+   <tooltip>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y\_ITA&#0032;per&#0032;unit&#0032;of&#0032;Y\_ITA</tooltip>
   </Item>
   <Item>
    <id>15706</id>
@@ -81990,6 +82320,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ITA\_gap}</name>
    <detailedText>Should&#0032;be&#0032;zero:&#0032;Y_ITA&#0032;less&#0032;its&#0032;own&#0032;equation</detailedText>
+   <tooltip>Should&#0032;be&#0032;zero:&#0032;Y\_ITA&#0032;less&#0032;its&#0032;own&#0032;equation</tooltip>
   </Item>
   <Item>
    <id>15734</id>
@@ -82312,6 +82643,7 @@
    <bookmark>false</bookmark>
    <name>C_{ESP\_1a}</name>
    <detailedText>C_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>C\_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>15819</id>
@@ -82537,6 +82869,7 @@
    <bookmark>false</bookmark>
    <name>M_{ESP\_1a}</name>
    <detailedText>M_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>M\_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>15878</id>
@@ -82634,6 +82967,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ESP\_1a}</name>
    <detailedText>Y_ESP&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_ESP&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>15902</id>
@@ -82699,6 +83033,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ESP\_1\_try}</name>
    <detailedText>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>15917</id>
@@ -83020,6 +83355,7 @@
    <bookmark>false</bookmark>
    <name>C_{ESP\_1b}</name>
    <detailedText>C_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>C\_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>16002</id>
@@ -83244,6 +83580,7 @@
    <bookmark>false</bookmark>
    <name>M_{ESP\_1b}</name>
    <detailedText>M_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>M\_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>16061</id>
@@ -83341,6 +83678,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ESP\_1b}</name>
    <detailedText>Y_ESP&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_ESP&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>16085</id>
@@ -83502,6 +83840,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ESP\_1\_slope}</name>
    <detailedText>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y_ESP&#0032;per&#0032;unit&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y\_ESP&#0032;per&#0032;unit&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>16127</id>
@@ -83633,6 +83972,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ESP\_1}</name>
    <detailedText>Improved&#0032;value&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>Improved&#0032;value&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>16161</id>
@@ -83954,6 +84294,7 @@
    <bookmark>false</bookmark>
    <name>C_{ESP\_2a}</name>
    <detailedText>C_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>C\_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>16246</id>
@@ -84178,6 +84519,7 @@
    <bookmark>false</bookmark>
    <name>M_{ESP\_2a}</name>
    <detailedText>M_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>M\_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>16305</id>
@@ -84275,6 +84617,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ESP\_2a}</name>
    <detailedText>Y_ESP&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_ESP&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>16329</id>
@@ -84339,6 +84682,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ESP\_2\_try}</name>
    <detailedText>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>16344</id>
@@ -84660,6 +85004,7 @@
    <bookmark>false</bookmark>
    <name>C_{ESP\_2b}</name>
    <detailedText>C_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>C\_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>16429</id>
@@ -84884,6 +85229,7 @@
    <bookmark>false</bookmark>
    <name>M_{ESP\_2b}</name>
    <detailedText>M_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>M\_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>16488</id>
@@ -84981,6 +85327,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ESP\_2b}</name>
    <detailedText>Y_ESP&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_ESP&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>16512</id>
@@ -85141,6 +85488,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ESP\_2\_slope}</name>
    <detailedText>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y_ESP&#0032;per&#0032;unit&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y\_ESP&#0032;per&#0032;unit&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>16554</id>
@@ -85270,6 +85618,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ESP\_2}</name>
    <detailedText>Improved&#0032;value&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>Improved&#0032;value&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>16588</id>
@@ -85591,6 +85940,7 @@
    <bookmark>false</bookmark>
    <name>C_{ESP\_3a}</name>
    <detailedText>C_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>C\_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>16673</id>
@@ -85815,6 +86165,7 @@
    <bookmark>false</bookmark>
    <name>M_{ESP\_3a}</name>
    <detailedText>M_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>M\_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>16732</id>
@@ -85912,6 +86263,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ESP\_3a}</name>
    <detailedText>Y_ESP&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_ESP&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>16756</id>
@@ -85976,6 +86328,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ESP\_3\_try}</name>
    <detailedText>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>16771</id>
@@ -86297,6 +86650,7 @@
    <bookmark>false</bookmark>
    <name>C_{ESP\_3b}</name>
    <detailedText>C_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>C\_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>16856</id>
@@ -86521,6 +86875,7 @@
    <bookmark>false</bookmark>
    <name>M_{ESP\_3b}</name>
    <detailedText>M_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>M\_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>16915</id>
@@ -86618,6 +86973,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ESP\_3b}</name>
    <detailedText>Y_ESP&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_ESP&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>16939</id>
@@ -86778,6 +87134,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ESP\_3\_slope}</name>
    <detailedText>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y_ESP&#0032;per&#0032;unit&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y\_ESP&#0032;per&#0032;unit&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>16981</id>
@@ -86907,6 +87264,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ESP\_3}</name>
    <detailedText>Improved&#0032;value&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>Improved&#0032;value&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>17015</id>
@@ -87228,6 +87586,7 @@
    <bookmark>false</bookmark>
    <name>C_{ESP\_4a}</name>
    <detailedText>C_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>C\_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>17100</id>
@@ -87452,6 +87811,7 @@
    <bookmark>false</bookmark>
    <name>M_{ESP\_4a}</name>
    <detailedText>M_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>M\_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>17159</id>
@@ -87549,6 +87909,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ESP\_4a}</name>
    <detailedText>Y_ESP&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_ESP&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>17183</id>
@@ -87613,6 +87974,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ESP\_4\_try}</name>
    <detailedText>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>A&#0032;nearby&#0032;trial&#0032;value&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>17198</id>
@@ -87934,6 +88296,7 @@
    <bookmark>false</bookmark>
    <name>C_{ESP\_4b}</name>
    <detailedText>C_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>C\_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>17283</id>
@@ -88158,6 +88521,7 @@
    <bookmark>false</bookmark>
    <name>M_{ESP\_4b}</name>
    <detailedText>M_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>M\_ESP&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>17342</id>
@@ -88255,6 +88619,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ESP\_4b}</name>
    <detailedText>Y_ESP&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y\_ESP&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>17366</id>
@@ -88415,6 +88780,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ESP\_4\_slope}</name>
    <detailedText>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y_ESP&#0032;per&#0032;unit&#0032;of&#0032;Y_ESP</detailedText>
+   <tooltip>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y\_ESP&#0032;per&#0032;unit&#0032;of&#0032;Y\_ESP</tooltip>
   </Item>
   <Item>
    <id>17408</id>
@@ -88528,6 +88894,7 @@
    <bookmark>false</bookmark>
    <name>Y_{ESP\_gap}</name>
    <detailedText>Should&#0032;be&#0032;zero:&#0032;Y_ESP&#0032;less&#0032;its&#0032;own&#0032;equation</detailedText>
+   <tooltip>Should&#0032;be&#0032;zero:&#0032;Y\_ESP&#0032;less&#0032;its&#0032;own&#0032;equation</tooltip>
   </Item>
   <Item>
    <id>17436</id>
@@ -88671,6 +89038,7 @@
    <name>NFA_{DEU}</name>
    <init>0</init>
    <detailedText>Claims&#0032;on&#0032;the&#0032;rest&#0032;of&#0032;the&#0032;world&#0032;built&#0032;up&#0032;since&#0032;1995,&#0032;DEU</detailedText>
+   <tooltip>Claims&#0032;on&#0032;the&#0032;rest&#0032;of&#0032;the&#0032;world&#0032;built&#0032;up&#0032;since&#0032;1995,&#0032;DEU</tooltip>
   </Item>
   <Item>
    <id>17462</id>
@@ -88688,6 +89056,7 @@
    <name>NFA_{FRA}</name>
    <init>0</init>
    <detailedText>Claims&#0032;on&#0032;the&#0032;rest&#0032;of&#0032;the&#0032;world&#0032;built&#0032;up&#0032;since&#0032;1995,&#0032;FRA</detailedText>
+   <tooltip>Claims&#0032;on&#0032;the&#0032;rest&#0032;of&#0032;the&#0032;world&#0032;built&#0032;up&#0032;since&#0032;1995,&#0032;FRA</tooltip>
   </Item>
   <Item>
    <id>17465</id>
@@ -88705,6 +89074,7 @@
    <name>NFA_{ITA}</name>
    <init>0</init>
    <detailedText>Claims&#0032;on&#0032;the&#0032;rest&#0032;of&#0032;the&#0032;world&#0032;built&#0032;up&#0032;since&#0032;1995,&#0032;ITA</detailedText>
+   <tooltip>Claims&#0032;on&#0032;the&#0032;rest&#0032;of&#0032;the&#0032;world&#0032;built&#0032;up&#0032;since&#0032;1995,&#0032;ITA</tooltip>
   </Item>
   <Item>
    <id>17468</id>
@@ -88722,6 +89092,7 @@
    <name>NFA_{ESP}</name>
    <init>0</init>
    <detailedText>Claims&#0032;on&#0032;the&#0032;rest&#0032;of&#0032;the&#0032;world&#0032;built&#0032;up&#0032;since&#0032;1995,&#0032;ESP</detailedText>
+   <tooltip>Claims&#0032;on&#0032;the&#0032;rest&#0032;of&#0032;the&#0032;world&#0032;built&#0032;up&#0032;since&#0032;1995,&#0032;ESP</tooltip>
   </Item>
  </items>
  <groups></groups>
@@ -88798,7 +89169,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Four&#0032;euro&#0032;economies</detailedText>
-   <tooltip>On&#0032;this&#0032;tab:&#0032;title</tooltip>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;it&#0032;shows</tooltip>
   </Item>
   <Item>
    <id>17472</id>
@@ -88812,7 +89183,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>One&#0032;equation&#0032;set&#0032;written&#0032;once&#0032;and&#0032;repeated&#0032;for&#0032;four&#0010;countries,&#0032;each&#0032;estimated&#0032;on&#0032;its&#0032;own&#0032;data&#0032;and&#0032;each&#0010;with&#0032;its&#0032;own&#0032;balanced&#0032;table&#0032;of&#0032;claims&#0032;on&#0032;the&#0032;rest&#0032;of&#0010;the&#0032;world.</detailedText>
-   <tooltip>On&#0032;this&#0032;tab:&#0032;about</tooltip>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;the&#0032;model&#0032;is&#0032;about</tooltip>
   </Item>
  </publicationItems>
  <publicationTabs>

@@ -456,7 +456,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Model&#0032;SIM</detailedText>
-   <tooltip>The&#0032;simplest&#0032;model&#0032;in&#0032;Godley&#0032;and&#0032;Lavoie.&#0032;Government&#0032;spending&#0032;of&#0032;20&#0032;starts&#0032;in&#0032;period&#0032;2.</tooltip>
+   <tooltip>The&#0032;simplest&#0032;model&#0032;in&#0032;Godley&#0032;and&#0032;Lavoie.&#0032;Government&#0032;spending&#0032;&#0010;of&#0032;20&#0032;starts&#0032;in&#0032;period&#0032;2.</tooltip>
   </Item>
   <Item>
    <id>1</id>
@@ -470,7 +470,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Start&#0032;here</detailedText>
-   <tooltip>Start&#0032;here</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model</tooltip>
   </Item>
   <Item>
    <id>2</id>
@@ -484,7 +484,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>The&#0032;simplest&#0032;model&#0032;in&#0032;Godley&#0032;and&#0032;Lavoie.&#0010;Government&#0032;spending&#0032;of&#0032;20&#0032;starts&#0032;in&#0032;period&#0010;2.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;about</tooltip>
+   <tooltip>What&#0032;this&#0032;model&#0032;is&#0032;about</tooltip>
   </Item>
   <Item>
    <id>3</id>
@@ -498,7 +498,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>1.&#0032;Press&#0032;Play&#0032;in&#0032;the&#0032;toolbar.&#0032;The&#0032;model&#0010;runs&#0032;from&#0032;period&#0032;1&#0032;to&#0032;101,&#0032;and&#0032;the&#0032;plots&#0010;fill&#0032;in&#0032;as&#0032;it&#0032;goes.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>4</id>
@@ -512,7 +512,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>2.&#0032;Read&#0032;the&#0032;3&#0032;sections&#0032;in&#0032;order:&#0032;down&#0032;each&#0010;column,&#0032;then&#0032;on&#0032;to&#0032;the&#0032;next.&#0032;The&#0032;Bookmarks&#0010;menu&#0032;jumps&#0032;to&#0032;each&#0032;one.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>5</id>
@@ -526,7 +526,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>3.&#0032;The&#0032;Dashboard&#0032;tab&#0032;has&#0032;the&#0032;plots&#0032;again,&#0010;on&#0032;a&#0032;page&#0032;of&#0032;their&#0032;own.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>6</id>
@@ -540,7 +540,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>4.&#0032;A&#0032;blue&#0032;box&#0032;with&#0032;a&#0032;dot&#0032;is&#0032;a&#0032;setting.&#0010;Drag&#0032;the&#0032;dot,&#0032;then&#0032;press&#0032;Reset&#0032;and&#0032;Play&#0032;to&#0010;see&#0032;what&#0032;changes.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>7</id>
@@ -554,7 +554,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>5.&#0032;A&#0032;red&#0032;box&#0032;is&#0032;calculated.&#0032;A&#0032;name&#0032;that&#0010;appears&#0032;in&#0032;several&#0032;places&#0032;is&#0032;the&#0032;same&#0010;variable&#0032;everywhere.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>8</id>
@@ -568,7 +568,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>6.&#0032;In&#0032;a&#0032;table,&#0032;each&#0032;column&#0032;is&#0032;a&#0032;balance&#0010;and&#0032;each&#0032;row&#0032;is&#0032;something&#0032;that&#0032;changes&#0032;it.&#0010;A&#0032;row&#0032;balances&#0032;when&#0032;its&#0032;last&#0032;cell&#0032;is&#0032;0.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>9</id>
@@ -582,7 +582,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>7.&#0032;A&#0032;reinforcing&#0032;loop&#0032;makes&#0032;a&#0032;change&#0032;grow.&#0010;A&#0032;balancing&#0032;loop&#0032;works&#0032;against&#0032;it.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>10</id>
@@ -638,7 +638,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Plots</detailedText>
-   <tooltip>Start&#0032;here:&#0032;plots</tooltip>
+   <tooltip>What&#0032;the&#0032;model&#0032;does&#0032;over&#0032;time</tooltip>
   </Item>
   <Item>
    <id>14</id>
@@ -652,7 +652,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Model</detailedText>
-   <tooltip>Section</tooltip>
+   <tooltip>A&#0032;part&#0032;of&#0032;the&#0032;model</tooltip>
   </Item>
   <Item>
    <id>15</id>
@@ -779,6 +779,7 @@
     <step>0.008</step>
    </slider>
    <detailedText>Propensity&#0032;to&#0032;consume&#0032;out&#0032;of&#0032;wealth</detailedText>
+   <tooltip>Propensity&#0032;to&#0032;consume&#0032;out&#0032;of&#0032;wealth</tooltip>
   </Item>
   <Item>
    <id>23</id>
@@ -796,6 +797,7 @@
    <bookmark>false</bookmark>
    <name>C_{at0}</name>
    <detailedText>C&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y</detailedText>
+   <tooltip>C&#0032;at&#0032;trial&#0032;values&#0032;of&#0032;Y</tooltip>
   </Item>
   <Item>
    <id>26</id>
@@ -829,6 +831,7 @@
    <bookmark>false</bookmark>
    <name>G</name>
    <detailedText>Government&#0032;spending</detailedText>
+   <tooltip>Government&#0032;spending</tooltip>
   </Item>
   <Item>
    <id>33</id>
@@ -896,6 +899,7 @@
    <name>clock</name>
    <init>0</init>
    <detailedText>Periods&#0032;since&#0032;the&#0032;start</detailedText>
+   <tooltip>Periods&#0032;since&#0032;the&#0032;start</tooltip>
   </Item>
   <Item>
    <id>49</id>
@@ -950,6 +954,7 @@
     <step>0.4</step>
    </slider>
    <detailedText>Government&#0032;spending&#0032;from&#0032;period&#0032;2</detailedText>
+   <tooltip>Government&#0032;spending&#0032;from&#0032;period&#0032;2</tooltip>
   </Item>
   <Item>
    <id>55</id>
@@ -982,6 +987,7 @@
    <bookmark>false</bookmark>
    <name>Y_{at0}</name>
    <detailedText>Y&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</detailedText>
+   <tooltip>Y&#0032;implied&#0032;by&#0032;the&#0032;trial&#0032;values</tooltip>
   </Item>
   <Item>
    <id>60</id>
@@ -1031,6 +1037,7 @@
    <bookmark>false</bookmark>
    <name>Y</name>
    <detailedText>Output</detailedText>
+   <tooltip>Output</tooltip>
   </Item>
   <Item>
    <id>70</id>
@@ -1071,6 +1078,7 @@
     <step>0.004</step>
    </slider>
    <detailedText>Tax&#0032;rate</detailedText>
+   <tooltip>Tax&#0032;rate</tooltip>
   </Item>
   <Item>
    <id>76</id>
@@ -1088,6 +1096,7 @@
    <bookmark>false</bookmark>
    <name>T</name>
    <detailedText>Taxes</detailedText>
+   <tooltip>Taxes</tooltip>
   </Item>
   <Item>
    <id>79</id>
@@ -1105,6 +1114,7 @@
    <name>H_h</name>
    <init>0</init>
    <detailedText>Household&#0032;money</detailedText>
+   <tooltip>Household&#0032;money</tooltip>
   </Item>
   <Item>
    <id>81</id>
@@ -1118,7 +1128,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>&lt;&#0032;-&#0032;-&#0032;-&#0032;&#0032;takes&#0032;from&#0032;H_h&#0032;&#0032;-&#0032;-&#0032;-</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;how&#0032;the&#0032;change&#0032;is&#0032;passed&#0032;on</tooltip>
   </Item>
   <Item>
    <id>102</id>
@@ -1132,7 +1142,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Loop&#0032;1</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;H_h&#0032;-&gt;&#0032;C_at0&#0032;-&gt;&#0032;Y_at0&#0032;-&gt;&#0032;Y&#0032;-&gt;&#0032;T&#0032;-&gt;&#0032;H_h</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;H\_h&#0032;→&#0032;C\_{at0}&#0032;→&#0032;Y\_{at0}&#0032;→&#0032;Y&#0032;→&#0032;T&#0032;→&#0032;H\_h</tooltip>
   </Item>
   <Item>
    <id>103</id>
@@ -1146,7 +1156,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Balancing:&#0032;a&#0032;change&#0032;is&#0032;pushed&#0032;back</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;H_h&#0032;-&gt;&#0032;C_at0&#0032;-&gt;&#0032;Y_at0&#0032;-&gt;&#0032;Y&#0032;-&gt;&#0032;T&#0032;-&gt;&#0032;H_h</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;H\_h&#0032;→&#0032;C\_{at0}&#0032;→&#0032;Y\_{at0}&#0032;→&#0032;Y&#0032;→&#0032;T&#0032;→&#0032;H\_h</tooltip>
   </Item>
   <Item>
    <id>104</id>
@@ -1160,7 +1170,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>H_h&#0032;up,&#0032;C_{at0}&#0032;up,&#0032;Y_{at0}&#0032;up,&#0032;Y&#0032;up,&#0032;T&#0032;up,&#0032;H_h&#0032;down</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;H_h&#0032;-&gt;&#0032;C_at0&#0032;-&gt;&#0032;Y_at0&#0032;-&gt;&#0032;Y&#0032;-&gt;&#0032;T&#0032;-&gt;&#0032;H_h</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;H\_h&#0032;→&#0032;C\_{at0}&#0032;→&#0032;Y\_{at0}&#0032;→&#0032;Y&#0032;→&#0032;T&#0032;→&#0032;H\_h</tooltip>
   </Item>
   <Item>
    <id>105</id>
@@ -1174,7 +1184,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>106</id>
@@ -1188,7 +1198,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>107</id>
@@ -1202,7 +1212,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>108</id>
@@ -1216,7 +1226,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>109</id>
@@ -1230,7 +1240,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲&#0032;start</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>110</id>
@@ -1244,7 +1254,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>G&#0032;=&#0032;0&#0032;if&#0032;t&#0032;&lt;&#0032;2,&#0032;otherwise&#0032;G_0&#0010;Government&#0032;spending</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;G</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;G</tooltip>
   </Item>
   <Item>
    <id>111</id>
@@ -1258,7 +1268,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Y&#0032;=&#0032;C&#0032;+&#0032;G&#0010;Output</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;Y</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Y</tooltip>
   </Item>
   <Item>
    <id>112</id>
@@ -1272,7 +1282,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>T&#0032;=&#0032;{\theta}&#0032;×&#0032;Y&#0010;Taxes</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;T</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;T</tooltip>
   </Item>
   <Item>
    <id>113</id>
@@ -1286,7 +1296,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>YD&#0032;=&#0032;Y&#0032;-&#0032;T&#0010;Disposable&#0032;income</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;YD</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;YD</tooltip>
   </Item>
   <Item>
    <id>114</id>
@@ -1352,6 +1362,7 @@
    <bookmark>false</bookmark>
    <name>YD</name>
    <detailedText>Disposable&#0032;income</detailedText>
+   <tooltip>Disposable&#0032;income</tooltip>
   </Item>
   <Item>
    <id>130</id>
@@ -1365,7 +1376,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>C&#0032;=&#0032;\alpha_1&#0032;×&#0032;YD&#0032;+&#0032;\alpha_2&#0032;×&#0032;H_h(-1)&#0010;Consumption</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;C</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;C</tooltip>
   </Item>
   <Item>
    <id>131</id>
@@ -1390,6 +1401,7 @@
     <step>0.012</step>
    </slider>
    <detailedText>Propensity&#0032;to&#0032;consume&#0032;out&#0032;of&#0032;income</detailedText>
+   <tooltip>Propensity&#0032;to&#0032;consume&#0032;out&#0032;of&#0032;income</tooltip>
   </Item>
   <Item>
    <id>133</id>
@@ -1510,6 +1522,7 @@
    <bookmark>false</bookmark>
    <name>C</name>
    <detailedText>Consumption</detailedText>
+   <tooltip>Consumption</tooltip>
   </Item>
   <Item>
    <id>162</id>
@@ -1523,7 +1536,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Timing</detailedText>
-   <tooltip>Section</tooltip>
+   <tooltip>A&#0032;part&#0032;of&#0032;the&#0032;model</tooltip>
   </Item>
   <Item>
    <id>163</id>
@@ -1537,7 +1550,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Values&#0032;from&#0032;earlier&#0032;periods,&#0032;closing&#0032;balances&#0032;and&#0032;the&#0032;clock.</detailedText>
-   <tooltip>Section&#0032;note</tooltip>
+   <tooltip>What&#0032;this&#0032;part&#0032;of&#0032;the&#0032;model&#0032;does</tooltip>
   </Item>
   <Item>
    <id>164</id>
@@ -1586,6 +1599,7 @@
     <int>170</int>
    </ports>
    <bookmark>false</bookmark>
+   <tooltip>Periods&#0032;since&#0032;the&#0032;start</tooltip>
    <intVar>166</intVar>
   </Item>
   <Item>
@@ -1600,7 +1614,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Solver</detailedText>
-   <tooltip>Section</tooltip>
+   <tooltip>A&#0032;part&#0032;of&#0032;the&#0032;model</tooltip>
   </Item>
   <Item>
    <id>174</id>
@@ -1614,7 +1628,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Finds&#0032;the&#0032;values&#0032;that&#0032;satisfy&#0032;equations&#0032;which&#0032;depend&#0032;on&#0032;each&#0032;other&#0032;in&#0032;the&#0032;same&#0032;period.</detailedText>
-   <tooltip>Section&#0032;note</tooltip>
+   <tooltip>What&#0032;this&#0032;part&#0032;of&#0032;the&#0032;model&#0032;does</tooltip>
   </Item>
   <Item>
    <id>175</id>
@@ -1655,6 +1669,7 @@
    <bookmark>false</bookmark>
    <name>T_{per\_Y}</name>
    <detailedText>Change&#0032;in&#0032;T&#0032;per&#0032;unit&#0032;of&#0032;Y</detailedText>
+   <tooltip>Change&#0032;in&#0032;T&#0032;per&#0032;unit&#0032;of&#0032;Y</tooltip>
   </Item>
   <Item>
    <id>181</id>
@@ -1719,6 +1734,7 @@
    <bookmark>false</bookmark>
    <name>YD_{per\_Y}</name>
    <detailedText>Change&#0032;in&#0032;YD&#0032;per&#0032;unit&#0032;of&#0032;Y</detailedText>
+   <tooltip>Change&#0032;in&#0032;YD&#0032;per&#0032;unit&#0032;of&#0032;Y</tooltip>
   </Item>
   <Item>
    <id>196</id>
@@ -1791,6 +1807,7 @@
    <bookmark>false</bookmark>
    <name>C_{per\_Y}</name>
    <detailedText>Change&#0032;in&#0032;C&#0032;per&#0032;unit&#0032;of&#0032;Y</detailedText>
+   <tooltip>Change&#0032;in&#0032;C&#0032;per&#0032;unit&#0032;of&#0032;Y</tooltip>
   </Item>
   <Item>
    <id>211</id>
@@ -1855,6 +1872,7 @@
    <bookmark>false</bookmark>
    <name>Y_{1\_slope}</name>
    <detailedText>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y&#0032;per&#0032;unit&#0032;of&#0032;Y</detailedText>
+   <tooltip>Change&#0032;in&#0032;the&#0032;error&#0032;of&#0032;Y&#0032;per&#0032;unit&#0032;of&#0032;Y</tooltip>
   </Item>
   <Item>
    <id>226</id>
@@ -1936,6 +1954,7 @@
    <bookmark>false</bookmark>
    <name>Y_{gap}</name>
    <detailedText>Should&#0032;be&#0032;zero:&#0032;Y&#0032;less&#0032;its&#0032;own&#0032;equation</detailedText>
+   <tooltip>Should&#0032;be&#0032;zero:&#0032;Y&#0032;less&#0032;its&#0032;own&#0032;equation</tooltip>
   </Item>
   <Item>
    <id>246</id>
@@ -2158,7 +2177,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Model&#0032;SIM</detailedText>
-   <tooltip>On&#0032;this&#0032;tab:&#0032;title</tooltip>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;it&#0032;shows</tooltip>
   </Item>
   <Item>
    <id>278</id>
@@ -2172,7 +2191,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>The&#0032;simplest&#0032;model&#0032;in&#0032;Godley&#0032;and&#0032;Lavoie.&#0032;Government&#0010;spending&#0032;of&#0032;20&#0032;starts&#0032;in&#0032;period&#0032;2.</detailedText>
-   <tooltip>On&#0032;this&#0032;tab:&#0032;about</tooltip>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;the&#0032;model&#0032;is&#0032;about</tooltip>
   </Item>
  </publicationItems>
  <publicationTabs>
