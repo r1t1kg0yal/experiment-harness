@@ -976,24 +976,27 @@
   </Wire>
   <Wire>
    <tooltip>Debt&#0032;/&#0032;output</tooltip>
-   <id>318</id>
-   <from>316</from>
-   <to>299</to>
+   <id>319</id>
+   <from>317</from>
+   <to>300</to>
   </Wire>
   <Wire>
-   <id>322</id>
-   <from>320</from>
-   <to>303</to>
+   <tooltip>Bond&#0032;yield</tooltip>
+   <id>323</id>
+   <from>321</from>
+   <to>304</to>
   </Wire>
   <Wire>
-   <id>349</id>
-   <from>347</from>
-   <to>330</to>
+   <tooltip>Output</tooltip>
+   <id>351</id>
+   <from>349</from>
+   <to>332</to>
   </Wire>
   <Wire>
-   <id>353</id>
-   <from>351</from>
-   <to>334</to>
+   <tooltip>Bank&#0032;capital</tooltip>
+   <id>355</id>
+   <from>353</from>
+   <to>336</to>
   </Wire>
  </wires>
  <items>
@@ -1211,7 +1214,8 @@
    <bookmark>false</bookmark>
    <name>B</name>
    <init>110</init>
-   <tooltip>Public&#0032;debt</tooltip>
+   <detailedText>What&#0032;the&#0032;government&#0032;owes</detailedText>
+   <tooltip>Public&#0032;debt:&#0032;What&#0032;the&#0032;government&#0032;owes</tooltip>
   </Item>
   <Item>
    <id>20</id>
@@ -1228,7 +1232,8 @@
    </ports>
    <bookmark>false</bookmark>
    <name>Int</name>
-   <tooltip>Interest&#0032;bill</tooltip>
+   <detailedText>Interest&#0032;the&#0032;government&#0032;pays&#0032;each&#0032;year</detailedText>
+   <tooltip>Interest&#0032;bill:&#0032;Interest&#0032;the&#0032;government&#0032;pays&#0032;each&#0032;year</tooltip>
   </Item>
   <Item>
    <id>23</id>
@@ -1284,8 +1289,8 @@
     <max>0.5</max>
     <step>0.002</step>
    </slider>
-   <detailedText>Tax&#0032;share&#0032;of&#0032;output</detailedText>
-   <tooltip>Tax&#0032;share&#0032;of&#0032;output</tooltip>
+   <detailedText>Taxes&#0032;as&#0032;a&#0032;share&#0032;of&#0032;output</detailedText>
+   <tooltip>Tax&#0032;share:&#0032;Taxes&#0032;as&#0032;a&#0032;share&#0032;of&#0032;output</tooltip>
   </Item>
   <Item>
    <id>33</id>
@@ -1303,7 +1308,8 @@
    <bookmark>false</bookmark>
    <name>Y</name>
    <init>100</init>
-   <tooltip>Output</tooltip>
+   <detailedText>What&#0032;the&#0032;economy&#0032;produces&#0032;in&#0032;a&#0032;year</detailedText>
+   <tooltip>Output:&#0032;What&#0032;the&#0032;economy&#0032;produces&#0032;in&#0032;a&#0032;year</tooltip>
   </Item>
   <Item>
    <id>36</id>
@@ -1320,7 +1326,8 @@
    </ports>
    <bookmark>false</bookmark>
    <name>Def</name>
-   <tooltip>Deficit</tooltip>
+   <detailedText>Public&#0032;spending&#0032;and&#0032;interest&#0032;less&#0032;taxes</detailedText>
+   <tooltip>Deficit:&#0032;Public&#0032;spending&#0032;and&#0032;interest&#0032;less&#0032;taxes</tooltip>
   </Item>
   <Item>
    <id>39</id>
@@ -1354,7 +1361,7 @@
     <int>43</int>
    </ports>
    <bookmark>false</bookmark>
-   <tooltip>Public&#0032;debt&#0010;d&#0032;B&#0032;/&#0032;dt&#0032;=&#0032;Def</tooltip>
+   <tooltip>Public&#0032;debt:&#0032;What&#0032;the&#0032;government&#0032;owes&#0010;d&#0032;B&#0032;/&#0032;dt&#0032;=&#0032;Def</tooltip>
    <intVar>39</intVar>
   </Item>
   <Item>
@@ -1388,7 +1395,8 @@
    </ports>
    <bookmark>false</bookmark>
    <name>b_Y</name>
-   <tooltip>Debt&#0032;to&#0032;output</tooltip>
+   <detailedText>Public&#0032;debt&#0032;in&#0032;years&#0032;of&#0032;output</detailedText>
+   <tooltip>Debt&#0032;to&#0032;output:&#0032;Public&#0032;debt&#0032;in&#0032;years&#0032;of&#0032;output</tooltip>
   </Item>
   <Item>
    <id>52</id>
@@ -1460,7 +1468,7 @@
     <step>0.002</step>
    </slider>
    <detailedText>Rise&#0032;in&#0032;the&#0032;yield&#0032;for&#0032;each&#0032;unit&#0032;of&#0032;debt&#0032;to&#0032;output</detailedText>
-   <tooltip>Rise&#0032;in&#0032;the&#0032;yield&#0032;for&#0032;each&#0032;unit&#0032;of&#0032;debt&#0032;to&#0032;output</tooltip>
+   <tooltip>Risk&#0032;premium:&#0032;Rise&#0032;in&#0032;the&#0032;yield&#0032;for&#0032;each&#0032;unit&#0032;of&#0032;debt&#0032;to&#0032;&#0010;output</tooltip>
   </Item>
   <Item>
    <id>64</id>
@@ -1500,8 +1508,8 @@
     <max>0.08</max>
     <step>0.0008</step>
    </slider>
-   <detailedText>Bond&#0032;yield&#0032;at&#0032;normal&#0032;debt</detailedText>
-   <tooltip>Bond&#0032;yield&#0032;at&#0032;normal&#0032;debt</tooltip>
+   <detailedText>Yield&#0032;when&#0032;public&#0032;debt&#0032;equals&#0032;a&#0032;year&#0032;of&#0032;output</detailedText>
+   <tooltip>Normal&#0032;bond&#0032;yield:&#0032;Yield&#0032;when&#0032;public&#0032;debt&#0032;equals&#0032;a&#0032;year&#0032;of&#0032;&#0010;output</tooltip>
   </Item>
   <Item>
    <id>70</id>
@@ -1518,7 +1526,8 @@
    </ports>
    <bookmark>false</bookmark>
    <name>r_B</name>
-   <tooltip>Bond&#0032;yield</tooltip>
+   <detailedText>Interest&#0032;rate&#0032;the&#0032;government&#0032;pays</detailedText>
+   <tooltip>Bond&#0032;yield:&#0032;Interest&#0032;rate&#0032;the&#0032;government&#0032;pays</tooltip>
   </Item>
   <Item>
    <id>73</id>
@@ -1598,7 +1607,7 @@
     <step>3</step>
    </slider>
    <detailedText>Bank&#0032;capital&#0032;lost&#0032;for&#0032;each&#0032;unit&#0032;rise&#0032;in&#0032;the&#0032;yield</detailedText>
-   <tooltip>Bank&#0032;capital&#0032;lost&#0032;for&#0032;each&#0032;unit&#0032;rise&#0032;in&#0032;the&#0032;yield</tooltip>
+   <tooltip>Bond&#0032;losses:&#0032;Bank&#0032;capital&#0032;lost&#0032;for&#0032;each&#0032;unit&#0032;rise&#0032;in&#0032;the&#0032;&#0010;yield</tooltip>
   </Item>
   <Item>
    <id>85</id>
@@ -1638,8 +1647,8 @@
     <max>20</max>
     <step>0.15</step>
    </slider>
-   <detailedText>Normal&#0032;bank&#0032;capital</detailedText>
-   <tooltip>Normal&#0032;bank&#0032;capital</tooltip>
+   <detailedText>What&#0032;banks&#0032;own&#0032;beyond&#0032;what&#0032;they&#0032;owe&#0032;when&#0032;the&#0032;yield&#0032;is&#0032;normal</detailedText>
+   <tooltip>Normal&#0032;bank&#0032;capital:&#0032;What&#0032;banks&#0032;own&#0032;beyond&#0032;what&#0032;they&#0032;owe&#0032;&#0010;when&#0032;the&#0032;yield&#0032;is&#0032;normal</tooltip>
   </Item>
   <Item>
    <id>91</id>
@@ -1656,7 +1665,8 @@
    </ports>
    <bookmark>false</bookmark>
    <name>Cap</name>
-   <tooltip>Bank&#0032;capital</tooltip>
+   <detailedText>What&#0032;banks&#0032;own&#0032;beyond&#0032;what&#0032;they&#0032;owe.&#0032;It&#0032;falls&#0032;when&#0032;bonds&#0032;lose&#0032;value</detailedText>
+   <tooltip>Bank&#0032;capital:&#0032;What&#0032;banks&#0032;own&#0032;beyond&#0032;what&#0032;they&#0032;owe.&#0032;It&#0032;falls&#0032;&#0010;when&#0032;bonds&#0032;lose&#0032;value</tooltip>
   </Item>
   <Item>
    <id>94</id>
@@ -1736,7 +1746,7 @@
     <step>0.0002</step>
    </slider>
    <detailedText>Rise&#0032;in&#0032;the&#0032;loan&#0032;rate&#0032;for&#0032;each&#0032;unit&#0032;of&#0032;lost&#0032;capital</detailedText>
-   <tooltip>Rise&#0032;in&#0032;the&#0032;loan&#0032;rate&#0032;for&#0032;each&#0032;unit&#0032;of&#0032;lost&#0032;capital</tooltip>
+   <tooltip>Loan&#0032;rate&#0032;response:&#0032;Rise&#0032;in&#0032;the&#0032;loan&#0032;rate&#0032;for&#0032;each&#0032;unit&#0032;of&#0032;&#0010;lost&#0032;capital</tooltip>
   </Item>
   <Item>
    <id>106</id>
@@ -1776,8 +1786,8 @@
     <max>0.1</max>
     <step>0.0008</step>
    </slider>
-   <detailedText>Normal&#0032;loan&#0032;rate</detailedText>
-   <tooltip>Normal&#0032;loan&#0032;rate</tooltip>
+   <detailedText>Loan&#0032;rate&#0032;when&#0032;bank&#0032;capital&#0032;is&#0032;normal</detailedText>
+   <tooltip>Normal&#0032;loan&#0032;rate:&#0032;Loan&#0032;rate&#0032;when&#0032;bank&#0032;capital&#0032;is&#0032;normal</tooltip>
   </Item>
   <Item>
    <id>112</id>
@@ -1794,7 +1804,8 @@
    </ports>
    <bookmark>false</bookmark>
    <name>r_L</name>
-   <tooltip>Loan&#0032;rate</tooltip>
+   <detailedText>Interest&#0032;rate&#0032;on&#0032;bank&#0032;loans,&#0032;higher&#0032;when&#0032;banks&#0032;are&#0032;weak</detailedText>
+   <tooltip>Loan&#0032;rate:&#0032;Interest&#0032;rate&#0032;on&#0032;bank&#0032;loans,&#0032;higher&#0032;when&#0032;banks&#0032;&#0010;are&#0032;weak</tooltip>
   </Item>
   <Item>
    <id>115</id>
@@ -1874,7 +1885,7 @@
     <step>6</step>
    </slider>
    <detailedText>Output&#0032;lost&#0032;for&#0032;each&#0032;unit&#0032;rise&#0032;in&#0032;the&#0032;loan&#0032;rate</detailedText>
-   <tooltip>Output&#0032;lost&#0032;for&#0032;each&#0032;unit&#0032;rise&#0032;in&#0032;the&#0032;loan&#0032;rate</tooltip>
+   <tooltip>Effect&#0032;of&#0032;the&#0032;loan&#0032;rate:&#0032;Output&#0032;lost&#0032;for&#0032;each&#0032;unit&#0032;rise&#0032;in&#0032;&#0010;the&#0032;loan&#0032;rate</tooltip>
   </Item>
   <Item>
    <id>127</id>
@@ -1945,8 +1956,8 @@
     <max>2</max>
     <step>0.02</step>
    </slider>
-   <detailedText>Effect&#0032;of&#0032;public&#0032;spending&#0032;on&#0032;output</detailedText>
-   <tooltip>Effect&#0032;of&#0032;public&#0032;spending&#0032;on&#0032;output</tooltip>
+   <detailedText>Change&#0032;in&#0032;demand&#0032;for&#0032;each&#0032;unit&#0032;of&#0032;public&#0032;spending</detailedText>
+   <tooltip>Spending&#0032;multiplier:&#0032;Change&#0032;in&#0032;demand&#0032;for&#0032;each&#0032;unit&#0032;of&#0032;&#0010;public&#0032;spending</tooltip>
   </Item>
   <Item>
    <id>139</id>
@@ -2002,8 +2013,8 @@
     <max>45</max>
     <step>0.15</step>
    </slider>
-   <detailedText>Normal&#0032;public&#0032;spending</detailedText>
-   <tooltip>Normal&#0032;public&#0032;spending</tooltip>
+   <detailedText>Public&#0032;spending&#0032;each&#0032;year&#0032;before&#0032;any&#0032;cuts</detailedText>
+   <tooltip>Normal&#0032;public&#0032;spending:&#0032;Public&#0032;spending&#0032;each&#0032;year&#0032;before&#0032;any&#0032;&#0010;cuts</tooltip>
   </Item>
   <Item>
    <id>148</id>
@@ -2020,7 +2031,8 @@
    </ports>
    <bookmark>false</bookmark>
    <name>Y_d</name>
-   <tooltip>Demand</tooltip>
+   <detailedText>Output&#0032;that&#0032;would&#0032;meet&#0032;all&#0032;spending</detailedText>
+   <tooltip>Demand:&#0032;Output&#0032;that&#0032;would&#0032;meet&#0032;all&#0032;spending</tooltip>
   </Item>
   <Item>
    <id>151</id>
@@ -2093,8 +2105,8 @@
     <max>4</max>
     <step>0.0375</step>
    </slider>
-   <detailedText>Years&#0032;for&#0032;output&#0032;to&#0032;adjust</detailedText>
-   <tooltip>Years&#0032;for&#0032;output&#0032;to&#0032;adjust</tooltip>
+   <detailedText>Years&#0032;for&#0032;output&#0032;to&#0032;follow&#0032;demand</detailedText>
+   <tooltip>Output&#0032;adjustment&#0032;time:&#0032;Years&#0032;for&#0032;output&#0032;to&#0032;follow&#0032;demand</tooltip>
   </Item>
   <Item>
    <id>164</id>
@@ -2128,7 +2140,7 @@
     <int>168</int>
    </ports>
    <bookmark>false</bookmark>
-   <tooltip>Output&#0010;d&#0032;Y&#0032;/&#0032;dt&#0032;=&#0032;(Y_d&#0032;-&#0032;Y)&#0032;/&#0032;\tau_Y</tooltip>
+   <tooltip>Output:&#0032;What&#0032;the&#0032;economy&#0032;produces&#0032;in&#0032;a&#0032;year&#0010;d&#0032;Y&#0032;/&#0032;dt&#0032;=&#0032;(Y_d&#0032;-&#0032;Y)&#0032;/&#0032;\tau_Y</tooltip>
    <intVar>164</intVar>
   </Item>
   <Item>
@@ -2240,7 +2252,7 @@
     <step>0.02</step>
    </slider>
    <detailedText>Spending&#0032;cut&#0032;for&#0032;each&#0032;unit&#0032;rise&#0032;in&#0032;the&#0032;interest&#0032;bill</detailedText>
-   <tooltip>Spending&#0032;cut&#0032;for&#0032;each&#0032;unit&#0032;rise&#0032;in&#0032;the&#0032;interest&#0032;bill</tooltip>
+   <tooltip>Strength&#0032;of&#0032;cuts:&#0032;Spending&#0032;cut&#0032;for&#0032;each&#0032;unit&#0032;rise&#0032;in&#0032;the&#0032;&#0010;interest&#0032;bill</tooltip>
   </Item>
   <Item>
    <id>188</id>
@@ -2257,7 +2269,8 @@
    </ports>
    <bookmark>false</bookmark>
    <name>Cuts</name>
-   <tooltip>Spending&#0032;cuts</tooltip>
+   <detailedText>Public&#0032;spending&#0032;given&#0032;up&#0032;because&#0032;interest&#0032;is&#0032;above&#0032;normal</detailedText>
+   <tooltip>Spending&#0032;cuts:&#0032;Public&#0032;spending&#0032;given&#0032;up&#0032;because&#0032;interest&#0032;is&#0032;&#0010;above&#0032;normal</tooltip>
   </Item>
   <Item>
    <id>191</id>
@@ -2313,7 +2326,8 @@
    </ports>
    <bookmark>false</bookmark>
    <name>G</name>
-   <tooltip>Public&#0032;spending</tooltip>
+   <detailedText>What&#0032;the&#0032;government&#0032;spends&#0032;each&#0032;year,&#0032;without&#0032;interest</detailedText>
+   <tooltip>Public&#0032;spending:&#0032;What&#0032;the&#0032;government&#0032;spends&#0032;each&#0032;year,&#0032;&#0010;without&#0032;interest</tooltip>
   </Item>
   <Item>
    <id>261</id>
@@ -2598,105 +2612,105 @@
   <Item>
    <id>281</id>
    <type>Item</type>
-   <x>1563.5</x>
+   <x>1616.5</x>
    <y>944</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>103</width>
+   <width>209</width>
    <height>40</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>b_Y&#0032;=&#0032;B&#0032;/&#0032;Y&#0010;Debt&#0032;to&#0032;output</detailedText>
+   <detailedText>b_Y&#0032;=&#0032;B&#0032;/&#0032;Y&#0010;Public&#0032;debt&#0032;in&#0032;years&#0032;of&#0032;output</detailedText>
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;b_Y</tooltip>
   </Item>
   <Item>
    <id>282</id>
    <type>Item</type>
-   <x>1590</x>
+   <x>1631.5</x>
    <y>994.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>156</width>
+   <width>239</width>
    <height>40</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>r_B&#0032;=&#0032;r_n&#0032;+&#0032;risk&#0032;×&#0032;(b_Y&#0032;-&#0032;1)&#0010;Bond&#0032;yield</detailedText>
+   <detailedText>r_B&#0032;=&#0032;r_n&#0032;+&#0032;risk&#0032;×&#0032;(b_Y&#0032;-&#0032;1)&#0010;Interest&#0032;rate&#0032;the&#0032;government&#0032;pays</detailedText>
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;r_B</tooltip>
   </Item>
   <Item>
    <id>283</id>
    <type>Item</type>
-   <x>1552.5</x>
+   <x>1653</x>
    <y>1044.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>81</width>
+   <width>282</width>
    <height>40</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>Int&#0032;=&#0032;r_B&#0032;×&#0032;B&#0010;Interest&#0032;bill</detailedText>
+   <detailedText>Int&#0032;=&#0032;r_B&#0032;×&#0032;B&#0010;Interest&#0032;the&#0032;government&#0032;pays&#0032;each&#0032;year</detailedText>
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Int</tooltip>
   </Item>
   <Item>
    <id>284</id>
    <type>Item</type>
-   <x>1772</x>
-   <y>944</y>
+   <x>1652.5</x>
+   <y>1094.6</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>154</width>
+   <width>281</width>
    <height>40</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>Def&#0032;=&#0032;G&#0032;+&#0032;Int&#0032;-&#0032;tax&#0032;×&#0032;Y&#0010;Deficit</detailedText>
+   <detailedText>Def&#0032;=&#0032;G&#0032;+&#0032;Int&#0032;-&#0032;tax&#0032;×&#0032;Y&#0010;Public&#0032;spending&#0032;and&#0032;interest&#0032;less&#0032;taxes</detailedText>
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Def</tooltip>
   </Item>
   <Item>
    <id>285</id>
    <type>Item</type>
-   <x>1742.5</x>
-   <y>994.2</y>
+   <x>1610.5</x>
+   <y>1144.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>95</width>
+   <width>197</width>
    <height>40</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>d&#0032;B&#0032;/&#0032;dt&#0032;=&#0032;Def&#0010;Public&#0032;debt</detailedText>
+   <detailedText>d&#0032;B&#0032;/&#0032;dt&#0032;=&#0032;Def&#0010;What&#0032;the&#0032;government&#0032;owes</detailedText>
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;B</tooltip>
   </Item>
   <Item>
    <id>286</id>
    <type>Item</type>
-   <x>1788</x>
-   <y>1044.4</y>
+   <x>1724.5</x>
+   <y>1205</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>186</width>
-   <height>40</height>
+   <width>425</width>
+   <height>60</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>Cap&#0032;=&#0032;cap_n&#0032;-&#0032;dur&#0032;×&#0032;(r_B&#0032;-&#0032;r_n)&#0010;Bank&#0032;capital</detailedText>
+   <detailedText>Cap&#0032;=&#0032;cap_n&#0032;-&#0032;dur&#0032;×&#0032;(r_B&#0032;-&#0032;r_n)&#0010;What&#0032;banks&#0032;own&#0032;beyond&#0032;what&#0032;they&#0032;owe.&#0032;It&#0032;falls&#0032;when&#0032;bonds&#0010;lose&#0032;value</detailedText>
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Cap</tooltip>
   </Item>
   <Item>
    <id>287</id>
    <type>Item</type>
-   <x>1998.5</x>
+   <x>2165.5</x>
    <y>944</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>181</width>
+   <width>403</width>
    <height>40</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>r_L&#0032;=&#0032;r_{Ln}&#0032;+&#0032;q&#0032;×&#0032;(cap_n&#0032;-&#0032;Cap)&#0010;Loan&#0032;rate</detailedText>
+   <detailedText>r_L&#0032;=&#0032;r_{Ln}&#0032;+&#0032;q&#0032;×&#0032;(cap_n&#0032;-&#0032;Cap)&#0010;Interest&#0032;rate&#0032;on&#0032;bank&#0032;loans,&#0032;higher&#0032;when&#0032;banks&#0032;are&#0032;weak</detailedText>
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;r_L</tooltip>
   </Item>
   <Item>
    <id>288</id>
    <type>Item</type>
-   <x>2046.5</x>
+   <x>2102.5</x>
    <y>994.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -2704,62 +2718,75 @@
    <height>40</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>Y_d&#0032;=&#0032;100&#0032;+&#0032;m_G&#0032;×&#0032;(G&#0032;-&#0032;G_n)&#0032;-&#0032;b_L&#0032;×&#0032;(r_L&#0032;-&#0032;r_{Ln})&#0010;Demand</detailedText>
+   <detailedText>Y_d&#0032;=&#0032;100&#0032;+&#0032;m_G&#0032;×&#0032;(G&#0032;-&#0032;G_n)&#0032;-&#0032;b_L&#0032;×&#0032;(r_L&#0032;-&#0032;r_{Ln})&#0010;Output&#0032;that&#0032;would&#0032;meet&#0032;all&#0032;spending</detailedText>
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Y_d</tooltip>
   </Item>
   <Item>
    <id>289</id>
    <type>Item</type>
-   <x>1983.5</x>
+   <x>2099.5</x>
    <y>1044.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>151</width>
+   <width>271</width>
    <height>40</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>d&#0032;Y&#0032;/&#0032;dt&#0032;=&#0032;(Y_d&#0032;-&#0032;Y)&#0032;/&#0032;\tau_Y&#0010;Output</detailedText>
+   <detailedText>d&#0032;Y&#0032;/&#0032;dt&#0032;=&#0032;(Y_d&#0032;-&#0032;Y)&#0032;/&#0032;\tau_Y&#0010;What&#0032;the&#0032;economy&#0032;produces&#0032;in&#0032;a&#0032;year</detailedText>
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Y</tooltip>
   </Item>
   <Item>
    <id>290</id>
    <type>Item</type>
-   <x>2304.5</x>
-   <y>944</y>
+   <x>2175</x>
+   <y>1094.6</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>185</width>
+   <width>422</width>
    <height>40</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>Cuts&#0032;=&#0032;c_G&#0032;×&#0032;(Int&#0032;-&#0032;r_n&#0032;×&#0032;100)&#0010;Spending&#0032;cuts</detailedText>
+   <detailedText>Cuts&#0032;=&#0032;c_G&#0032;×&#0032;(Int&#0032;-&#0032;r_n&#0032;×&#0032;100)&#0010;Public&#0032;spending&#0032;given&#0032;up&#0032;because&#0032;interest&#0032;is&#0032;above&#0032;normal</detailedText>
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Cuts</tooltip>
   </Item>
   <Item>
    <id>291</id>
    <type>Item</type>
-   <x>2271.5</x>
-   <y>994.2</y>
+   <x>2164</x>
+   <y>1144.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>119</width>
+   <width>400</width>
    <height>40</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>G&#0032;=&#0032;G_n&#0032;-&#0032;Cuts&#0010;Public&#0032;spending</detailedText>
+   <detailedText>G&#0032;=&#0032;G_n&#0032;-&#0032;Cuts&#0010;What&#0032;the&#0032;government&#0032;spends&#0032;each&#0032;year,&#0032;without&#0032;interest</detailedText>
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;G</tooltip>
   </Item>
   <Item>
    <id>292</id>
+   <type>Item</type>
+   <x>621.5</x>
+   <y>164</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>455</width>
+   <height>20</height>
+   <ports></ports>
+   <bookmark>false</bookmark>
+   <detailedText>Debt&#0032;to&#0032;output&#0032;rises&#0032;year&#0032;after&#0032;year,&#0032;and&#0032;the&#0032;yield&#0032;doubles&#0032;with&#0032;it.</detailedText>
+   <tooltip>What&#0032;this&#0032;plot&#0032;shows:&#0032;Debt&#0032;and&#0032;yield</tooltip>
+  </Item>
+  <Item>
+   <id>293</id>
    <type>PlotWidget</type>
    <x>633</x>
-   <y>293.8</y>
+   <y>321.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>300</width>
    <height>200</height>
    <ports>
-    <int>293</int>
     <int>294</int>
     <int>295</int>
     <int>296</int>
@@ -2781,9 +2808,11 @@
     <int>312</int>
     <int>313</int>
     <int>314</int>
+    <int>315</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Debt&#0032;and&#0032;yield</name>
+   <tooltip>Debt&#0032;to&#0032;output&#0032;rises&#0032;year&#0032;after&#0032;year,&#0032;and&#0032;the&#0032;yield&#0032;doubles&#0032;&#0010;with&#0032;it.</tooltip>
    <grid>true</grid>
    <legend>boundingBox</legend>
    <plotType>line</plotType>
@@ -2876,49 +2905,61 @@
    </palette>
   </Item>
   <Item>
-   <id>315</id>
+   <id>316</id>
    <type>Variable:flow</type>
    <x>416</x>
-   <y>218.8</y>
+   <y>246.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>316</int>
     <int>317</int>
+    <int>318</int>
    </ports>
    <bookmark>false</bookmark>
    <name>b_Y</name>
   </Item>
   <Item>
-   <id>319</id>
+   <id>320</id>
    <type>Variable:flow</type>
    <x>850</x>
-   <y>218.8</y>
+   <y>246.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>320</int>
     <int>321</int>
+    <int>322</int>
    </ports>
    <bookmark>false</bookmark>
    <name>r_B</name>
   </Item>
   <Item>
-   <id>323</id>
+   <id>324</id>
+   <type>Item</type>
+   <x>1125</x>
+   <y>174</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>452</width>
+   <height>40</height>
+   <ports></ports>
+   <bookmark>false</bookmark>
+   <detailedText>Rising&#0032;yields&#0032;cost&#0032;banks&#0032;about&#0032;half&#0032;their&#0032;capital,&#0032;and&#0032;output&#0032;falls&#0010;with&#0032;it.</detailedText>
+   <tooltip>What&#0032;this&#0032;plot&#0032;shows:&#0032;Output&#0032;and&#0032;bank&#0032;capital</tooltip>
+  </Item>
+  <Item>
+   <id>325</id>
    <type>PlotWidget</type>
    <x>1129</x>
-   <y>293.8</y>
+   <y>341.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>300</width>
    <height>200</height>
    <ports>
-    <int>324</int>
-    <int>325</int>
     <int>326</int>
     <int>327</int>
     <int>328</int>
@@ -2939,9 +2980,12 @@
     <int>343</int>
     <int>344</int>
     <int>345</int>
+    <int>346</int>
+    <int>347</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Output&#0032;and&#0032;bank&#0032;capital</name>
+   <tooltip>Rising&#0032;yields&#0032;cost&#0032;banks&#0032;about&#0032;half&#0032;their&#0032;capital,&#0032;and&#0032;&#0010;output&#0032;falls&#0032;with&#0032;it.</tooltip>
    <grid>true</grid>
    <legend>boundingBox</legend>
    <plotType>line</plotType>
@@ -3034,34 +3078,34 @@
    </palette>
   </Item>
   <Item>
-   <id>346</id>
+   <id>348</id>
    <type>Variable:integral</type>
    <x>916.5</x>
-   <y>218.8</y>
+   <y>266.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>347</int>
-    <int>348</int>
+    <int>349</int>
+    <int>350</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Y</name>
    <init>100</init>
   </Item>
   <Item>
-   <id>350</id>
+   <id>352</id>
    <type>Variable:flow</type>
    <x>1350.5</x>
-   <y>218.8</y>
+   <y>266.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>351</int>
-    <int>352</int>
+    <int>353</int>
+    <int>354</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Cap</name>
@@ -3100,7 +3144,7 @@
  <conversions></conversions>
  <publicationItems>
   <Item>
-   <id>354</id>
+   <id>356</id>
    <type>Item</type>
    <x>201.6</x>
    <y>46</y>
@@ -3114,7 +3158,7 @@
    <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;it&#0032;shows</tooltip>
   </Item>
   <Item>
-   <id>355</id>
+   <id>357</id>
    <type>Item</type>
    <x>227</x>
    <y>124</y>
@@ -3133,7 +3177,7 @@
    <name>Dashboard</name>
    <items>
     <PublicationItem>
-     <item>292</item>
+     <item>293</item>
      <x>681.5</x>
      <y>283.8</y>
      <zoomX>1.45</zoomX>
@@ -3142,7 +3186,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>323</item>
+     <item>325</item>
      <x>1140.5</x>
      <y>283.8</y>
      <zoomX>1.45</zoomX>
@@ -3151,7 +3195,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>354</item>
+     <item>356</item>
      <x>201.6</x>
      <y>46</y>
      <zoomX>1</zoomX>
@@ -3160,7 +3204,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>355</item>
+     <item>357</item>
      <x>227</x>
      <y>124</y>
      <zoomX>1</zoomX>

@@ -28,36 +28,42 @@ parameters:
     range: [0.25, 10]
     unit: year
     category: Response to thin balances
+    short_description: Rebuilding time
     description: Years over which people aim to close the gap between the money they hold and want. Used in version 1
   m_min:
     default: 0.25
     range: [0.02, 0.5]
     unit: year
     category: Response to thin balances
+    short_description: Hard minimum
     description: Least money people will hold, in years of their own spending. Used in version 2. They start with 0.5 years
   adapt:
     default: 0
     range: [0, 2]
     unit: 1/year
     category: Response to thin balances
+    short_description: Speed of habit
     description: Speed at which people get used to the balance they have. 0 means that they never do
   flight:
     default: 0
     range: [0, 6]
     unit: year
     category: Response to thin balances
-    description: Flight from money. How strongly expected inflation lowers the balance people want
+    short_description: Flight from money
+    description: How strongly expected inflation lowers the balance people want
   k_cut:
     default: 0
     range: [0, 0.5]
     unit: share
     category: Response to thin balances
-    description: Lasting cut in the balance people want, as a share of it
+    short_description: Lasting cut
+    description: Part of the balance people want that they give up for good
   push:
     default: 0
     range: [0, 0.5]
     unit: 1/year
     category: Start of the process
+    short_description: Size of the push
     description: Extra growth of the first person's spending, ahead of her income, while the push lasts
   t_push:
     default: 5
@@ -71,97 +77,106 @@ parameters:
     range: [0.25, 5]
     unit: year
     category: Start of the process
+    short_description: Length of the push
     description: Years the push lasts
   pass_E:
     default: 1
     range: [0, 1]
     unit: share
     category: Spending and prices
+    short_description: Inflation into spending
     description: Share of expected inflation that people add to their spending. At 1 they try to keep up real purchases
   pass_P:
     default: 1
     range: [0, 1]
     unit: share
     category: Spending and prices
+    short_description: Inflation into prices
     description: Share of expected inflation that sellers add to their own price
   slope:
     default: 0.5
     range: [0, 2]
     unit: 1/year
     category: Spending and prices
+    short_description: Response to sales
     description: Extra inflation when sales are 100% above normal. At 0.5, sales 1% above normal add 0.5 points
   down:
     default: 0
     range: [0, 1]
     unit: share
     category: Spending and prices
+    short_description: Falling prices
     description: How far prices can fall. 0 means never, 1 as easily as they rise
   tau_E:
     default: 0.25
     range: [0.05, 1]
     unit: year
     category: Spending and prices
+    short_description: Spending lag
     description: Years for spending to follow income
   tau_e:
     default: 2
     range: [0.25, 8]
     unit: year
     category: Spending and prices
+    short_description: Expectation lag
     description: Years for expected inflation to follow the inflation people meet
   y_n:
     default: 100
     range: [50, 200]
     unit: unit/year
     category: Spending and prices
+    short_description: Normal sales
     description: Services each person normally sells in a year
   g_M:
     default: 0
     range: [0, 0.2]
     unit: 1/year
     category: Bank
+    short_description: Money growth
     description: Growth of money through new bank loans. 0 keeps the stock of money constant
 
 state_variables:
-  Loans_1: {initial: 50, unit: $, description: Bank loans to person 1}
-  Loans_2: {initial: 50, unit: $, description: Bank loans to person 2}
-  Dep_1: {initial: 50, unit: $, description: Deposits of person 1}
-  Dep_2: {initial: 50, unit: $, description: Deposits of person 2}
-  NW_1: {description: Net worth of person 1}
-  NW_2: {description: Net worth of person 2}
-  Plan_1: {initial: 100, unit: $/year, description: Spending that person 1 plans}
-  Plan_2: {initial: 100, unit: $/year, description: Spending that person 2 plans}
-  Price_1: {initial: 1, unit: $/unit, description: Price of the services person 1 sells}
-  Price_2: {initial: 1, unit: $/unit, description: Price of the services person 2 sells}
-  pe_1: {initial: 0, unit: 1/year, description: Inflation person 1 expects from the price she pays}
-  pe_2: {initial: 0, unit: 1/year, description: Inflation person 2 expects from the price he pays}
-  k_1: {initial: 0.5, unit: year, description: "Balance person 1 is used to, in years of income"}
-  k_2: {initial: 0.5, unit: year, description: "Balance person 2 is used to, in years of income"}
+  Loans_1: {initial: 50, unit: $, short_description: Loans of person 1, description: What person 1 owes to the bank}
+  Loans_2: {initial: 50, unit: $, short_description: Loans of person 2, description: What person 2 owes to the bank}
+  Dep_1: {initial: 50, unit: $, short_description: Money of person 1, description: What person 1 has in the bank}
+  Dep_2: {initial: 50, unit: $, short_description: Money of person 2, description: What person 2 has in the bank}
+  NW_1: {short_description: Net worth of person 1, description: Money of person 1 less loans}
+  NW_2: {short_description: Net worth of person 2, description: Money of person 2 less loans}
+  Plan_1: {initial: 100, unit: $/year, short_description: Spending plan 1, description: Spending that person 1 plans}
+  Plan_2: {initial: 100, unit: $/year, short_description: Spending plan 2, description: Spending that person 2 plans}
+  Price_1: {initial: 1, unit: $/unit, short_description: Price 1, description: What person 1 charges for a service}
+  Price_2: {initial: 1, unit: $/unit, short_description: Price 2, description: What person 2 charges for a service}
+  pe_1: {initial: 0, unit: 1/year, short_description: Expected inflation 1, description: Inflation person 1 expects from the price she pays}
+  pe_2: {initial: 0, unit: 1/year, short_description: Expected inflation 2, description: Inflation person 2 expects from the price he pays}
+  k_1: {initial: 0.5, unit: year, short_description: Usual balance 1, description: "Balance person 1 is used to, in years of income"}
+  k_2: {initial: 0.5, unit: year, short_description: Usual balance 2, description: "Balance person 2 is used to, in years of income"}
 
 equations:
-  push_now: {formula: "Piecewise((push, t >= t_push and t < t_push + T_push), (0, True))", description: The push while it lasts}
-  want_1: {formula: "k_1 * (1 - k_cut) * exp(-flight * pe_1)", description: "Balance person 1 wants, in years of income"}
-  want_2: {formula: "k_2 * (1 - k_cut) * exp(-flight * pe_2)", description: "Balance person 2 wants, in years of income"}
-  fix_1: {formula: "Switch(version, 0, (Dep_1 - want_1 * Spend_2) / tau_M, 0)", description: What person 1 spends beyond income to correct her balance. Below 0 she saves}
-  fix_2: {formula: "Switch(version, 0, (Dep_2 - want_2 * Spend_1) / tau_M, 0)", description: What person 2 spends beyond income to correct his balance. Below 0 he saves}
-  Spend_1: {formula: "Switch(version, Plan_1, Plan_1, Min(Plan_1, Dep_1 / m_min))", description: What person 1 pays. It is the income of person 2}
-  Spend_2: {formula: "Switch(version, Plan_2, Plan_2, Min(Plan_2, Dep_2 / m_min))", description: What person 2 pays. It is the income of person 1}
-  sales_1: {formula: Spend_2 / Price_1, description: Services person 1 sells}
-  sales_2: {formula: Spend_1 / Price_2, description: Services person 2 sells}
-  aim_1: {formula: pass_P * pe_1 + slope * (sales_1 / y_n - 1), description: Price rise person 1 aims for}
-  aim_2: {formula: pass_P * pe_2 + slope * (sales_2 / y_n - 1), description: Price rise person 2 aims for}
-  infl_1: {formula: "Max(aim_1, down * aim_1)", description: "Rise of price 1. A fall goes through only in part, or not at all"}
-  infl_2: {formula: "Max(aim_2, down * aim_2)", description: "Rise of price 2. A fall goes through only in part, or not at all"}
-  Lend_1: {formula: g_M * Dep_1, description: New bank loans to person 1}
-  Lend_2: {formula: g_M * Dep_2, description: New bank loans to person 2}
-  Money: {formula: Dep_1 + Dep_2, description: "Stock of money, all of it deposits"}
-  Income: {formula: Spend_1 + Spend_2, description: "Total income, which is total spending"}
-  velocity: {formula: Income / Money, description: Times a year that money is spent}
-  Output: {formula: (sales_1 + sales_2) / (2 * y_n) * 100, description: "Real output, 100 is normal"}
-  weeks: {formula: 52 * Money / Income, description: "Money people hold, in weeks of income. It is velocity turned upside down"}
-  share_1: {formula: 100 * Dep_1 / Money, description: "Person 1's part of all money, percent"}
-  P_level: {formula: Income / (sales_1 + sales_2) * 100, description: "Average price level, 100 at the start", unit: index}
-  doublings: {formula: log(P_level / 100) / log(2), description: "Times the price level has doubled: 1 is twice, 4 is 16 times the start"}
-  inflation: {formula: (infl_1 * Spend_2 + infl_2 * Spend_1) / Income * 100, description: "Average inflation, percent a year"}
+  push_now: {formula: "Piecewise((push, t >= t_push and t < t_push + T_push), (0, True))", short_description: Push at this moment, description: Extra spending growth of person 1. It is 0 before and after the push}
+  want_1: {formula: "k_1 * (1 - k_cut) * exp(-flight * pe_1)", short_description: Wanted balance 1, description: "Balance person 1 wants, in years of income"}
+  want_2: {formula: "k_2 * (1 - k_cut) * exp(-flight * pe_2)", short_description: Wanted balance 2, description: "Balance person 2 wants, in years of income"}
+  fix_1: {formula: "Switch(version, 0, (Dep_1 - want_1 * Spend_2) / tau_M, 0)", short_description: Balance correction 1, description: What person 1 spends beyond income to correct her balance. Below 0 she saves}
+  fix_2: {formula: "Switch(version, 0, (Dep_2 - want_2 * Spend_1) / tau_M, 0)", short_description: Balance correction 2, description: What person 2 spends beyond income to correct his balance. Below 0 he saves}
+  Spend_1: {formula: "Switch(version, Plan_1, Plan_1, Min(Plan_1, Dep_1 / m_min))", short_description: Spending 1, description: What person 1 pays. It is the income of person 2}
+  Spend_2: {formula: "Switch(version, Plan_2, Plan_2, Min(Plan_2, Dep_2 / m_min))", short_description: Spending 2, description: What person 2 pays. It is the income of person 1}
+  sales_1: {formula: Spend_2 / Price_1, short_description: Sales 1, description: Services person 1 sells}
+  sales_2: {formula: Spend_1 / Price_2, short_description: Sales 2, description: Services person 2 sells}
+  aim_1: {formula: pass_P * pe_1 + slope * (sales_1 / y_n - 1), short_description: Price aim 1, description: Price rise person 1 aims for}
+  aim_2: {formula: pass_P * pe_2 + slope * (sales_2 / y_n - 1), short_description: Price aim 2, description: Price rise person 2 aims for}
+  infl_1: {formula: "Max(aim_1, down * aim_1)", short_description: Inflation 1, description: "Rise of price 1. A fall goes through only in part, or not at all"}
+  infl_2: {formula: "Max(aim_2, down * aim_2)", short_description: Inflation 2, description: "Rise of price 2. A fall goes through only in part, or not at all"}
+  Lend_1: {formula: g_M * Dep_1, short_description: New loans 1, description: What the bank lends to person 1 each year}
+  Lend_2: {formula: g_M * Dep_2, short_description: New loans 2, description: What the bank lends to person 2 each year}
+  Money: {formula: Dep_1 + Dep_2, short_description: Money, description: All deposits together}
+  Income: {formula: Spend_1 + Spend_2, short_description: Income, description: "What both people earn in a year, which is what both spend"}
+  velocity: {formula: Income / Money, short_description: Velocity, description: Times a year that money is spent}
+  Output: {formula: (sales_1 + sales_2) / (2 * y_n) * 100, short_description: Real output, description: "Services sold compared with normal, which is 100"}
+  weeks: {formula: 52 * Money / Income, short_description: Money held, description: "Money people hold, in weeks of income. It is velocity turned upside down"}
+  share_1: {formula: 100 * Dep_1 / Money, short_description: Share of person 1, description: "Person 1's part of all money, percent"}
+  P_level: {formula: Income / (sales_1 + sales_2) * 100, short_description: Price level, description: "Average price level, 100 at the start", unit: index}
+  doublings: {formula: log(P_level / 100) / log(2), short_description: Price doublings, description: "Times the price level has doubled: 1 is twice, 4 is 16 times the start"}
+  inflation: {formula: (infl_1 * Spend_2 + infl_2 * Spend_1) / Income * 100, short_description: Inflation, description: "Average inflation, percent a year"}
 
 derivatives:
   - {state_for: Plan_1, formula: Plan_1 * (pass_E * pe_1 + push_now) + (Spend_2 + fix_1 - Plan_1) / tau_E}

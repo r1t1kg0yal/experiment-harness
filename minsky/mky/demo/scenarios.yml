@@ -10,47 +10,47 @@ category: Stock-flow consistent
 metadata: {calibration: "Stylised, annual rates, output of 100 at the start", status: Illustrative}
 
 parameters:
-  r_bar:   {default: 0.03, range: [0, 0.1], description: Policy rate when output is normal}
-  rule:    {default: 0, description: "0 the policy rate is fixed, 1 it follows output"}
-  crunch:  {default: 0, range: [0, 0.6], description: Share of planned investment that banks will not fund}
-  phi:     {default: 0.6, range: [0, 2], description: How far the policy rate follows output}
-  spread:  {default: 0.02, range: [0, 0.06], description: Margin of the loan rate over the policy rate}
-  r_norm:  {default: 0.05, range: [0, 0.1], description: Loan rate at which firms only replace worn-out capital}
-  delta:   {default: 0.05, range: [0, 0.1], description: Share of capital that wears out each year}
-  v:       {default: 3, range: [2, 5], description: Capital per unit of output at normal use}
-  b_use:   {default: 0.1, range: [0, 0.2], description: Investment response to capacity use}
-  b_rate:  {default: 0.2, range: [0, 2], description: Investment response to the loan rate}
-  tau_inv: {default: 1, range: [0.25, 4], description: Years for investment plans to be carried out}
-  c_basic: {default: 37.4, range: [20, 60], description: Household spending that does not depend on income}
-  c_inc:   {default: 0.5, range: [0, 0.9], description: Share of income that households spend}
-  c_dep:   {default: 0.03, range: [0, 0.1], description: Share of deposits that households spend each year}
-  tau_inc: {default: 0.5, range: [0.1, 3], description: Years for households to get used to a new income}
-  omega:   {default: 0.65, range: [0.4, 0.8], description: Wage share of output}
+  r_bar:   {default: 0.03, range: [0, 0.1], short_description: Normal policy rate, description: Policy rate when output is normal}
+  rule:    {default: 0, short_description: Policy rule, description: "0 the policy rate is fixed, 1 it follows output"}
+  crunch:  {default: 0, range: [0, 0.6], short_description: Size of the crunch, description: Share of planned investment that banks will not fund}
+  phi:     {default: 0.6, range: [0, 2], short_description: Policy response, description: How far the policy rate follows output}
+  spread:  {default: 0.02, range: [0, 0.06], short_description: Loan spread, description: Margin of the loan rate over the policy rate}
+  r_norm:  {default: 0.05, range: [0, 0.1], short_description: Normal loan rate, description: Loan rate at which firms only replace worn-out capital}
+  delta:   {default: 0.05, range: [0, 0.1], short_description: Depreciation rate, description: Share of capital that wears out each year}
+  v:       {default: 3, range: [2, 5], short_description: Normal capital to output, description: Capital per unit of output at normal use}
+  b_use:   {default: 0.1, range: [0, 0.2], short_description: Response to capacity use, description: Rise in the investment rate when capacity use goes from normal to twice normal}
+  b_rate:  {default: 0.2, range: [0, 2], short_description: Response to the loan rate, description: Fall in the investment rate for each unit rise in the loan rate}
+  tau_inv: {default: 1, range: [0.25, 4], short_description: Investment lag, description: Years for investment plans to be carried out}
+  c_basic: {default: 37.4, range: [20, 60], short_description: Basic spending, description: Household spending that does not depend on income}
+  c_inc:   {default: 0.5, range: [0, 0.9], short_description: Spending out of income, description: Share of income that households spend}
+  c_dep:   {default: 0.03, range: [0, 0.1], short_description: Spending out of deposits, description: Share of deposits that households spend each year}
+  tau_inc: {default: 0.5, range: [0.1, 3], short_description: Income lag, description: Years for households to get used to a new income}
+  omega:   {default: 0.65, range: [0.4, 0.8], short_description: Wage share, description: Wages as a share of output}
 
 state_variables:
-  K:       {initial: 300, short_description: Capital, description: Capital of firms}
-  Loans:   {initial: 170, short_description: Loans, description: Bank loans to firms}
-  Dep:     {initial: 170, short_description: Deposits, description: Bank deposits of households}
-  E_F:     {description: Net worth of firms}
-  E_H:     {description: Net worth of households}
-  inv_rate: {initial: 0.05, short_description: Investment rate, description: Investment as a share of capital}
+  K:       {initial: 300, short_description: Capital, description: What firms own}
+  Loans:   {initial: 170, short_description: Loans, description: What firms owe to banks}
+  Dep:     {initial: 170, short_description: Deposits, description: What households have in the bank}
+  E_F:     {short_description: Firms' net worth, description: Capital of firms less their loans}
+  E_H:     {short_description: Household net worth, description: All of it is deposits}
+  inv_rate: {initial: 0.05, short_description: Investment rate, description: New capital each year as a share of capital}
   YD_e:    {initial: 85, short_description: Usual income, description: Income households are used to}
 
 equations:
-  r_P:        {formula: "Switch(rule, r_bar, Max(r_bar + phi * (use - 1), 0))", short_description: Policy rate}
-  r_L:        {formula: r_P + spread, short_description: Loan rate}
-  use:        {formula: v * Y / K, short_description: Capacity use, description: Capacity use; 1 is normal}
+  r_P:        {formula: "Switch(rule, r_bar, Max(r_bar + phi * (use - 1), 0))", short_description: Policy rate, description: Interest rate the central bank sets}
+  r_L:        {formula: r_P + spread, short_description: Loan rate, description: Interest rate firms pay on loans}
+  use:        {formula: v * Y / K, short_description: Capacity use, description: Output compared with normal capacity. 1 is normal}
   inv_plan:   {formula: delta + b_use * (use - 1) - b_rate * (r_L - r_norm), short_description: Planned investment, description: Investment that firms plan}
   inv_target: {formula: (1 - crunch) * inv_plan, short_description: Funded investment, description: Investment that banks will fund}
-  Inv:        {formula: inv_rate * K, short_description: Investment}
-  Depr:       {formula: delta * K, short_description: Capital worn out}
-  Y:          {formula: Cons + Inv, short_description: Output}
-  Wages:      {formula: omega * Y, short_description: Wages}
-  Int:        {formula: r_L * Loans, short_description: Interest, description: "Interest on loans, passed on to depositors"}
-  Prof:       {formula: Y - Wages - Int - Depr, short_description: Profit, description: "Profit, all paid to households"}
-  YD:         {formula: Wages + Int + Prof, short_description: Income of households}
-  Cons:       {formula: c_basic + c_inc * YD_e + c_dep * Dep, short_description: Household spending}
-  debt_ratio: {formula: Loans / Y, description: Debt of firms to output}
+  Inv:        {formula: inv_rate * K, short_description: Investment, description: Spending on new capital}
+  Depr:       {formula: delta * K, short_description: Capital worn out, description: Value that capital loses each year}
+  Y:          {formula: Cons + Inv, short_description: Output, description: What is produced in a year. Spending decides it}
+  Wages:      {formula: omega * Y, short_description: Wages, description: What firms pay to workers}
+  Int:        {formula: r_L * Loans, short_description: Interest, description: What firms pay on loans. Banks pass it on to depositors}
+  Prof:       {formula: Y - Wages - Int - Depr, short_description: Profit, description: "What is left of output, all paid to households"}
+  YD:         {formula: Wages + Int + Prof, short_description: Income of households, description: "Wages, interest and profit"}
+  Cons:       {formula: c_basic + c_inc * YD_e + c_dep * Dep, short_description: Household spending, description: "Basic spending, and a part of usual income and deposits"}
+  debt_ratio: {formula: Loans / Y, short_description: Debt to output, description: Loans of firms in years of output}
 
 derivatives:
   - {state_for: inv_rate, formula: (inv_target - inv_rate) / tau_inv}
@@ -63,11 +63,13 @@ godley_tables:
       asset_columns:     [Loans]
       liability_columns: [Dep]
     - name: Firms
+      description: Firms own the capital and owe the loans.
       account: Loans
       asset_columns:     [K]
       liability_columns: [Loans]
       equity_column:     E_F
     - name: Households
+      description: Households own the deposits and owe nothing.
       account: Dep
       asset_columns: [Dep]
       equity_column: E_H
@@ -96,12 +98,16 @@ expect:
 minsky_plots:
   widgets:
     - title: Output
+      description: Steady at 100 until year 5. The scenario decides what happens then.
       ports: {y_left: [{variable: Y, label: Output}]}
     - title: Policy rate
+      description: Scenario 1 raises it by 3 points for good. In scenario 3 it falls with output until year 8.
       ports: {y_left: [{variable: r_P, label: Policy rate}]}
     - title: Investment and spending
+      description: "After a shock investment falls furthest, and household spending follows."
       ports: {y_left: [{variable: Inv, label: Investment}], y_right: [{variable: Cons, label: Household spending}]}
     - title: Debt of firms to output
+      description: "It rises at first in a slump, because output falls faster than debt."
       ports: {y_left: [{variable: debt_ratio, label: Debt / output}]}
 
 canvas:

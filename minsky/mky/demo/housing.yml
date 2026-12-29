@@ -4,32 +4,32 @@ description: >-
   Rising house prices let people borrow more, which raises prices again. New building and the cost of servicing
   the debt work the other way, but more slowly.
 parameters:
-  ltv:    {default: 0.6, range: [0.3, 0.95], description: Loans allowed as a share of home value}
-  tau_M:  {default: 1.5, range: [0.5, 5], description: Years for loans to reach the limit}
-  r_M:    {default: 0.05, range: [0, 0.12], description: Mortgage rate}
-  need:   {default: 80.6, range: [70, 90], description: Homes wanted whatever the income}
-  a_inc:  {default: 0.2, range: [0, 0.6], description: Homes wanted per unit of income left}
-  a_cr:   {default: 0.5, range: [0, 1.5], description: Homes wanted per unit of new loans}
-  income: {default: 100, range: [80, 120], description: Household income}
-  k_P:    {default: 0.012, range: [0, 0.05], description: Response of prices to a shortage}
-  cost:   {default: 1, range: [0.8, 1.2], description: Cost of building a home}
-  s_0:    {default: 2, range: [0, 5], description: Homes built each year at no margin}
-  s_1:    {default: 10, range: [0, 50], description: Response of building to the margin}
-  wear:   {default: 0.02, range: [0, 0.05], description: Share of homes lost each year}
+  ltv:    {default: 0.6, range: [0.3, 0.95], short_description: Loan limit, description: Loans allowed as a share of home value}
+  tau_M:  {default: 1.5, range: [0.5, 5], short_description: Loan adjustment time, description: Years for loans to reach the limit}
+  r_M:    {default: 0.05, range: [0, 0.12], short_description: Mortgage rate, description: Yearly interest on mortgage debt}
+  need:   {default: 80.6, range: [70, 90], short_description: Basic demand, description: Homes wanted whatever the income}
+  a_inc:  {default: 0.2, range: [0, 0.6], short_description: Demand from income, description: Homes wanted per unit of income left}
+  a_cr:   {default: 0.5, range: [0, 1.5], short_description: Demand from new loans, description: Homes wanted per unit of new loans}
+  income: {default: 100, range: [80, 120], short_description: Household income, description: "What households earn each year, before debt service"}
+  k_P:    {default: 0.012, range: [0, 0.05], short_description: Price response, description: How fast prices rise for each home that is missing}
+  cost:   {default: 1, range: [0.8, 1.2], short_description: Building cost, description: What it costs to build a home}
+  s_0:    {default: 2, range: [0, 5], short_description: Basic building, description: Homes built each year when the building margin is zero}
+  s_1:    {default: 10, range: [0, 50], short_description: Building response, description: Extra homes built each year for each unit of building margin}
+  wear:   {default: 0.02, range: [0, 0.05], short_description: Homes worn out, description: Share of homes lost each year}
 state_variables:
-  P: {initial: 1.05, short_description: House price}
-  M: {initial: 60, short_description: Mortgage debt}
-  H: {initial: 100, short_description: Homes}
+  P: {initial: 1.05, short_description: House price, description: "Price of a home, where 1 is what it costs to build at the start"}
+  M: {initial: 60, short_description: Mortgage debt, description: What households owe on their homes}
+  H: {initial: 100, short_description: Homes, description: Number of homes there are}
 equations:
-  Value:  {formula: P * H, short_description: Home value}
-  Limit:  {formula: ltv * Value, short_description: Borrowing limit}
-  Loans:  {formula: (Limit - M) / tau_M, short_description: New loans}
-  Serv:   {formula: r_M * M, short_description: Debt service}
-  Left:   {formula: income - Serv, short_description: Income left}
-  Demand: {formula: need + a_inc * Left + a_cr * Loans, short_description: Homes wanted}
-  Gap:    {formula: Demand - H, short_description: Shortage}
-  Margin: {formula: P - cost, short_description: Building margin}
-  Starts: {formula: s_0 + s_1 * Margin, short_description: Homes built}
+  Value:  {formula: P * H, short_description: Home value, description: What all homes are worth at today's price}
+  Limit:  {formula: ltv * Value, short_description: Borrowing limit, description: Most that banks lend against the homes}
+  Loans:  {formula: (Limit - M) / tau_M, short_description: New loans, description: "Mortgage loans each year less repayments. Below 0, debt is paid down"}
+  Serv:   {formula: r_M * M, short_description: Debt service, description: Interest households pay on their mortgages each year}
+  Left:   {formula: income - Serv, short_description: Income left, description: What households have after debt service}
+  Demand: {formula: need + a_inc * Left + a_cr * Loans, short_description: Homes wanted, description: "Homes people want to own, given their income and new loans"}
+  Gap:    {formula: Demand - H, short_description: Shortage, description: Homes wanted beyond those there are}
+  Margin: {formula: P - cost, short_description: Building margin, description: Price of a home less what it costs to build}
+  Starts: {formula: s_0 + s_1 * Margin, short_description: Homes built, description: New homes each year}
 derivatives:
   - {state_for: P, formula: k_P * Gap}
   - {state_for: M, formula: Loans}
@@ -41,8 +41,10 @@ expect:
   - {set: {s_1: 0}, measure: min P, above: 1, says: "If builders ignore prices, there is no bust"}
 minsky_plots:
   widgets:
-    - {title: House price and homes, ports: {y_left: [{variable: P, label: House price}], y_right: [{variable: H, label: Homes}]}}
-    - {title: Mortgage debt, ports: {y_left: [{variable: M, label: Mortgage debt}]}}
+    - {title: House price and homes, description: "Homes peak three to four years after prices, and each swing is larger than the last.",
+       ports: {y_left: [{variable: P, label: House price}], y_right: [{variable: H, label: Homes}]}}
+    - {title: Mortgage debt, description: Debt follows house prices about two years later.,
+       ports: {y_left: [{variable: M, label: Mortgage debt}]}}
 canvas:
   loops:
     - {title: Prices and credit push each other up, through: [P, Value, Limit, Loans, Demand, Gap],

@@ -4,33 +4,33 @@ description: >-
   Firms invest out of profit and borrow the rest. Growth tightens the labour market and raises wages, and debt
   adds interest. Both eat into the profit that growth depends on.
 parameters:
-  v:      {default: 3, range: [2, 5], description: Capital per unit of output}
-  delta:  {default: 0.05, range: [0, 0.1], description: Share of capital that wears out each year}
-  r:      {default: 0.04, range: [0, 0.1], description: Interest rate on debt}
-  k_0:    {default: 0.24, range: [0.1, 0.4], description: Investment share at normal profit}
-  k_1:    {default: 1.2, range: [0, 3], description: Response of investment to the profit share}
-  pi_n:   {default: 0.16, range: [0.05, 0.3], description: Normal profit share}
-  phi:    {default: 0.6, range: [0, 2], description: Response of wages to employment}
-  emp_n:  {default: 0.95, range: [0.8, 1], description: Employment rate at which wages keep pace with productivity}
-  g_a:    {default: 0.02, range: [0, 0.05], description: Growth of productivity}
-  g_N:    {default: 0.01, range: [0, 0.05], description: Growth of the labour force}
+  v:      {default: 3, range: [2, 5], short_description: Capital to output, description: Capital per unit of output}
+  delta:  {default: 0.05, range: [0, 0.1], short_description: Depreciation rate, description: Share of capital that wears out each year}
+  r:      {default: 0.04, range: [0, 0.1], short_description: Interest rate, description: Yearly interest on firms' debt}
+  k_0:    {default: 0.24, range: [0.1, 0.4], short_description: Normal investment share, description: Investment as a share of output when the profit share is normal}
+  k_1:    {default: 1.2, range: [0, 3], short_description: Investment response, description: Rise in the investment share for each unit rise in the profit share}
+  pi_n:   {default: 0.16, range: [0.05, 0.3], short_description: Normal profit share, description: Profit share at which firms invest the normal share of output}
+  phi:    {default: 0.6, range: [0, 2], short_description: Wage response, description: Rise in wage growth for each unit rise in the employment rate}
+  emp_n:  {default: 0.95, range: [0.8, 1], short_description: Normal employment rate, description: Employment rate at which wages keep pace with productivity}
+  g_a:    {default: 0.02, range: [0, 0.05], short_description: Productivity growth, description: Growth of output per worker each year}
+  g_N:    {default: 0.01, range: [0, 0.05], short_description: Labour force growth, description: Growth of the number of people who want work}
 state_variables:
-  K: {initial: 300, short_description: Capital}
-  w: {initial: 0.72, short_description: Wage rate}
-  D: {initial: 267, short_description: Debt}
-  a: {initial: 1, short_description: Productivity}
-  N: {initial: 107, short_description: Labour force}
+  K: {initial: 300, short_description: Capital, description: Buildings and machines of firms}
+  w: {initial: 0.72, short_description: Wage rate, description: What one worker earns in a year}
+  D: {initial: 267, short_description: Debt, description: What firms owe}
+  a: {initial: 1, short_description: Productivity, description: Output per worker}
+  N: {initial: 107, short_description: Labour force, description: People who want work}
 equations:
-  Y:      {formula: K / v, short_description: Output}
-  L:      {formula: Y / a, short_description: Jobs}
-  emp:    {formula: L / N, short_description: Employment rate}
-  W:      {formula: w * L, short_description: Wage bill}
-  Int:    {formula: r * D, short_description: Interest}
-  Prof:   {formula: Y - W - Int, short_description: Profit}
-  pi_s:   {formula: Prof / Y, short_description: Profit share}
-  Inv:    {formula: (k_0 + k_1 * (pi_s - pi_n)) * Y, short_description: Investment}
-  Borrow: {formula: Inv - Prof, short_description: New borrowing}
-  d_Y:    {formula: D / Y, short_description: Debt to output}
+  Y:      {formula: K / v, short_description: Output, description: What firms produce in a year}
+  L:      {formula: Y / a, short_description: Jobs, description: Workers needed for that output}
+  emp:    {formula: L / N, short_description: Employment rate, description: Share of the labour force in work}
+  W:      {formula: w * L, short_description: Wage bill, description: Wages of all workers together}
+  Int:    {formula: r * D, short_description: Interest, description: What firms pay on their debt each year}
+  Prof:   {formula: Y - W - Int, short_description: Profit, description: Output less wages and interest}
+  pi_s:   {formula: Prof / Y, short_description: Profit share, description: Part of output that is left as profit}
+  Inv:    {formula: (k_0 + k_1 * (pi_s - pi_n)) * Y, short_description: Investment, description: "Spending on new capital, higher when the profit share is high"}
+  Borrow: {formula: Inv - Prof, short_description: New borrowing, description: Investment that profit does not cover}
+  d_Y:    {formula: D / Y, short_description: Debt to output, description: Debt of firms in years of output}
 derivatives:
   - {state_for: K, formula: Inv - delta * K}
   - {state_for: w, formula: w * (g_a + phi * (emp - emp_n))}
@@ -45,10 +45,12 @@ expect:
   - {set: {k_1: 0}, steady: emp, says: "If investment ignores profit, there is no cycle"}
 minsky_plots:
   widgets:
-    - {title: Employment and wages, ports: {y_left: [{variable: emp, label: Employment rate}], y_right: [{variable: pi_s, label: Profit share}]}}
+    - {title: Employment and wages, description: The profit share turns about four years before employment does.,
+       ports: {y_left: [{variable: emp, label: Employment rate}], y_right: [{variable: pi_s, label: Profit share}]}}
     - {title: The cycle, description: "Each turn is wider than the last, so the swings are growing.",
        ports: {y_left: [{variable: pi_s, label: Profit share}], x: emp}, options: {xlabel: Employment rate, ylabel: Profit share}}
-    - {title: Debt to output, ports: {y_left: [{variable: d_Y, label: Debt / output}]}}
+    - {title: Debt to output, description: "Debt to output is highest in the slump, when employment is lowest.",
+       ports: {y_left: [{variable: d_Y, label: Debt / output}]}}
 canvas:
   loops:
     - {title: Growth tightens the labour market, through: [K, Y, L, emp, w, W, Prof, pi_s, Inv],

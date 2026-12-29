@@ -160,21 +160,25 @@ derivatives:
 godley_tables:
   tables:
     - name: Firms
+      description: Firms own the capital. Loans and past profits paid for it.
       account: Dep_F
       asset_columns:     [K, Dep_F]
       liability_columns: [Loans]
       equity_column:     E_F
     - name: Banks
+      description: "Banks owe deposits to firms and households, and own loans and reserves."
       display_name: Commercial Banks
       account: Res
       asset_columns:     [Loans, Res]
       liability_columns: [Dep_F, Dep_H]
       equity_column:     E_B
     - name: Households
+      description: Households owe nothing. They hold deposits at banks and bonds of the government.
       account: Dep_H
       asset_columns: [Dep_H, Bonds]
       equity_column: E_H
     - name: Government
+      description: The public debt is owed to households as bonds and to banks as reserves.
       display_name: Government and Central Bank
       account: Res
       liability_columns: [Bonds, Res]
@@ -208,6 +212,7 @@ expect:
 minsky_plots:
   widgets:
     - title: Policy rate and pass-through
+      description: "The loan rate follows the policy rate within a few years, the rate on public debt more slowly."
       ports:
         y_left:
           - {variable: r_P, label: Policy rate, color: "#d62728", width: 2}
@@ -215,11 +220,13 @@ minsky_plots:
           - {variable: r_B, label: Rate on public debt, color: "#7f7f7f", dash: dash}
       options: {grid: true, xlabel: Year, ylabel: Rate per year}
     - title: Interest burden and profit rate
+      description: "Interest takes more of operating profit, so the net profit rate falls until about year 9."
       ports:
         y_left:  [{variable: burden, label: Interest / operating profit, color: "#d62728", width: 2}]
         y_right: [{variable: prof_rate, label: Net profit rate (right), color: "#2ca02c", width: 2}]
       options: {grid: true, xlabel: Year}
     - title: Investment and new borrowing
+      description: Investment stalls for about three years and new borrowing falls. Then both grow again.
       ports:
         y_left:
           - {variable: Inv, label: Investment, color: "#1f77b4", width: 2}
@@ -227,21 +234,25 @@ minsky_plots:
           - {variable: Repay, label: Repayments, color: "#7f7f7f", dash: dash}
       options: {grid: true, xlabel: Year, ylabel: $ per year}
     - title: Private debt to GDP
+      description: "Hardly moves at first, then falls, because output grows faster than debt."
       ports:
         y_left: [{variable: debt_ratio, label: Loans / GDP, color: "#d62728", width: 2}]
       options: {grid: true, xlabel: Year}
     - title: Output against trend
+      description: "Output keeps growing but drops behind trend, and catches up by about year 20."
       ports:
         y_left:
           - {variable: Y_real, label: Real output, color: "#1f77b4", width: 2}
           - {variable: Y_trend, label: Trend, color: "#7f7f7f", dash: dash}
       options: {grid: true, xlabel: Year}
     - title: Employment and wage growth
+      description: "With fewer people in work, wages grow more slowly."
       ports:
         y_left:  [{variable: emp, label: Employment rate, color: "#1f77b4", width: 2}]
         y_right: [{variable: g_w, label: Wage growth (right), color: "#ff7f0e", width: 2}]
       options: {grid: true, xlabel: Year}
     - title: Sector balances
+      description: "One sector's surplus is another's deficit, so the four always add up to zero."
       ports:
         y_left:
           - {variable: Bal_H, label: Households, color: "#2ca02c", width: 2}
