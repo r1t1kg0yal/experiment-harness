@@ -649,7 +649,10 @@ def entries(section, spec):
     for k, v in pairs:
         if not isinstance(k, str) or not re.fullmatch(r'[^\W\d]\w*', k):
             raise MkyError(f'{section}: {k!r} is not a usable name; use letters, digits and _ (quote it in YAML)')
-        yield k, v if isinstance(v, dict) else {main: v}
+        v = v if isinstance(v, dict) else {main: v}
+        if section == 'parameters' and isinstance(v.get('default'), str) and not _is_number(v['default']):
+            raise MkyError(f"parameter {k} is a number that stays the same, and its default is {v['default']!r}; if it follows a formula, move it to equations under the same name")
+        yield k, v
 
 
 def near(name, names):
