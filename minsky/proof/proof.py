@@ -4,7 +4,7 @@ Does unmodified Minsky support empirical and discrete-time SFC models? Runs the 
 
     uv run --with numpy,scipy,statsmodels,pandas,pyyaml python proof.py            menu
     uv run --with ... python proof.py all                                          every check
-    uv run --with ... python proof.py sim | us | tracking | forecast | continuous | panel | countries | limits | build
+    uv run --with ... python proof.py sim | us | tracking | forecast | continuous | panel | countries | limits | moving | build
 
 Each model.yml is compiled to a .mky by ../mky/mky.py, saved by Minsky, reopened, and run in
 Minsky's own engine. The answers are compared with a referee below, written straight from the
@@ -391,6 +391,45 @@ def limits():
             lambda g, _: (not math.isfinite(g.x.iloc[-1]), f'series of 4 read for 6 periods: {show(g.x)}'), steps=5)
 
 
+# ── Coefficients that move ───────────────────────────────────────────────────
+
+def moving_spec(**keys):
+    """The US model from 2000Q3 on, with a consumption equation estimated again every quarter."""
+    m = spec('us_discrete')
+    m['sample']['start'] = '2000Q3'
+    del m['estimates']['cons']['to']
+    m['estimates']['cons'].update(keys)
+    return m
+
+
+def moving():
+    print('\n9. A consumption equation estimated again every quarter, on the data up to the quarter before')
+    d, *_ = us_estimates()
+    dl, names = lambda x: np.log(x).diff(), ['b_0', 'b_1', 'b_2', 'b_3']     # noqa: E731
+    X = pd.DataFrame({'b_0': 1.0, 'b_1': dl(d.YD), 'b_2': np.log(d.YD / d.C).shift(1), 'b_3': np.log(d.V / d.C).shift(1)})['1990Q3':]
+    y, first = dl(d.C)['1990Q3':], X.index.get_loc('2000Q3')
+    for keys in ({'forget': 1}, {'forget': 0.98}, {'forget': 0.95}, {'window': 40}):
+        model, b, se = moving_spec(**keys), [], []
+        for k in range(first, len(X)):
+            i = k - keys.get('window', k)
+            w = keys.get('forget', 1) ** np.arange(k - i - 1, -1, -1.0)
+            f = sm.WLS(y.iloc[i:k], X.iloc[i:k], weights=w).fit()
+            b.append(f.params)
+            se.append(f.bse * math.sqrt(f.df_resid / (w.sum() - 4)))        # weights count as observations
+        got, here = execute(mky.build(model, FILES), mky.Model(model, FILES), len(b) - 1), mky.run(model, files=FILES)
+        what = ' '.join(f'{k} {v}' for k, v in keys.items())
+        check(f'{what}: 4 coefficients in {len(b)} quarters', worst(got[names], b), 1e-7)
+        check(f'{what}: their standard errors', worst(got[[n + '_se' for n in names]], se), 1e-7)
+        check(f'{what}: mky.run gives what Minsky gives', max(worst(got[n], here[n]) for n in (*names, 'C', 'GDP', 'B', 'V')), 1e-7)
+        real = execute(mky.build(model, FILES), mky.Model(model, FILES), len(b) - 1, settings={'use_residuals': 1})
+        check(f'{what}: with residuals, C is the data', worst(real.C, d.C['2000Q3':]), 1e-9)
+    model = moving_spec(forget=0.98, to='2019Q4', after='model')
+    got = execute(mky.build(model, FILES), mky.Model(model, FILES), len(b) - 1)
+    late = got[got.t > 2020.1]
+    check('estimated on its own output, no coefficient moves', max(float(np.ptp(late[n])) for n in names), 1e-12)
+    print(f"     while the standard error of b_1 falls from {late.b_1_se.iloc[0]:.4f} to {late.b_1_se.iloc[-1]:.4f}")
+
+
 def picture():
     out = HERE / 'out' / 'us_discrete.png'
     us(str(out))
@@ -401,6 +440,7 @@ JOBS = {'sim': ('Discrete time: textbook model', sim), 'us': ('US model: estimat
         'tracking': ('US model reproduces history', tracking), 'forecast': ('US model carries on past its data', forecast),
         'continuous': ('Continuous time', continuous),
         'panel': ('Four countries', panel), 'countries': ('Two countries solved together', countries), 'limits': ('Known limits', limits),
+        'moving': ('Prototype: coefficients that move', moving),
         'build': ('Only compile the .mky files', lambda: [print('  ' + str(compiled(n))) for n in MODELS]),
         'picture': ('Save a picture of the US model canvas', picture)}
 CHECKS = ('sim', 'us', 'tracking', 'forecast', 'continuous', 'panel', 'countries', 'limits')
