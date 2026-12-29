@@ -33,6 +33,7 @@ derivatives:
   - {state_for: B, formula: Def}
   - {state_for: Y, formula: (Y_d - Y) / tau_Y}
 expect:
+  - {behavior: {b_Y: runs away}, says: "Debt to output rises faster and faster, with nothing to stop it"}
   - {measure: last r_B, above: 0.07, says: The yield doubles in 20 years}
   - {measure: last Y, below: 92, says: Output falls by more than 8%}
   - {set: {dur: 0}, measure: last Y, above: 98, says: Output hardly falls if banks do not lose capital when yields rise}

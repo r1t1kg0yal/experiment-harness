@@ -208,6 +208,7 @@ expect:
   - {measure: max burden, above: 0.22, says: The hike raises the interest burden from 16% to over 22% of operating profit}
   - {measure: min emp, between: [0.91, 0.93], says: Employment falls by about 3 points}
   - {measure: last debt_ratio, below: 1.15, says: Firms end up with less debt relative to output}
+  - {behavior: {emp: settles}, until: 120, says: "Employment comes to rest again at the higher rate, with no lasting cycle"}
 
 minsky_plots:
   widgets:

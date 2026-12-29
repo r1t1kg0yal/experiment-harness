@@ -272,6 +272,9 @@ class Guide(unittest.TestCase):
                             'loops': mky.loops(BANK), 'layouts': mky.layouts(BANK)}.items():
             self.told(f'{what}: keys', {k for x in found for k in x})
         self.assertLessEqual({'error', 'worst'}, {k for x in failed['expect'] for k in x})
+        shaped = mky.verify({**BANK, 'expect': [{'behavior': {'Y': 'settles'}}]})
+        self.told('verify: keys for a behavior', {*shaped, *shaped['expect'][0]})
+        self.told('shapes', mky.SHAPES)
         some, none = mky.stress({**small('a * x', a=1), 'expect': [{'measure': 'last x', 'below': 1}, {'measure': 'at 999 x', 'below': 1}]}, {'a': (-1, 1)}, 20)
         self.told('stress: keys', {*some, *some['separates']['a'], *some['cases'][0], *none['cases'][0]})
 
@@ -968,7 +971,8 @@ class Checking(unittest.TestCase):
     def test_expect_messages(self):
         cases = {'write one of above, below and between': {'measure': 'last Y'}, 'cannot measure': {'measure': 'final Y', 'above': 1}, 'Yy is not in the model .did you mean': {'measure': 'last Yy', 'above': 1},
                  'write two numbers': {'measure': 'last Y', 'between': 3}, 'above is .*write a number': {'measure': 'last Y', 'above': 'high'}, 'not one of the scenarios': {'scenario': 'boom', 'measure': 'last Y', 'above': 1},
-                 'write either measure': {'above': 1}, 'steady takes only within': {'steady': ['Y'], 'above': 1}, 'sets hike, which is not a parameter': {'set': {'hike': 1}, 'measure': 'last Y', 'above': 1}}
+                 'write one of measure': {'above': 1}, 'is not a shape.*did you mean growing swings': {'behavior': {'Y': 'growing swing'}}, 'gives each variable a shape': {'behavior': ['Y']},
+                 'takes no number to compare': {'behavior': {'Y': 'settles'}, 'above': 1}, 'the time to judge from': {'behavior': {'Y': 'settles'}, 'from': 'soon'}, 'write one of .*steady': {'behavior': {'Y': 'settles'}, 'steady': 'Y'}, 'steady takes only within': {'steady': ['Y'], 'above': 1}, 'sets hike, which is not a parameter': {'set': {'hike': 1}, 'measure': 'last Y', 'above': 1}}
         for message, x in cases.items():
             with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
                 mky.check({**BANK, 'expect': [x]})
@@ -983,7 +987,7 @@ class Checking(unittest.TestCase):
         before = copy.deepcopy(spec)
         ticks = []
         found = mky.stress(spec, {'a': (-1, 1), 'b': (1, 2)}, cases=60, progress=lambda i, n: ticks.append((i, n)))
-        self.assertEqual((spec, ticks[-1], len(ticks)), (before, (240, 240), 240))
+        self.assertEqual((spec, ticks[-1], len(ticks)), (before, (282, 282), 282))              # 21 more for each setting that may tip the first one
         shrinks, always, own, never = found
         for c in shrinks['cases']:
             self.assertEqual(c['holds'], c['settings']['a'] < 0)
@@ -992,6 +996,8 @@ class Checking(unittest.TestCase):
         self.assertEqual(shrinks['closest']['settings']['a'] > 0, True)
         self.assertEqual((next(iter(shrinks['separates'])), shrinks['separates']['a']['apart']), ('a', 1))
         self.assertLess(shrinks['separates']['b']['apart'], 0.6)
+        self.assertTrue(-0.001 < shrinks['tips']['a']['held'] < 0 <= shrinks['tips']['a']['broken'] < 0.001, shrinks['tips'])
+        self.assertNotIn('b', shrinks['tips'])
         self.assertEqual([(x['held'], x['broken'], x['unsolved'], x['closest'], x['separates']) for x in (always, own)], [(60, 0, 0, None, {})] * 2)
         self.assertEqual((never['unsolved'], 'error' in never['cases'][0]), (60, True))
         one = mky.stress(spec, {'a': (-1, 1), 'b': (1, 2)}, cases=60, only=[1])
@@ -1043,6 +1049,129 @@ class Checking(unittest.TestCase):
             self.assertEqual(typed.returncode, 1)
             self.assertRegex(typed.stdout, r'FAILS  last Y is 17.5697, wanted above 100  .Output doubles')
             self.assertIn('1 of 1 expectations do not hold', typed.stderr)
+
+
+class Behavior(unittest.TestCase):
+    """Shapes of paths whose shape is known without the classifier."""
+    SHOWN = {
+        'settles straight': [(lambda t: 100 - 20 * math.exp(-t / 5), (25, 80, 400)), (lambda t: -5 + 8 * math.exp(-t / 3), (15, 60))],
+        'overshoots': [(lambda t: 1 - math.exp(-.7 * t) * (math.cos(.7 * t) + math.sin(.7 * t)), (12, 30, 100))],
+        'shrinking swings': [(lambda t: math.exp(-.1 * t) * math.cos(.5 * t), (40, 100, 400)), (lambda t: 500 + math.exp(-.01 * t) * math.cos(.5 * t), (40, 200, 1000))],
+        'steady swings': [(lambda t: 5 + math.sin(t), (20, 100, 400)), (lambda t: math.sin(t) + .8 * math.sin(2 * t), (40, 80, 150))],
+        'irregular': [(lambda t: math.sin(t) + .7 * math.sin(1.618 * t), (60, 150, 400))],
+        'steady growth': [(lambda t: 100 * math.exp(.03 * t), (10, 50, 300)), (lambda t: 50 - 2 * t, (10, 100)), (lambda t: 100 * math.exp(.03 * t) * (1 + .05 * math.sin(.8 * t)), (40, 160, 400))],
+        'runs away': [(lambda t: 100 + .1 * math.exp(.3 * t), (20, 60, 120)), (lambda t: 1 / (1 - t / 30), (25, 29.9)), (lambda t: 100 - math.exp(.2 * t), (20, 100))],
+        'growing swings': [(lambda t: math.exp(.05 * t) * math.sin(t), (20, 40, 200))]}
+
+    @staticmethod
+    def seen(f, end, count=200):
+        t = [end * i / count for i in range(count + 1)]
+        got = mky.shape(t, [f(u) for u in t], coarse=count == 200)
+        return Behavior.seen(f, end, min(4000, int(end / got['every']) + 1)) if got['every'] else got
+
+    @staticmethod
+    def judged(spec, claims, **more):
+        return mky.verify({**spec, 'expect': [{'behavior': claims, **more}]})
+
+    def test_every_shape_at_several_lengths(self):
+        self.assertEqual({*self.SHOWN, 'settles'}, {*mky.SHAPES})
+        for name, paths in self.SHOWN.items():
+            for k, (f, ends) in enumerate(paths):
+                for end in ends:
+                    with self.subTest(name, path=k, end=end):
+                        self.assertEqual(self.seen(f, end)['found'], {name})
+        self.assertEqual(self.seen(lambda t: 3.0, 10)['found'], {'at rest'})
+
+    def test_a_short_path_is_not_judged_and_says_how_long_to_run(self):
+        for f, end in ((lambda t: 100 - 20 * math.exp(-t / 5), 6), (lambda t: math.sin(t), 6), (lambda t: 100 + 10 * math.exp(.2 * t), 4), (lambda t: math.exp(-.1 * t) * math.cos(.5 * t), 15)):
+            got = self.seen(f, end)
+            self.assertEqual(got['found'], set())
+            for _ in range(5):                          # following the advice gets there
+                if got['found']:
+                    break
+                self.assertGreater(got['until'], end)
+                end = got['until']
+                got = self.seen(f, end)
+            self.assertEqual(len(got['found']), 1, got)
+
+    def test_known_systems(self):
+        lorenz = {'name': 'Lorenz', 'type': 'continuous', 'state_variables': {'x': 1, 'y': 1, 'z': 20}, 'simulation': {'tmax': 40},
+                  'derivatives': [{'state_for': 'x', 'formula': '10 * (y - x)'}, {'state_for': 'y', 'formula': 'x * (28 - z) - y'}, {'state_for': 'z', 'formula': 'x * y - 8 * z / 3'}]}
+        logistic = lambda a: {'name': 'Logistic', 'type': 'discrete', 'parameters': {'a': a}, 'equations': {'Y': {'formula': 'a * Y(-1) * (1 - Y(-1))', 'initial': 0.3}}, 'simulation': {'tmax': 100}}
+        for spec, n, want in ((GOODWIN, 'lambda', 'steady swings'), (lorenz, 'x', 'irregular'), (logistic(2.8), 'Y', 'shrinking swings'), (logistic(3.2), 'Y', 'steady swings'),
+                              (logistic(3.5), 'Y', 'steady swings'), (logistic(3.9), 'Y', 'irregular')):
+            with self.subTest(want, model=spec['name']):
+                row = self.judged(spec, {n: want})['expect'][0]
+                self.assertEqual((row['holds'], row['value'], row['verdict']), (True, want, 'supported'), row)
+
+    def test_demos_keep_their_shape_when_run_longer(self):
+        for path in sorted((HERE / 'demo').glob('*.yml')):
+            spec = yaml.safe_load(path.read_text(encoding='utf-8'))
+            claims = [x for x in spec['expect'] if 'behavior' in x]
+            self.assertTrue(claims, path.name)
+            for x, k in itertools.product(claims, (1, 1.5, 2, 3)):
+                with self.subTest(path.name, times=k):
+                    row = mky._judge(mky.Runner(spec), {**x, 'until': k * x.get('until', spec['simulation']['tmax'])}, {})
+                    self.assertIs(row['holds'], True, row)
+
+    def test_verdicts(self):
+        swings = yaml.safe_load((HERE / 'demo/debt_boom.yml').read_text(encoding='utf-8'))
+        wrong = self.judged(swings, {'emp': 'settles'})
+        self.assertEqual((wrong['ok'], wrong['untested'], wrong['expect'][0]['verdict'], wrong['expect'][0]['value']), (False, [], 'contradicted', 'growing swings'))
+        short = self.judged(swings, {'emp': 'growing swings'}, until=15)
+        row = short['expect'][0]
+        self.assertEqual((short['ok'], row['holds'], row['verdict'], row['value']), (True, None, 'too short to tell', 'too short to tell'))
+        self.assertEqual(len(short['untested']), 1)
+        self.assertIn(short['untested'][0], short['warnings'])
+        self.assertRegex(short['untested'][0], rf"NOT TESTED.*write until: {row['run_to']:g} in this entry")
+        both = self.judged(swings, {'emp': 'growing swings', 'd_Y': 'settles'})['expect'][0]
+        self.assertEqual((both['holds'], both['worst']), (False, 'd_Y'))
+
+    def test_a_ratio_can_settle_while_its_parts_grow(self):
+        spec = {'name': 'Growth', 'type': 'continuous', 'state_variables': {'Y': 100, 'D': 10}, 'equations': {'d': 'D / Y'}, 'simulation': {'tmax': 200},
+                'derivatives': [{'state_for': 'Y', 'formula': '0.03 * Y'}, {'state_for': 'D', 'formula': '0.05 * Y - 0.02 * D'}]}
+        report = self.judged(spec, {'Y': 'steady growth', 'd': 'settles straight'})
+        self.assertIs(report['expect'][0]['holds'], True, report)
+
+    def test_a_blow_up_supports_running_away_and_nothing_calmer(self):
+        burst = small('a * x * x', a=1)
+        yes, no = self.judged(burst, {'x': 'runs away'}), self.judged(burst, {'x': 'settles'})
+        self.assertEqual((yes['ok'], yes['errors'], yes['expect'][0]['stopped']), (True, [], True))
+        self.assertRegex(yes['warnings'][0], 'the run stops, as expectation 1 says it does: .*x grows without limit')
+        self.assertEqual((no['ok'], no['expect'][0]['verdict'], len(no['errors'])), (False, 'contradicted', 1))
+
+    def test_scenarios_are_judged_from_when_they_last_act(self):
+        spec = {**small('(goal - x) / 2', goal=1), 'scenarios': {'baseline': {}, 'up': {'goal': 2, 'from': 5}, 'pulse': {'goal': 2, 'from': 5, 'until': 8}}}
+        spec['simulation'] = {'tmax': 30}
+        for name in ('up', 'pulse'):
+            self.assertIs(self.judged(spec, {'x': 'settles straight'}, scenario=name)['expect'][0]['holds'], True, name)
+        late = {**small('Piecewise((1, t < 20), ((5 - x) / 2, True))'), 'simulation': {'tmax': 60}}                 # up past 5 until t = 20, then back to it
+        self.assertEqual([self.judged(late, {'x': 'settles'}, **{'from': t})['expect'][0]['evidence'].split(' after ')[-1].split(' without ')[-1] for t in (0, 20)], ['passing it once', 'passing it'])
+        self.assertEqual([self.judged(late, {'x': 'settles straight'}, **{'from': t})['expect'][0]['holds'] for t in (0, 20)], [False, True])
+
+    def test_stress_finds_what_divides_two_shapes(self):
+        """The debt ratio of the doom loop runs away with cuts below 1.9285, found apart from this by runs of 20,000 years."""
+        spec = {**DOOM, 'expect': [{'behavior': {'b_Y': 'runs away'}}]}
+        found = mky.stress(spec, {'c_G': (0, 4)}, cases=12, until=60)[0]
+        self.assertEqual(found['held'] + found['broken'] + found['untested'] + found['unsolved'], 12)
+        self.assertGreater(min(found['held'], found['broken'], found['untested']), 0)
+        self.assertEqual({c['holds'] for c in found['cases']}, {True, False, None})
+        self.assertEqual(found['separates']['c_G']['apart'], 1)
+        self.assertAlmostEqual(found['tips']['c_G']['held'], 1.9285, 2)
+        self.assertAlmostEqual(found['tips']['c_G']['broken'], 1.9285, 2)
+
+    def test_from_a_terminal(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'm.yml'
+            run = lambda *a: subprocess.run([sys.executable, str(HERE / 'mky.py'), *a], cwd=d, capture_output=True, text=True)
+            path.write_text(yaml.safe_dump({**small('a * x', a=-0.1), 'expect': [{'behavior': {'x': 'settles'}, 'until': 5}]}), encoding='utf-8')
+            typed = run('verify', 'm.yml')
+            self.assertEqual(typed.returncode, 0, typed.stderr)
+            self.assertRegex(typed.stdout, r'(?s)warning: expectation 1 was NOT TESTED.*\nNOT TESTED behavior of x.*\nNOT TESTED: 1 of 1 expectations')
+            typed = run('stress', 'm.yml', '--vary', 'a=-0.5:0.5', '--cases', '8', '-o', 'c.csv')
+            self.assertRegex(typed.stdout, 'too short.*\n')
+            self.assertIn('too short to tell', (Path(d) / 'c.csv').read_text())
+
 
 
 TABS = '''
@@ -1534,6 +1663,21 @@ class Running(unittest.TestCase):
         self.assertIn('last x', good)
         self.assertRegex(bad['error'], 'grows without limit')
 
+    def test_a_run_that_stops_names_the_cause_and_a_way_out(self):
+        with self.assertRaises(mky.MkyError) as e:
+            mky.run(DOOM, until=40)
+        said = str(e.exception)
+        self.assertRegex(said, r"past about t = 28\.04: b_Y grows without limit, because Y, which it is divided by, goes to 0\. It is on the loop 'The doom loop through banks': b_Y -> .* -> b_Y\. It gets to t = 40 with ")
+        for n, v in re.findall(r'(\w+) at ([\d.]+) instead of', said):
+            self.assertEqual(mky.run(DOOM, {n: float(v)}, until=40)['t'][-1], 40)
+        with self.assertRaisesRegex(mky.MkyError, 'x grows without limit. It feeds itself directly'):
+            mky.run(small('a * x * x', a=1))
+        with self.assertRaisesRegex(mky.MkyError, "scenario 'fast': .* It gets to t = 20 with"):
+            mky.compare({**small('a * x * x - b * x', a=1, b=2), 'scenarios': {'baseline': {}, 'fast': {'a': 3}}})
+        doubling = {'name': 'Square', 'type': 'discrete', 'parameters': {'a': 3}, 'equations': {'Y': {'formula': 'a * Y(-1) ** 2', 'initial': 2}}, 'simulation': {'tmax': 30}}
+        with self.assertRaisesRegex(mky.MkyError, 'Y grows without limit'):
+            mky.run(doubling)
+
     def test_a_flow_without_a_value_stops_nothing_else(self):
         spec = small('-x', {'y': '1 / z', 'w': 'y + 1', 'late': 'ln(x - 0.5)'}, z=0)
         r = mky.run(spec)
@@ -1574,6 +1718,59 @@ class Running(unittest.TestCase):
                 p = subprocess.run([sys.executable, str(HERE / 'mky.py'), *shlex.split(line)], cwd=d, capture_output=True, text=True)
                 self.assertEqual(p.returncode, 0, p.stderr)
             self.assertEqual([len((Path(d) / f).read_text().splitlines()) for f in ('results.csv', 'sweep.csv')], [202, 13])
+
+
+class Baseline(unittest.TestCase):
+    HIKE = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+    BOOM = yaml.safe_load((HERE / 'demo/debt_boom.yml').read_text(encoding='utf-8'))
+
+    def test_a_growing_economy_worked_out_by_hand(self):
+        # at rest K grows with labour and productivity, 3%: investment is (delta + 0.03) v = 0.24 of output, so the profit share is normal, and employment is emp_n
+        found = mky.baseline(self.BOOM, ['emp', 'pi_s', 'd_Y'], ['K', 'w', 'D'])
+        want = {'K': 0.95 * 107 * 3, 'D': (0.24 - 0.16) / 0.03 * 0.95 * 107, 'w': 1 - 0.16 - 0.04 * (0.24 - 0.16) / 0.03}
+        for n, v in want.items():
+            self.assertAlmostEqual(found['values'][n] / v, 1, 8, n)
+        self.assertLess(max(found['drift'].values()), 1e-6)
+
+    def test_recovers_the_demo_from_wrong_settings(self):
+        free = ['payout', 'inv_0', 'lev_0', 'cap_B', 'c_wealth', 'gov_share', 'int_G0', 'res_ratio']
+        spoiled = changed(self.HIKE, lambda s: [s['parameters'][n].update(default=s['parameters'][n]['default'] * k) for n, k in zip(free, (.6, 1.5, .8, 1.4, 1.3, .7, 2, .5))])
+        before = copy.deepcopy(spoiled)
+        steady = ['emp', 'prof_rate', 'inv_rate', 'omega', 'burden', *(f'{n} / Y' for n in ('Loans', 'Dep_F', 'Dep_H', 'Bonds', 'Res', 'YD_e', 'E_B', 'K'))]
+        found = mky.baseline(spoiled, steady, free, set={'hike': 0})
+        self.assertEqual(spoiled, before)
+        for n in free:
+            self.assertAlmostEqual(found['values'][n] / self.HIKE['parameters'][n]['default'], 1, 2, n)
+        self.assertLess(max(found['drift'].values()), 1e-6)
+        self.assertEqual(found['spec']['parameters']['hike']['default'], 0)
+
+    def test_scenarios_and_net_worth(self):
+        found = mky.baseline(Scenarios.DEMO, ['Y', 'K', 'YD_e'], ['c_basic', 'YD_e', 'r_bar'], {'Dep / Y': 1.5})
+        self.assertLess(max(found['drift'].values()), 1e-6)
+        self.assertAlmostEqual(found['values']['r_bar'], 0.03 + (170 / 1.5 - 100) * 3 / 300 * 0.1 / 0.2, 6)     # more use of capacity, so dearer loans to hold investment
+        self.assertEqual(mky.check(found['spec']), [])
+
+    def test_messages(self):
+        steady = ['emp', 'pi_s', 'd_Y']
+        cases = {'did you mean emp': lambda: mky.baseline(self.BOOM, ['empp'], ['K']), 'free fewer': lambda: mky.baseline(self.BOOM, ['emp'], ['K', 'w']),
+                 'many baselines fit: k_0 and pi_n': lambda: mky.baseline(self.BOOM, steady, ['K', 'w', 'D', 'k_0', 'pi_n'], {'emp': 0.95, 'd_Y': 1}), 'no baseline found': lambda: mky.baseline(self.BOOM, steady, ['K']),
+                 'continuous time': lambda: mky.baseline(SIM, ['Y'], ['G']), 'say what must hold still': lambda: mky.baseline(self.BOOM, [], ['K']),
+                 'is not a parameter or stock': lambda: mky.baseline({**self.BOOM}, steady, ['KK']), 'write a number': lambda: mky.baseline(self.BOOM, steady, ['K'], {'emp': 'high'}),
+                 'worked out from the rest': lambda: mky.baseline(Scenarios.DEMO, ['Y'], ['E_F']), 'both free and set': lambda: mky.baseline(self.BOOM, steady, ['K'], set={'K': 1})}
+        for message, f in cases.items():
+            with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
+                f()
+
+    def test_from_a_terminal(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'm.yml').write_text(yaml.safe_dump(self.BOOM, sort_keys=False), encoding='utf-8')
+            run = lambda *a, **k: subprocess.run([sys.executable, str(HERE / 'mky.py'), *a], cwd=d, capture_output=True, text=True, **k)
+            typed = run('baseline', 'm.yml', '--steady', 'emp', 'pi_s', 'D / Y', '--free', 'N', 'w', 'D', 'k_0', '--target', 'emp=0.95', 'd_Y=1', '-o', 'a.yml')
+            self.assertEqual(typed.returncode, 0, typed.stderr)
+            menu = run(input='14\nm.yml\nemp pi_s "D / Y"\nN w D k_0\nemp=0.95 d_Y=1\n\nb.yml\nq\n')
+            self.assertIn(typed.stdout.replace('a.yml', 'b.yml'), menu.stdout)
+            made = yaml.safe_load((Path(d) / 'b.yml').read_text())
+            self.assertAlmostEqual(mky.run(made)['d_Y'][-1], 1, 6)
 
 
 class Discrete(unittest.TestCase):

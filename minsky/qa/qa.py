@@ -219,7 +219,7 @@ def results(a, b):
 
 
 def facts(side, report):
-    held = sum(x['holds'] for x in report['expect'])
+    held = sum(x['holds'] is True for x in report['expect'])
     return {'verify': {True: 'ok', False: 'FAILS', None: 'none yet'}[report['ok']], 'claims': f"{held}/{len(report['expect'])}", 'warnings': len(report['warnings']),
             'loops': len(getattr(side.model, 'loops', [])), 'items': side.items, 'canvas': f'{side.size[0]} x {side.size[1]}'}
 
@@ -254,9 +254,10 @@ def job(name, codes, texts, files, labels, folder, draw_with, every):
     out['ok'] = bool(sides[1]) and reports[1]['ok'] is True
     if sides[1]:
         out['notes'] += [f'after: {p}' for p in reports[1]['errors']]
-        out['notes'] += [f"after, claim fails: {x['says'] or x['what']} ({x['what']} is {x['value']:.4g}, wanted {x['wanted']})" for x in reports[1]['expect'] if not x['holds']]
+        out['notes'] += [f"after, claim fails: {x['says'] or x['what']} ({x['what']} is {x['value'] if isinstance(x['value'], str) else format(x['value'], '.4g')}, wanted {x['wanted']})" for x in reports[1]['expect'] if x['holds'] is False]
+        out['notes'] += [f'after, {x}' for x in reports[1].get('untested', [])]
         old = reports[0]['warnings'] if sides[0] else []
-        out['notes'] += [f'new warning: {w}' for w in reports[1]['warnings'] if w not in old]
+        out['notes'] += [f'new warning: {w}' for w in reports[1]['warnings'] if w not in old and w not in reports[1].get('untested', [])]
     runs = [False, False]
     for k, s in enumerate(sides):
         if s:
@@ -484,7 +485,7 @@ def answer(place, code):
     survives = '-'
     if report['expect'] and vary:
         tested = mky.stress(s, vary, cases=60)
-        survives = f"{sum(x['held'] for x in tested) / sum(x['held'] + x['broken'] + x['unsolved'] for x in tested):.0%}"
+        survives = f"{sum(x['held'] for x in tested) / (60 * len(tested)):.0%}"
     out.update(facts(side, report), tables=len(m.tables), equations=len(s.get('equations') or {}), cycle_plots=sum(bool(p['x']) for p in m.plots),
                explained=sum(bool(x.get('says')) for x in m.chosen), scenarios=len(s.get('scenarios') or {}), survives=survives)
     side.picture('canvas').save(place / 'canvas.png')
