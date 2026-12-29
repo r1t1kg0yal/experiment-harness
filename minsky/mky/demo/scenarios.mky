@@ -1517,25 +1517,21 @@
    <to>634</to>
   </Wire>
   <Wire>
-   <tooltip>Output</tooltip>
    <id>662</id>
    <from>660</from>
    <to>643</to>
   </Wire>
   <Wire>
-   <tooltip>Policy&#0032;rate</tooltip>
    <id>689</id>
    <from>687</from>
    <to>670</to>
   </Wire>
   <Wire>
-   <tooltip>Investment</tooltip>
    <id>716</id>
    <from>714</from>
    <to>697</to>
   </Wire>
   <Wire>
-   <tooltip>Household&#0032;spending</tooltip>
    <id>720</id>
    <from>718</from>
    <to>701</to>
@@ -1560,7 +1556,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Rate&#0032;rise,&#0032;credit&#0032;crunch&#0032;and&#0032;the&#0032;central&#0032;bank</detailedText>
-   <tooltip>Firms&#0032;borrow&#0032;from&#0032;banks&#0032;to&#0032;invest,&#0032;and&#0032;households&#0032;spend&#0032;out&#0032;of&#0032;income&#0032;and&#0032;deposits.&#0032;Output&#0032;is&#0032;steady&#0032;at&#0032;100&#0032;until&#0032;something&#0032;happens&#0032;in&#0032;year&#0032;5.&#0032;Pick&#0032;what&#0032;happens&#0032;with&#0032;the&#0032;setting&#0032;called&#0032;scenario.</tooltip>
+   <tooltip>Firms&#0032;borrow&#0032;from&#0032;banks&#0032;to&#0032;invest,&#0032;and&#0032;households&#0032;spend&#0032;out&#0032;&#0010;of&#0032;income&#0032;and&#0032;deposits.&#0032;Output&#0032;is&#0032;steady&#0032;at&#0032;100&#0032;until&#0032;&#0010;something&#0032;happens&#0032;in&#0032;year&#0032;5.&#0032;Pick&#0032;what&#0032;happens&#0032;with&#0032;the&#0032;&#0010;setting&#0032;called&#0032;scenario.</tooltip>
   </Item>
   <Item>
    <id>1</id>
@@ -1574,7 +1570,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>AI&#0032;agent&#0032;(stand-in)&#0032;|&#0032;1.0&#0032;|&#0032;2026-12-27</detailedText>
-   <tooltip>About&#0032;this&#0032;model</tooltip>
+   <tooltip>Who&#0032;made&#0032;this&#0032;model,&#0032;and&#0032;when</tooltip>
   </Item>
   <Item>
    <id>2</id>
@@ -1588,7 +1584,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Main&#0032;settings</detailedText>
-   <tooltip>Start&#0032;here</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model</tooltip>
   </Item>
   <Item>
    <id>3</id>
@@ -1613,6 +1609,7 @@
     <step>1</step>
    </slider>
    <detailedText>0&#0032;baseline,&#0032;1&#0032;rate&#0032;rise,&#0032;2&#0032;credit&#0032;crunch,&#0032;3&#0032;crunch&#0032;with&#0032;rate&#0032;cuts</detailedText>
+   <tooltip>0&#0032;baseline,&#0032;1&#0032;rate&#0032;rise,&#0032;2&#0032;credit&#0032;crunch,&#0032;3&#0032;crunch&#0032;with&#0032;rate&#0032;&#0010;cuts</tooltip>
   </Item>
   <Item>
    <id>5</id>
@@ -1626,7 +1623,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>0&#0032;baseline,&#0032;1&#0032;rate&#0032;rise,&#0032;2&#0010;credit&#0032;crunch,&#0032;3&#0032;crunch&#0032;with&#0010;rate&#0032;cuts&#0032;(0&#0032;to&#0032;3)</detailedText>
-   <tooltip>Setting:&#0032;scenario</tooltip>
+   <tooltip>What&#0032;this&#0032;setting&#0032;does:&#0032;scenario</tooltip>
   </Item>
   <Item>
    <id>6</id>
@@ -1651,6 +1648,7 @@
     <step>0.001</step>
    </slider>
    <detailedText>Baseline&#0032;value.&#0032;Policy&#0032;rate&#0032;when&#0032;output&#0032;is&#0032;normal</detailedText>
+   <tooltip>Baseline&#0032;value.&#0032;Policy&#0032;rate&#0032;when&#0032;output&#0032;is&#0032;normal</tooltip>
   </Item>
   <Item>
    <id>8</id>
@@ -1664,7 +1662,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Baseline&#0032;value.&#0032;Policy&#0032;rate&#0010;when&#0032;output&#0032;is&#0032;normal&#0032;(0&#0032;to&#0010;0.1)</detailedText>
-   <tooltip>Setting:&#0032;r_{bar\_base}</tooltip>
+   <tooltip>What&#0032;this&#0032;setting&#0032;does:&#0032;r_{bar\_base}</tooltip>
   </Item>
   <Item>
    <id>9</id>
@@ -1689,6 +1687,7 @@
     <step>0.02</step>
    </slider>
    <detailedText>How&#0032;far&#0032;the&#0032;policy&#0032;rate&#0032;follows&#0032;output</detailedText>
+   <tooltip>How&#0032;far&#0032;the&#0032;policy&#0032;rate&#0032;follows&#0032;output</tooltip>
   </Item>
   <Item>
    <id>11</id>
@@ -1702,7 +1701,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>How&#0032;far&#0032;the&#0032;policy&#0032;rate&#0032;follows&#0010;output&#0032;(0&#0032;to&#0032;2)</detailedText>
-   <tooltip>Setting:&#0032;\phi</tooltip>
+   <tooltip>What&#0032;this&#0032;setting&#0032;does:&#0032;\phi</tooltip>
   </Item>
   <Item>
    <id>12</id>
@@ -1727,6 +1726,7 @@
     <step>0.02</step>
    </slider>
    <detailedText>Investment&#0032;response&#0032;to&#0032;the&#0032;loan&#0032;rate</detailedText>
+   <tooltip>Investment&#0032;response&#0032;to&#0032;the&#0032;loan&#0032;rate</tooltip>
   </Item>
   <Item>
    <id>14</id>
@@ -1740,7 +1740,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Investment&#0032;response&#0032;to&#0032;the&#0032;loan&#0010;rate&#0032;(0&#0032;to&#0032;2)</detailedText>
-   <tooltip>Setting:&#0032;b_{rate}</tooltip>
+   <tooltip>What&#0032;this&#0032;setting&#0032;does:&#0032;b_{rate}</tooltip>
   </Item>
   <Item>
    <id>15</id>
@@ -1754,7 +1754,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Start&#0032;here</detailedText>
-   <tooltip>Start&#0032;here</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model</tooltip>
   </Item>
   <Item>
    <id>16</id>
@@ -1768,7 +1768,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Firms&#0032;borrow&#0032;from&#0032;banks&#0032;to&#0032;invest,&#0032;and&#0010;households&#0032;spend&#0032;out&#0032;of&#0032;income&#0032;and&#0010;deposits.&#0032;Output&#0032;is&#0032;steady&#0032;at&#0032;100&#0032;until&#0010;something&#0032;happens&#0032;in&#0032;year&#0032;5.&#0032;Pick&#0032;what&#0010;happens&#0032;with&#0032;the&#0032;setting&#0032;called&#0032;scenario.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;about</tooltip>
+   <tooltip>What&#0032;this&#0032;model&#0032;is&#0032;about</tooltip>
   </Item>
   <Item>
    <id>17</id>
@@ -1782,7 +1782,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>1.&#0032;Press&#0032;Play&#0032;in&#0032;the&#0032;toolbar.&#0032;The&#0032;model&#0010;runs&#0032;from&#0032;year&#0032;0&#0032;to&#0032;40,&#0032;and&#0032;the&#0032;plots&#0032;fill&#0010;in&#0032;as&#0032;it&#0032;goes.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>18</id>
@@ -1796,7 +1796,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>2.&#0032;Read&#0032;the&#0032;4&#0032;sections&#0032;in&#0032;order:&#0032;down&#0032;each&#0010;column,&#0032;then&#0032;on&#0032;to&#0032;the&#0032;next.&#0032;The&#0032;Bookmarks&#0010;menu&#0032;jumps&#0032;to&#0032;each&#0032;one.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>19</id>
@@ -1810,7 +1810,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>3.&#0032;The&#0032;Dashboard&#0032;tab&#0032;has&#0032;the&#0032;plots&#0032;and&#0032;the&#0010;main&#0032;settings&#0032;again,&#0032;on&#0032;a&#0032;page&#0032;of&#0032;their&#0010;own.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>20</id>
@@ -1824,7 +1824,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>4.&#0032;A&#0032;blue&#0032;box&#0032;with&#0032;a&#0032;dot&#0032;is&#0032;a&#0032;setting.&#0010;Drag&#0032;the&#0032;dot,&#0032;then&#0032;press&#0032;Reset&#0032;and&#0032;Play&#0032;to&#0010;see&#0032;what&#0032;changes.&#0032;The&#0032;main&#0032;ones&#0032;are&#0032;above&#0010;this&#0032;note.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>21</id>
@@ -1838,7 +1838,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>5.&#0032;The&#0032;setting&#0032;scenario&#0032;picks&#0032;what&#0010;happens:&#0032;0&#0032;baseline,&#0032;1&#0032;rate&#0032;rise,&#0032;2&#0032;credit&#0010;crunch,&#0032;3&#0032;crunch&#0032;with&#0032;rate&#0032;cuts.&#0032;It&#0032;can&#0010;also&#0032;be&#0032;changed&#0032;while&#0032;the&#0032;model&#0032;runs.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>22</id>
@@ -1852,7 +1852,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>6.&#0032;A&#0032;red&#0032;box&#0032;is&#0032;calculated.&#0032;A&#0032;name&#0032;that&#0010;appears&#0032;in&#0032;several&#0032;places&#0032;is&#0032;the&#0032;same&#0010;variable&#0032;everywhere.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>23</id>
@@ -1866,7 +1866,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>7.&#0032;In&#0032;a&#0032;table,&#0032;each&#0032;column&#0032;is&#0032;a&#0032;balance&#0010;and&#0032;each&#0032;row&#0032;is&#0032;something&#0032;that&#0032;changes&#0032;it.&#0010;A&#0032;row&#0032;balances&#0032;when&#0032;its&#0032;last&#0032;cell&#0032;is&#0032;0.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>24</id>
@@ -1880,7 +1880,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>8.&#0032;A&#0032;reinforcing&#0032;loop&#0032;makes&#0032;a&#0032;change&#0032;grow.&#0010;A&#0032;balancing&#0032;loop&#0032;works&#0032;against&#0032;it.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>25</id>
@@ -1894,7 +1894,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>9.&#0032;Set&#0032;scenario&#0032;to&#0032;2,&#0032;then&#0032;Reset&#0032;and&#0032;Play.&#0010;Output&#0032;falls&#0032;about&#0032;6%&#0032;while&#0032;the&#0032;crunch&#0010;lasts,&#0032;and&#0032;recovers&#0032;after&#0032;it.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;to&#0032;try</tooltip>
+   <tooltip>Something&#0032;to&#0032;try</tooltip>
   </Item>
   <Item>
    <id>26</id>
@@ -1908,7 +1908,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>10.&#0032;Set&#0032;scenario&#0032;to&#0032;3.&#0032;Output&#0032;falls&#0032;about&#0010;4%&#0032;instead,&#0032;because&#0032;the&#0032;policy&#0032;rate&#0032;falls&#0010;with&#0032;output.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;to&#0032;try</tooltip>
+   <tooltip>Something&#0032;to&#0032;try</tooltip>
   </Item>
   <Item>
    <id>27</id>
@@ -1964,7 +1964,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Plots</detailedText>
-   <tooltip>Start&#0032;here:&#0032;plots</tooltip>
+   <tooltip>What&#0032;the&#0032;model&#0032;does&#0032;over&#0032;time</tooltip>
   </Item>
   <Item>
    <id>31</id>
@@ -1978,7 +1978,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Who&#0032;owes&#0032;whom</detailedText>
-   <tooltip>Section</tooltip>
+   <tooltip>A&#0032;part&#0032;of&#0032;the&#0032;model</tooltip>
   </Item>
   <Item>
    <id>32</id>
@@ -1992,7 +1992,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Firms&#0032;pay&#0032;with&#0032;money&#0032;they&#0032;borrow,&#0032;and&#0032;what&#0032;they&#0032;earn&#0010;from&#0032;households&#0032;repays&#0032;it.</detailedText>
-   <tooltip>About&#0032;table:&#0032;Banks</tooltip>
+   <tooltip>What&#0032;this&#0032;table&#0032;shows:&#0032;Banks</tooltip>
   </Item>
   <Item>
    <id>33</id>
@@ -2006,6 +2006,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <name>Banks</name>
+   <tooltip>Firms&#0032;pay&#0032;with&#0032;money&#0032;they&#0032;borrow,&#0032;and&#0032;what&#0032;they&#0032;earn&#0032;from&#0032;&#0010;households&#0032;repays&#0032;it.</tooltip>
    <data>
     <vector>
      <string>Flows&#0032;/&#0032;Stock&#0032;Vars</string>
@@ -2056,7 +2057,9 @@
    <rotation>0</rotation>
    <width>418</width>
    <height>278</height>
-   <ports></ports>
+   <ports>
+    <int>749</int>
+   </ports>
    <bookmark>false</bookmark>
    <name>Firms</name>
    <data>
@@ -2128,7 +2131,9 @@
    <rotation>0</rotation>
    <width>346</width>
    <height>226</height>
-   <ports></ports>
+   <ports>
+    <int>751</int>
+   </ports>
    <bookmark>false</bookmark>
    <name>Households</name>
    <data>
@@ -2184,7 +2189,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Rates&#0032;and&#0032;investment</detailedText>
-   <tooltip>Section</tooltip>
+   <tooltip>A&#0032;part&#0032;of&#0032;the&#0032;model</tooltip>
   </Item>
   <Item>
    <id>37</id>
@@ -2239,6 +2244,7 @@
     <step>0.004</step>
    </slider>
    <detailedText>Wage&#0032;share&#0032;of&#0032;output</detailedText>
+   <tooltip>Wage&#0032;share&#0032;of&#0032;output</tooltip>
   </Item>
   <Item>
    <id>44</id>
@@ -2355,7 +2361,7 @@
    <name>YD_e</name>
    <init>85</init>
    <detailedText>Income&#0032;households&#0032;are&#0032;used&#0032;to</detailedText>
-   <tooltip>Usual&#0032;income</tooltip>
+   <tooltip>Usual&#0032;income:&#0032;Income&#0032;households&#0032;are&#0032;used&#0032;to</tooltip>
   </Item>
   <Item>
    <id>67</id>
@@ -2396,6 +2402,7 @@
     <step>0.028999999999999998</step>
    </slider>
    <detailedText>Years&#0032;for&#0032;households&#0032;to&#0032;get&#0032;used&#0032;to&#0032;a&#0032;new&#0032;income</detailedText>
+   <tooltip>Years&#0032;for&#0032;households&#0032;to&#0032;get&#0032;used&#0032;to&#0032;a&#0032;new&#0032;income</tooltip>
   </Item>
   <Item>
    <id>73</id>
@@ -2429,6 +2436,7 @@
     <int>77</int>
    </ports>
    <bookmark>false</bookmark>
+   <tooltip>Usual&#0032;income:&#0032;Income&#0032;households&#0032;are&#0032;used&#0032;to&#0010;d&#0032;YD_e&#0032;/&#0032;dt&#0032;=&#0032;(YD&#0032;-&#0032;YD_e)&#0032;/&#0032;\tau_{inc}</tooltip>
    <intVar>73</intVar>
   </Item>
   <Item>
@@ -2470,6 +2478,7 @@
     <step>0.009000000000000001</step>
    </slider>
    <detailedText>Share&#0032;of&#0032;income&#0032;that&#0032;households&#0032;spend</detailedText>
+   <tooltip>Share&#0032;of&#0032;income&#0032;that&#0032;households&#0032;spend</tooltip>
   </Item>
   <Item>
    <id>85</id>
@@ -2510,6 +2519,7 @@
     <step>0.4</step>
    </slider>
    <detailedText>Household&#0032;spending&#0032;that&#0032;does&#0032;not&#0032;depend&#0032;on&#0032;income</detailedText>
+   <tooltip>Household&#0032;spending&#0032;that&#0032;does&#0032;not&#0032;depend&#0032;on&#0032;income</tooltip>
   </Item>
   <Item>
    <id>91</id>
@@ -2550,6 +2560,7 @@
     <step>0.001</step>
    </slider>
    <detailedText>Share&#0032;of&#0032;deposits&#0032;that&#0032;households&#0032;spend&#0032;each&#0032;year</detailedText>
+   <tooltip>Share&#0032;of&#0032;deposits&#0032;that&#0032;households&#0032;spend&#0032;each&#0032;year</tooltip>
   </Item>
   <Item>
    <id>97</id>
@@ -2567,7 +2578,7 @@
    <name>Dep</name>
    <init>170</init>
    <detailedText>Bank&#0032;deposits&#0032;of&#0032;households</detailedText>
-   <tooltip>Deposits</tooltip>
+   <tooltip>Deposits:&#0032;Bank&#0032;deposits&#0032;of&#0032;households</tooltip>
   </Item>
   <Item>
    <id>99</id>
@@ -2658,6 +2669,7 @@
     <step>0.03</step>
    </slider>
    <detailedText>Capital&#0032;per&#0032;unit&#0032;of&#0032;output&#0032;at&#0032;normal&#0032;use</detailedText>
+   <tooltip>Capital&#0032;per&#0032;unit&#0032;of&#0032;output&#0032;at&#0032;normal&#0032;use</tooltip>
   </Item>
   <Item>
    <id>115</id>
@@ -2674,8 +2686,8 @@
    <bookmark>false</bookmark>
    <name>K</name>
    <init>300</init>
-   <detailedText>Capital&#0032;of&#0032;firms</detailedText>
-   <tooltip>Capital</tooltip>
+   <detailedText>Capital&#0032;of&#0032;firms&#0010;Called:&#0032;Capital</detailedText>
+   <tooltip>Capital&#0032;of&#0032;firms</tooltip>
   </Item>
   <Item>
    <id>117</id>
@@ -2692,8 +2704,8 @@
    </ports>
    <bookmark>false</bookmark>
    <name>use</name>
-   <detailedText>Capacity&#0032;use;&#0032;1&#0032;is&#0032;normal</detailedText>
-   <tooltip>Capacity&#0032;use</tooltip>
+   <detailedText>Capacity&#0032;use;&#0032;1&#0032;is&#0032;normal&#0010;Called:&#0032;Capacity&#0032;use</detailedText>
+   <tooltip>Capacity&#0032;use;&#0032;1&#0032;is&#0032;normal</tooltip>
   </Item>
   <Item>
    <id>120</id>
@@ -2765,6 +2777,7 @@
     <step>0.002</step>
    </slider>
    <detailedText>Investment&#0032;response&#0032;to&#0032;capacity&#0032;use</detailedText>
+   <tooltip>Investment&#0032;response&#0032;to&#0032;capacity&#0032;use</tooltip>
   </Item>
   <Item>
    <id>132</id>
@@ -2805,6 +2818,7 @@
     <step>0.001</step>
    </slider>
    <detailedText>Share&#0032;of&#0032;capital&#0032;that&#0032;wears&#0032;out&#0032;each&#0032;year</detailedText>
+   <tooltip>Share&#0032;of&#0032;capital&#0032;that&#0032;wears&#0032;out&#0032;each&#0032;year</tooltip>
   </Item>
   <Item>
    <id>138</id>
@@ -2884,6 +2898,7 @@
     <step>0.001</step>
    </slider>
    <detailedText>Loan&#0032;rate&#0032;at&#0032;which&#0032;firms&#0032;only&#0032;replace&#0032;worn-out&#0032;capital</detailedText>
+   <tooltip>Loan&#0032;rate&#0032;at&#0032;which&#0032;firms&#0032;only&#0032;replace&#0032;worn-out&#0032;capital</tooltip>
   </Item>
   <Item>
    <id>150</id>
@@ -2901,7 +2916,7 @@
    <bookmark>false</bookmark>
    <name>inv_{plan}</name>
    <detailedText>Investment&#0032;that&#0032;firms&#0032;plan</detailedText>
-   <tooltip>Planned&#0032;investment</tooltip>
+   <tooltip>Planned&#0032;investment:&#0032;Investment&#0032;that&#0032;firms&#0032;plan</tooltip>
   </Item>
   <Item>
    <id>153</id>
@@ -2982,7 +2997,7 @@
    <bookmark>false</bookmark>
    <name>inv_{target}</name>
    <detailedText>Investment&#0032;that&#0032;banks&#0032;will&#0032;fund</detailedText>
-   <tooltip>Funded&#0032;investment</tooltip>
+   <tooltip>Funded&#0032;investment:&#0032;Investment&#0032;that&#0032;banks&#0032;will&#0032;fund</tooltip>
   </Item>
   <Item>
    <id>169</id>
@@ -3017,7 +3032,7 @@
    <name>inv_{rate}</name>
    <init>0.05</init>
    <detailedText>Investment&#0032;as&#0032;a&#0032;share&#0032;of&#0032;capital</detailedText>
-   <tooltip>Investment&#0032;rate</tooltip>
+   <tooltip>Investment&#0032;rate:&#0032;Investment&#0032;as&#0032;a&#0032;share&#0032;of&#0032;capital</tooltip>
   </Item>
   <Item>
    <id>176</id>
@@ -3058,6 +3073,7 @@
     <step>0.0375</step>
    </slider>
    <detailedText>Years&#0032;for&#0032;investment&#0032;plans&#0032;to&#0032;be&#0032;carried&#0032;out</detailedText>
+   <tooltip>Years&#0032;for&#0032;investment&#0032;plans&#0032;to&#0032;be&#0032;carried&#0032;out</tooltip>
   </Item>
   <Item>
    <id>182</id>
@@ -3091,6 +3107,7 @@
     <int>186</int>
    </ports>
    <bookmark>false</bookmark>
+   <tooltip>Investment&#0032;rate:&#0032;Investment&#0032;as&#0032;a&#0032;share&#0032;of&#0032;capital&#0010;d&#0032;inv_{rate}&#0032;/&#0032;dt&#0032;=&#0032;(inv_{target}&#0032;-&#0032;inv_{rate})&#0032;/&#0032;\tau_{inv}</tooltip>
    <intVar>182</intVar>
   </Item>
   <Item>
@@ -3380,6 +3397,7 @@
     <step>0.0006</step>
    </slider>
    <detailedText>Margin&#0032;of&#0032;the&#0032;loan&#0032;rate&#0032;over&#0032;the&#0032;policy&#0032;rate</detailedText>
+   <tooltip>Margin&#0032;of&#0032;the&#0032;loan&#0032;rate&#0032;over&#0032;the&#0032;policy&#0032;rate</tooltip>
   </Item>
   <Item>
    <id>242</id>
@@ -3410,7 +3428,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Loop&#0032;3:&#0032;The&#0032;central&#0032;bank&#0032;leans&#0032;against&#0032;it</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;Y&#0032;-&gt;&#0032;use&#0032;-&gt;&#0032;r_P&#0032;-&gt;&#0032;r_L&#0032;-&gt;&#0032;inv_plan&#0032;-&gt;&#0032;inv_target&#0032;-&gt;&#0032;inv_rate&#0032;-&gt;&#0032;Inv&#0032;-&gt;&#0032;Y</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;output&#0032;→&#0032;capacity&#0032;use&#0032;→&#0032;policy&#0032;rate&#0032;→&#0032;loan&#0032;&#0010;rate&#0032;→&#0032;planned&#0032;investment&#0032;→&#0032;funded&#0032;investment&#0032;→&#0032;investment&#0032;&#0010;rate&#0032;→&#0032;investment&#0032;→&#0032;output</tooltip>
   </Item>
   <Item>
    <id>313</id>
@@ -3424,7 +3442,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Off&#0032;at&#0032;the&#0032;start:&#0032;policy&#0032;rate&#0032;does&#0032;not&#0032;respond&#0032;to&#0010;capacity&#0032;use&#0032;yet</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;Y&#0032;-&gt;&#0032;use&#0032;-&gt;&#0032;r_P&#0032;-&gt;&#0032;r_L&#0032;-&gt;&#0032;inv_plan&#0032;-&gt;&#0032;inv_target&#0032;-&gt;&#0032;inv_rate&#0032;-&gt;&#0032;Inv&#0032;-&gt;&#0032;Y</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;output&#0032;→&#0032;capacity&#0032;use&#0032;→&#0032;policy&#0032;rate&#0032;→&#0032;loan&#0032;&#0010;rate&#0032;→&#0032;planned&#0032;investment&#0032;→&#0032;funded&#0032;investment&#0032;→&#0032;investment&#0032;&#0010;rate&#0032;→&#0032;investment&#0032;→&#0032;output</tooltip>
   </Item>
   <Item>
    <id>314</id>
@@ -3438,7 +3456,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>In&#0032;scenario&#0032;3&#0032;the&#0032;policy&#0032;rate&#0032;falls&#0032;with&#0032;output,&#0032;and&#0010;cheaper&#0032;loans&#0032;hold&#0032;investment&#0032;up.</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;Y&#0032;-&gt;&#0032;use&#0032;-&gt;&#0032;r_P&#0032;-&gt;&#0032;r_L&#0032;-&gt;&#0032;inv_plan&#0032;-&gt;&#0032;inv_target&#0032;-&gt;&#0032;inv_rate&#0032;-&gt;&#0032;Inv&#0032;-&gt;&#0032;Y</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;output&#0032;→&#0032;capacity&#0032;use&#0032;→&#0032;policy&#0032;rate&#0032;→&#0032;loan&#0032;&#0010;rate&#0032;→&#0032;planned&#0032;investment&#0032;→&#0032;funded&#0032;investment&#0032;→&#0032;investment&#0032;&#0010;rate&#0032;→&#0032;investment&#0032;→&#0032;output</tooltip>
   </Item>
   <Item>
    <id>315</id>
@@ -3452,7 +3470,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Loop&#0032;2:&#0032;Busy&#0032;firms&#0032;invest&#0032;more</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;Y&#0032;-&gt;&#0032;use&#0032;-&gt;&#0032;inv_plan&#0032;-&gt;&#0032;inv_target&#0032;-&gt;&#0032;inv_rate&#0032;-&gt;&#0032;Inv&#0032;-&gt;&#0032;Y</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;output&#0032;→&#0032;capacity&#0032;use&#0032;→&#0032;planned&#0032;investment&#0032;→&#0032;&#0010;funded&#0032;investment&#0032;→&#0032;investment&#0032;rate&#0032;→&#0032;investment&#0032;→&#0032;output</tooltip>
   </Item>
   <Item>
    <id>316</id>
@@ -3466,7 +3484,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Reinforcing:&#0032;a&#0032;change&#0032;feeds&#0032;on&#0032;itself</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;Y&#0032;-&gt;&#0032;use&#0032;-&gt;&#0032;inv_plan&#0032;-&gt;&#0032;inv_target&#0032;-&gt;&#0032;inv_rate&#0032;-&gt;&#0032;Inv&#0032;-&gt;&#0032;Y</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;output&#0032;→&#0032;capacity&#0032;use&#0032;→&#0032;planned&#0032;investment&#0032;→&#0032;&#0010;funded&#0032;investment&#0032;→&#0032;investment&#0032;rate&#0032;→&#0032;investment&#0032;→&#0032;output</tooltip>
   </Item>
   <Item>
    <id>317</id>
@@ -3480,7 +3498,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>When&#0032;output&#0032;falls,&#0032;capacity&#0032;stands&#0032;idle,&#0032;firms&#0032;invest&#0010;less,&#0032;and&#0032;output&#0032;falls&#0032;again.</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;Y&#0032;-&gt;&#0032;use&#0032;-&gt;&#0032;inv_plan&#0032;-&gt;&#0032;inv_target&#0032;-&gt;&#0032;inv_rate&#0032;-&gt;&#0032;Inv&#0032;-&gt;&#0032;Y</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;output&#0032;→&#0032;capacity&#0032;use&#0032;→&#0032;planned&#0032;investment&#0032;→&#0032;&#0010;funded&#0032;investment&#0032;→&#0032;investment&#0032;rate&#0032;→&#0032;investment&#0032;→&#0032;output</tooltip>
   </Item>
   <Item>
    <id>318</id>
@@ -3494,7 +3512,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Loop&#0032;1:&#0032;Spending&#0032;circuit</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;Y&#0032;-&gt;&#0032;Wages&#0032;-&gt;&#0032;YD&#0032;-&gt;&#0032;YD_e&#0032;-&gt;&#0032;Cons&#0032;-&gt;&#0032;Y</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;output&#0032;→&#0032;wages&#0032;→&#0032;income&#0032;of&#0032;households&#0032;→&#0032;usual&#0032;&#0010;income&#0032;→&#0032;household&#0032;spending&#0032;→&#0032;output</tooltip>
   </Item>
   <Item>
    <id>319</id>
@@ -3508,7 +3526,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Reinforcing:&#0032;a&#0032;change&#0032;feeds&#0032;on&#0032;itself</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;Y&#0032;-&gt;&#0032;Wages&#0032;-&gt;&#0032;YD&#0032;-&gt;&#0032;YD_e&#0032;-&gt;&#0032;Cons&#0032;-&gt;&#0032;Y</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;output&#0032;→&#0032;wages&#0032;→&#0032;income&#0032;of&#0032;households&#0032;→&#0032;usual&#0032;&#0010;income&#0032;→&#0032;household&#0032;spending&#0032;→&#0032;output</tooltip>
   </Item>
   <Item>
    <id>320</id>
@@ -3522,7 +3540,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>What&#0032;households&#0032;spend&#0032;is&#0032;what&#0032;firms&#0032;earn&#0032;and&#0032;pay&#0032;out&#0010;again,&#0032;so&#0032;a&#0032;fall&#0032;in&#0032;spending&#0032;keeps&#0032;going.</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;Y&#0032;-&gt;&#0032;Wages&#0032;-&gt;&#0032;YD&#0032;-&gt;&#0032;YD_e&#0032;-&gt;&#0032;Cons&#0032;-&gt;&#0032;Y</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;output&#0032;→&#0032;wages&#0032;→&#0032;income&#0032;of&#0032;households&#0032;→&#0032;usual&#0032;&#0010;income&#0032;→&#0032;household&#0032;spending&#0032;→&#0032;output</tooltip>
   </Item>
   <Item>
    <id>321</id>
@@ -3536,7 +3554,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>322</id>
@@ -3550,7 +3568,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>323</id>
@@ -3564,7 +3582,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>324</id>
@@ -3578,7 +3596,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>325</id>
@@ -3592,7 +3610,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲&#0032;start</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>326</id>
@@ -3606,7 +3624,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>327</id>
@@ -3620,7 +3638,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>328</id>
@@ -3634,7 +3652,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>329</id>
@@ -3648,7 +3666,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>330</id>
@@ -3662,7 +3680,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>331</id>
@@ -3676,7 +3694,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Y&#0032;=&#0032;Cons&#0032;+&#0032;Inv&#0010;Output</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;Y</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Y</tooltip>
   </Item>
   <Item>
    <id>332</id>
@@ -3690,7 +3708,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Wages&#0032;=&#0032;{\omega}&#0032;×&#0032;Y&#0010;Wages</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;Wages</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Wages</tooltip>
   </Item>
   <Item>
    <id>333</id>
@@ -3704,7 +3722,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>YD&#0032;=&#0032;Wages&#0032;+&#0032;Int&#0032;+&#0032;Prof&#0010;Income&#0032;of&#0032;households</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;YD</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;YD</tooltip>
   </Item>
   <Item>
    <id>334</id>
@@ -3718,7 +3736,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>d&#0032;YD_e&#0032;/&#0032;dt&#0032;=&#0032;(YD&#0032;-&#0032;YD_e)&#0032;/&#0032;\tau_{inc}&#0010;Income&#0032;households&#0032;are&#0032;used&#0032;to</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;YD_e</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;YD_e</tooltip>
   </Item>
   <Item>
    <id>335</id>
@@ -3732,7 +3750,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Cons&#0032;=&#0032;c_{basic}&#0032;+&#0032;c_{inc}&#0032;×&#0032;YD_e&#0032;+&#0032;c_{dep}&#0032;×&#0032;Dep&#0010;Household&#0032;spending</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;Cons</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Cons</tooltip>
   </Item>
   <Item>
    <id>336</id>
@@ -3746,7 +3764,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>use&#0032;=&#0032;v&#0032;×&#0032;Y&#0032;/&#0032;K&#0010;Capacity&#0032;use;&#0032;1&#0032;is&#0032;normal</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;use</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;use</tooltip>
   </Item>
   <Item>
    <id>337</id>
@@ -3760,7 +3778,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>inv_{plan}&#0032;=&#0032;{\delta}&#0032;+&#0032;b_{use}&#0032;×&#0032;(use&#0032;-&#0032;1)&#0032;-&#0032;b_{rate}&#0032;×&#0010;(r_L&#0032;-&#0032;r_{norm})&#0010;Investment&#0032;that&#0032;firms&#0032;plan</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;inv_{plan}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;inv_{plan}</tooltip>
   </Item>
   <Item>
    <id>338</id>
@@ -3774,7 +3792,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>inv_{target}&#0032;=&#0032;(1&#0032;-&#0032;crunch)&#0032;×&#0032;inv_{plan}&#0010;Investment&#0032;that&#0032;banks&#0032;will&#0032;fund</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;inv_{target}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;inv_{target}</tooltip>
   </Item>
   <Item>
    <id>339</id>
@@ -3788,7 +3806,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>d&#0032;inv_{rate}&#0032;/&#0032;dt&#0032;=&#0032;(inv_{target}&#0032;-&#0032;inv_{rate})&#0032;/&#0032;\tau_{inv}&#0010;Investment&#0032;as&#0032;a&#0032;share&#0032;of&#0032;capital</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;inv_{rate}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;inv_{rate}</tooltip>
   </Item>
   <Item>
    <id>340</id>
@@ -3802,7 +3820,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Inv&#0032;=&#0032;inv_{rate}&#0032;×&#0032;K&#0010;Investment</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;Inv</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Inv</tooltip>
   </Item>
   <Item>
    <id>341</id>
@@ -3816,7 +3834,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>r_P&#0032;=&#0032;max(r_{bar}&#0032;+&#0032;{\phi}&#0032;×&#0032;(use&#0032;-&#0032;1),&#0032;0)&#0032;if&#0032;rule,&#0010;otherwise&#0032;r_{bar}&#0010;Policy&#0032;rate</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;r_P</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;r_P</tooltip>
   </Item>
   <Item>
    <id>342</id>
@@ -3830,7 +3848,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>r_L&#0032;=&#0032;r_P&#0032;+&#0032;spread&#0010;Loan&#0032;rate</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;r_L</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;r_L</tooltip>
   </Item>
   <Item>
    <id>343</id>
@@ -3916,7 +3934,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>&lt;&#0032;-&#0032;-&#0032;-&#0032;&#0032;takes&#0032;from&#0032;K&#0032;&#0032;-&#0032;-&#0032;-</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;how&#0032;the&#0032;change&#0032;is&#0032;passed&#0032;on</tooltip>
   </Item>
   <Item>
    <id>358</id>
@@ -3930,7 +3948,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Loop&#0032;4</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;K&#0032;-&gt;&#0032;Depr&#0032;-&gt;&#0032;K</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;capital&#0032;→&#0032;capital&#0032;worn&#0032;out&#0032;→&#0032;capital</tooltip>
   </Item>
   <Item>
    <id>359</id>
@@ -3944,7 +3962,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Balancing:&#0032;a&#0032;change&#0032;is&#0032;pushed&#0032;back</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;K&#0032;-&gt;&#0032;Depr&#0032;-&gt;&#0032;K</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;capital&#0032;→&#0032;capital&#0032;worn&#0032;out&#0032;→&#0032;capital</tooltip>
   </Item>
   <Item>
    <id>360</id>
@@ -3958,7 +3976,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Capital&#0032;up,&#0032;capital&#0032;worn&#0032;out&#0032;up,&#0032;capital&#0032;down</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;K&#0032;-&gt;&#0032;Depr&#0032;-&gt;&#0032;K</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;capital&#0032;→&#0032;capital&#0032;worn&#0032;out&#0032;→&#0032;capital</tooltip>
   </Item>
   <Item>
    <id>361</id>
@@ -3972,7 +3990,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>362</id>
@@ -3986,7 +4004,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲&#0032;start</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>363</id>
@@ -4000,7 +4018,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Depr&#0032;=&#0032;{\delta}&#0032;×&#0032;K&#0010;Capital&#0032;worn&#0032;out</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;Depr</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Depr</tooltip>
   </Item>
   <Item>
    <id>364</id>
@@ -4014,7 +4032,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Output&#0032;and&#0032;income</detailedText>
-   <tooltip>Section</tooltip>
+   <tooltip>A&#0032;part&#0032;of&#0032;the&#0032;model</tooltip>
   </Item>
   <Item>
    <id>365</id>
@@ -4063,8 +4081,8 @@
    </ports>
    <bookmark>false</bookmark>
    <name>Int</name>
-   <detailedText>Interest&#0032;on&#0032;loans,&#0032;passed&#0032;on&#0032;to&#0032;depositors</detailedText>
-   <tooltip>Interest</tooltip>
+   <detailedText>Interest&#0032;on&#0032;loans,&#0032;passed&#0032;on&#0032;to&#0032;depositors&#0010;Called:&#0032;Interest</detailedText>
+   <tooltip>Interest&#0032;on&#0032;loans,&#0032;passed&#0032;on&#0032;to&#0032;depositors</tooltip>
   </Item>
   <Item>
    <id>375</id>
@@ -4145,8 +4163,8 @@
    </ports>
    <bookmark>false</bookmark>
    <name>Prof</name>
-   <detailedText>Profit,&#0032;all&#0032;paid&#0032;to&#0032;households</detailedText>
-   <tooltip>Profit</tooltip>
+   <detailedText>Profit,&#0032;all&#0032;paid&#0032;to&#0032;households&#0010;Called:&#0032;Profit</detailedText>
+   <tooltip>Profit,&#0032;all&#0032;paid&#0032;to&#0032;households</tooltip>
   </Item>
   <Item>
    <id>391</id>
@@ -4164,7 +4182,7 @@
    <name>Loans</name>
    <init>170</init>
    <detailedText>Bank&#0032;loans&#0032;to&#0032;firms</detailedText>
-   <tooltip>Loans</tooltip>
+   <tooltip>Loans:&#0032;Bank&#0032;loans&#0032;to&#0032;firms</tooltip>
   </Item>
   <Item>
    <id>393</id>
@@ -4178,7 +4196,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>&lt;&#0032;-&#0032;-&#0032;-&#0032;&#0032;adds&#0032;to&#0032;Loans&#0032;&#0032;-&#0032;-&#0032;-</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;how&#0032;the&#0032;change&#0032;is&#0032;passed&#0032;on</tooltip>
   </Item>
   <Item>
    <id>402</id>
@@ -4192,7 +4210,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Loop&#0032;5</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;Loans&#0032;-&gt;&#0032;Int&#0032;-&gt;&#0032;Prof&#0032;-&gt;&#0032;Loans</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;loans&#0032;→&#0032;interest&#0032;→&#0032;profit&#0032;→&#0032;loans</tooltip>
   </Item>
   <Item>
    <id>403</id>
@@ -4206,7 +4224,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Balancing:&#0032;a&#0032;change&#0032;is&#0032;pushed&#0032;back</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;Loans&#0032;-&gt;&#0032;Int&#0032;-&gt;&#0032;Prof&#0032;-&gt;&#0032;Loans</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;loans&#0032;→&#0032;interest&#0032;→&#0032;profit&#0032;→&#0032;loans</tooltip>
   </Item>
   <Item>
    <id>404</id>
@@ -4220,7 +4238,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Loans&#0032;up,&#0032;interest&#0032;up,&#0032;profit&#0032;down,&#0032;loans&#0032;down</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;Loans&#0032;-&gt;&#0032;Int&#0032;-&gt;&#0032;Prof&#0032;-&gt;&#0032;Loans</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;loans&#0032;→&#0032;interest&#0032;→&#0032;profit&#0032;→&#0032;loans</tooltip>
   </Item>
   <Item>
    <id>405</id>
@@ -4234,7 +4252,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>406</id>
@@ -4248,7 +4266,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▼</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>407</id>
@@ -4262,7 +4280,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲&#0032;start</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>408</id>
@@ -4276,7 +4294,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Int&#0032;=&#0032;r_L&#0032;×&#0032;Loans&#0010;Interest&#0032;on&#0032;loans,&#0032;passed&#0032;on&#0032;to&#0032;depositors</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;Int</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Int</tooltip>
   </Item>
   <Item>
    <id>409</id>
@@ -4290,7 +4308,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Prof&#0032;=&#0032;Y&#0032;-&#0032;Wages&#0032;-&#0032;Int&#0032;-&#0032;Depr&#0010;Profit,&#0032;all&#0032;paid&#0032;to&#0032;households</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;Prof</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Prof</tooltip>
   </Item>
   <Item>
    <id>410</id>
@@ -4304,7 +4322,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>debt_{ratio}&#0032;=&#0032;Loans&#0032;/&#0032;Y&#0010;Debt&#0032;of&#0032;firms&#0032;to&#0032;output</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;debt_{ratio}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;debt_{ratio}</tooltip>
   </Item>
   <Item>
    <id>411</id>
@@ -4370,6 +4388,7 @@
    <bookmark>false</bookmark>
    <name>debt_{ratio}</name>
    <detailedText>Debt&#0032;of&#0032;firms&#0032;to&#0032;output</detailedText>
+   <tooltip>Debt&#0032;of&#0032;firms&#0032;to&#0032;output</tooltip>
   </Item>
   <Item>
    <id>426</id>
@@ -4383,7 +4402,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Scenarios</detailedText>
-   <tooltip>Section</tooltip>
+   <tooltip>A&#0032;part&#0032;of&#0032;the&#0032;model</tooltip>
   </Item>
   <Item>
    <id>427</id>
@@ -4397,7 +4416,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>0&#0032;baseline:&#0032;the&#0032;model&#0032;as&#0032;written&#0010;1&#0032;rate&#0032;rise:&#0032;The&#0032;central&#0032;bank&#0032;adds&#0032;3&#0032;points&#0032;to&#0032;its&#0032;rate&#0032;in&#0032;year&#0032;5&#0032;and&#0032;keeps&#0032;it&#0032;there&#0010;2&#0032;credit&#0032;crunch:&#0032;From&#0032;year&#0032;5&#0032;to&#0032;year&#0032;8,&#0032;banks&#0032;do&#0032;not&#0032;fund&#0032;15%&#0032;of&#0032;planned&#0032;investment&#0010;3&#0032;crunch&#0032;with&#0032;rate&#0032;cuts:&#0032;The&#0032;same&#0032;crunch,&#0032;but&#0032;the&#0032;policy&#0032;rate&#0032;follows&#0032;output&#0032;while&#0032;it&#0032;lasts</detailedText>
-   <tooltip>Section&#0032;note</tooltip>
+   <tooltip>What&#0032;this&#0032;part&#0032;of&#0032;the&#0032;model&#0032;does</tooltip>
   </Item>
   <Item>
    <id>428</id>
@@ -4411,7 +4430,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>scenario_{from}&#0032;=&#0032;-1&#0032;if&#0032;scenario&#0032;is&#0032;0,&#0032;otherwise&#0032;5&#0010;When&#0032;the&#0032;chosen&#0032;scenario&#0032;starts;&#0032;-1&#0032;is&#0032;before&#0032;the&#0032;run&#0010;begins</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;scenario_{from}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;scenario_{from}</tooltip>
   </Item>
   <Item>
    <id>429</id>
@@ -4545,7 +4564,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>scenario_{until}&#0032;=&#0032;-1&#0032;if&#0032;scenario&#0032;is&#0032;0&#0032;or&#0032;1,&#0032;otherwise&#0010;8&#0010;When&#0032;the&#0032;chosen&#0032;scenario&#0032;ends;&#0032;-1&#0032;is&#0032;never</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;scenario_{until}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;scenario_{until}</tooltip>
   </Item>
   <Item>
    <id>456</id>
@@ -4679,7 +4698,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>scenario_{now}&#0032;=&#0032;scenario&#0032;if&#0032;(scenario_{from}&#0032;≤&#0032;t)&#0032;and&#0032;((t&#0032;&lt;&#0032;scenario_{until})&#0032;or&#0032;(scenario_{until}&#0032;&lt;&#0032;0)),&#0032;otherwise&#0032;0&#0010;The&#0032;scenario&#0032;in&#0032;force&#0032;now;&#0032;0&#0032;is&#0032;the&#0032;baseline</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;scenario_{now}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;scenario_{now}</tooltip>
   </Item>
   <Item>
    <id>483</id>
@@ -4923,6 +4942,7 @@
    <bookmark>false</bookmark>
    <name>scenario_{now}</name>
    <detailedText>The&#0032;scenario&#0032;in&#0032;force&#0032;now;&#0032;0&#0032;is&#0032;the&#0032;baseline</detailedText>
+   <tooltip>The&#0032;scenario&#0032;in&#0032;force&#0032;now;&#0032;0&#0032;is&#0032;the&#0032;baseline</tooltip>
   </Item>
   <Item>
    <id>544</id>
@@ -4936,7 +4956,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>r_{bar}&#0032;=&#0032;r_{bar\_base}&#0032;+&#0032;0.03&#0032;if&#0032;scenario_{now}&#0032;is&#0032;1,&#0032;otherwise&#0010;r_{bar\_base}&#0010;Policy&#0032;rate&#0032;when&#0032;output&#0032;is&#0032;normal</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;r_{bar}</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;r_{bar}</tooltip>
   </Item>
   <Item>
    <id>545</id>
@@ -5112,6 +5132,7 @@
    <bookmark>false</bookmark>
    <name>r_{bar}</name>
    <detailedText>Policy&#0032;rate&#0032;when&#0032;output&#0032;is&#0032;normal</detailedText>
+   <tooltip>Policy&#0032;rate&#0032;when&#0032;output&#0032;is&#0032;normal</tooltip>
   </Item>
   <Item>
    <id>580</id>
@@ -5125,7 +5146,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>rule&#0032;=&#0032;1&#0032;if&#0032;scenario_{now}&#0032;is&#0032;3,&#0032;otherwise&#0010;rule_{base}&#0010;0&#0032;the&#0032;policy&#0032;rate&#0032;is&#0032;fixed,&#0032;1&#0032;it&#0032;follows&#0032;output</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;rule</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;rule</tooltip>
   </Item>
   <Item>
    <id>581</id>
@@ -5166,6 +5187,7 @@
     <step>1</step>
    </slider>
    <detailedText>Baseline&#0032;value.&#0032;0&#0032;the&#0032;policy&#0032;rate&#0032;is&#0032;fixed,&#0032;1&#0032;it&#0032;follows&#0032;output</detailedText>
+   <tooltip>Baseline&#0032;value.&#0032;0&#0032;the&#0032;policy&#0032;rate&#0032;is&#0032;fixed,&#0032;1&#0032;it&#0032;follows&#0032;&#0010;output</tooltip>
   </Item>
   <Item>
    <id>586</id>
@@ -5263,6 +5285,7 @@
    <bookmark>false</bookmark>
    <name>rule</name>
    <detailedText>0&#0032;the&#0032;policy&#0032;rate&#0032;is&#0032;fixed,&#0032;1&#0032;it&#0032;follows&#0032;output</detailedText>
+   <tooltip>0&#0032;the&#0032;policy&#0032;rate&#0032;is&#0032;fixed,&#0032;1&#0032;it&#0032;follows&#0032;output</tooltip>
   </Item>
   <Item>
    <id>608</id>
@@ -5276,7 +5299,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>crunch&#0032;=&#0032;crunch_{base}&#0032;if&#0032;scenario_{now}&#0032;is&#0032;0&#0032;or&#0010;1,&#0032;otherwise&#0032;0.15&#0010;Share&#0032;of&#0032;planned&#0032;investment&#0032;that&#0032;banks&#0032;will&#0032;not&#0010;fund</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;crunch</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;crunch</tooltip>
   </Item>
   <Item>
    <id>609</id>
@@ -5317,6 +5340,7 @@
     <step>0.006</step>
    </slider>
    <detailedText>Baseline&#0032;value.&#0032;Share&#0032;of&#0032;planned&#0032;investment&#0032;that&#0032;banks&#0032;will&#0032;not&#0032;fund</detailedText>
+   <tooltip>Baseline&#0032;value.&#0032;Share&#0032;of&#0032;planned&#0032;investment&#0032;that&#0032;banks&#0032;will&#0032;&#0010;not&#0032;fund</tooltip>
   </Item>
   <Item>
    <id>614</id>
@@ -5406,6 +5430,7 @@
    <bookmark>false</bookmark>
    <name>crunch</name>
    <detailedText>Share&#0032;of&#0032;planned&#0032;investment&#0032;that&#0032;banks&#0032;will&#0032;not&#0032;fund</detailedText>
+   <tooltip>Share&#0032;of&#0032;planned&#0032;investment&#0032;that&#0032;banks&#0032;will&#0032;not&#0032;fund</tooltip>
   </Item>
   <Item>
    <id>636</id>
@@ -6011,6 +6036,42 @@
    <bookmark>false</bookmark>
    <name>debt_{ratio}</name>
   </Item>
+  <Item>
+   <id>748</id>
+   <type>Variable:stock</type>
+   <x>737</x>
+   <y>1788.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>749</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>E_F</name>
+   <init>130</init>
+   <detailedText>Net&#0032;worth&#0032;of&#0032;firms</detailedText>
+   <tooltip>Net&#0032;worth&#0032;of&#0032;firms</tooltip>
+  </Item>
+  <Item>
+   <id>750</id>
+   <type>Variable:stock</type>
+   <x>1229</x>
+   <y>1762.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>751</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>E_H</name>
+   <init>170</init>
+   <detailedText>Net&#0032;worth&#0032;of&#0032;households</detailedText>
+   <tooltip>Net&#0032;worth&#0032;of&#0032;households</tooltip>
+  </Item>
  </items>
  <groups></groups>
  <lockGroups></lockGroups>
@@ -6069,7 +6130,7 @@
  <conversions></conversions>
  <publicationItems>
   <Item>
-   <id>748</id>
+   <id>752</id>
    <type>Item</type>
    <x>280.8</x>
    <y>46</y>
@@ -6080,10 +6141,10 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Rate&#0032;rise,&#0032;credit&#0032;crunch&#0032;and&#0032;the&#0032;central&#0032;bank</detailedText>
-   <tooltip>On&#0032;this&#0032;tab:&#0032;title</tooltip>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;it&#0032;shows</tooltip>
   </Item>
   <Item>
-   <id>749</id>
+   <id>753</id>
    <type>Item</type>
    <x>386.5</x>
    <y>78</y>
@@ -6097,7 +6158,7 @@
    <tooltip>On&#0032;this&#0032;tab:&#0032;how&#0032;to&#0032;use&#0032;it</tooltip>
   </Item>
   <Item>
-   <id>750</id>
+   <id>754</id>
    <type>Item</type>
    <x>220.5</x>
    <y>150</y>
@@ -6108,10 +6169,10 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Firms&#0032;borrow&#0032;from&#0032;banks&#0032;to&#0032;invest,&#0032;and&#0032;households&#0010;spend&#0032;out&#0032;of&#0032;income&#0032;and&#0032;deposits.&#0032;Output&#0032;is&#0032;steady&#0032;at&#0010;100&#0032;until&#0032;something&#0032;happens&#0032;in&#0032;year&#0032;5.&#0032;Pick&#0032;what&#0010;happens&#0032;with&#0032;the&#0032;setting&#0032;called&#0032;scenario.</detailedText>
-   <tooltip>On&#0032;this&#0032;tab:&#0032;about</tooltip>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;the&#0032;model&#0032;is&#0032;about</tooltip>
   </Item>
   <Item>
-   <id>751</id>
+   <id>755</id>
    <type>Item</type>
    <x>66.8</x>
    <y>224</y>
@@ -6125,7 +6186,7 @@
    <tooltip>On&#0032;this&#0032;tab:&#0032;settings</tooltip>
   </Item>
   <Item>
-   <id>752</id>
+   <id>756</id>
    <type>Item</type>
    <x>276</x>
    <y>260</y>
@@ -6136,10 +6197,10 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>0&#0032;baseline,&#0032;1&#0032;rate&#0032;rise,&#0032;2&#0032;credit&#0032;crunch,&#0010;3&#0032;crunch&#0032;with&#0032;rate&#0032;cuts&#0032;(0&#0032;to&#0032;3)</detailedText>
-   <tooltip>On&#0032;this&#0032;tab:&#0032;setting&#0032;scenario</tooltip>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;this&#0032;setting&#0032;does:&#0032;scenario</tooltip>
   </Item>
   <Item>
-   <id>753</id>
+   <id>757</id>
    <type>Item</type>
    <x>290</x>
    <y>304</y>
@@ -6150,10 +6211,10 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Baseline&#0032;value.&#0032;Policy&#0032;rate&#0032;when&#0032;output&#0032;is&#0010;normal&#0032;(0&#0032;to&#0032;0.1)</detailedText>
-   <tooltip>On&#0032;this&#0032;tab:&#0032;setting&#0032;r_{bar\_base}</tooltip>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;this&#0032;setting&#0032;does:&#0032;r_{bar\_base}</tooltip>
   </Item>
   <Item>
-   <id>754</id>
+   <id>758</id>
    <type>Item</type>
    <x>281</x>
    <y>348</y>
@@ -6164,10 +6225,10 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>How&#0032;far&#0032;the&#0032;policy&#0032;rate&#0032;follows&#0032;output&#0032;(0&#0010;to&#0032;2)</detailedText>
-   <tooltip>On&#0032;this&#0032;tab:&#0032;setting&#0032;\phi</tooltip>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;this&#0032;setting&#0032;does:&#0032;\phi</tooltip>
   </Item>
   <Item>
-   <id>755</id>
+   <id>759</id>
    <type>Item</type>
    <x>287.5</x>
    <y>392</y>
@@ -6178,10 +6239,10 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Investment&#0032;response&#0032;to&#0032;the&#0032;loan&#0032;rate&#0032;(0&#0032;to&#0010;2)</detailedText>
-   <tooltip>On&#0032;this&#0032;tab:&#0032;setting&#0032;b_{rate}</tooltip>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;this&#0032;setting&#0032;does:&#0032;b_{rate}</tooltip>
   </Item>
   <Item>
-   <id>756</id>
+   <id>760</id>
    <type>Item</type>
    <x>140</x>
    <y>446</y>
@@ -6195,7 +6256,7 @@
    <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;each&#0032;scenario&#0032;does</tooltip>
   </Item>
   <Item>
-   <id>757</id>
+   <id>761</id>
    <type>Item</type>
    <x>144</x>
    <y>474</y>
@@ -6206,10 +6267,10 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>0&#0032;baseline:&#0032;the&#0032;model&#0032;as&#0032;written</detailedText>
-   <tooltip>On&#0032;this&#0032;tab:&#0032;scenario</tooltip>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;this&#0032;scenario&#0032;changes</tooltip>
   </Item>
   <Item>
-   <id>758</id>
+   <id>762</id>
    <type>Item</type>
    <x>198.5</x>
    <y>510</y>
@@ -6220,10 +6281,10 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>1&#0032;rate&#0032;rise:&#0032;The&#0032;central&#0032;bank&#0032;adds&#0032;3&#0032;points&#0032;to&#0032;its&#0010;rate&#0032;in&#0032;year&#0032;5&#0032;and&#0032;keeps&#0032;it&#0032;there</detailedText>
-   <tooltip>On&#0032;this&#0032;tab:&#0032;scenario</tooltip>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;this&#0032;scenario&#0032;changes</tooltip>
   </Item>
   <Item>
-   <id>759</id>
+   <id>763</id>
    <type>Item</type>
    <x>212.5</x>
    <y>556</y>
@@ -6234,10 +6295,10 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>2&#0032;credit&#0032;crunch:&#0032;From&#0032;year&#0032;5&#0032;to&#0032;year&#0032;8,&#0032;banks&#0032;do&#0032;not&#0010;fund&#0032;15%&#0032;of&#0032;planned&#0032;investment</detailedText>
-   <tooltip>On&#0032;this&#0032;tab:&#0032;scenario</tooltip>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;this&#0032;scenario&#0032;changes</tooltip>
   </Item>
   <Item>
-   <id>760</id>
+   <id>764</id>
    <type>Item</type>
    <x>204.5</x>
    <y>602</y>
@@ -6248,10 +6309,10 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>3&#0032;crunch&#0032;with&#0032;rate&#0032;cuts:&#0032;The&#0032;same&#0032;crunch,&#0032;but&#0032;the&#0010;policy&#0032;rate&#0032;follows&#0032;output&#0032;while&#0032;it&#0032;lasts</detailedText>
-   <tooltip>On&#0032;this&#0032;tab:&#0032;scenario</tooltip>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;this&#0032;scenario&#0032;changes</tooltip>
   </Item>
   <Item>
-   <id>761</id>
+   <id>765</id>
    <type>Item</type>
    <x>84.2</x>
    <y>656</y>
@@ -6265,7 +6326,7 @@
    <tooltip>On&#0032;this&#0032;tab:&#0032;things&#0032;to&#0032;try</tooltip>
   </Item>
   <Item>
-   <id>762</id>
+   <id>766</id>
    <type>Item</type>
    <x>211.5</x>
    <y>704</y>
@@ -6276,10 +6337,10 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Set&#0032;scenario&#0032;to&#0032;2,&#0032;then&#0032;Reset&#0032;and&#0032;Play.&#0032;Output&#0032;falls&#0010;about&#0032;6%&#0032;while&#0032;the&#0032;crunch&#0032;lasts,&#0032;and&#0032;recovers&#0032;after&#0010;it.</detailedText>
-   <tooltip>On&#0032;this&#0032;tab:&#0032;to&#0032;try</tooltip>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;something&#0032;to&#0032;try</tooltip>
   </Item>
   <Item>
-   <id>763</id>
+   <id>767</id>
    <type>Item</type>
    <x>201</x>
    <y>760</y>
@@ -6290,7 +6351,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Set&#0032;scenario&#0032;to&#0032;3.&#0032;Output&#0032;falls&#0032;about&#0032;4%&#0032;instead,&#0010;because&#0032;the&#0032;policy&#0032;rate&#0032;falls&#0032;with&#0032;output.</detailedText>
-   <tooltip>On&#0032;this&#0032;tab:&#0032;to&#0032;try</tooltip>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;something&#0032;to&#0032;try</tooltip>
   </Item>
  </publicationItems>
  <publicationTabs>
@@ -6370,7 +6431,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>748</item>
+     <item>752</item>
      <x>280.8</x>
      <y>46</y>
      <zoomX>1</zoomX>
@@ -6379,7 +6440,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>749</item>
+     <item>753</item>
      <x>386.5</x>
      <y>78</y>
      <zoomX>1</zoomX>
@@ -6388,7 +6449,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>750</item>
+     <item>754</item>
      <x>220.5</x>
      <y>150</y>
      <zoomX>1</zoomX>
@@ -6397,7 +6458,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>751</item>
+     <item>755</item>
      <x>66.8</x>
      <y>224</y>
      <zoomX>1</zoomX>
@@ -6406,7 +6467,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>752</item>
+     <item>756</item>
      <x>276</x>
      <y>260</y>
      <zoomX>1</zoomX>
@@ -6415,7 +6476,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>753</item>
+     <item>757</item>
      <x>290</x>
      <y>304</y>
      <zoomX>1</zoomX>
@@ -6424,7 +6485,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>754</item>
+     <item>758</item>
      <x>281</x>
      <y>348</y>
      <zoomX>1</zoomX>
@@ -6433,7 +6494,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>755</item>
+     <item>759</item>
      <x>287.5</x>
      <y>392</y>
      <zoomX>1</zoomX>
@@ -6442,7 +6503,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>756</item>
+     <item>760</item>
      <x>140</x>
      <y>446</y>
      <zoomX>1</zoomX>
@@ -6451,7 +6512,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>757</item>
+     <item>761</item>
      <x>144</x>
      <y>474</y>
      <zoomX>1</zoomX>
@@ -6460,7 +6521,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>758</item>
+     <item>762</item>
      <x>198.5</x>
      <y>510</y>
      <zoomX>1</zoomX>
@@ -6469,7 +6530,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>759</item>
+     <item>763</item>
      <x>212.5</x>
      <y>556</y>
      <zoomX>1</zoomX>
@@ -6478,7 +6539,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>760</item>
+     <item>764</item>
      <x>204.5</x>
      <y>602</y>
      <zoomX>1</zoomX>
@@ -6487,7 +6548,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>761</item>
+     <item>765</item>
      <x>84.2</x>
      <y>656</y>
      <zoomX>1</zoomX>
@@ -6496,7 +6557,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>762</item>
+     <item>766</item>
      <x>211.5</x>
      <y>704</y>
      <zoomX>1</zoomX>
@@ -6505,7 +6566,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>763</item>
+     <item>767</item>
      <x>201</x>
      <y>760</y>
      <zoomX>1</zoomX>

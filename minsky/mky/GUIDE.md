@@ -325,8 +325,8 @@ parameters:
     unit: 1/year                     # optional
     category: Households             # optional
     source: National accounts        # optional: where the number comes from
-    short_description: Propensity to consume       # shown on hover, and its name in what is written on loops
-    description: Share of income spent each year   # shown when the item is opened
+    short_description: Propensity to consume       # its name in legends, on hover and in what is written on loops
+    description: Share of income spent each year   # what it means, on hover and when the item is opened
 ```
 
 ### state_variables
@@ -346,6 +346,25 @@ the rest of the table (section 6). Leave it out there.
 
 `unit`, `category`, `source`, `short_description` and `description` work on every
 parameter, stock and equation, and are kept in its help text.
+
+**Hovering** over a variable, integral, table or plot in Minsky shows what it is, written for you from these texts:
+
+```
+┌─────────────────────────────────────────┐
+│ Loan rate: Interest rate on loans       │   short_description: description
+│ d r_L / dt = (r_P + spread - r_L) / tau │   and, on an integral, how the stock changes
+└─────────────────────────────────────────┘
+```
+
+- **Give every parameter, stock and equation both.** A parameter needs them most: on the canvas it is only a symbol and a number.
+- A Godley table and a plot show their `description`.
+- `hover: "Any text"` on a parameter, stock, equation, table or plot is shown instead. Use it when the usual text is too long or says too little.
+- `x^2` is raised and `_` is shown as it is. In a text with a LaTeX command, such as `\omega`, a letter after `_` is lowered.
+- A variable listed under `markers` shows only its `short_description`, because Minsky uses its hover text as its name in the legend. If it has a
+  `hover`, the legend shows that.
+- If `hover` hides the `short_description`, the help text keeps it on a line that starts with `Called:`, so that `read` can find it. `Called: -` means there is none.
+- Minsky 3.32 and later show nothing when you hover over a tab. The dashboard on the canvas does show it.
+- A stock that stands only in a table has its texts too, but Minsky drops them when it saves the file. Keep `model.yml`.
 
 **The compiler checks units by itself.** It starts from the units you give and from the
 tables, whose columns are money (`$`) and whose payments are money per unit of time, and works out the
@@ -660,7 +679,7 @@ godley_tables:
   tables:
     - name: Bank
       display_name: Private Banks    # optional title
-      description: Banks create deposits when they lend.    # optional, shown above the table
+      description: Banks create deposits when they lend.    # optional, shown above the table and on hover
       asset_columns:     [Loans]
       liability_columns: [Dep_F, Dep_H]
       equity_column:     E_B         # net worth
@@ -782,7 +801,7 @@ Repayment        Loans  -Repay    Dep_F  -Repay                      both sides 
 minsky_plots:
   widgets:
     - title: Credit and output
-      description: Output turns down two years after lending does.    # optional, shown above the plot
+      description: Output turns down two years after lending does.    # optional, shown above the plot and on hover
       ports:
         y_left:  [{variable: Loans, label: Loans}, {variable: Y, label: Output}]
         y_right: [{variable: r_L, label: Interest rate}]
@@ -793,7 +812,7 @@ minsky_plots:
       options: {xlabel: Employment rate, ylabel: Wage share}
 ```
 
-- `label` is the legend text.
+- `label` is the legend text. Without it, the legend shows the variable's `short_description`, or its symbol if it has none.
 - A line can also have `color: "#1f77b4"` (in quotes), `width` and `dash`
   (`solid`, `dash`, `dot`, `dashDot`):
   `{variable: Y, label: Output, color: "#1f77b4", width: 2, dash: dash}`.
@@ -1885,7 +1904,7 @@ compile again: some mistakes, such as an algebraic loop, can only be looked for 
 | `canvas tab ... is not` | A tab lists plots by `title`, tables by `name` and parameters under `controls`. |
 | `there is no tab ...`, `there is no view ...` | Use one of the names listed. |
 | `an edit cannot change the name Minsky shows` | `edit` leaves the names in the file as they are. Give each `minsky_name` as `read` returned it, or `build` a new file. |
-| `is also the hover text of` | Minsky deletes a bookmark that has the same name as an item's `short_description`. Change that text. |
+| `is also the hover text of` | Minsky deletes a bookmark that has the same name as the hover text of an item. Change the title, or the `short_description`, `description` or `hover` it comes from. |
 | `markers names ...` | List parameters or variables under `markers`. For a fixed time, make it a parameter. |
 | `Minsky 3.3 has room for 4 on a side` | A plot has more than four lines under `y_left` or `y_right`. Split it into two plots. |
 | `result does not come from a run of this model` | Give `render` the result of `run` on the same spec or `.mky` text. |
@@ -2085,7 +2104,7 @@ is what only you can judge:
 3. The results make economic sense, not only the ones you expected. Look at the paths.
 4. Rates and time constants use the same unit of time, and so do data. In a discrete model, stocks that should be opening
    balances are written `(-1)`.
-5. The model says who wrote it, what it is based on and what each name means.
+5. The model says who wrote it and what it is based on, and every parameter, stock and equation has a `short_description` and a `description`.
 6. Large models have canvas sections, and every equation has a description. The loops that carry
    the argument are under `canvas.loops`, each with a `title` and a `says`, and each equation in `mky.off_loops(spec)` is
    there for a reason.

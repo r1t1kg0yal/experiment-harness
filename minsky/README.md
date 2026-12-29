@@ -14,7 +14,7 @@ minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      all the agent reads: how to choose a model's parts, model.yml, every function and command, what each returns
-│   ├── test_mky.py   123 tests, run in real Minsky
+│   ├── test_mky.py   133 tests, run in real Minsky
 │   └── demo/         a four-sector rate-hike model, written from the guide alone, a small one with four scenarios,
 │                     and three that are mostly loops: debt boom, doom loop and housing; each states what it shows
 ├── cases/            questions worked through with the compiler
@@ -88,6 +88,7 @@ agent does useful work with it, have not been run.
 | 2026-12-28 | One spelling for each setting, and a warning for any key that does nothing. `verify` fails a model whose books do not balance, which was only a warning. A dashed arrow on a loop says what happens there, such as `adds to Loans`. The guide explains when to plot one variable against another, and every demo has an `expect` that the tests check. The 141 older `agent-minsky` models that compile give the same `.mky` apart from those arrows, once a copy is converted to today's spellings; the originals keep theirs, because that project's own tools read them |
 | 2026-12-28 | Files work in Minsky 3.3.1 as well as in 3.34.2. The older version always gives a plot four places on each side and goes by the place, so plots with fewer had right-hand lines on the left axis and one-against-another plots drawn against time: 8 of 24 in the demos and `cases/velocity`. Every plot now leaves room for four, and the tests also run in 3.3.1 |
 | 2026-12-28 | The canvas opens on a dashboard at full size: the main settings and Start here, with every plot beside them. Minsky 3.3 shrinks the plots on a tab whenever the canvas is zoomed out, and this one stays readable. The Dashboard tab is still there. `canvas.plots: right` draws plots in their sections, as before |
+| 2026-12-28 | Hovering shows what a thing is: its name and meaning on variables, the rate equation as well on integrals, and the description on tables and plots. `hover` replaces any of them. Before, only `short_description` was shown, integrals, tables and plots had nothing, notes showed the compiler's own tags, and a stock that stands only in a table lost its texts. In the demos, the guide's models and `cases/velocity`, the canvas is the same to the pixel in all three versions of Minsky |
 
 ## Using the compiler
 

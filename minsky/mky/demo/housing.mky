@@ -727,19 +727,16 @@
    </coords>
   </Wire>
   <Wire>
-   <tooltip>House&#0032;price</tooltip>
    <id>259</id>
    <from>257</from>
    <to>240</to>
   </Wire>
   <Wire>
-   <tooltip>Homes</tooltip>
    <id>263</id>
    <from>261</from>
    <to>244</to>
   </Wire>
   <Wire>
-   <tooltip>Mortgage&#0032;debt</tooltip>
    <id>290</id>
    <from>288</from>
    <to>271</to>
@@ -758,7 +755,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>House&#0032;prices,&#0032;credit&#0032;and&#0032;building</detailedText>
-   <tooltip>Rising&#0032;house&#0032;prices&#0032;let&#0032;people&#0032;borrow&#0032;more,&#0032;which&#0032;raises&#0032;prices&#0032;again.&#0032;New&#0032;building&#0032;and&#0032;the&#0032;cost&#0032;of&#0032;servicing&#0032;the&#0032;debt&#0032;work&#0032;the&#0032;other&#0032;way,&#0032;but&#0032;more&#0032;slowly.</tooltip>
+   <tooltip>Rising&#0032;house&#0032;prices&#0032;let&#0032;people&#0032;borrow&#0032;more,&#0032;which&#0032;raises&#0032;&#0010;prices&#0032;again.&#0032;New&#0032;building&#0032;and&#0032;the&#0032;cost&#0032;of&#0032;servicing&#0032;the&#0032;&#0010;debt&#0032;work&#0032;the&#0032;other&#0032;way,&#0032;but&#0032;more&#0032;slowly.</tooltip>
   </Item>
   <Item>
    <id>1</id>
@@ -772,7 +769,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Start&#0032;here</detailedText>
-   <tooltip>Start&#0032;here</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model</tooltip>
   </Item>
   <Item>
    <id>2</id>
@@ -786,7 +783,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Rising&#0032;house&#0032;prices&#0032;let&#0032;people&#0032;borrow&#0010;more,&#0032;which&#0032;raises&#0032;prices&#0032;again.&#0032;New&#0010;building&#0032;and&#0032;the&#0032;cost&#0032;of&#0032;servicing&#0032;the&#0010;debt&#0032;work&#0032;the&#0032;other&#0032;way,&#0032;but&#0032;more&#0032;slowly.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;about</tooltip>
+   <tooltip>What&#0032;this&#0032;model&#0032;is&#0032;about</tooltip>
   </Item>
   <Item>
    <id>3</id>
@@ -800,7 +797,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>1.&#0032;Press&#0032;Play&#0032;in&#0032;the&#0032;toolbar.&#0032;The&#0032;model&#0010;runs&#0032;from&#0032;year&#0032;0&#0032;to&#0032;60,&#0032;and&#0032;the&#0032;plots&#0032;fill&#0010;in&#0032;as&#0032;it&#0032;goes.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>4</id>
@@ -814,7 +811,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>2.&#0032;The&#0032;Dashboard&#0032;tab&#0032;has&#0032;the&#0032;plots&#0032;again,&#0010;on&#0032;a&#0032;page&#0032;of&#0032;their&#0032;own.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>5</id>
@@ -828,7 +825,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>3.&#0032;A&#0032;blue&#0032;box&#0032;with&#0032;a&#0032;dot&#0032;is&#0032;a&#0032;setting.&#0010;Drag&#0032;the&#0032;dot,&#0032;then&#0032;press&#0032;Reset&#0032;and&#0032;Play&#0032;to&#0010;see&#0032;what&#0032;changes.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>6</id>
@@ -842,7 +839,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>4.&#0032;A&#0032;red&#0032;box&#0032;is&#0032;calculated.&#0032;A&#0032;name&#0032;that&#0010;appears&#0032;in&#0032;several&#0032;places&#0032;is&#0032;the&#0032;same&#0010;variable&#0032;everywhere.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>7</id>
@@ -856,7 +853,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>5.&#0032;A&#0032;reinforcing&#0032;loop&#0032;makes&#0032;a&#0032;change&#0032;grow.&#0010;A&#0032;balancing&#0032;loop&#0032;works&#0032;against&#0032;it.</detailedText>
-   <tooltip>Start&#0032;here:&#0032;step</tooltip>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>8</id>
@@ -912,7 +909,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Plots</detailedText>
-   <tooltip>Start&#0032;here:&#0032;plots</tooltip>
+   <tooltip>What&#0032;the&#0032;model&#0032;does&#0032;over&#0032;time</tooltip>
   </Item>
   <Item>
    <id>12</id>
@@ -1018,6 +1015,7 @@
     <step>0.006499999999999999</step>
    </slider>
    <detailedText>Loans&#0032;allowed&#0032;as&#0032;a&#0032;share&#0032;of&#0032;home&#0032;value</detailedText>
+   <tooltip>Loans&#0032;allowed&#0032;as&#0032;a&#0032;share&#0032;of&#0032;home&#0032;value</tooltip>
   </Item>
   <Item>
    <id>29</id>
@@ -1109,6 +1107,7 @@
     <step>0.045</step>
    </slider>
    <detailedText>Years&#0032;for&#0032;loans&#0032;to&#0032;reach&#0032;the&#0032;limit</detailedText>
+   <tooltip>Years&#0032;for&#0032;loans&#0032;to&#0032;reach&#0032;the&#0032;limit</tooltip>
   </Item>
   <Item>
    <id>45</id>
@@ -1166,6 +1165,7 @@
     <step>0.015</step>
    </slider>
    <detailedText>Homes&#0032;wanted&#0032;per&#0032;unit&#0032;of&#0032;new&#0032;loans</detailedText>
+   <tooltip>Homes&#0032;wanted&#0032;per&#0032;unit&#0032;of&#0032;new&#0032;loans</tooltip>
   </Item>
   <Item>
    <id>54</id>
@@ -1206,6 +1206,7 @@
     <step>0.2</step>
    </slider>
    <detailedText>Homes&#0032;wanted&#0032;whatever&#0032;the&#0032;income</detailedText>
+   <tooltip>Homes&#0032;wanted&#0032;whatever&#0032;the&#0032;income</tooltip>
   </Item>
   <Item>
    <id>60</id>
@@ -1246,6 +1247,7 @@
     <step>0.006</step>
    </slider>
    <detailedText>Homes&#0032;wanted&#0032;per&#0032;unit&#0032;of&#0032;income&#0032;left</detailedText>
+   <tooltip>Homes&#0032;wanted&#0032;per&#0032;unit&#0032;of&#0032;income&#0032;left</tooltip>
   </Item>
   <Item>
    <id>66</id>
@@ -1336,6 +1338,7 @@
     <step>0.0005</step>
    </slider>
    <detailedText>Response&#0032;of&#0032;prices&#0032;to&#0032;a&#0032;shortage</detailedText>
+   <tooltip>Response&#0032;of&#0032;prices&#0032;to&#0032;a&#0032;shortage</tooltip>
   </Item>
   <Item>
    <id>82</id>
@@ -1370,6 +1373,7 @@
     <int>86</int>
    </ports>
    <bookmark>false</bookmark>
+   <tooltip>House&#0032;price&#0010;d&#0032;P&#0032;/&#0032;dt&#0032;=&#0032;k_P&#0032;×&#0032;Gap</tooltip>
    <intVar>82</intVar>
   </Item>
   <Item>
@@ -1411,6 +1415,7 @@
     <step>0.003999999999999999</step>
    </slider>
    <detailedText>Cost&#0032;of&#0032;building&#0032;a&#0032;home</detailedText>
+   <tooltip>Cost&#0032;of&#0032;building&#0032;a&#0032;home</tooltip>
   </Item>
   <Item>
    <id>94</id>
@@ -1468,6 +1473,7 @@
     <step>0.5</step>
    </slider>
    <detailedText>Response&#0032;of&#0032;building&#0032;to&#0032;the&#0032;margin</detailedText>
+   <tooltip>Response&#0032;of&#0032;building&#0032;to&#0032;the&#0032;margin</tooltip>
   </Item>
   <Item>
    <id>103</id>
@@ -1508,6 +1514,7 @@
     <step>0.05</step>
    </slider>
    <detailedText>Homes&#0032;built&#0032;each&#0032;year&#0032;at&#0032;no&#0032;margin</detailedText>
+   <tooltip>Homes&#0032;built&#0032;each&#0032;year&#0032;at&#0032;no&#0032;margin</tooltip>
   </Item>
   <Item>
    <id>109</id>
@@ -1581,6 +1588,7 @@
     <step>0.0005</step>
    </slider>
    <detailedText>Share&#0032;of&#0032;homes&#0032;lost&#0032;each&#0032;year</detailedText>
+   <tooltip>Share&#0032;of&#0032;homes&#0032;lost&#0032;each&#0032;year</tooltip>
   </Item>
   <Item>
    <id>122</id>
@@ -1631,6 +1639,7 @@
     <int>129</int>
    </ports>
    <bookmark>false</bookmark>
+   <tooltip>Homes&#0010;d&#0032;H&#0032;/&#0032;dt&#0032;=&#0032;Starts&#0032;-&#0032;wear&#0032;×&#0032;H</tooltip>
    <intVar>125</intVar>
   </Item>
   <Item>
@@ -1665,6 +1674,7 @@
     <int>135</int>
    </ports>
    <bookmark>false</bookmark>
+   <tooltip>Mortgage&#0032;debt&#0010;d&#0032;M&#0032;/&#0032;dt&#0032;=&#0032;Loans</tooltip>
    <intVar>131</intVar>
   </Item>
   <Item>
@@ -1706,6 +1716,7 @@
     <step>0.0012</step>
    </slider>
    <detailedText>Mortgage&#0032;rate</detailedText>
+   <tooltip>Mortgage&#0032;rate</tooltip>
   </Item>
   <Item>
    <id>143</id>
@@ -1763,6 +1774,7 @@
     <step>0.4</step>
    </slider>
    <detailedText>Household&#0032;income</detailedText>
+   <tooltip>Household&#0032;income</tooltip>
   </Item>
   <Item>
    <id>152</id>
@@ -1793,7 +1805,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Loop&#0032;3:&#0032;Debt&#0032;service&#0032;bites</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;Gap&#0032;-&gt;&#0032;P&#0032;-&gt;&#0032;Value&#0032;-&gt;&#0032;Limit&#0032;-&gt;&#0032;Loans&#0032;-&gt;&#0032;M&#0032;-&gt;&#0032;Serv&#0032;-&gt;&#0032;Left&#0032;-&gt;&#0032;Demand&#0032;-&gt;&#0032;Gap</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;shortage&#0032;→&#0032;house&#0032;price&#0032;→&#0032;home&#0032;value&#0032;→&#0032;&#0010;borrowing&#0032;limit&#0032;→&#0032;new&#0032;loans&#0032;→&#0032;mortgage&#0032;debt&#0032;→&#0032;debt&#0032;service&#0032;→&#0032;&#0010;income&#0032;left&#0032;→&#0032;homes&#0032;wanted&#0032;→&#0032;shortage</tooltip>
   </Item>
   <Item>
    <id>201</id>
@@ -1807,7 +1819,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Balancing:&#0032;a&#0032;change&#0032;is&#0032;pushed&#0032;back</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;Gap&#0032;-&gt;&#0032;P&#0032;-&gt;&#0032;Value&#0032;-&gt;&#0032;Limit&#0032;-&gt;&#0032;Loans&#0032;-&gt;&#0032;M&#0032;-&gt;&#0032;Serv&#0032;-&gt;&#0032;Left&#0032;-&gt;&#0032;Demand&#0032;-&gt;&#0032;Gap</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;shortage&#0032;→&#0032;house&#0032;price&#0032;→&#0032;home&#0032;value&#0032;→&#0032;&#0010;borrowing&#0032;limit&#0032;→&#0032;new&#0032;loans&#0032;→&#0032;mortgage&#0032;debt&#0032;→&#0032;debt&#0032;service&#0032;→&#0032;&#0010;income&#0032;left&#0032;→&#0032;homes&#0032;wanted&#0032;→&#0032;shortage</tooltip>
   </Item>
   <Item>
    <id>202</id>
@@ -1821,7 +1833,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>The&#0032;loans&#0032;have&#0032;to&#0032;be&#0032;serviced,&#0032;which&#0032;leaves&#0032;less&#0032;income&#0010;for&#0032;the&#0032;next&#0032;buyer.</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;Gap&#0032;-&gt;&#0032;P&#0032;-&gt;&#0032;Value&#0032;-&gt;&#0032;Limit&#0032;-&gt;&#0032;Loans&#0032;-&gt;&#0032;M&#0032;-&gt;&#0032;Serv&#0032;-&gt;&#0032;Left&#0032;-&gt;&#0032;Demand&#0032;-&gt;&#0032;Gap</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;shortage&#0032;→&#0032;house&#0032;price&#0032;→&#0032;home&#0032;value&#0032;→&#0032;&#0010;borrowing&#0032;limit&#0032;→&#0032;new&#0032;loans&#0032;→&#0032;mortgage&#0032;debt&#0032;→&#0032;debt&#0032;service&#0032;→&#0032;&#0010;income&#0032;left&#0032;→&#0032;homes&#0032;wanted&#0032;→&#0032;shortage</tooltip>
   </Item>
   <Item>
    <id>203</id>
@@ -1835,7 +1847,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Loop&#0032;2:&#0032;Building&#0032;catches&#0032;up</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;Gap&#0032;-&gt;&#0032;P&#0032;-&gt;&#0032;Margin&#0032;-&gt;&#0032;Starts&#0032;-&gt;&#0032;H&#0032;-&gt;&#0032;Gap</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;shortage&#0032;→&#0032;house&#0032;price&#0032;→&#0032;building&#0032;margin&#0032;→&#0032;&#0010;homes&#0032;built&#0032;→&#0032;homes&#0032;→&#0032;shortage</tooltip>
   </Item>
   <Item>
    <id>204</id>
@@ -1849,7 +1861,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Balancing:&#0032;a&#0032;change&#0032;is&#0032;pushed&#0032;back</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;Gap&#0032;-&gt;&#0032;P&#0032;-&gt;&#0032;Margin&#0032;-&gt;&#0032;Starts&#0032;-&gt;&#0032;H&#0032;-&gt;&#0032;Gap</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;shortage&#0032;→&#0032;house&#0032;price&#0032;→&#0032;building&#0032;margin&#0032;→&#0032;&#0010;homes&#0032;built&#0032;→&#0032;homes&#0032;→&#0032;shortage</tooltip>
   </Item>
   <Item>
    <id>205</id>
@@ -1863,7 +1875,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>High&#0032;prices&#0032;make&#0032;building&#0032;pay.&#0032;New&#0032;homes&#0032;arrive&#0032;slowly&#0010;and&#0032;close&#0032;the&#0032;shortage.</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;Gap&#0032;-&gt;&#0032;P&#0032;-&gt;&#0032;Margin&#0032;-&gt;&#0032;Starts&#0032;-&gt;&#0032;H&#0032;-&gt;&#0032;Gap</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;shortage&#0032;→&#0032;house&#0032;price&#0032;→&#0032;building&#0032;margin&#0032;→&#0032;&#0010;homes&#0032;built&#0032;→&#0032;homes&#0032;→&#0032;shortage</tooltip>
   </Item>
   <Item>
    <id>206</id>
@@ -1877,7 +1889,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Loop&#0032;1:&#0032;Prices&#0032;and&#0032;credit&#0032;push&#0032;each&#0032;other&#0032;up</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;Gap&#0032;-&gt;&#0032;P&#0032;-&gt;&#0032;Value&#0032;-&gt;&#0032;Limit&#0032;-&gt;&#0032;Loans&#0032;-&gt;&#0032;Demand&#0032;-&gt;&#0032;Gap</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;shortage&#0032;→&#0032;house&#0032;price&#0032;→&#0032;home&#0032;value&#0032;→&#0032;&#0010;borrowing&#0032;limit&#0032;→&#0032;new&#0032;loans&#0032;→&#0032;homes&#0032;wanted&#0032;→&#0032;shortage</tooltip>
   </Item>
   <Item>
    <id>207</id>
@@ -1891,7 +1903,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Reinforcing:&#0032;a&#0032;change&#0032;feeds&#0032;on&#0032;itself</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;Gap&#0032;-&gt;&#0032;P&#0032;-&gt;&#0032;Value&#0032;-&gt;&#0032;Limit&#0032;-&gt;&#0032;Loans&#0032;-&gt;&#0032;Demand&#0032;-&gt;&#0032;Gap</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;shortage&#0032;→&#0032;house&#0032;price&#0032;→&#0032;home&#0032;value&#0032;→&#0032;&#0010;borrowing&#0032;limit&#0032;→&#0032;new&#0032;loans&#0032;→&#0032;homes&#0032;wanted&#0032;→&#0032;shortage</tooltip>
   </Item>
   <Item>
    <id>208</id>
@@ -1905,7 +1917,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Dearer&#0032;homes&#0032;are&#0032;better&#0032;collateral,&#0032;so&#0032;banks&#0032;lend&#0032;more,&#0010;and&#0032;the&#0032;new&#0032;loans&#0032;bid&#0032;prices&#0032;up&#0032;again.</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;Gap&#0032;-&gt;&#0032;P&#0032;-&gt;&#0032;Value&#0032;-&gt;&#0032;Limit&#0032;-&gt;&#0032;Loans&#0032;-&gt;&#0032;Demand&#0032;-&gt;&#0032;Gap</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;shortage&#0032;→&#0032;house&#0032;price&#0032;→&#0032;home&#0032;value&#0032;→&#0032;&#0010;borrowing&#0032;limit&#0032;→&#0032;new&#0032;loans&#0032;→&#0032;homes&#0032;wanted&#0032;→&#0032;shortage</tooltip>
   </Item>
   <Item>
    <id>209</id>
@@ -1919,7 +1931,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>210</id>
@@ -1933,7 +1945,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>211</id>
@@ -1947,7 +1959,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>212</id>
@@ -1961,7 +1973,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>213</id>
@@ -1975,7 +1987,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲&#0032;start</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>214</id>
@@ -1989,7 +2001,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>215</id>
@@ -2003,7 +2015,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>216</id>
@@ -2017,7 +2029,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>217</id>
@@ -2031,7 +2043,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>218</id>
@@ -2045,7 +2057,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>219</id>
@@ -2059,7 +2071,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▲</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>220</id>
@@ -2073,7 +2085,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>▼</detailedText>
-   <tooltip>Feedback&#0032;loop</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
    <id>221</id>
@@ -2087,7 +2099,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Gap&#0032;=&#0032;Demand&#0032;-&#0032;H&#0010;Shortage</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;Gap</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Gap</tooltip>
   </Item>
   <Item>
    <id>222</id>
@@ -2101,7 +2113,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>d&#0032;P&#0032;/&#0032;dt&#0032;=&#0032;k_P&#0032;×&#0032;Gap&#0010;House&#0032;price</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;P</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;P</tooltip>
   </Item>
   <Item>
    <id>223</id>
@@ -2115,7 +2127,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Value&#0032;=&#0032;P&#0032;×&#0032;H&#0010;Home&#0032;value</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;Value</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Value</tooltip>
   </Item>
   <Item>
    <id>224</id>
@@ -2129,7 +2141,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Limit&#0032;=&#0032;ltv&#0032;×&#0032;Value&#0010;Borrowing&#0032;limit</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;Limit</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Limit</tooltip>
   </Item>
   <Item>
    <id>225</id>
@@ -2143,7 +2155,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Loans&#0032;=&#0032;(Limit&#0032;-&#0032;M)&#0032;/&#0032;\tau_M&#0010;New&#0032;loans</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;Loans</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Loans</tooltip>
   </Item>
   <Item>
    <id>226</id>
@@ -2157,7 +2169,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Demand&#0032;=&#0032;need&#0032;+&#0032;a_{inc}&#0032;×&#0032;Left&#0032;+&#0032;a_{cr}&#0032;×&#0032;Loans&#0010;Homes&#0032;wanted</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;Demand</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Demand</tooltip>
   </Item>
   <Item>
    <id>227</id>
@@ -2171,7 +2183,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Margin&#0032;=&#0032;P&#0032;-&#0032;cost&#0010;Building&#0032;margin</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;Margin</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Margin</tooltip>
   </Item>
   <Item>
    <id>228</id>
@@ -2185,7 +2197,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Starts&#0032;=&#0032;s_0&#0032;+&#0032;s_1&#0032;×&#0032;Margin&#0010;Homes&#0032;built</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;Starts</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Starts</tooltip>
   </Item>
   <Item>
    <id>229</id>
@@ -2199,7 +2211,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>d&#0032;H&#0032;/&#0032;dt&#0032;=&#0032;Starts&#0032;-&#0032;wear&#0032;×&#0032;H&#0010;Homes</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;H</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;H</tooltip>
   </Item>
   <Item>
    <id>230</id>
@@ -2213,7 +2225,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>d&#0032;M&#0032;/&#0032;dt&#0032;=&#0032;Loans&#0010;Mortgage&#0032;debt</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;M</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;M</tooltip>
   </Item>
   <Item>
    <id>231</id>
@@ -2227,7 +2239,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Serv&#0032;=&#0032;r_M&#0032;×&#0032;M&#0010;Debt&#0032;service</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;Serv</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Serv</tooltip>
   </Item>
   <Item>
    <id>232</id>
@@ -2241,7 +2253,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Left&#0032;=&#0032;income&#0032;-&#0032;Serv&#0010;Income&#0032;left</detailedText>
-   <tooltip>What&#0032;it&#0032;is:&#0032;Left</tooltip>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Left</tooltip>
   </Item>
   <Item>
    <id>233</id>
@@ -2591,7 +2603,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>House&#0032;prices,&#0032;credit&#0032;and&#0032;building</detailedText>
-   <tooltip>On&#0032;this&#0032;tab:&#0032;title</tooltip>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;it&#0032;shows</tooltip>
   </Item>
   <Item>
    <id>292</id>
@@ -2605,7 +2617,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Rising&#0032;house&#0032;prices&#0032;let&#0032;people&#0032;borrow&#0032;more,&#0032;which&#0010;raises&#0032;prices&#0032;again.&#0032;New&#0032;building&#0032;and&#0032;the&#0032;cost&#0032;of&#0010;servicing&#0032;the&#0032;debt&#0032;work&#0032;the&#0032;other&#0032;way,&#0032;but&#0032;more&#0010;slowly.</detailedText>
-   <tooltip>On&#0032;this&#0032;tab:&#0032;about</tooltip>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;the&#0032;model&#0032;is&#0032;about</tooltip>
   </Item>
  </publicationItems>
  <publicationTabs>

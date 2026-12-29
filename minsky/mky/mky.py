@@ -726,6 +726,7 @@ class Model:
         self._canvas()
         self._expect(written)
         self.bad.stop()
+        self._hover()
         self.sim = dict(SIM_DEFAULT)
         self.sim.update({k: v for k, v in (spec.get('simulation') or {}).items() if k in SIM_DEFAULT and v is not None})
         self.sim['tmax'] = float(self.sim['tmax'])
@@ -756,7 +757,7 @@ class Model:
         def note(name, d):
             text = str(d.get('description') or '').strip()
             facts = [f'{k.capitalize()}: {str(d[k]).strip()}' for k in FACTS if d.get(k)]
-            self.info[name] = {'label': d.get('minsky_name') or display(name), 'tip': str(d.get('short_description') or ''),
+            self.info[name] = {'label': d.get('minsky_name') or display(name), 'tip': ' '.join(str(d.get('short_description') or '').split()), 'own': own_hover(d),
                                'text': '\n'.join([text] * bool(text) + facts), 'about': text, 'unit': minsky_unit(d.get('unit'))}
         for n, d in entries('parameters', self.spec):
             v = d.get('default')
@@ -812,6 +813,7 @@ class Model:
             cols = columns_of(t)
             table = {'name': str(t['name']), 'title': str(t.get('display_name') or t['name']), 'cols': cols, 'rows': {},
                      'about': ' '.join(str(t.get('description') or '').split())}
+            table['hover'] = hover_text(own_hover(t) or table['about'])
             for f in t.get('flows') or []:
                 for col, term in (f.get('entries') or {}).items():
                     label = str(f.get('label') or '')
@@ -1064,7 +1066,8 @@ class Model:
                     raise MkyError(f"plot '{title or i + 1}': colour {style['color']!r} should look like \"#1f77b4\"")
                 if style.get('dash', 'solid') not in DASHES:
                     raise MkyError(f"plot '{title or i + 1}': dash is {style['dash']!r}; use {', '.join(DASHES)}")
-                return p['variable'], str(p.get('label') or ''), tuple(sorted(style.items()))
+                name = str(p.get('label') or '')
+                return p['variable'], '' if name == self.legend(p['variable']) else name, tuple(sorted(style.items()))
             x = ports.get('x')
             x = x[0] if isinstance(x, list) and x else x
             options = {k: v for k, v in (w.get('options') or {}).items() if k in PLOT_OPTIONS and v is not None}
@@ -1088,8 +1091,26 @@ class Model:
                                'right': [pen(p) for p in ports.get('y_right') or []],
                                'x': pen(x)[0] if x and x not in ('t', 'time') else None, 'options': options,
                                'about': ' '.join(str(w.get('description') or '').split()),
+                               'hover': hover_text(own_hover(w) or ' '.join(str(w.get('description') or '').split())),
                                'size': (float(w.get('width') or 300), float(w.get('height') or 200))})
 
+
+    def legend(self, n):
+        """What a plot calls a line that has no label."""
+        d = self.info.get(n)
+        return d['tip'] or d['label'] if d else ''
+
+    def _hover(self):
+        """
+        What Minsky shows when the mouse is on a variable: its name and what it means, or its own hover text. A marker's hover text is
+        also its name in the legend, so there it is the name alone. A name that cannot be told from that is kept with the other facts.
+        """
+        marked = {n for p in self.plots for n in p['markers']}
+        for n, d in self.info.items():
+            about = ' '.join(d.get('about', d['text']).split())
+            d['hover'] = hover_text(d['own']) if d.get('own') else d['tip'] if n in marked else hover_text(name_and_meaning(d['tip'], about))
+            if short_name(plain_text(d['hover']), about) != d['tip']:
+                d['text'] = '\n'.join([d['text']] * bool(d['text']) + [f"Called: {d['tip'] or '-'}"])
 
     def _check_smooth(self):
         """Minsky differentiates every formula for an implicit solve, and the argument of Diff."""
@@ -2074,7 +2095,7 @@ def scenario_menu(spec, files):
     def slider_for(n, d):
         if n not in bases:
             return n, d
-        more = {k: f'Baseline value. {d[k]}' for k in ('description', 'short_description') if d.get(k)}
+        more = {k: f'Baseline value. {d[k]}' for k in ('description', 'short_description', 'hover') if d.get(k)}
         return bases[n], {**d, **(more or {'description': f'Baseline value of {n}'}), **({'minsky_name': f"{d['minsky_name']} base"} if d.get('minsky_name') else {})}
     menu = {SCENARIO: {'default': 0, 'range': [0, len(names) - 1], 'description': ', '.join(f'{k} {n}' for k, n in enumerate(names))}}
     lines = [f"0 {names[0]}: {cases[0].get('description') or 'the model as written'}"]
@@ -2882,7 +2903,7 @@ def unpack_series(text):
 
 
 # The keys of each part of a spec. unused_keys warns about any other.
-_DOC = 'description short_description minsky_name unit category source'
+_DOC = 'description short_description hover minsky_name unit category source'
 KEYS = {k: {*v.split()} for k, v in {
     '': ('name type description author metadata parameters state_variables equations derivatives data_sources '
          'godley_tables minsky_plots chain_config canvas simulation notes unsupported '
@@ -2898,10 +2919,10 @@ KEYS = {k: {*v.split()} for k, v in {
     'payment': 'label from to amount using for changes',
     'expect': 'says scenario set until measure minus above below between steady within',
     'godley_tables': 'tables',
-    'godley table': 'name display_name account flows asset_columns liability_columns equity_column equity_columns other_columns description',
+    'godley table': 'name display_name account flows asset_columns liability_columns equity_column equity_columns other_columns description hover',
     'godley flow': 'label entries',
     'minsky_plots': 'widgets',
-    'plot': 'title ports width height options description markers',
+    'plot': 'title ports width height options description hover markers',
     'ports': 'y_left y_right x',
     'plot options': ' '.join(PLOT_OPTIONS),
     'pen': 'variable label color width dash',
@@ -3100,10 +3121,82 @@ def stack(blocks, gap):
     return Block(max(b.width for b in blocks), tops[-1] + blocks[-1].height, draw)
 
 
-# The hover text of each note the compiler writes, by which read and edit know it again
+# What each note the compiler writes is, by which read and edit know it again. In a file it is the hover text, in the words of IN_WORDS
 START, ABOUT_MODEL, STEP, OWN_STEP, PLOTS = 'Start here', 'Start here: about', 'Start here: step', 'Start here: to try', 'Start here: plots'
 CAPTION, OF_TABLE, OF_PLOT, SETTING = 'What it is: ', 'About table: ', 'About plot: ', 'Setting: '
 DASHBOARD, ON_TAB, TAB_NOTE = 'Dashboard', 'On this tab: ', 'On this tab: note'
+IN_WORDS = {START: 'How to use this model', ABOUT_MODEL: 'What this model is about', STEP: 'How to use this model, step by step', OWN_STEP: 'Something to try',
+            PLOTS: 'What the model does over time', 'Section': 'A part of the model', 'Section note': 'What this part of the model does',
+            'About this model': 'Who made this model, and when', TAB_NOTE: 'On this tab: a remark by the author', ON_TAB + 'title': 'On this tab: what it shows',
+            ON_TAB + 'about': 'On this tab: what the model is about', ON_TAB + 'to try': 'On this tab: something to try',
+            ON_TAB + 'scenario': 'On this tab: what this scenario changes'}
+OPENINGS = {CAPTION: 'How this is worked out: ', OF_TABLE: 'What this table shows: ', OF_PLOT: 'What this plot shows: ', SETTING: 'What this setting does: ',
+            ON_TAB + 'setting ': 'On this tab: what this setting does: '}         # the name of the thing follows
+
+
+def in_words(tag, back=False):
+    """The hover text of a note, from what it is; or back again. Files from before there were such texts hold what it is."""
+    whole, openings = ({v: k for k, v in x.items()} if back else x for x in (IN_WORDS, OPENINGS))
+    return whole.get(tag) or next((new + tag[len(old):] for old, new in openings.items() if tag.startswith(old)), tag)
+
+
+def notes_of(root):
+    return [i for i in (*root.iterfind('items/Item'), *root.iterfind('publicationItems/Item')) if i.findtext('type') == 'Item' and i.findtext('tooltip')]
+
+
+def put_in_words(root, but=()):
+    for i in notes_of(root):
+        if i.findtext('id') not in but:
+            replace(i, 'tooltip', in_words(i.findtext('tooltip')))
+
+
+HOVER = 60                                              # letters on a line of hover text: Minsky does not break lines
+
+
+def folded(text):
+    """In lines of a readable length. The space stays where a line is broken, so that plain_text can join them."""
+    out = []
+    for line in text.split('\n'):
+        row = None
+        for word in line.split(' '):
+            if row and len(row) + len(word) >= HOVER:
+                out.append(row + ' ')
+                row = None
+            row = word if row is None else f'{row} {word}'
+        out.append(row)
+    return '\n'.join(out)
+
+
+def hover_text(text):
+    """A text as Minsky has to be given it. A letter after _ would be lowered, unless the author writes LaTeX."""
+    return folded(text if '\\' in text else text.replace('_', '\\_'))
+
+
+def plain_text(hover):
+    """What hover_text was given."""
+    joined = hover.replace(' \n', ' ')
+    plain = joined.replace('\\_', '_')
+    return joined if '\\' in plain else plain
+
+
+def own_hover(d):
+    return '\n'.join(' '.join(x.split()) for x in str(d.get('hover') or '').strip().split('\n'))
+
+
+def name_and_meaning(name, about):
+    """'Loan rate: Interest rate on loans', or the meaning alone if it opens with the name."""
+    return about if about.lower().startswith(name.lower()) else f'{name}: {about}' if about else name
+
+
+def short_name(hover, about):
+    """The name in what name_and_meaning gave."""
+    return '' if about and hover == about else hover[:-len(about) - 2] if about and hover.endswith(f': {about}') else hover
+
+
+def integral_hover(m, n, label):
+    """Minsky shows the hover text of an integrator, never that of the stock drawn on it."""
+    d = m.info[n]
+    return '\n'.join(x for x in (d['hover'], '' if d.get('own') or n in m.added else folded(equation(m, n, label))) if x)
 
 
 def wrapped(text, width):
@@ -3145,7 +3238,7 @@ class Drawer:
     def __init__(self, model, next_id=0, label=None):
         self.m, self.next_id = model, next_id
         self.items, self.wires, self.described = [], [], set()
-        self.links, self.pending, self.filled = {}, set(), set()
+        self.links, self.pending, self.filled, self.tables = {}, set(), set(), {}
         self.on_dashboard = []
         self.label = label or (lambda n: model.info[n]['label'])
         self.says = captions(model) if model.canvas['captions'] else {}
@@ -3198,12 +3291,26 @@ class Drawer:
             put(e, 'init', self.label(v) if isinstance(v, str) else number(v))
         if (describe or n not in m.eqs) and n not in self.described:
             self.described.add(n)
-            for tag, key in (('detailedText', 'text'), ('tooltip', 'tip')):
+            for tag, key in (('detailedText', 'text'), ('tooltip', 'hover')):
                 if m.info[n][key]:
                     put(e, tag, m.info[n][key])
             if m.sim['check_units'] and m.info[n]['unit'] and n not in m.eqs:      # Minsky works out the units of flows itself
                 put(e, 'units', m.info[n]['unit'])
         return e, ids
+
+    def integrator(self, n, x, y, port):
+        e, ports = self.item('IntOp', x, y, [port, self.new_id(), self.new_id()])
+        if text := integral_hover(self.m, n, self.label):
+            put(e, 'tooltip', text)
+        return e, ports
+
+    def hidden(self, n, icon):
+        """A stock with no icon of its own. Minsky keeps the texts of a variable with its icons, so it gets one that its table hides."""
+        d = self.m.info[n]
+        if d['hover'] or d['text'] or d['unit']:
+            self.described.discard(n)
+            for p in self.variable(n, float(icon.findtext('x')), float(icon.findtext('y')))[1]:
+                put(icon.find('ports'), 'int', p)
 
     # equation trees -------------------------------------------------------
     def tree(self, a):
@@ -3303,7 +3410,7 @@ class Drawer:
             return self.variable(d['name'], x, y, describe=k == 'def')[1]
         if k == 'IntOp':
             var, vp = self.variable(d['name'], x + 20, y, describe=True)
-            e, ports = self.item('IntOp', x - (node.width - 45) / 2, y, [vp[0], self.new_id(), self.new_id()])
+            e, ports = self.integrator(d['name'], x - (node.width - 45) / 2, y, vp[0])
             put(e, 'intVar', var.findtext('id'))
             return ports
         if k == 'VarConstant':
@@ -3337,6 +3444,9 @@ class Drawer:
         def draw(x, y):
             e, _ = self.item('GodleyIcon', x + w / 2, y + h / 2, 0, w, h)
             put(e, 'name', t['title'])
+            if t['hover']:
+                put(e, 'tooltip', t['hover'])
+            self.tables[t['title']] = e
             fill_godley(e, data, t)
             for tag, on in (('editorMode', True), ('buttonDisplay', False), ('variableDisplay', False)):
                 put(e, tag, on)
@@ -3378,6 +3488,8 @@ class Drawer:
             y0 += above
             e, ports = self.item('PlotWidget', x0 + x_plot, y0 + h / 2, 6 + 4 * n, w, h)
             put(e, 'name', p['title'])
+            if p['hover']:
+                put(e, 'tooltip', p['hover'])
             for k, v in options.items():
                 if (k, v) != ('legend', False):         # Minsky shows a legend whenever the tag is present
                     put(e, k, 'boundingBox' if v == 'outside' else v)
@@ -3398,7 +3510,8 @@ class Drawer:
             for side, pens in enumerate((left, right)):
                 for i, (v, tip, _) in enumerate(pens):
                     at = x0 + lw - text_width(self.label(v)) / 2 if side == 0 else x0 + x_plot + w / 2 + GAP_X + text_width(self.label(v)) / 2
-                    self.wire(self.variable(v, at, y0 + h * (i + .5) / n)[1][0], ports[6 + side * n + i], tip)
+                    self.wire(self.variable(v, at, y0 + h * (i + .5) / n)[1][0], ports[6 + side * n + i],
+                              tip or (self.m.legend(v) if self.m.info[v]['hover'] != self.m.info[v]['tip'] else ''))     # or Minsky takes the hover text
             if p['x']:
                 src = self.variable(p['x'], x0 + x_plot, y0 + h + 36)[1][0]
                 for side, pens in enumerate((left, right)):
@@ -3770,7 +3883,7 @@ class Icon:
         before, x, y = len(d.items), self.x + dx, self.y + dy
         if self.node.kind == 'IntOp':
             var, vp = d.variable(self.node.data['name'], x + self.way * (20 + self.half), y, describe=True)
-            e, ports = d.item('IntOp', x, y, [vp[0], d.new_id(), d.new_id()])
+            e, ports = d.integrator(self.node.data['name'], x, y, vp[0])
             put(e, 'intVar', var.findtext('id'))
         else:
             ports = d.icon(self.node, x, y)
@@ -3977,7 +4090,7 @@ def story(d, k, loop, path=None, first=1):
     elif not says and way[-1]:
         says = ', '.join(f"{called(m, n)} {'up' if w > 0 else 'down'}" for n, w in zip(loop + loop[:1], way))
         says = says[:1].upper() + says[1:] + ' again' * (way[-1] > 0)
-    tip = f'{LOOP_TIP}: ' + ' -> '.join(loop + loop[:1])
+    tip = hover_text(f'{LOOP_TIP}: ' + ' → '.join(called(m, n) for n in loop + loop[:1]))
     lines = [d.note(wrapped(head, 46), tip, 1.3), d.note(wrapped(kind, 56), tip)] + ([d.note(wrapped(says, 56), tip)] if says else [])
     return stack(lines, 3)
 
@@ -4261,7 +4374,7 @@ def finish(d, figure, way, first):
             continue
         half = Icon(d, stop.node, turn).half
         x += turn * (20 + half) if stop.node.kind == 'IntOp' else 0
-        note = d.note((UP if way[n] > 0 else DOWN) + (' start' if n == first else ''), LOOP_TIP)
+        note = d.note((UP if way[n] > 0 else DOWN) + (' start' if n == first else ''), LOOP_TIP + ': which way this moves when the start rises')
         w = note.width / 2
         spots = [(x + dx, y + dy) for dy in (-23, 23) for dx in (0, half / 2, -half / 2)] + [(x + dx, y + dy) for dy in (-30, 30) for dx in (half, -half)]
         cost = lambda p: (sum(touch((p[0] - w, p[1] - 7, p[0] + w, p[1] + 7), b, 1) for b in boxes) + any(touch((p[0] - w, p[1] - 7, p[0] + w, p[1] + 7), (*q, *q), 2) for q in points), spots.index(p))
@@ -4278,7 +4391,7 @@ def finish(d, figure, way, first):
             if stop.text:
                 e, _ = d.item('Item', x + dx, y + dy, 0, 2 * stop.back, 20)
                 put(e, 'detailedText', stop.words(turn))
-                put(e, 'tooltip', LOOP_TIP)
+                put(e, 'tooltip', LOOP_TIP + ': how the change is passed on')
         for (a, b, port), c in zip(wires, paths):
             d.wire(ports[id(a)][0], ports[id(b)][port])
             if abs(c[0][1] - c[3][1]) >= 2 or c[1][1] != c[2][1]:       # a level wire needs no handles
@@ -4345,7 +4458,7 @@ def canvas(d, links):
     rings = loop_blocks(d)
     gap = SPACING[m.canvas['spacing']]
     byline = ' | '.join(x for x in (m.author, m.about.get('version'), m.about.get('date')) if x)
-    head = ([d.note(m.name, m.description, 1.6)] if m.name else []) + ([d.note(byline, 'About this model')] if byline else [])
+    head = ([d.note(m.name, hover_text(m.description), 1.6)] if m.name else []) + ([d.note(byline, 'About this model')] if byline else [])
     head += [d.note(n) for n in m.notes]
     head = columns(head, 0, 0, count=1, gap=0.3)[0]
     words = [stack([d.start_here(), *([overview(d)] if m.loops else [])], 26)] if m.canvas['start_here'] else []
@@ -4385,6 +4498,9 @@ def build(spec, files=None, chains=None):
     placed, marks = canvas(d, m.connect(chains) if chains is not None else m.beside_loops())
     for block, x, y in placed:
         block.draw(x + 50, y + 50)
+    for t in m.tables:
+        for n in [c for c, _ in t['cols'] if c not in d.described]:
+            d.hidden(n, d.tables[t['title']])
 
     root = ET.Element('Minsky')
     put(root, 'schemaVersion', 3)
@@ -4410,6 +4526,7 @@ def build(spec, files=None, chains=None):
     if m.canvas['views']:
         show_views(root, m)
     check_bookmarks(root)
+    put_in_words(root)
     return write_xml(root)
 
 
@@ -4492,10 +4609,10 @@ def show_views(root, m, called={}):
 
 def check_bookmarks(root):
     """When a file is opened, Minsky deletes each bookmark that has the same name as the hover text of an item."""
-    tips = {i.findtext('tooltip') for i in root.iterfind('items/Item')}
+    tips = {i.findtext('tooltip') for i in root.iterfind('items/Item')} | {in_words(i.findtext('tooltip')) for i in notes_of(root)}
     for e in root.iterfind('bookmarks/Bookmark'):
         if e.findtext('name') in tips:
-            raise MkyError(f"bookmark {e.findtext('name')!r} is also the hover text of something in the model, so Minsky would delete it. Change that short_description")
+            raise MkyError(f"bookmark {e.findtext('name')!r} is also the hover text of something in the model, so Minsky would delete it. Rename one of them")
 
 
 def by_name(items, called={}):
@@ -4793,6 +4910,8 @@ class Reader:
 
     def __init__(self, text):
         self.root = parse_xml(text)
+        for i in notes_of(self.root):
+            replace(i, 'tooltip', in_words(i.findtext('tooltip'), back=True))
         self.items = self.root.find('items')
         self.wires = self.root.find('wires')
         self.items = self.items if self.items is not None else put(self.root, 'items')
@@ -5014,11 +5133,16 @@ class Reader:
             for x in things:
                 if kind + name(x) in ours:
                     x['description'] = ours[kind + name(x)]
+        icons = [i for i in self.items if i.findtext('type') == 'GodleyIcon']
+        for x, i in (*zip(tables, icons), *zip(plots, map(self.by_id.get, self.plot_ids))):
+            hover = plain_text(i.findtext('tooltip') or '')
+            if hover and hover != x.get('description'):
+                x['hover'] = hover
         title = self.root.findtext('title') or (notes[0][0].split('\n')[0] if notes else 'Minsky model')
         out = {'name': title, 'type': 'continuous'}
         text, facts = split_facts(self.root.findtext('description') or '', None)
         if notes and notes[0][0] == title:
-            text = text or notes.pop(0)[1]
+            text = text or plain_text(notes.pop(0)[1])
             notes = [n for n in notes if n[0] != title]
         notes = [n[0] for n in notes]
         if text:
@@ -5082,13 +5206,12 @@ class Reader:
     def _info(self, n, copies):
         label = self.keys[n][1]
         out = {'minsky_name': label} if label != display(n) else {}
-        for tag, key in (('tooltip', 'short_description'), ('detailedText', 'description')):
-            text = next((c.findtext(tag) for c in copies if c.findtext(tag)), None)
-            if text and key == 'description':
-                text, facts = split_facts(text, FACTS)
-                out.update(facts)
-            if text:
-                out[key] = text
+        hover, text = (next((c.findtext(tag) for c in copies if c.findtext(tag)), '') for tag in ('tooltip', 'detailedText'))
+        hover, (text, facts) = plain_text(hover), split_facts(text, (*FACTS, 'called'))
+        about, name = ' '.join(text.split()), facts.pop('called', None)
+        short = short_name(hover, about) if name is None else '' if name == '-' else name
+        own = '' if name is None or hover in (short, name_and_meaning(short, about)) else hover
+        out.update({k: v for k, v in (('short_description', short), ('hover', own), *facts.items(), ('description', text)) if v})
         unit = next((c.findtext('units') for c in copies if c.findtext('units')), None)
         if unit and self.kind_of(copies) != 'flow':
             out.setdefault('unit', unit)
@@ -5260,9 +5383,11 @@ class Reader:
                             define(v, a, {})
                             self.keys[v] = (None, v)
                             a = ('var', v)
-                        item = self.owner[w.findtext('from')][0]
+                        item, named = self.owner[w.findtext('from')][0], w.findtext('tooltip')
+                        if a[1] in self.copies and named == (self._info(a[1], self.copies[a[1]]).get('short_description') or self.keys[a[1]][1]):
+                            named = None                # what the plot calls it by itself
                         drawn[-1].append((a[1], w.findtext('tooltip') or item.findtext('tooltip') or plain_name(item.findtext('name') or '')))
-                        got.append({'variable': a[1], **({'label': w.findtext('tooltip')} if w.findtext('tooltip') else {}),
+                        got.append({'variable': a[1], **({'label': named} if named else {}),
                                     **({} if first is None else pen_style(styles, first + len(got)))})
                 return got
             left = pens(p[6:6 + n], 0)
@@ -5359,6 +5484,8 @@ def edit(text, spec, files=None):
     r = Reader(text)
     old, new = Model(r.spec()), Model(spec, files)
     root = r.root
+    # an edit leaves the notes of older files as they are
+    before_words = {i.findtext('id') for i in notes_of(parse_xml(text)) if in_words(i.findtext('tooltip')) != i.findtext('tooltip')}
     kinds = lambda m, n: ('p' if n in m.params else 's' if n in m.stocks else 'i' if n in m.states else 'f' if n in m.eqs else '')
 
     def label(n):
@@ -5430,7 +5557,7 @@ def edit(text, spec, files=None):
 
     was, words, now = captions(old, False), captions(new, False), captions(new)
     ours = {tip: i for i in r.items if i.findtext('type') == 'Item' and (tip := i.findtext('tooltip') or '').startswith((ABOUT_MODEL, CAPTION, OF_TABLE, OF_PLOT, SETTING))}
-    full = lambda p: {**p, 'options': {**PLOT_DEFAULTS, **p['options']}}
+    full = lambda p: {**p, 'hover': '', 'options': {**PLOT_DEFAULTS, **p['options']}}
     redrawn = {CAPTION + label(n) for n in changed} | {OF_PLOT + p['title'] for p in old.plots if full(p) not in [full(x) for x in new.plots]}
     for tip, i in ours.items():
         if tip in redrawn or tip not in now:
@@ -5471,6 +5598,8 @@ def edit(text, spec, files=None):
             fresh.append(d.godley(t))
         else:
             was, icon = old_tables[t['title']]
+            if was['hover'] != t['hover']:
+                replace(icon, 'tooltip', t['hover'])
             opening = lambda m, x: [m.states[c] for c, _ in x['cols']]
             if (was['cols'], was['rows'], opening(old, was)) != (t['cols'], t['rows'], opening(new, t)):
                 inner = lambda n: (r.keys[n][1] if n in r.keys and r.keys[n][0] == r.group.get(icon.findtext('id')) else label(n))
@@ -5482,12 +5611,24 @@ def edit(text, spec, files=None):
     for name, (_, icon) in old_tables.items():
         if name not in {t['title'] for t in new.tables}:
             r.items.remove(icon)
+            for i in [r.owner[p][0] for p in r.ports(icon) if p in r.owner]:                 # what it hid would come into view
+                if i in list(r.items) and not any(w.findtext(end) in r.ports(i) for w in r.wires for end in ('from', 'to')):
+                    r.items.remove(i)
 
     keep = list(zip(old.plots, r.plot_ids))
     for p in new.plots:
         match = next((k for k in keep if full(k[0]) == full(p)), None)
         if match:
             keep.remove(match)
+            icon = r.by_id[match[1]]
+            if match[0]['hover'] != p['hover']:
+                replace(icon, 'tooltip', p['hover'])
+            ports = r.ports(icon)
+            lines = [w for q in ports[6:6 + (len(ports) - 6) // 4 * 2] for w in r.into.get(q, ()) if w.findtext('from') in r.owner]
+            for w, (n, name, _) in zip(lines, (*p['left'], *p['right'])):
+                shown = w.findtext('tooltip')
+                if shown != (name or new.legend(n)) and (shown or old.info[n]['hover'] != new.info[n]['hover']):
+                    replace(w, 'tooltip', name or new.legend(n))
         else:
             fresh.append(d.plot(p))
     for _, pid in keep:
@@ -5519,7 +5660,7 @@ def edit(text, spec, files=None):
         copies = [i for i in r.copies.get(n, []) if i in kept] + drawn.get(new.info[n]['label'], []) if n in old.info else []
         if not copies:
             continue
-        for tag, key in (('tooltip', 'tip'), ('detailedText', 'text'), ('units', None)):
+        for tag, key in (('tooltip', 'hover'), ('detailedText', 'text'), ('units', None)):
             want = new.info[n][key] if key and old.info[n][key] != new.info[n][key] else told.get((n, tag), '')
             if key is None and (n in new.eqs or new.sim['check_units'] and old.info[n]['unit'] != new.info[n]['unit']):
                 continue
@@ -5528,6 +5669,20 @@ def edit(text, spec, files=None):
                 defines = [i for i in copies if len(r.ports(i)) > 1 and r.ports(i)[1] in wired]
                 for i in (having or defines or copies)[:1] if want else having:
                     replace(i, tag, want)
+    for n in new.derivs:
+        if n in old.info and n not in changed and old.info[n]['hover'] != new.info[n]['hover']:
+            for op in r.integrators.get(n, ()):
+                replace(op, 'tooltip', integral_hover(new, n, label))
+    drawn_on = {**{title: icon for title, (_, icon) in old_tables.items()}, **d.tables}
+    count, seen = len(d.items), {i.findtext('name') for i in r.items if (i.findtext('type') or '').startswith('Variable:')}
+    for t in new.tables:
+        for n, _ in t['cols']:
+            texts = lambda m: [m.info[n][k] for k in ('hover', 'text', 'unit')]
+            copies = [i for i in r.copies.get(n, ()) if i.findtext('type')]
+            if new.info[n]['label'] not in seen and not any(i in kept for i in copies) and (n not in old.info or copies or texts(old) != texts(new)):
+                seen.add(new.info[n]['label'])
+                d.hidden(n, drawn_on[t['title']])
+    r.items.extend(d.items[count:])
     for n, p in new.params.items():                     # one copy of each series carries its data
         if 'series' in p and n in old.info:
             copies = [i for i in r.items if (i.findtext('type') or '') == 'Variable:parameter' and i.findtext('name') == d.label(n)]
@@ -5550,6 +5705,7 @@ def edit(text, spec, files=None):
     if new.sim != old.sim:
         e = root.find('rungeKutta')
         write_simulation(e if e is not None else put(root, 'rungeKutta'), new.sim)
+    put_in_words(root, before_words)
     return write_xml(root)
 
 
@@ -5629,7 +5785,7 @@ def edit_tabs(r, d, old, called):
 
 def unused_parameters(spec, known):
     """Warnings for parameters that no formula, table, estimate, plot or scenario's value mentions."""
-    skip = {'description', 'short_description', 'label', 'says', 'note', 'title', 'unit', 'source', 'category', 'minsky_name', 'latex'}
+    skip = {'description', 'short_description', 'hover', 'label', 'says', 'note', 'title', 'unit', 'source', 'category', 'minsky_name', 'latex'}
 
     def words(x):
         if isinstance(x, dict):

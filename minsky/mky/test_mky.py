@@ -1190,7 +1190,7 @@ class ViewsAndTabs(unittest.TestCase):
         text, (x, y, zoom) = mky.build(self.OWN), views['06 Credit story']
         shown = {mky.CAPTION + 'inv_{target}', 'Banks', 'Debt of firms to output'}
         for i in mky.parse_xml(text).iterfind('items/Item'):
-            if {i.findtext('name'), i.findtext('tooltip')} & shown and i.findtext('type') in ('Item', 'GodleyIcon', 'PlotWidget'):
+            if {i.findtext('name'), what(i)} & shown and i.findtext('type') in ('Item', 'GodleyIcon', 'PlotWidget'):
                 left, top, right, bottom = mky.box_of(i)
                 self.assertTrue(0 <= left * zoom + x and right * zoom + x <= 1400 and 0 <= top * zoom + y and bottom * zoom + y <= 850)
         only = changed(self.OWN, lambda s: s['canvas'].update(bookmarks=False))
@@ -1207,7 +1207,7 @@ class ViewsAndTabs(unittest.TestCase):
                 items = mky.parse_xml(text).findall('items/Item')
                 plots = [i for i in items if i.findtext('type') == 'PlotWidget']
                 self.assertEqual([i.findtext('name') for i in plots], [w['title'] for w in spec['minsky_plots']['widgets']])
-                for i in plots[:4] + [i for i in items if (i.findtext('tooltip') or '').startswith(mky.SETTING)]:
+                for i in plots[:4] + [i for i in items if what(i).startswith(mky.SETTING)]:
                     left, top, right, bottom = mky.box_of(i)
                     self.assertTrue(0 <= left + x and right + x <= 1400 and 0 <= top + y and bottom + y <= 850, i.findtext('name') or i.findtext('tooltip'))
                 again = mky.read(text)
@@ -1329,7 +1329,7 @@ class ViewsAndTabs(unittest.TestCase):
                  'can be drawn in many places': go(views=[{'title': 'A', 'show': ['phi']}]), "'Outputs' is not the name of": go(views=[{'title': 'A', 'show': ['Outputs']}]),
                  "view 'A' shows nothing": go(views=[{'title': 'A'}]), "tab 'A' is empty": go(tabs=[{'title': 'A'}]), "tab 'A': 'Y' is not the title of": go(tabs=[{'title': 'A', 'plots': ['Y']}]),
                  "'Y' is not one of the model's parameters": go(tabs=[{'title': 'A', 'controls': ['Y']}]), "'Bank' is not one of the model's tables": go(tabs=[{'title': 'A', 'tables': ['Bank']}]),
-                 'so Minsky would delete it': changed(self.DEMO, lambda s: s['parameters']['phi'].update(short_description='02 Who owes whom')),
+                 'so Minsky would delete it': changed(self.DEMO, lambda s: s['parameters']['phi'].update(hover='02 Who owes whom')),
                  'a name that scenarios need': changed(self.DEMO, lambda s: s['parameters'].update(scenario_from={'default': 0}))}
         for message, spec in cases.items():
             with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
@@ -1773,6 +1773,47 @@ def sheet():
     return mky.write_xml(root)
 
 
+HOVERED = '''
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from pyminsky import minsky
+minsky.defaultFont("")
+minsky.load(sys.argv[2])
+def drawn():
+    minsky.renderCanvasToPNG(sys.argv[3])
+    return open(sys.argv[3], "rb").read()
+minsky.canvas.mouseMove(-1e5, -1e5)
+before, got, seen = drawn(), [], set()
+items = [minsky.model.items[k] for k in range(len(minsky.model.items))]
+for i in items:
+    shown = None
+    if i.visible():
+        minsky.canvas.mouseMove(i.x(), i.y())
+        shown = [j.tooltip() for j in items if j.mouseFocus()]
+        if i.classType() not in seen and i.tooltip():
+            seen.add(i.classType())
+            shown.append(drawn() != before)
+    got.append([i.classType(), i.tooltip(), shown])
+print("RESULT" + json.dumps(got))
+'''
+
+
+def hovered_in_minsky(text, version):
+    """Each item, its hover text, and what is shown with the mouse on it: the texts, then whether the picture changed, for one item of each kind."""
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / 'model.mky').write_text(text, encoding='utf-8')
+        p = subprocess.run([sys.executable, '-c', HOVERED, str(HERE.parent / VERSIONS[version]), f'{d}/model.mky', f'{d}/model.png'], capture_output=True, text=True, timeout=120)
+    line = next((x for x in p.stdout.splitlines() if x.startswith('RESULT')), None)
+    if line is None:
+        raise AssertionError(p.stderr[-500:])
+    return json.loads(line[6:])
+
+
+def what(item):
+    """What a note is, whatever its hover text says."""
+    return mky.in_words(item.findtext('tooltip') or '', back=True)
+
+
 def plotted(**options):
     """The bank model with other options on its first plot."""
     return changed(BANK, lambda s: s['minsky_plots']['widgets'][0].update(options=options))
@@ -1782,8 +1823,7 @@ class Explained(unittest.TestCase):
     """The words on the canvas, and where legends and colours go."""
 
     def notes(self, text, start):
-        return {i.findtext('tooltip'): i.findtext('detailedText') for i in mky.parse_xml(text).iterfind('items/Item')
-                if i.findtext('type') == 'Item' and (i.findtext('tooltip') or '').startswith(start)}
+        return {what(i): i.findtext('detailedText') for i in mky.parse_xml(text).iterfind('items/Item') if i.findtext('type') == 'Item' and what(i).startswith(start)}
 
     def test_equations_are_captioned(self):
         captions = self.notes(mky.build(BANK), mky.CAPTION)
@@ -1818,7 +1858,7 @@ class Explained(unittest.TestCase):
         self.assertEqual(self.notes(after, mky.CAPTION + label)[mky.CAPTION + label], '\\pi_s = 1 - {\\omega}\nSaid another way')
         spec['equations'][name]['formula'] = f"2 * ({spec['equations'][name]['formula']})"
         again = mky.edit(after, spec)
-        tips = [i.findtext('tooltip') for i in mky.parse_xml(again).iterfind('items/Item')]
+        tips = [what(i) for i in mky.parse_xml(again).iterfind('items/Item')]
         self.assertEqual(tips.count(mky.CAPTION + label), 1)
         self.assertEqual(mky.edit(again, mky.read(again)), again)
 
@@ -1869,6 +1909,137 @@ class Explained(unittest.TestCase):
         with self.assertRaisesRegex(mky.MkyError, 'use outside, left, right or false'):
             mky.build(plotted(legend='top'))
         self.assertTrue(any('y1min is left out' in w for w in mky.check(plotted(y1min=0))))
+
+
+class Hover(unittest.TestCase):
+    """What Minsky shows when the mouse is on something."""
+    LONG = 'Banks create deposits when they lend, and the deposits are gone again when the loans are repaid'
+
+    @classmethod
+    def setUpClass(cls):
+        def f(s):
+            s['parameters']['r_L'].update(short_description='Loan rate', description='Interest rate on loans')
+            s['parameters']['tau_H'].update(short_description='Speed', description='How fast', hover='Uses snake_case, 5% & <more>')
+            s['state_variables']['Loans'].update(short_description='Loans', description='Bank loans to firms')
+            s['state_variables']['E_B'] = {**(s['state_variables'].get('E_B') or {}), 'short_description': 'Bank capital', 'description': 'What the bank owns less what it owes'}
+            s['equations']['Y'].update(short_description='Output', description='Output of firms')
+            s['godley_tables']['tables'][0]['description'] = cls.LONG
+            s['minsky_plots']['widgets'][0].update(description='What to watch', hover='Watch the turn')
+            s['minsky_plots']['widgets'][0]['ports'] = {'y_left': [{'variable': 'Loans'}, {'variable': 'Y', 'label': 'GDP'}]}
+        cls.SPEC = changed(BANK, f)
+        cls.TEXT = mky.build(cls.SPEC)
+
+    def items(self, text):
+        return [(i.findtext('type'), i.findtext('name') or '', i.findtext('tooltip') or '') for i in mky.parse_xml(text).iterfind('items/Item')]
+
+    def lines(self, text):
+        """The name of each line in the first plot's legend, found the way Minsky finds it."""
+        root = mky.parse_xml(text)
+        owner = {p.text: i for i in root.iterfind('items/Item') for p in i.iterfind('ports/int')}
+        plot = next(i for i in root.iterfind('items/Item') if i.findtext('type') == 'PlotWidget')
+        tips = {n: tip for kind, n, tip in self.items(text) if kind.startswith('Variable') and tip}
+        ports = {p.text for p in plot.iterfind('ports/int')}
+        return [w.findtext('tooltip') or tips.get(owner[w.findtext('from')].findtext('name')) or owner[w.findtext('from')].findtext('name')
+                for w in root.iterfind('wires/Wire') if w.findtext('to') in ports]
+
+    def test_minsky_shows_it(self):
+        want = {'Loan rate: Interest rate on loans', 'Uses snake\\_case, 5% & <more>', 'Loans: Bank loans to firms', 'Output of firms', 'Watch the turn', mky.hover_text(self.LONG)}
+        for version in ('3.34.2', '3.18.0'):
+            with self.subTest(version):
+                got = hovered_in_minsky(self.TEXT, version)
+                shown = {t for _, _, x in got if x for t in x if isinstance(t, str)}
+                self.assertLessEqual(want - {'Loans: Bank loans to firms'}, shown)
+                self.assertTrue(all(tip in x for _, tip, x in got if x and tip))
+                changed_picture = {kind.split(':')[0]: x[-1] for kind, _, x in got if x and x[-1] in (True, False)}
+                self.assertEqual({k: changed_picture.get(k) for k in ('Variable', 'GodleyIcon', 'PlotWidget', 'Item')}, dict.fromkeys(('Variable', 'GodleyIcon', 'PlotWidget', 'Item'), True))
+                self.assertIn('Bank capital: What the bank owns less what it owes', [tip for _, tip, x in got if x is None])      # its table hides it
+
+    def test_integrals_show_their_stock_and_its_equation(self):
+        spec = changed(GOODWIN, lambda s: next(iter(s['state_variables'].values())).update(short_description='Wage share', description='Wages as a share of output', hover=None))
+        n = next(iter(spec['state_variables']))
+        text = mky.build(spec)
+        tips = [tip for kind, _, tip in self.items(text) if kind == 'IntOp']
+        self.assertTrue(any(t.startswith('Wage share: Wages as a share of output\nd ') and ' / dt = ' in t for t in tips), tips)
+        for version in ('3.34.2', '3.18.0'):
+            with self.subTest(version):
+                self.assertTrue(all(tip in x and x[-1] is not False for kind, tip, x in hovered_in_minsky(text, version) if kind == 'IntOp'))
+        own = changed(spec, lambda s: s['state_variables'][n].update(hover='The share of labour'))
+        self.assertIn(('IntOp', '', 'The share of labour'), self.items(mky.build(own)))
+        self.assertIn(('IntOp', '', 'The share of labour'), self.items(mky.edit(text, own)))
+
+    def test_every_version_opens_it(self):
+        for version in VERSIONS:
+            with self.subTest(version):
+                new, old = in_minsky(self.TEXT, 10, version), in_minsky(mky.build(BANK), 10, version)
+                self.assertEqual(new, old)
+
+    def test_it_comes_back(self):
+        back = mky.read(self.TEXT)
+        for part, n in (('parameters', 'r_L'), ('parameters', 'tau_H'), ('state_variables', 'Loans'), ('state_variables', 'E_B'), ('equations', 'Y')):
+            with self.subTest(n):
+                keys = ('short_description', 'description', 'hover')
+                self.assertEqual({k: back[part][n].get(k) for k in keys}, {k: self.SPEC[part][n].get(k) for k in keys})
+        table, plot = back['godley_tables']['tables'][0], back['minsky_plots']['widgets'][0]
+        self.assertEqual((table['description'], table.get('hover'), plot['description'], plot['hover']), (self.LONG, None, 'What to watch', 'Watch the turn'))
+        self.assertEqual(mky.edit(self.TEXT, back), self.TEXT)
+        self.assertEqual(mky.edit(self.TEXT, self.SPEC), self.TEXT)
+
+    def test_every_mix_of_texts_comes_back(self):
+        for texts in itertools.product(('', 'Rate', 'Rate: of a kind'), ('', 'Rate of interest', 'What a loan costs: in a year', 'a_b costs \\omega'), ('', 'Own text', 'First line\nsecond line')):
+            given = {k: v for k, v in zip(('short_description', 'description', 'hover'), texts) if v}
+            with self.subTest(given):
+                def f(s):
+                    for k in ('short_description', 'description', 'hover'):
+                        s['parameters']['r_L'].pop(k, None)
+                    s['parameters']['r_L'].update(given)
+                back = mky.read(mky.build(changed(BANK, f)))['parameters']['r_L']
+                self.assertEqual({k: back[k] for k in ('short_description', 'description', 'hover') if k in back}, given)
+
+    def test_legends_keep_their_names(self):
+        self.assertEqual(self.lines(self.TEXT), ['Loans', 'GDP'])
+        ports = mky.read(self.TEXT)['minsky_plots']['widgets'][0]['ports']['y_left']
+        self.assertEqual([p.get('label') for p in ports], [None, 'GDP'])
+        renamed = changed(self.SPEC, lambda s: s['state_variables']['Loans'].update(short_description='Credit'))
+        self.assertEqual(self.lines(mky.edit(self.TEXT, renamed)), ['Credit', 'GDP'])
+
+    def test_a_marker_shows_its_name_alone(self):
+        def f(s):
+            s['minsky_plots']['widgets'][0]['markers'] = ['r_L']
+        self.assertIn('Loan rate', [tip for _, n, tip in self.items(mky.build(changed(self.SPEC, f))) if n == 'r_L'])
+
+    def test_an_edit_changes_it_in_place(self):
+        def f(s):
+            s['parameters']['r_L']['description'] = 'What firms pay'
+            s['godley_tables']['tables'][0]['hover'] = 'The bank'
+            s['minsky_plots']['widgets'][0].pop('hover')
+            s['state_variables']['E_B']['short_description'] = 'Net worth'
+        text = mky.edit(self.TEXT, changed(self.SPEC, f))
+        tips = {tip for _, _, tip in self.items(text)}
+        self.assertLessEqual({'Loan rate: What firms pay', 'The bank', 'What to watch', 'Net worth: What the bank owns less what it owes'}, tips)
+        self.assertFalse({'Loan rate: Interest rate on loans', 'Watch the turn'} & tips)
+        places = lambda s: [(i.findtext('id'), i.findtext('x'), i.findtext('y')) for i in mky.parse_xml(s).iterfind('items/Item')]
+        self.assertEqual(places(text), places(self.TEXT))
+
+    def test_notes_say_what_they_are(self):
+        """In words a reader understands, and files that still have the older names are read and edited as before."""
+        for spec in (BANK, GOODWIN, Scenarios.DEMO):
+            with self.subTest(spec['name']):
+                text = mky.build(spec)
+                root = mky.parse_xml(text)
+                notes = mky.notes_of(root)
+                self.assertFalse([i.findtext('tooltip') for i in notes if mky.in_words(i.findtext('tooltip')) != i.findtext('tooltip')])
+                for i in notes:
+                    mky.replace(i, 'tooltip', what(i))
+                older = mky.write_xml(root)
+                self.assertNotEqual(older, text)
+                self.assertEqual(mky.read(older), mky.read(text))
+                self.assertEqual(mky.edit(older, mky.read(older)), older)
+
+    def test_lines_are_short_and_join_again(self):
+        for text in (self.LONG, 'one', '', 'x' * 100 + ' y', 'a_b ' * 40 + 'end', 'first line\nsecond ' + self.LONG):
+            with self.subTest(text[:20]):
+                self.assertEqual(mky.plain_text(mky.hover_text(text)), text)
+                self.assertTrue(all(len(x) <= mky.HOVER + 1 or ' ' not in x.strip() for x in mky.folded(text).split('\n')))
 
 
 class Drawing(unittest.TestCase):
