@@ -1237,13 +1237,13 @@ class Model:
     def sectors(self):
         """Sections made from the category of each equation, with each table where its net worth belongs, or else its first column."""
         kind = {n: str(d.get('category') or 'Other') for key in ('state_variables', 'equations') for n, d in entries(key, self.spec) if isinstance(d, dict)}
-        out = {}
+        out = {k: {'equations': [], 'tables': []} for k in [*kind.values(), 'Other']}
         for n in self.nodes:
-            out.setdefault(kind.get(n, 'Other'), {'equations': [], 'tables': []})['equations'].append(n)
+            out[kind.get(n, 'Other')]['equations'].append(n)
         for t in self.tables:
             own = [c for c, k in t['cols'] if k == 'equity'] or [c for c, _ in t['cols']]
-            out.setdefault(kind.get(own[0], 'Other'), {'equations': [], 'tables': []})['tables'].append(t['name'])
-        return [{'title': k, 'note': '', 'plots': [], **v} for k, v in out.items()]
+            out[kind.get(own[0], 'Other')]['tables'].append(t['name'])
+        return [{'title': k, 'note': '', 'plots': [], **v} for k, v in out.items() if v['equations'] or v['tables']]
 
     def connect(self, name):
         """The named way of joining equations, as {equation: the equation it is drawn into}."""
