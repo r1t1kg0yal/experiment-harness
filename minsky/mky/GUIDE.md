@@ -84,7 +84,7 @@ Section 17 lists every command. Each does the same as the function of that name,
 | `off_loops(spec)` | `{equation: why it is on no loop}` | 9 |
 | `choices(spec)` | `{equation: [the equations it can be joined into]}` | 8 |
 | `layouts(spec, every=False)` | A list of `{name, trees, longest, chains}` | 8 |
-| `render(source, kind='png', scale=1.0, area=None, values=True, result=None, tab=None, view=None)` | The bytes of a PNG, or the text of an SVG. `source` is a spec or `.mky` text | 9 |
+| `render(source, kind='png', scale=1.0, area=None, values=True, result=None, tab=None, view=None, group=None)` | The bytes of a PNG, or the text of an SVG. `source` is a spec or `.mky` text | 9 |
 
 - **`files`:** every function that takes a `spec` also takes `files={'us.csv': text}`, for a model that names CSV files (section 10).
 - **A `.mky`:** `read` it first. Only `render` takes the text of one as it is.
@@ -940,6 +940,7 @@ canvas:
       through: [Dep_F, Y, Wages, Dep_H, Cons]
       says: What firms pay out, households spend, and it comes back to firms.
   join_loops: true       # loops that share a stretch in one figure; false draws each on its own
+  groups: sectors        # fold the equations into one box for each sector or section; left out, nothing is folded
   captions: true         # each equation written out, and what it, each table and each plot is
   start_here:            # things to try, added to the Start here panel; false leaves it out
     - Set g_slump to 0.12, the same as g_boom, then Reset and Play. Output keeps growing.
@@ -1075,6 +1076,12 @@ stretch, the later one shows it as a dashed arrow such as `- - - see loop 1 - - 
 
 It applies to the whole canvas. `render` both if you are unsure.
 
+**`groups` folds a model that has outgrown its canvas into boxes.** `groups: sectors` makes one for each `category` of the
+equations, with each table where its net worth belongs. `groups: sections` makes one for each section. A folded box shows what it takes
+from the others on its left edge, what it gives them on its right, and a plot of what it works out if there is one. Its
+bookmark opens it. `groups: {by: sectors, loops: map}` also says what happens to the loops: `map`, the default, draws each
+outside as the names it leaves the boxes by; `inside` hides them; `outside` keeps them whole, which saves little room.
+
 **What is written on a loop:**
 
 | Words | Where they come from |
@@ -1143,6 +1150,7 @@ png = mky.render(spec)                                   # or .mky text; bytes, 
 part = mky.render(spec, area=(0, 1200, 1400, 900))       # left, top, width, height, as x and y in the .mky
 page = mky.render(spec, tab='Dashboard')                 # a tab, at the zoom it opens with
 view = mky.render(spec, view='Households')               # what a bookmark shows, by its name with or without the number
+firms = mky.render(spec, group='Firms')                  # what is inside a group
 svg = mky.render(spec, 'svg')                            # text; needs no numpy
 ```
 
@@ -1169,7 +1177,7 @@ svg = mky.render(spec, 'svg')                            # text; needs no numpy
   which run a line belongs to, and dashes say which variable. Variables show no values in such a picture. Minsky itself shows one run at a time.
 - Letter shapes differ slightly from Minsky's, but their widths do not. The layout is
   that of Minsky 3.34 on a Mac with its default font, Helvetica 12.
-- A few things in files made by hand are refused with the reason: groups, sheets,
+- A few things in files made by hand are refused with the reason: groups inside groups, sheets,
   ravels, tables shown as icons, log axes, and files older than Minsky 3.
 
 From a terminal: `python mky.py render model.yml -o model.png --scale 0.4`, or
@@ -2033,7 +2041,7 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
 | `estimates model.yml` | | A CSV of the coefficients, with `-o` |
 | `layouts model.yml` | `--every` lists every combination | One `.mky` per style, in the existing folder given with `-o` |
 | `loops model.yml` | | |
-| `render model.yml` | `--scale`, `--area`, `--tab`, `--view`, `--no-values`, `--run`, `--compare`, `--set`, `--until` | `model.png` |
+| `render model.yml` | `--scale`, `--area`, `--tab`, `--view`, `--group`, `--no-values`, `--run`, `--compare`, `--set`, `--until` | `model.png` |
 
 - `-o`, or `--out`, names the file to write. Without it, `build`, `read`, `edit` and `render` write the file shown, beside the
   source, and replace one that is already there.

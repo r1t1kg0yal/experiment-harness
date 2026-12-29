@@ -4310,8 +4310,8 @@ def finish(d, figure, way, first):
     return Block(right - left, bottom - top, draw)
 
 
-def single(d, k, loop, new, elsewhere):
-    """One loop on its own: the racetrack of py, made tall enough for its story."""
+def single(d, k, loop, new, elsewhere, within=math.inf):
+    """One loop on its own: the racetrack of py, made tall enough for its story, which stays within so far of the middle."""
     m = d.m
     track = stops(d, loop, new, elsewhere)
     names = []                                          # which variable each stop belongs to
@@ -4326,7 +4326,9 @@ def single(d, k, loop, new, elsewhere):
         icons, wires, texts = loop_icons(d, placed)
         paths, bad = route(icons, wires, texts)
         xs, ys = [p[1] for p in placed], [p[2] for p in placed]
-        said, missing = told(d, [story(d, k, loop)], [((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)], icons, texts, paths)
+        middle = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+        said, missing = told(d, [story(d, k, loop)], [middle], icons, texts, paths)
+        missing += any(math.dist(middle, ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)) > within for _, b in said)
         if best is None or (missing, bad) < best[0]:
             best = (missing, bad), [(n, *p) for n, p in zip(names, placed)], icons, wires, paths, texts, said
         if not bad and not missing:
@@ -4412,20 +4414,27 @@ EDGE_ROW, FACE = 22, (300, 210)                         # height of a name on th
 class Folded:
     """What goes into one group: its items and wires, what it works out, what it uses, and the plot on its face."""
 
-    def __init__(self, d, section, placed):
+    def __init__(self, d, section, held):
+        """held is the Section to put inside. It is drawn once to see what it works out, and again with the plot that suits it."""
+        self.title, self.note = section['title'] or 'Model', section['note']
+        now = d.next_id, set(d.described), set(d.filled)
+        self.draw(d, held.layout(1500))
+        d.next_id, d.described, d.filled = now
+        shows = lambda p: [v for v, *_ in (*p['left'], *p['right'])]
+        fits = [p for p in d.m.plots if p['title'] not in d.faces and 2 * sum(v in self.made for v in shows(p)) > len(shows(p))]
+        if fits:
+            p = max(fits, key=lambda p: sum(v in self.made for v in shows(p)))
+            d.faces.add(p['title'])
+            held.plots.append(d.plot({**p, 'title': '', 'about': ''}))
+        ways = [held.layout(w) for w in WIDTHS]
+        self.draw(d, min(ways, key=lambda x: abs(math.log(extent(x)[0] / extent(x)[1] / FACE[0] * FACE[1]))))
+        self.face = next((i for i in self.items if i.findtext('type') == 'PlotWidget'), None) if fits else None
+
+    def draw(self, d, placed):
         before, d.items, d.wires = (d.items, d.wires), [], []
-        self.title, self.note, self.face = section['title'] or 'Model', section['note'], None
         for b, x, y in placed:
             b.draw(x, y)
         self.made, self.used = worked_out(d)
-        free = [p for p in d.m.plots if p['title'] not in d.faces]
-        shows = lambda p: [v for v, *_ in (*p['left'], *p['right'])]
-        fits = [p for p in free if 2 * sum(v in self.made for v in shows(p)) > len(shows(p))]
-        if fits:
-            p, below = max(fits, key=lambda p: sum(v in self.made for v in shows(p))), extent(placed)[1] + 2 * GAP_Y
-            d.faces.add(p['title'])
-            d.plot({**p, 'title': '', 'about': ''}).draw(0, below)
-            self.face = next(i for i in d.items if i.findtext('type') == 'PlotWidget')
         self.items, self.wires = d.items, d.wires
         d.items, d.wires = before
 
@@ -4434,10 +4443,10 @@ class Folded:
         order = {n: i for i, n in enumerate([*d.m.states, *d.m.eqs])}
         takes, gives = (sorted(x, key=order.get) for x in (self.used - self.made, self.made & others))
         left, right = (max([text_width(d.label(n)) for n in x] or [10]) for x in (takes, gives))
-        w, h = FACE[0] + left + right, max(FACE[1], EDGE_ROW * max(len(takes), len(gives)) + 12)
+        a, b, c, e = around_all(self.items)
+        w, h = FACE[0] + left + right, max(FACE[1], EDGE_ROW * max(len(takes), len(gives)) + 12, min(1.5 * FACE[1], round(FACE[0] * (e - b) / (c - a))))
 
         def draw(x, y):
-            a, b, c, e = around_all(self.items)
             for i in self.items:
                 replace(i, 'x', round(float(i.findtext('x')) - (a + c) / 2, 1))
                 replace(i, 'y', round(float(i.findtext('y')) - (b + e) / 2, 1))
@@ -4502,7 +4511,7 @@ def loop_maps(d, where):
         elsewhere = {n: n if n in m.stocks else where[n] for n in loop}
         if len({*elsewhere.values()}) < 3:              # hardly leaves one group, so every name is shown
             elsewhere = {n: n if n in m.stocks else f'{where[n]}{" " * i}' for i, n in enumerate(loop)}
-        out.append(single(d, k, loop, set(), elsewhere))
+        out.append(single(d, k, loop, set(), elsewhere, 60))
     return out
 
 
@@ -4521,15 +4530,14 @@ def grouped(d, links):
     for k, s in enumerate(parts):
         held = Section(d, {**s, 'title': '', 'equations': [n for n in s['equations'] if n not in on]}, links, inside.get(k, ()))
         if held.rings or held.trees or held.tables or held.plots:
-            ways = [held.layout(w) for w in WIDTHS]
-            folded.append(Folded(d, s, min(ways, key=lambda x: abs(math.log(extent(x)[0] / extent(x)[1] / 1.4)))))
+            folded.append(Folded(d, s, held))
     outside = [b for k in sorted(rings) for b in rings[k]] if how['loops'] == 'outside' else []
     seen = set().union(*(names_in(m.eqs.get(n) or m.derivs[n]) for n in on)) if outside else set()
     boxes = [f.block(d, set().union(seen, *(g.used for g in folded if g is not f))) for f in folded]
     where = {n: re.sub(r'^(\d+)\b.*', r'part \1', f.title) for f in folded for n in f.made}
     outside += loop_maps(d, where) if how['loops'] == 'map' else []
-    named = lambda title, blocks: [[(d.note(title, START + ': groups', 1.3), 0, 0), *moved(pack(blocks, w, gap), 0, 44)] for w in WIDTHS] if blocks else None
-    return [x for x in (named('The model', boxes), named('The loops', outside)) if x]
+    named = lambda title, blocks, lay: [[(d.note(title, START + ': groups', 1.3), 0, 0), *moved(lay(blocks, w), 0, 44)] for w in WIDTHS] if blocks else None
+    return [x for x in (named('The model', boxes, lambda b, w: shelves(b, 0, 0, w, gap)[0]), named('The loops', outside, lambda b, w: pack(b, w, gap))) if x]
 
 
 def group_marks(root):
@@ -4540,7 +4548,7 @@ def group_marks(root):
         box = drawn.boxes[g.findtext('id')]
         zoom, e = math.ceil(1.2e4 / box.inner) / 1e4, put(root.find('bookmarks'), 'Bookmark')
         put(e, 'name', f"{len(root.find('bookmarks')) - 1:02d} {untitled(re.sub(r'^[0-9]+[.):]? +', '', box.title))}")
-        for k, v in (('x', round(EDGE - (box.x - box.w / 2) * zoom, 1)), ('y', round(EDGE - (box.y - box.h / 2) * zoom, 1)), ('zoom', zoom)):
+        for k, v in (('x', round(EDGE - (box.x + box.inner * box.content[0]) * zoom, 1)), ('y', round(EDGE - (box.y + box.inner * box.content[1]) * zoom, 1)), ('zoom', zoom)):
             put(e, k, v)
 
 
@@ -6957,6 +6965,7 @@ class Picture:
         by_id = {self.word(i, 'id'): i for i in self.items}
         held = {self.word(i, 'intVar') for i in self.items if i['type'].text == 'IntOp' and 'intVar' in i}
         self.bounds, self.set_by, self.boxes, self.home = {}, set(), {}, {}
+        self.thin = 1 / max(1, zoom)                    # wires stay as thin when the canvas is magnified
         self.ends = ends = {e.findtext('to') for e in root.iterfind('wires/Wire')}
         for i in self.items:
             kind, n = i['type'].text, self.word(i, 'name')
@@ -7583,11 +7592,12 @@ class Picture:
             path.append(('L', knots[1]))
         else:
             path += curve(knots)
-        self.cv.stroke(path)
+        self.cv.stroke(path, width=self.thin)
         turn = math.degrees(math.atan2(knots[-1][1] - knots[-2][1], knots[-1][0] - knots[-2][0]))
         self.cv.save()
         self.cv.translate(x1, y1)
         self.cv.rotate(turn)
+        self.cv.scale(self.thin)
         self.cv.fill(polygon((0, 0), (-5, -3), (-3, 0), (-5, 3)))
         self.cv.restore()
 
@@ -7653,7 +7663,7 @@ class Box:
                             (x, h / 2), (x + side * wide, h / 2), (x + side * wide, -h / 2)), cyan, .5)
         for y in (-h / 2 - 10, h / 2):
             cv.fill(box(-w / 2, y, w, 10), cyan, .5)
-        cv.stroke(box(-w / 2 + l, -h / 2, w - l - r, h))
+        cv.stroke(box(-w / 2 + l, -h / 2, w - l - r, h), width=1 / self.zoom)
         if not self.open:
             cv.save()
             cv.clip_to(-w / 2 + l, -h / 2, w - l - r, h)
@@ -8161,7 +8171,7 @@ def save_csv(names, rows, path):
 
 
 def act(command, source, changes=None, out=None, chains=None, every=None, set=None, until=None, show=None, vary=None, measure=None,
-        scale=1.0, area=None, values=True, filled=False, only=None, tab=None, view=None, cases=300, seed=1):
+        scale=1.0, area=None, values=True, filled=False, only=None, tab=None, view=None, group=None, cases=300, seed=1):
     source, last = str(source), [time.monotonic()]
 
     def counted(done, of):
@@ -8268,7 +8278,7 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
             result = run(read(spec) if is_mky else spec, settings(set), until, files=files)
         elif set or until is not None:
             raise MkyError('--set and --until change a run, so add --run')
-        made = render(spec, Path(out).suffix.lower()[1:], files, scale, area, values, drawing, result, tab, view)
+        made = render(spec, Path(out).suffix.lower()[1:], files, scale, area, values, drawing, result, tab, view, group)
         save(made, out)
     elif command == 'sweep':
         spec, files = load(source)
@@ -8372,7 +8382,7 @@ def interactive():
             more['measure'] = [x.strip() for x in input('Measure, such as min emp, last Y (Enter for the plotted ones): ').split(',') if x.strip()] or None
         if command == 'render':
             size, part = input('Scale (Enter for 1): ').strip(), []
-            print('  1  The whole canvas\n  2  A tab\n  3  What a bookmark shows\n  4  An area of the canvas')
+            print('  1  The whole canvas\n  2  A tab\n  3  What a bookmark shows\n  4  An area of the canvas\n  5  A group, opened')
             which = input('Draw (Enter for 1): ').strip() or '1'
             if which == '2':
                 more['tab'] = input(f'Tab (Enter for {DASHBOARD}): ').strip() or DASHBOARD
@@ -8380,6 +8390,8 @@ def interactive():
                 more['view'] = input(f'Bookmark, with or without its number (Enter for {WHOLE}): ').strip() or WHOLE
             elif which == '4':
                 part = input('Area, as left top width height: ').replace(',', ' ').split()
+            elif which == '5':
+                more['group'] = input('Group, by its name: ').strip()
             elif which != '1':
                 print('Pick a number from the list.')
                 continue
@@ -8447,6 +8459,7 @@ def main():
             p.add_argument('--area', type=float, nargs=4, metavar=('LEFT', 'TOP', 'WIDTH', 'HEIGHT'), help='draw only this part of the canvas')
             p.add_argument('--tab', nargs='?', const=DASHBOARD, metavar='TITLE', help=f'draw a tab instead of the canvas; {DASHBOARD} if no title is given')
             p.add_argument('--view', metavar='BOOKMARK', help='draw what a bookmark shows, by its name with or without the number')
+            p.add_argument('--group', metavar='NAME', help='draw what is inside a group')
             p.add_argument('--no-values', dest='values', action='store_false', help='leave out the numbers on variables')
             p.add_argument('--run', dest='filled', action='store_true', help='run the model first, so that the plots fill in')
             p.add_argument('--set', nargs='+', metavar='NAME=NUMBER', help='with --run: parameters or opening stocks to change')
