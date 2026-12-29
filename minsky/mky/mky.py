@@ -1124,7 +1124,10 @@ class Model:
     def _canvas(self):
         c = self.spec.get('canvas') or {}
         self.canvas = {'columns': c.get('columns'), 'bookmarks': c.get('bookmarks', True), 'loops': c.get('loops', True), 'join_loops': c.get('join_loops', True),
-                       'captions': c.get('captions', True)}
+                       'captions': c.get('captions', True), 'loop_strength': c.get('loop_strength', False)}
+        self.roles = {}
+        if not isinstance(self.canvas['loop_strength'], (bool, str)):
+            raise MkyError("canvas.loop_strength is true, false or the result to weigh loops by, such as 'swing Y'")
         for key in ('captions', 'join_loops'):
             if not isinstance(self.canvas[key], bool):
                 raise MkyError(f"canvas.{key} is {c[key]!r}; use true or false")
@@ -2907,7 +2910,7 @@ KEYS = {k: {*v.split()} for k, v in {
     'pen': 'variable label color width dash',
     'chain_config': 'default named_configurations',
     'chain': 'label description chains',
-    'canvas': 'tables plots spacing arrange ratio columns bookmarks loops join_loops captions start_here controls sections views tabs',
+    'canvas': 'tables plots spacing arrange ratio columns bookmarks loops join_loops loop_strength captions start_here controls sections views tabs',
     'loop': 'title through says',
     'view': 'title show',
     'tab': 'title plots tables controls notes',
@@ -3979,6 +3982,7 @@ def story(d, k, loop, path=None, first=1):
         says = says[:1].upper() + says[1:] + ' again' * (way[-1] > 0)
     tip = f'{LOOP_TIP}: ' + ' -> '.join(loop + loop[:1])
     lines = [d.note(wrapped(head, 46), tip, 1.3), d.note(wrapped(kind, 56), tip)] + ([d.note(wrapped(says, 56), tip)] if says else [])
+    lines += [d.note(wrapped(m.roles[frozenset(loop)], 56), tip)] if frozenset(loop) in m.roles else []
     return stack(lines, 3)
 
 
@@ -4381,6 +4385,9 @@ def build(spec, files=None, chains=None):
     chains names a way of connecting equations to use instead of the spec's own default.
     """
     m = Model(spec, files)
+    if m.canvas['loop_strength'] and m.loops:
+        by = m.canvas['loop_strength']
+        m.roles = {frozenset(x['loop']): x['role'] for x in weigh(spec, files, None if by is True else by)['loops']}
     d = Drawer(m)
     placed, marks = canvas(d, m.connect(chains) if chains is not None else m.beside_loops())
     for block, x, y in placed:
@@ -4700,16 +4707,23 @@ def layouts(spec, files=None, every=False):
     return out
 
 
-def loops(spec, files=None):
+def loops(spec, files=None, strength=False):
     """
     A model's feedback loops, as [{loop, kind, drawn}]. kind is reinforcing or balancing, judged at the opening
-    values. drawn is its number on the canvas, or None. The drawn ones come first.
+    values. drawn is its number on the canvas, or None. The drawn ones come first. With strength, true or a result such as
+    'swing Y', the drawn ones also say how much they matter: see weigh.
     """
     m = Model(spec, files)
     found = m.all_loops()
     shown = [loop for loop, _ in m.drawn_loops(found)]
-    return [{'loop': x, 'kind': m.loop_kind(x), 'drawn': shown.index(x) + 1 if x in shown else None}
-            for x in shown + [x for x in found if x not in shown]]
+    out = [{'loop': x, 'kind': m.loop_kind(x), 'drawn': shown.index(x) + 1 if x in shown else None}
+           for x in shown + [x for x in found if x not in shown]]
+    if strength:
+        got = weigh(spec, files, None if strength is True else strength)
+        for k, (x, y) in enumerate(zip(out, got['loops'])):
+            x.update({key: y[key] for key in ('role', 'link', 'takes', 'faster', 'longer')}, share=float(statistics.fmean(v for v in y['share'] if v == v)),
+                     leads=[(a, b) for a, b, j in got['lead'] if j == k])
+    return out
 
 
 def off_loops(spec, files=None):
@@ -6394,6 +6408,284 @@ def sweep(spec, vary, measures=None, until=None, every=None, files=None, progres
         if progress:
             progress(i, len(cases))
     return out
+
+
+# ── Weighing loops ──────────────────────────────────────────────────────────
+# Three measures of how much a loop matters. Cut: hold one of its links still and run again. Follow: multiply the effects round it
+# at each moment, as in Loops that Matter (Schoenberg, Davidsen and Eberlein 2020, with the flows of the 2023 revision). Modes: how
+# the growth rate and the swings of the model, made linear at each moment, move when the loop is a little stronger.
+
+def cycles(feeds, most=20000):
+    """Every loop of a graph {name: the names it feeds}, once each, starting from its earliest name."""
+    place, out = {n: i for i, n in enumerate(feeds)}, []
+    comes = {n: [a for a in feeds if n in feeds[a]] for n in feeds}
+    for group in _groups(feeds):
+        for s in sorted(group, key=place.get):
+            back, todo = {s}, [s]                       # what can still get back to s
+            while todo:
+                for a in comes[todo.pop()]:
+                    if a in group and place[a] > place[s] and a not in back:
+                        back.add(a)
+                        todo.append(a)
+            path, ways = [s], [iter(feeds[s])]
+            while ways:
+                b = next(ways[-1], None)
+                if b is None:
+                    ways.pop()
+                    path.pop()
+                elif b == s:
+                    out.append([*path])
+                    if len(out) > most:
+                        raise MkyError(f'this model has more than {most:,} loops, too many to weigh one by one')
+                elif b in back and b not in path:
+                    path.append(b)
+                    ways.append(iter(feeds[b]))
+    return out
+
+
+def links_of(loop):
+    """The links of a loop."""
+    return [*zip(loop, loop[1:] + loop[:1])]
+
+
+class Weigher:
+    """The loops drawn for a model, ready to be weighed with different settings."""
+
+    def __init__(self, spec, files=None, result=None):
+        self.r = r = Runner(spec, files)
+        self.m = m = r.m
+        if m.stepped:
+            raise MkyError('loops can be weighed in continuous time only')
+        if not m.loops:
+            raise MkyError('there are no loops to weigh')
+        self.body = {**dict(zip(r.names, r.rates)), **{n: m.eqs[n] for n in r.moving}}
+        self.links = [(a, b) for b, f in self.body.items() for a in dict.fromkeys(names_in(f)) if a in self.body]
+        self.every = cycles({n: [b for a, b in self.links if a == n] for n in self.body})
+        rounds = [{*links_of(x)} for x in self.every]
+        self.drawn = [next(i for i, x in enumerate(rounds) if x == {*links_of(loop)}) for loop, _ in m.loops]
+        self.cuts, self.family = [], []
+        for i in self.drawn:                            # the link that takes fewest others with it, drawn ones above all, and then the ones most like it
+            with_it = {link: [j for j, x in enumerate(rounds) if link in x] for link in links_of(self.every[i])}
+            alike = lambda k: sum(len(rounds[i] & rounds[j]) for j in with_it[k])
+            link = min(with_it, key=lambda k: (sum(j in self.drawn for j in with_it[k]), len(with_it[k]), -alike(k)))
+            self.cuts.append(link)
+            self.family.append(with_it[link])
+        group = next(g for g in _groups({n: [b for a, b in self.links if a == n] for n in self.body}) if self.every[self.drawn[0]][0] in g)
+        self.core = [n for n in self.body if n in group]
+        if result is None:
+            x = next((x for x in m.expected if x.get('measure')), None)
+            if x is None:
+                raise MkyError("say which result the loops are weighed by, such as 'swing Y'")
+            result = 'swing ' + str(x['measure']).split()[-1]
+        self.result = result
+
+    def size(self, run):
+        """The result the loops are weighed by. A swing is the distance from the lowest to the highest value."""
+        what, n = self.result.split(' ', 1)
+        return max(run[n]) - min(run[n]) if what == 'swing' else measure(run, self.result)
+
+    def held(self, links, run, trend, keep=0.0):
+        """The model with only a share of each link kept: the rest of its input stays at its opening value, or on its trend."""
+        import copy
+        r = copy.copy(self.r)
+        r.m, r.rates = copy.copy(self.m), [*self.r.rates]
+        r.m.eqs = dict(self.m.eqs)
+        for a, b in links:
+            path = ('num', run[a][0])
+            if trend.get(a):
+                path = ('prod', (path, ('fn', 'exp', (('prod', (('num', trend[a]), ('sum', (('time',),), (('num', run['t'][0]),))), ()),))), ())
+            path = ('sum', (path, ('prod', (('num', keep), ('sum', (('var', a),), (path,))), ())), ()) if keep else path
+            swap = lambda n, a=a, path=path: path if n == a else ('var', n)
+            if b in r.m.eqs:
+                r.m.eqs[b] = substitute(r.m.eqs[b], swap)
+            else:
+                k = self.r.names.index(b)
+                r.rates[k] = substitute(r.rates[k], swap)
+        return r
+
+    def moments(self, run):
+        """At each time of a run: the effect along each link, how fast each stock moves, and how fast that changes."""
+        import numpy as np
+        r, still = self.r, {n: v[0] for n, v in run.items() if n in self.m.params or n in self.r.fixed}
+        effects, speed, turn = [np.empty((len(run['t']), k)) for k in (len(self.links), len(r.names), len(r.names))]
+        for i, t in enumerate(run['t']):
+            env = {**still, **{n: run[n][i] for n in self.body}, None: t}
+            for j, (a, b) in enumerate(self.links):
+                h, f = 1e-6 * max(1, abs(env[a])), self.body[b]
+                effects[i, j] = (evaluate(f, {**env, a: env[a] + h}) - evaluate(f, {**env, a: env[a] - h})) / (2 * h)
+            speed[i] = [evaluate(f, env) for f in r.rates]
+            h, ends = 1e-6, []
+            for k in (h, -h):
+                e = {**env, **{n: env[n] + k * v for n, v in zip(r.names, speed[i])}, None: t + k}
+                r._fill(e, r.moving)
+                ends.append(np.array([evaluate(f, e) for f in r.rates]))
+            turn[i] = (ends[0] - ends[1]) / (2 * h)
+        return effects, speed, turn
+
+    def spread(self, effects, names):
+        """How each variable moves with each stock, through everything between them, at one time."""
+        import numpy as np
+        out = {n: np.eye(len(names))[k] for k, n in enumerate(names)}
+        into = {}
+        for (a, b), v in zip(self.links, effects):
+            into.setdefault(b, []).append((a, v))
+        for n in self.r.moving:
+            out[n] = sum((v * out[a] for a, v in into.get(n, ()) if a in out), np.zeros(len(names)))
+        return out, np.array([sum((v * out[a] for a, v in into.get(n, ()) if a in out), np.zeros(len(names))) for n in names])
+
+    def trend(self, run, effects, speed):
+        """
+        The steady growth of each variable where something outside the loops grows by itself, such as the labour force; {} if nothing does.
+        A model can grow steadily if its equations still hold when its stocks are scaled up together. Its effects show which scalings do that.
+        """
+        import numpy as np
+        names, t = self.r.names, run['t']
+        x, outside = np.array([run[n] for n in names]).T, [k for k, n in enumerate(names) if n not in self.core]
+        if (x <= 0).any() or not outside:
+            return {}
+        rows = []
+        for i in (int(k) for k in np.linspace(0, len(t) - 1, 7)):
+            _, whole = self.spread(effects[i], names)
+            rows.append((whole * x[i] - np.diag(speed[i])) / x[i][:, None])
+        _, sizes, ways = np.linalg.svd(np.vstack(rows))
+        ways = ways[sizes < 1e-6 * max(1, sizes[0])]
+        if not len(ways):
+            return {}
+        pace = np.linalg.lstsq(ways[:, outside].T, np.log(x[-1] / x[0])[outside] / (t[-1] - t[0]), rcond=None)[0] @ ways
+        through, _ = self.spread(effects[0], names)
+        out = {**dict(zip(names, pace)), **{n: through[n] @ (pace * x[0]) / run[n][0] for n in self.r.moving if run[n][0]}}
+        return {n: float(v) for n, v in out.items() if abs(v) > 1e-9}
+
+    def follow(self, run, effects, speed, turn, trend):
+        """
+        The gain of every loop, its share of all that moves the model, and its own speed, at each time. Round a loop the steps between
+        stocks cancel, so its score is its gain times, for each stock on it, how fast that moves over how fast that changes.
+        """
+        import numpy as np
+        place, stocks = {k: j for j, k in enumerate(self.links)}, self.r.names
+        gains = np.array([np.prod(effects[:, [place[k] for k in links_of(x)]], axis=1) for x in self.every])
+        g, x = np.array([trend.get(n, 0) for n in stocks]), np.array([run[n] for n in stocks]).T
+        v, a = abs(speed - g * x), abs(turn - 2 * g * speed + g * g * x)                    # as seen by somebody who grows along
+        on = [[n in loop for n in stocks] for loop in self.every]
+        moving = np.array([any(on[i][k] for i in range(len(on))) and v[:, k].max() > 1e-9 * abs(x[:, k]).max() for k in range(len(stocks))])
+        scores = np.array([abs(gain) * np.prod(np.where(own, v, np.where(moving, a, 1)), axis=1) for gain, own in zip(gains, on)])
+        with np.errstate(invalid='ignore', divide='ignore'):
+            shares = scores / scores.sum(axis=0)
+        return gains, shares, np.array([abs(gain) ** (1 / sum(own)) for gain, own in zip(gains, on)])
+
+    def modes(self, effects, gains, trend):
+        """
+        At each time, the fastest growing swing of the model made linear there, or its fastest growth if it does not swing, as a complex
+        number: growth a year and radians a year. And how it moves for each drawn loop, and each family, per unit of extra strength.
+        """
+        import numpy as np
+        core, stocks = self.core, [n for n in self.core if n in self.m.states]
+        place = {n: k for k, n in enumerate(core)}
+        links = [(j, place[a], place[b]) for j, (a, b) in enumerate(self.links) if a in place and b in place]
+        rest = {i: [place[n] for n in core if n not in self.every[i]] for i in {*self.drawn, *(j for f in self.family for j in f)}}
+        root, own = np.empty(len(effects), complex), np.zeros((len(self.every), len(effects)), complex)
+        for i, e in enumerate(effects):
+            _, whole = self.spread(e, stocks)
+            roots = np.linalg.eigvals(whole - np.diag([trend.get(n, 0) for n in stocks]))
+            pick = max(range(len(roots)), key=lambda k: (abs(roots[k].imag) > 1e-6, roots[k].real, roots[k].imag))
+            root[i] = z = roots[pick]
+            table = np.zeros((len(core), len(core)), complex)
+            for j, a, b in links:
+                table[b, a] -= e[j]
+            for n in core:
+                table[place[n], place[n]] += z + trend.get(n, 0) if n in self.m.states else 1
+            slope = np.prod([z - other for k, other in enumerate(roots) if k != pick])
+            for j, k in rest.items():
+                own[j, i] = gains[j, i] * np.linalg.det(table[np.ix_(k, k)]) / slope
+        return root, own
+
+    def weigh(self, settings=None, until=None, pairs=True):
+        """Every measure for one set of settings; see weigh."""
+        import numpy as np
+        run = self.r.run(settings, until)
+        effects, speed, turn = self.moments(run)
+        trend = self.trend(run, effects, speed)
+        t, full = run['t'], self.size(run)
+
+        def without(links):
+            try:
+                cut = self.held(links, run, trend).run(settings, until)
+            except MkyError:                            # nothing holds the model back any more
+                return None, math.inf
+            return cut, self.size(cut)
+        out = {'result': self.result, 'value': full, 't': t, 'run': run, 'trend': trend, 'loops': [], 'pairs': [], 'every': self.every}
+        gains, shares, speeds = self.follow(run, effects, speed, turn, trend)
+        root, own = self.modes(effects, gains, trend)
+        swings = np.median(abs(root.imag) > 1e-6) > 0.5
+        on = (abs(root.imag) > 1e-6) == swings
+        w = root.imag[on]
+        out.update(root=root, shares=shares, gains=gains, own=own, swings=bool(swings), growth=float(np.median(root.real[on])),
+                   period=float(np.median(2 * math.pi / w)) if swings else None)
+        for k, i in enumerate(self.drawn):
+            loop, link, family = self.every[i], self.cuts[k], self.family[k]
+            path, alone = without([link])
+            mode = own[family].sum(axis=0)
+            out['loops'].append({
+                'loop': loop, 'title': self.m.of_loop(loop, 'title') or ' -> '.join(loop), 'link': link, 'also': [self.every[j] for j in family if j != i],
+                'without': alone, 'takes': 1 - alone / full if full else math.nan,
+                'gain': gains[i], 'share': shares[family].sum(axis=0), 'own_share': shares[i], 'speed': speeds[i],
+                'mode': mode, 'own_mode': own[i], 'cut_run': path,
+                'faster': float(np.median(mode.real[on])) / 10, 'longer': float(np.median(-2 * math.pi * mode.imag[on] / w ** 2)) / 10 if swings else None})
+        for a, b in itertools.combinations(range(len(self.drawn)), 2) if pairs else ():
+            one, two = (out['loops'][k]['without'] for k in (a, b))
+            _, neither = without([self.cuts[a], self.cuts[b]])
+            out['pairs'].append({'loops': (a, b), 'neither': neither, 'first': two, 'second': one, 'both': full, 'extra': full - one - two + neither})
+        out['lead'] = leads(t, [x['share'] for x in out['loops']])
+        for x in out['loops']:
+            x['role'] = self.role(out, x)
+        return out
+
+    def role(self, out, x):
+        """What a loop does, in a sentence for the canvas."""
+        what, n = out['result'].split()[0], called(self.m, out['result'].split()[-1])
+        moves, less = ('moves', 'far') if what == 'swing' else ('ends', 'high')
+        left = x['without'] / out['value'] if out['value'] else math.nan
+        said = ('nothing holds the model back' if left == math.inf else f'{n} {moves} about as {less}' if abs(left - 1) < 0.05 else
+                f'{n} hardly moves' if left < 0.05 and what == 'swing' else f'{n} {moves} {1 - left:.0%} less' if 0 <= left < 1 else
+                f'{n} {moves} {left:.1f} times as {less}' if left > 1.5 else f'{n} {moves} {left - 1:.0%} more' if left > 1 else f'{n} turns the other way')
+        said, every = f'Cut it, and {said}.', out['loops']
+        if not out['swings']:
+            return said
+        does = ['makes each swing larger than the last'] * (x['faster'] == max(y['faster'] for y in every) and x['faster'] > 0.0005)
+        does += ['sets how long a swing takes'] * (abs(x['longer']) == max(abs(y['longer']) for y in every))
+        does += ['calms the swings'] * (x['faster'] < -0.0005)
+        return said + (f" It {' and '.join(does)}." if does else '')
+
+
+def leads(t, shares, least=0.02):
+    """Which of several shares is largest when, as [(from, to, number)]. A lead shorter than a fiftieth of the run is passed over."""
+    import numpy as np
+    top = [int(np.argmax(x)) if np.isfinite(x).all() else None for x in np.array(shares).T]
+    spells = [[t[0], t[0], top[0]]]
+    for a, k in zip(t, top):
+        if k != spells[-1][2]:
+            spells[-1][1] = a
+            spells.append([a, a, k])
+    spells[-1][1] = t[-1]
+    out = []
+    for a, b, k in spells:
+        if out and (k == out[-1][2] or b - a < least * (t[-1] - t[0]) or k is None):
+            out[-1][1] = b
+        else:
+            out.append([a, b, k])
+    return [tuple(x) for x in out if x[2] is not None]
+
+
+def weigh(spec, files=None, result=None, set=None, until=None):
+    """
+    How much each drawn loop matters, by three measures. result is what the loops are weighed by, 'swing P' or any measure; without it, the
+    swing of the variable in the first expectation. Cutting a loop gives without, the result when one link of it is held still, and takes,
+    the share of the result that goes with it. share is its part, at each time, of all that moves the model, together with the loops cut
+    with it, and lead says which is largest when. mode is how the model's own growth (real part) and swings (imaginary part) at each time
+    move for each unit of extra strength; faster is what a loop 10% stronger adds to growth a year, and longer what it adds to the time
+    a swing takes.
+    """
+    return Weigher(spec, files, result).weigh(set, until)
 
 
 # ── Drawing the canvas ──────────────────────────────────────────────────────
