@@ -1150,6 +1150,11 @@ class Model:
         self.canvas['ratio'] = shape_of(c.get('ratio'))
         if self.canvas['ratio'] and self.canvas['arrange'] != 'wide':
             raise MkyError(f"canvas.ratio needs arrange: wide; {self.canvas['arrange']} puts every section in one line")
+        g = c.get('groups')
+        g = {'by': g} if isinstance(g, str) else g
+        if g and not (isinstance(g, dict) and g.get('by') in ('sectors', 'sections') and g.get('loops', 'map') in ('map', 'inside', 'outside')):
+            raise MkyError('canvas.groups is sectors or sections, or {by: sectors, loops: map}, where loops can be map, inside or outside')
+        self.canvas['groups'] = {'loops': 'map', **g} if g else None
         self.nodes = self.targets()
         self.sections, taken = [], {}
         known = {'equations': set(self.nodes), 'tables': {t['name'] for t in self.tables}, 'plots': {p['title'] for p in self.plots}}
@@ -1228,6 +1233,17 @@ class Model:
             if not any(tab[k] for k in ('plots', 'tables', 'controls', 'notes')):
                 raise MkyError(f"canvas tab '{title}' is empty; give it plots, tables, controls or notes")
             self.canvas['tabs'].append(tab)
+
+    def sectors(self):
+        """Sections made from the category of each equation, with each table where its net worth belongs, or else its first column."""
+        kind = {n: str(d.get('category') or 'Other') for key in ('state_variables', 'equations') for n, d in entries(key, self.spec) if isinstance(d, dict)}
+        out = {}
+        for n in self.nodes:
+            out.setdefault(kind.get(n, 'Other'), {'equations': [], 'tables': []})['equations'].append(n)
+        for t in self.tables:
+            own = [c for c, k in t['cols'] if k == 'equity'] or [c for c, _ in t['cols']]
+            out.setdefault(kind.get(own[0], 'Other'), {'equations': [], 'tables': []})['tables'].append(t['name'])
+        return [{'title': k, 'note': '', 'plots': [], **v} for k, v in out.items()]
 
     def connect(self, name):
         """The named way of joining equations, as {equation: the equation it is drawn into}."""
@@ -2907,7 +2923,8 @@ KEYS = {k: {*v.split()} for k, v in {
     'pen': 'variable label color width dash',
     'chain_config': 'default named_configurations',
     'chain': 'label description chains',
-    'canvas': 'tables plots spacing arrange ratio columns bookmarks loops join_loops captions start_here controls sections views tabs',
+    'canvas': 'tables plots spacing arrange ratio columns bookmarks loops join_loops captions start_here controls sections views tabs groups',
+    'canvas groups': 'by loops',
     'loop': 'title through says',
     'view': 'title show',
     'tab': 'title plots tables controls notes',
@@ -2968,6 +2985,7 @@ def unused_keys(spec):
     for n, c in ((spec.get('chain_config') or {}).get('named_configurations') or {}).items():
         look(f'chain {n}: ', 'chain', c)
     look('canvas: ', 'canvas', spec.get('canvas'))
+    look('canvas.groups: ', 'canvas groups', (spec.get('canvas') or {}).get('groups'))
     for c in (spec.get('canvas') or {}).get('sections') or []:
         look(f"canvas section {c.get('title')!r}: ", 'section', {k: v for k, v in c.items() if k != 'made'})        # made: written by lower()
     for key, kind in (('loops', 'loop'), ('views', 'view'), ('tabs', 'tab')):
@@ -3146,7 +3164,7 @@ class Drawer:
         self.m, self.next_id = model, next_id
         self.items, self.wires, self.described = [], [], set()
         self.links, self.pending, self.filled = {}, set(), set()
-        self.on_dashboard = []
+        self.on_dashboard, self.groups = [], []
         self.label = label or (lambda n: model.info[n]['label'])
         self.says = captions(model) if model.canvas['captions'] else {}
 
@@ -3445,7 +3463,10 @@ class Drawer:
         steps = [f"Press Play in the toolbar. The model runs {since}{f' to {sim['tmax']:g}' if math.isfinite(sim['tmax']) else ' until you press it again'}"
                  + (', and the plots fill in as it goes.' if m.plots else '.')]
         titled = [s for s in m.sections if s['title']]
-        if len(titled) > 1:
+        if c['groups']:
+            steps.append('Each large box holds a part of the model: on its left edge is what it takes from the others, on its right edge what it gives them.'
+                         + (' Pick its name in the Bookmarks menu to see inside.' if c['bookmarks'] else ''))
+        elif len(titled) > 1:
             order = {'wide': 'in order: down each column, then on to the next', 'down': 'from top to bottom', 'across': 'from left to right'}
             steps.append(f"Read the {len(titled)} sections {order[c['arrange']]}."
                          + (' The Bookmarks menu jumps to each one.' if c['bookmarks'] else ''))
@@ -4254,7 +4275,7 @@ def finish(d, figure, way, first):
     """The figure as a block for the layout, with a mark by each variable for the way it moves."""
     placed, icons, wires, paths, texts, stories = figure
     boxes = [i.box() for i in icons] + texts + [b for _, b in stories]
-    points = [p for c in paths for p in along(c, [t / 60 for t in range(61)])]
+    points = [p for c in paths for p in along(c, [t / 60 for t in range(61)])] or [b[:2] for b in boxes]        # a map of a loop has no wires
     marks = []
     for n, stop, x, y, turn in placed:
         if stop.text or stop.node.kind not in ('var', 'def', 'IntOp') or stop.node.data['name'] != n or not way.get(n):
@@ -4341,8 +4362,9 @@ def canvas(d, links):
     """Everything on the canvas, and the place of what is worth a bookmark, as (title, left, top, width, height)."""
     m = d.m
     on = {n for _, new in m.loops for n in new}
-    d.links = links = {a: b for a, b in links.items() if a not in on}
-    rings = loop_blocks(d)
+    if not m.canvas['groups']:
+        d.links = links = {a: b for a, b in links.items() if a not in on}
+        rings = loop_blocks(d)
     gap = SPACING[m.canvas['spacing']]
     byline = ' | '.join(x for x in (m.author, m.about.get('version'), m.about.get('date')) if x)
     head = ([d.note(m.name, m.description, 1.6)] if m.name else []) + ([d.note(byline, 'About this model')] if byline else [])
@@ -4354,6 +4376,11 @@ def canvas(d, links):
     under = extent(head)[1] + GAP_Y * gap if head else 0
     opening = [head + moved(x, 0, under) for x in ([dashboard(d, words, settings)] if m.dashboard else
                                                    [pack(front, limit, gap) for limit in ((0, math.inf) if len(front) > 1 else (0,))])]
+    if m.canvas['groups']:
+        choices = [opening] * bool(opening[0]) + grouped(d, links)
+        spots = newspaper(choices, gap, m.canvas['ratio'])
+        marks = [(DASHBOARD if m.dashboard else 'Start here', *spots[0][1:], *extent(spots[0][0]))] * bool(front or m.dashboard)
+        return sorted([p for inside, x, y in spots for p in moved(inside, x, y)], key=lambda p: p[0] in d.on_dashboard), marks
     used = {*m.canvas['controls']} | {n for a in (*m.eqs.values(), *(m.derivs[n] for n in m.derivs if n not in m.stocks)) for n in names_in(a)}
     sections = [Section(d, {**s, 'equations': [n for n in s['equations'] if n not in on]}, links, rings.get(i, ())) for i, s in enumerate(m.sections)]
     sections[-1].trees += [d.block(d.tree(('var', n))) for n in m.params if n not in used]
@@ -4375,6 +4402,148 @@ def canvas(d, links):
     return sorted(placed, key=lambda p: p[0] in d.on_dashboard), marks
 
 
+# ── Groups ──────────────────────────────────────────────────────────────────
+# A group is a box that Minsky draws folded until the canvas is magnified enough to show what is inside at full size. Places
+# inside it are measured from its middle. A name inside belongs to the group, so names are written as :name, which is the model's own.
+
+EDGE_ROW, FACE = 22, (300, 210)                         # height of a name on the edge of a group, and the least room between its edges
+
+
+class Folded:
+    """What goes into one group: its items and wires, what it works out, what it uses, and the plot on its face."""
+
+    def __init__(self, d, section, placed):
+        before, d.items, d.wires = (d.items, d.wires), [], []
+        self.title, self.note, self.face = section['title'] or 'Model', section['note'], None
+        for b, x, y in placed:
+            b.draw(x, y)
+        self.made, self.used = worked_out(d)
+        free = [p for p in d.m.plots if p['title'] not in d.faces]
+        shows = lambda p: [v for v, *_ in (*p['left'], *p['right'])]
+        fits = [p for p in free if 2 * sum(v in self.made for v in shows(p)) > len(shows(p))]
+        if fits:
+            p, below = max(fits, key=lambda p: sum(v in self.made for v in shows(p))), extent(placed)[1] + 2 * GAP_Y
+            d.faces.add(p['title'])
+            d.plot({**p, 'title': '', 'about': ''}).draw(0, below)
+            self.face = next(i for i in d.items if i.findtext('type') == 'PlotWidget')
+        self.items, self.wires = d.items, d.wires
+        d.items, d.wires = before
+
+    def block(self, d, others):
+        """The group as a block for the layout. others are the names used outside it."""
+        order = {n: i for i, n in enumerate([*d.m.states, *d.m.eqs])}
+        takes, gives = (sorted(x, key=order.get) for x in (self.used - self.made, self.made & others))
+        left, right = (max([text_width(d.label(n)) for n in x] or [10]) for x in (takes, gives))
+        w, h = FACE[0] + left + right, max(FACE[1], EDGE_ROW * max(len(takes), len(gives)) + 12)
+
+        def draw(x, y):
+            a, b, c, e = around_all(self.items)
+            for i in self.items:
+                replace(i, 'x', round(float(i.findtext('x')) - (a + c) / 2, 1))
+                replace(i, 'y', round(float(i.findtext('y')) - (b + e) / 2, 1))
+            before, d.items = d.items, []
+            edges = [[d.variable(n, side * w / 2, 0)[0].findtext('id') for n in middle_first(names)] for side, names in ((-1, takes), (1, gives))]
+            for i in [*self.items, *d.items]:
+                outer_names(i)
+            g = ET.Element('Group')
+            for k, v in (('id', d.new_id()), ('type', 'Group'), ('x', round(x + w / 2, 1)), ('y', round(y + h / 2 + 10, 1)), ('scaleFactor', 1), ('rotation', 0), ('width', w), ('height', h),
+                         ('ports', None), ('bookmark', False), ('name', self.title), ('displayPlot', -1 if self.face is None else int(self.face.findtext('id')))):
+                put(g, k, v)
+            for tag, ids in (('items', [i.findtext('id') for i in [*self.items, *d.items]]), ('inVariables', edges[0]), ('outVariables', edges[1])):
+                fill(g, tag, 'int', ids)
+            d.items = before + self.items + d.items
+            d.wires += self.wires
+            d.groups.append(g)
+        box = Block(w, h + 20, draw)
+        return stack([d.note(wrapped(self.note, int(w / 7)), 'Section note'), box], 6) if self.note else box
+
+
+def worked_out(d):
+    """The names that the drawing works out, and all that it uses, settings aside."""
+    m, named = d.m, {i.findtext('id'): i.findtext('name') for i in d.items}
+    whose = {x['label']: n for n, x in m.info.items() if n not in m.params}
+    ends = {w.findtext('to') for w in d.wires}
+    made = {named[i.findtext('intVar')] for i in d.items if i.findtext('type') == 'IntOp'}
+    made |= {i.findtext('name') for i in d.items if i.findtext('type') == 'Variable:flow' and i.findall('ports/int')[1].text in ends}
+    used = {i.findtext('name') for i in d.items if (i.findtext('type') or '').startswith('Variable:')}
+    made, used = ({whose[x] for x in names if x in whose} for names in (made, used))
+    for t in m.tables:
+        if any(i.findtext('type') == 'GodleyIcon' and i.findtext('name') == t['title'] for i in d.items):
+            made |= {c for c, _ in t['cols']}
+            used |= {flow for _, flow in t['rows']}
+    return made, used | made
+
+
+def middle_first(names):
+    """Minsky puts the first name in the middle of an edge, the next above it, the next below, and so on."""
+    middle = len(names) // 2
+    return sorted(names, key=lambda n: (abs(names.index(n) - middle), names.index(n)))
+
+
+def outer_names(i):
+    """Write the names in an item of a group as those of the whole model."""
+    if (i.findtext('type') or '').startswith('Variable:'):
+        replace(i, 'name', ':' + i.findtext('name'))
+        if i.findtext('init') and not _is_number(i.findtext('init')):
+            replace(i, 'init', ':' + i.findtext('init'))
+    for e in i.iterfind('verticalMarkers/string'):
+        e.text = ':' + e.text
+    for r, row in enumerate(i.iterfind('data/vector')):
+        for cell in list(row)[1:]:
+            sign, k, name = CELL.match(cell.text or '').groups()
+            if name:
+                cell.text = f'{sign}{k}:{name}'
+
+
+def loop_maps(d, where):
+    """Each loop as a ring outside the groups: the names it leaves each group by, and between them the group that works them out."""
+    m, out = d.m, []
+    for k, (loop, _) in enumerate(m.loops, 1):
+        elsewhere = {n: n if n in m.stocks else where[n] for n in loop}
+        if len({*elsewhere.values()}) < 3:              # hardly leaves one group, so every name is shown
+            elsewhere = {n: n if n in m.stocks else f'{where[n]}{" " * i}' for i, n in enumerate(loop)}
+        out.append(single(d, k, loop, set(), elsewhere))
+    return out
+
+
+def grouped(d, links):
+    """The canvas in groups: what canvas() returns, without its first part."""
+    m, how, gap = d.m, d.m.canvas['groups'], SPACING[d.m.canvas['spacing']]
+    whole = how['by'] == 'sections' or how['loops'] == 'outside'               # loops are drawn in full
+    parts = m.sections if how['by'] == 'sections' else m.sectors()
+    home = {n: k for k, s in enumerate(parts) for n in s['equations']}
+    on = {n for _, new in m.loops for n in new} if whole else set()
+    links = {a: b for a, b in (links if whole else m.links).items() if a not in on and (whole or home[a] == home[b])}
+    d.links = links
+    rings = loop_blocks(d) if whole else {}
+    inside = rings if how['loops'] != 'outside' else {}
+    d.faces, folded = set(), []
+    for k, s in enumerate(parts):
+        held = Section(d, {**s, 'title': '', 'equations': [n for n in s['equations'] if n not in on]}, links, inside.get(k, ()))
+        if held.rings or held.trees or held.tables or held.plots:
+            ways = [held.layout(w) for w in WIDTHS]
+            folded.append(Folded(d, s, min(ways, key=lambda x: abs(math.log(extent(x)[0] / extent(x)[1] / 1.4)))))
+    outside = [b for k in sorted(rings) for b in rings[k]] if how['loops'] == 'outside' else []
+    seen = set().union(*(names_in(m.eqs.get(n) or m.derivs[n]) for n in on)) if outside else set()
+    boxes = [f.block(d, set().union(seen, *(g.used for g in folded if g is not f))) for f in folded]
+    where = {n: re.sub(r'^(\d+)\b.*', r'part \1', f.title) for f in folded for n in f.made}
+    outside += loop_maps(d, where) if how['loops'] == 'map' else []
+    named = lambda title, blocks: [[(d.note(title, START + ': groups', 1.3), 0, 0), *moved(pack(blocks, w, gap), 0, 44)] for w in WIDTHS] if blocks else None
+    return [x for x in (named('The model', boxes), named('The loops', outside)) if x]
+
+
+def group_marks(root):
+    """A bookmark for each group, magnified just enough for Minsky to show what is inside."""
+    drawn = Picture(root, None)
+    # Minsky's own figure for how far a group is shrunk is up to an eighth less than ours, depending on what it has drawn before
+    for g in root.iterfind('groups/Group'):
+        box = drawn.boxes[g.findtext('id')]
+        zoom, e = math.ceil(1.2e4 / box.inner) / 1e4, put(root.find('bookmarks'), 'Bookmark')
+        put(e, 'name', f"{len(root.find('bookmarks')) - 1:02d} {untitled(re.sub(r'^[0-9]+[.):]? +', '', box.title))}")
+        for k, v in (('x', round(EDGE - (box.x - box.w / 2) * zoom, 1)), ('y', round(EDGE - (box.y - box.h / 2) * zoom, 1)), ('zoom', zoom)):
+            put(e, k, v)
+
+
 def build(spec, files=None, chains=None):
     """
     Compile a model spec to .mky text. files holds the text of any CSVs the spec names;
@@ -4394,18 +4563,22 @@ def build(spec, files=None, chains=None):
     put(root, 'description', about_text(m))
     put(root, 'wires').extend(d.wires)
     put(root, 'items').extend(d.items)
-    for tag in ('groups', 'lockGroups'):
-        put(root, tag)
+    put(root, 'groups').extend(d.groups)
+    put(root, 'lockGroups')
     write_simulation(put(root, 'rungeKutta'), m.sim)
     put(root, 'zoomFactor', 1)
-    shelf = put(root, 'bookmarks')
+    shelf, held = put(root, 'bookmarks'), {e.text for g in d.groups for e in g.find('items')}
     if m.canvas['bookmarks']:
-        bookmark(shelf, WHOLE, around_all(d.items), 0)
+        bookmark(shelf, WHOLE, around_all([i for i in d.items if i.findtext('id') not in held] + d.groups), 0)
         for title, x, y, w, h in marks:
             # The dashboard keeps full size: Minsky 3.3 shrinks what is on a tab along with the canvas
             bookmark(shelf, re.sub(r'^\d+[.):]? +', '', title), (x + 50, y + 50, x + 50 + w, y + 50 + h), 1 if m.dashboard and title == DASHBOARD else READABLE)
     for tag in ('dimensions', 'conversions'):
         put(root, tag)
+    if d.groups:
+        d.items.sort(key=lambda i: i.findtext('id') in held)            # a tab shows the copy outside the groups
+        if m.canvas['bookmarks']:
+            group_marks(root)
     write_tabs(root, [(x['title'], tab_page(d, x, by_name(d.items))) for x in m.canvas['tabs']])
     if m.canvas['views']:
         show_views(root, m)
@@ -6774,17 +6947,16 @@ LINE_ICONS = {'and_': [('M', (-4, 3)), ('L', (-1, -3)), ('L', (2, 3))], 'or_': [
 class Picture:
     """A .mky file drawn as Minsky draws it: its canvas, or one of its tabs. ports: id -> (x, y)."""
 
-    def __init__(self, root, values, lines=None, runs=(), marks=None, tab=None):
+    def __init__(self, root, values, lines=None, runs=(), marks=None, tab=None, zoom=1.0, group=None):
+        """zoom is how far the canvas is magnified: a group shows what is inside once that would be at full size. group draws one opened on its own."""
         self.values, self.lines, self.runs, self.marks, self.cv, self.ports = values, lines, runs, marks, Canvas(), {}
-        if root.find('groups') is not None and len(root.find('groups')):
-            raise MkyError('render does not cover groups; ungroup them in Minsky first')
         self.items = [{c.tag: c for c in e} for e in root.iterfind('items/Item')]
         if root.findtext('schemaVersion') == '2' or any(i['type'].text in ('IntOp', 'SwitchIcon') and 'width' not in i for i in self.items):
             raise MkyError('this file is from an older Minsky and does not say how large its icons are; open and save it once in Minsky 3')
         self.whole = {e.findtext('id'): e for e in root.iterfind('items/Item')}
         by_id = {self.word(i, 'id'): i for i in self.items}
         held = {self.word(i, 'intVar') for i in self.items if i['type'].text == 'IntOp' and 'intVar' in i}
-        self.bounds, self.set_by = {}, set()
+        self.bounds, self.set_by, self.boxes, self.home = {}, set(), {}, {}
         self.ends = ends = {e.findtext('to') for e in root.iterfind('wires/Wire')}
         for i in self.items:
             kind, n = i['type'].text, self.word(i, 'name')
@@ -6796,11 +6968,40 @@ class Picture:
             self.page(root, tab, by_id)
             return
         inside = {p for i in self.items if i['type'].text == 'GodleyIcon' for p in self.port_ids(i)}      # a table's own variables, which it hides
-        for i in self.items:
-            if self.word(i, 'id') not in held and not (i['type'].text.startswith('Variable:') and inside & {*self.port_ids(i)}):
+        shown = [i for i in self.items if self.word(i, 'id') not in held and not (i['type'].text.startswith('Variable:') and inside & {*self.port_ids(i)})]
+        self.boxes = {e.findtext('id'): Box(self, e, by_id, shown, zoom) for e in root.iterfind('groups/Group')}
+        self.home = {n: b for b in self.boxes.values() for n in b.items}
+        if group is not None:
+            self.alone(self.boxes[group], root, by_id, shown)
+            return
+        for i in shown:
+            box = self.home.get(self.word(i, 'id'))
+            if box is None or box.open and self.word(i, 'id') not in box.edges:
                 self.draw(i, by_id)
+        for b in self.boxes.values():
+            b.draw(self, by_id)
+        whose = {p: self.home.get(self.word(i, 'id')) for i in self.items for p in self.port_ids(i)}
         for w in root.iterfind('wires/Wire'):
-            self.wire(w)
+            if any(b is None or b.open for b in (whose.get(w.findtext(k)) for k in ('from', 'to'))):
+                self.wire(w)
+
+    def alone(self, box, root, by_id, shown):
+        """A group as Minsky opens it in the canvas: at full size, between the names on its edges."""
+        a, _, b, _ = box.content
+        box.x, box.y, box.inner, box.w = 0, 0, 1, 0
+        for i in shown:
+            if self.word(i, 'id') in box.items and self.word(i, 'id') not in box.edges:
+                self.draw(i, by_id)
+        for names, x in ((box.left, a - box.margins[0]), (box.right, b + box.margins[1])):
+            box.edge(self, names, x, 1)
+        for w in root.iterfind('wires/Wire'):
+            if {w.findtext('from'), w.findtext('to')} <= box.ports:
+                self.wire(w)
+
+    def spot(self, i):
+        """Where an item stands on the canvas, and how large it is drawn."""
+        x, y, box = self.num(i, 'x'), self.num(i, 'y'), self.home.get(self.word(i, 'id'))
+        return (x, y, 1) if box is None else (box.x + box.inner * x, box.y + box.inner * y, box.inner)
 
     def page(self, root, tab, by_id):
         """A tab: items of the canvas and notes of its own, each at the place and size it has there."""
@@ -6826,8 +7027,8 @@ class Picture:
 
     def place(self, i, points):
         """points: port positions relative to the item, before it is turned."""
-        x, y, turn = self.num(i, 'x'), self.num(i, 'y'), math.radians(self.num(i, 'rotation'))
-        s, c = math.sin(turn), math.cos(turn)
+        (x, y, z), turn = self.spot(i), math.radians(self.num(i, 'rotation'))
+        s, c = z * math.sin(turn), z * math.cos(turn)
         for p, (u, v) in zip(self.port_ids(i), points):
             self.ports[p] = x + u * c - v * s, y + v * c + u * s
 
@@ -6841,8 +7042,10 @@ class Picture:
             how = self.operation
         if how is None:
             raise MkyError(f'render does not cover {kind}')
+        x, y, z = self.spot(i)
         cv.save()
-        cv.translate(self.num(i, 'x'), self.num(i, 'y'))
+        cv.translate(x, y)
+        cv.scale(z)
         how(i, by_id) if kind == 'IntOp' else how(i)
         cv.restore()
 
@@ -6880,7 +7083,7 @@ class Picture:
         slides = v is not None and v == v and (kind == 'parameter' or kind == 'flow' and plain_name(name) not in self.set_by)
         cv.save()
         cv.rotate(turn + (180 if over else 0))
-        cv.text(text, -w + 1, -h + 2)
+        cv.text(text, -w + 1, -h + 2, BLUE if kind != 'VarConstant' and self.word(i, 'id') in self.home and not name.startswith(':') else BLACK)
         if v is not None:
             digits = 3
             if slides:
@@ -7038,9 +7241,9 @@ class Picture:
         chosen = self.values.switch(self.port_ids(i)[1], self.whole[self.word(i, 'id')]) if self.values else 0
         chosen = min(max(int(chosen), 0), cases - 1)
         cv.stroke(lines(((half, 0), (-.9 * half, .9 * (-w / 2 + step * (chosen + .5))))))
-        x, y = self.num(i, 'x'), self.num(i, 'y')
+        x, y, z = self.spot(i)
         for p, (u, v) in zip(self.port_ids(i), [(half, 0), (0, -h / 2 - 8), *((-half - 8 * s, y) for y in ys)]):
-            self.ports[p] = x + u, y + v
+            self.ports[p] = x + z * u, y + z * v
 
     # Godley tables --------------------------------------------------------
     def godley(self, i):
@@ -7171,9 +7374,9 @@ class Picture:
             x = dx - w / 2 + k * dx
             points.append((x, h / 2))
             triangle(cv, x, h / 2, colours[k % len(colours)], -90)
-        x, y = self.num(i, 'x'), self.num(i, 'y')
+        x, y, z = self.spot(i)
         for p, (u, v) in zip(self.port_ids(i), points):
-            self.ports[p] = x + u, y + v
+            self.ports[p] = x + z * u, y + z * v
         cv.save()
         cv.translate(-w / 2 + 10, -h / 2)
         self.axes(i, w - 20, h - 10, names, self.pens(i) if self.lines else None)
@@ -7387,6 +7590,123 @@ class Picture:
         self.cv.rotate(turn)
         self.cv.fill(polygon((0, 0), (-5, -3), (-3, 0), (-5, 3)))
         self.cv.restore()
+
+
+class Box:
+    """A group: what is inside it, the names on its edges, and how far that is shrunk to fit."""
+
+    def __init__(self, picture, e, by_id, shown, zoom):
+        ids = lambda tag: [x.text for x in e.iterfind(f'{tag}/int')]
+        self.x, self.y, self.w, self.h = (float(e.findtext(k) or 0) for k in ('x', 'y', 'width', 'height'))
+        self.title, self.items, self.zoom = e.findtext('name') or '', {*ids('items')}, zoom
+        if float(e.findtext('rotation') or 0) % 360:
+            raise MkyError(f'render does not cover a group that is turned ({self.title})')
+        if any(n not in by_id for n in self.items):
+            raise MkyError(f'render does not cover a group inside a group ({self.title})')
+        self.left, self.right = ([by_id[n] for n in ids(tag)] for tag in ('inVariables', 'outVariables'))
+        self.edges, self.face = {*ids('inVariables'), *ids('outVariables')}, by_id.get(e.findtext('displayPlot'))
+        self.items |= self.edges
+        self.ports = {p for n in self.items for p in picture.port_ids(by_id[n])}
+        final, picture.cv = picture.cv, Canvas()        # drawn once out of sight, to know how much room it takes
+        for i in shown:
+            if picture.word(i, 'id') in self.items and picture.word(i, 'id') not in self.edges:
+                picture.draw(i, by_id)
+        self.content, picture.cv = picture.cv.ink(), final
+        a, b, c, d = self.content
+        self.margins = [max([10, *(2 * self.half(picture, i)[0] + 5 for i in names)]) for names in (self.left, self.right)]
+        self.inner = min(1, (self.w - sum(self.margins)) / (c - a), self.h / (d - b))
+        self.open = zoom * self.inner > 1
+        self.scale = (zoom * self.inner if self.open else min(zoom, 1)) / zoom      # of the names on the edges
+        self.margins = [max(10 / zoom, m * self.scale) for m in self.margins]
+
+    @staticmethod
+    def half(picture, i):
+        text = Text(latex(shown_name(picture.word(i, 'name'))))
+        return max(text.width / 2, picture.num(i, 'width') / 2), max(text.height / 2, picture.num(i, 'height') / 2), text
+
+    def edge(self, picture, names, x, scale):
+        """The names on an edge: the first in the middle, then above and below by turns. No values, as they would not fit."""
+        cv, up, down = picture.cv, 0, 0
+        for k, i in enumerate(names):
+            w, h, text = self.half(picture, i)
+            y = 0 if not k else up - h - 1.5 if k % 2 else down + h + 1.5
+            up, down = (y - h - 1.5, down) if k % 2 else (up if k else -h - 1.5, y + h + 1.5)
+            cv.save()
+            cv.translate(self.x + x, self.y + y * scale)
+            cv.scale(scale)
+            cv.text(text, -w + 1, -h + 2, BLACK if picture.word(i, 'name').startswith(':') else BLUE)
+            kind = i['type'].text.split(':')[-1]
+            cv.stroke(polygon((-w, -h), *([(-w + 2, 0)] if kind in ('flow', 'tempFlow') else []), (-w, h), (w, h), (w + 2, 0), (w, -h)), BLUE if kind == 'parameter' else RED)
+            cv.restore()
+            for p, u in zip(picture.port_ids(i), (w, -w + 2)):
+                picture.ports[p] = self.x + x + u * scale, self.y + y * scale
+
+    def draw(self, picture, by_id):
+        cv, w, h, (l, r) = picture.cv, self.w, self.h, self.margins
+        cv.save()
+        cv.translate(self.x, self.y)
+        cyan, m = (0, 1, 1), 10 * self.scale
+        for x, side, names in ((-w / 2, 1, self.left), (w / 2, -1, self.right)):
+            wide, y = l if side > 0 else r, self.notch(picture, names)
+            tip = (wide - 4, wide) if side > 0 else (wide + 2, wide - 2)
+            cv.fill(polygon((x, -h / 2), (x, y - m), (x + side * tip[0], y - m), (x + side * tip[1], y), (x + side * tip[0], y + m), (x, y + m),
+                            (x, h / 2), (x + side * wide, h / 2), (x + side * wide, -h / 2)), cyan, .5)
+        for y in (-h / 2 - 10, h / 2):
+            cv.fill(box(-w / 2, y, w, 10), cyan, .5)
+        cv.stroke(box(-w / 2 + l, -h / 2, w - l - r, h))
+        if not self.open:
+            cv.save()
+            cv.clip_to(-w / 2 + l, -h / 2, w - l - r, h)
+            cv.translate(-w / 2 + l, -h / 2)
+            cv.scale((w - l - r) / w, 1)
+            if self.face is None:
+                group_face(cv, w, h)
+            else:
+                names = {k: picture.word(self.face, k) for k in ('name', 'xlabel', 'ylabel', 'y1label')}
+                picture.axes(self.face, w, h, names, picture.pens(self.face) if picture.lines else None)
+            cv.restore()
+        cv.restore()
+        for names, x in ((self.left, l / 2 - w / 2), (self.right, w / 2 - r / 2)):
+            self.edge(picture, names, x, self.scale)
+        if self.title:
+            text = Text(latex(self.title, 'regular'))
+            cv.save()
+            cv.translate(self.x, self.y)
+            cv.text(text, -text.width / 2 - 1, text.height / 2 - 7 - h / 2, (.75, .75, .75) if self.open else BLACK)
+            cv.restore()
+
+    def notch(self, picture, names):
+        """Where the edge has a gap for one more name."""
+        tall = [2 * self.half(picture, i)[1] * self.scale + 3 for i in names]
+        if not tall:
+            return 0
+        up, down = -tall[0] / 2, -tall[0] / 2
+        for k, t in enumerate(tall):
+            up, down = (up - t, down) if k % 2 else (up, down + t)
+        return up - tall[-1] / 2 if len(tall) % 2 else down + tall[-1] / 2
+
+
+def group_face(cv, w, h):
+    """The picture Minsky puts on a folded group that has no plot to show."""
+    k = min(w / 425, h / 300)
+    cv.translate((w - 425 * k) / 2, (h - 300 * k) / 2)
+    cv.scale(k)
+    cv.translate(-8, -10)
+    pale, x, y, r, c = (.812, .906, .898), 28.3, 28.3, 43.2, 23.9
+    X, Y = 410, 287.6
+    cv.fill([('M', (x + r, y)), ('C', (x + r - c, y), (x, y + r - c), (x, y + r)), ('L', (x, Y - r)), ('C', (x, Y - r + c), (x + r - c, Y), (x + r, Y)), ('L', (X - r, Y)),
+             ('C', (X - r + c, Y), (X, Y - r + c), (X, Y - r)), ('L', (X, y + r)), ('C', (X, y + r - c), (X - r + c, y), (X - r, y)), ('Z',)], (.906, .953, .949))
+    for shape, colour, width in ((((140.2, 88.6), (82.9, 122), (82.3, 53.5)), BLUE, 2.9), (((345.5, 165.2), (288.1, 198.1), (287.5, 129.6)), BLUE, 1.4),
+                                 (((75.1, 219.1), (126.4, 219.1), (143.5, 238.9), (126.4, 258.7), (75.1, 258.7), (92.2, 238.9)), RED, 1.4)):
+        cv.fill(polygon(*shape), pale)
+        cv.stroke(polygon(*shape), colour, width)
+    for ends in (((140.2, 87.2), (247.6, 87.2), (247.6, 129.6), (272.1, 129.6)), ((143.5, 238.9), (223.1, 238.9), (223.1, 195.7), (272.2, 195.7)),
+                 ((345.1, 165.1), (378.3, 165.1)), ((54.6, 64.3), (68.6, 64.3)), ((52.8, 111.1), (66.9, 111.1))):
+        cv.stroke(lines(*zip(ends, ends[1:])), width=1.4)
+    for u, v in ((287.6, 129.6), (287.6, 195.7), (84.1, 64.3), (82.3, 111.1)):
+        cv.fill(polygon((u, v), (u - 16.2, v - 5.4), (u - 16.2, v + 5.4)))
+    for u, v in ((383, 165.2), (49.9, 64.4), (48.1, 111.2)):
+        cv.fill(circle(u, v, 5.4))
 
 
 def around(lo, hi, is_x):
@@ -7687,7 +8007,7 @@ class Shown:
         return 0 if isinstance(v, dict) or v != v else v
 
 
-def render(source, kind='png', files=None, scale=1.0, area=None, values=True, progress=None, result=None, tab=None, view=None):
+def render(source, kind='png', files=None, scale=1.0, area=None, values=True, progress=None, result=None, tab=None, view=None, group=None):
     """
     Draw a model as Minsky shows it once loaded: every box, port, wire, table and plot where Minsky puts it, at the size Minsky
     gives it. source is a spec or .mky text. Returns the bytes of a PNG, which needs numpy, or the text of an SVG.
@@ -7696,16 +8016,18 @@ def render(source, kind='png', files=None, scale=1.0, area=None, values=True, pr
     the plots are then filled in, and variables show their last values, as in Minsky when a run has stopped. result can also
     hold several runs, as compare returns them: {name: run}. Plots then show them all, and variables show no values.
     tab draws one of the file's tabs instead of the canvas, by its title, at the zoom it opens with. view draws what one of its bookmarks shows, by its name
-    with or without the number.
+    with or without the number. group draws one of its groups opened on its own, by its name.
     """
     if kind not in ('png', 'svg'):
         raise MkyError(f"render makes png or svg, not {kind!r}")
     if not (_is_number(scale) and 0 < float(scale) < math.inf):
         raise MkyError('scale must be more than 0')
-    if (area is not None) + (tab is not None) + (view is not None) > 1:
-        raise MkyError('draw an area, a tab or a view, one at a time')
+    if (area is not None) + (tab is not None) + (view is not None) + (group is not None) > 1:
+        raise MkyError('draw an area, a tab, a view or a group, one at a time')
     text = build(source, files) if isinstance(source, dict) else source
-    root, page, scale = parse_xml(text), None, float(scale)
+    root, page, scale, more = parse_xml(text), None, float(scale), {}
+    if group is not None:
+        more['group'] = picked('group', group, {e.findtext('name') or '': e for e in root.iterfind('groups/Group')}).findtext('id')
     if tab is not None:
         tabs = [e for e in root.iterfind('publicationTabs/PublicationTab') if e.find('items') is not None and len(e.find('items'))]
         page = picked('tab', tab, {e.findtext('name') or '': e for e in tabs})
@@ -7715,15 +8037,16 @@ def render(source, kind='png', files=None, scale=1.0, area=None, values=True, pr
         spot = picked('view', view, {**{untitled(n): e for n, e in spots.items()}, **spots}, spots)
         x, y, zoom = (float(spot.findtext(k)) for k in ('x', 'y', 'zoom'))
         area, scale = (-x / zoom, -y / zoom, WINDOW[0] / zoom, WINDOW[1] / zoom), scale * zoom
+        more['zoom'] = zoom
     if result and 't' not in result and all(isinstance(r, dict) and 't' in r for r in result.values()):
         if len(result) > len(PALETTE):
             raise MkyError(f'render can tell {len(PALETTE)} runs apart, not {len(result)}; leave some out')
         each = [Shown(source, text, files, r) for r in result.values()]
         cv = Picture(root, None, lambda plot: [(*x, r, k) for r, f in enumerate(each) for k, x in enumerate(f.lines(plot))], list(result),
-                     lambda name: [x for f in each for x in f.marks(name)], page).cv
+                     lambda name: [x for f in each for x in f.marks(name)], page, **more).cv
     else:
         shown = Shown(source, text, files, result) if values or result is not None else None
-        cv = Picture(root, shown if values else None, shown.lines if result is not None else None, (), shown.marks if result is not None else None, page).cv
+        cv = Picture(root, shown if values else None, shown.lines if result is not None else None, (), shown.marks if result is not None else None, page, **more).cv
     if area is None:
         left, top, right, bottom = cv.whole()
         area = left, top, right - left, bottom - top
