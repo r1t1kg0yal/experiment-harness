@@ -78,7 +78,7 @@ Section 17 lists every command. Each does the same as the function of that name,
 | `lower(spec)` | A spec with lags, data, estimates and scenarios written out as plain equations | 1 |
 | `run(spec, set=None, until=None, every=None)` | `{'t': [...], 'Y': [...], ...}`: the times, then every parameter, stock and equation | 17 |
 | `sweep(spec, vary, measures=None, until=None, every=None)` | A list with one dict per case: its settings, then its measures, or `error` | 17 |
-| `stress(spec, vary, cases=300, only=None, set=None, seed=1, until=None)` | A list with one dict per expectation: how often it held and broke, and where | 3 |
+| `stress(spec, vary=None, cases=300, only=None, set=None, seed=1, until=None)` | A list with one dict per expectation: how often it held and broke, and where | 3 |
 | `baseline(spec, steady, free, targets=None, set=None)` | `{values, drift, spec}`: the settings at which a model starts at rest | 16 |
 | `compare(spec, scenarios=None, set=None, until=None, every=None)` | `{scenario: what run returns}` | 17 |
 | `measure(result, 'min Y')` | One number from what `run` returned | 17 |
@@ -591,6 +591,15 @@ found = mky.stress(spec, {'r_L': (0.01, 0.12), 'omega': (0.5, 0.75)}, cases=200)
 ```
 
     python mky.py stress model.yml --vary r_L=0.01:0.12 omega=0.5:0.75 --cases 200 -o cases.csv
+
+Ranges you find believable are part of the argument, so keep them in the model, next to `expect`:
+
+```yaml
+stress: {r_L: [0.01, 0.12], omega: [0.5, 0.75]}      # parameters or opening stocks, each with its lowest and highest value
+```
+
+`mky.stress(spec)` and `python mky.py stress model.yml` then use them. Ranges given in the call or with `--vary` replace all of them.
+They change nothing in the model and are not stored in the `.mky`.
 
 It returns one dict per expectation:
 
@@ -1153,6 +1162,8 @@ equations, with each table where its net worth belongs. `groups: sections` makes
 from the others on its left edge, what it gives them on its right, and a plot of what it works out if there is one. Its
 bookmark opens it. `groups: {by: sectors, loops: map}` also says what happens to the loops: `map`, the default, draws each
 outside as the names it leaves the boxes by; `inside` hides them; `outside` keeps them whole, which saves little room.
+Results are the same with and without boxes. `render --group TITLE` draws one opened. After `edit`, a rewritten equation stands below
+the model and not in its box, and `read` does not give `groups` back, so keep the `model.yml` and build from it.
 
 **What is written on a loop:**
 
@@ -1189,7 +1200,8 @@ the equations that are neither on nor beside a drawn loop, as `{name: why}`. Fro
 `python mky.py loops model.yml` prints both.
 
 `mky.loops(spec, strength=True)` also weighs the drawn loops, in continuous time only, and `canvas: {loop_strength: true}` writes the outcome
-beside each. Both judge a loop by the variable of the first expectation, or by a result you name, such as `'swing Y'`. This is a prototype.
+beside each. Both judge a loop by the variable of the first expectation, or by a result you name, such as `'swing Y'`. It needs continuous time and judges the
+first scenario. With thousands of loops it takes half a minute or more, and its answer is less reliable.
 
 **Put as much of the model on loops as is true of it:**
 
@@ -1420,6 +1432,33 @@ simulation:** signs, standard errors, and a Durbin-Watson far from 2.
 - Only least squares is available. There are no instruments and no tests for cointegration, and
   standard errors assume residuals that are independent and of equal variance.
   Estimate anything more demanding elsewhere and enter the results as `parameters`.
+
+### Coefficients that move
+
+In a discrete model, `forget` or `window` estimates an equation again every period, on the data up to the period before:
+
+```yaml
+estimates:
+  cons:
+    y: dlog(C)
+    x: {b_0: 1, b_1: dlog(YD)}
+    forget: 0.98                 # each period counts 2% less than the one after it; 1 counts all alike
+    to: 2019Q4                   # the last period to learn from; default: the last with data
+    after: hold                  # then keep the last coefficients, the default, or go on with: model
+```
+
+- `window: 40` uses the last 40 periods and nothing older. Use one of the two.
+- The first estimate needs data from before the first period simulated: as many periods as the window, or one more than there are
+  coefficients. Start `sample` later than the data.
+- `b_1`, `b_1_se` and `b_1_t` are then paths. Plot them: how far a coefficient drifts says how far to trust it. `cons_R2` and `cons_DW` are
+  not worked out.
+- `after: model` goes on estimating from what the model itself produces. Without shocks that teaches it nothing: the coefficients stay
+  where they are while their standard errors shrink, which looks like certainty and is not.
+- Coefficients that move fit the past better. That does not make them forecast better: compare with the fixed ones on periods neither has seen.
+
+**A parameter that moves for a reason is an equation, not an estimate.** Move it from `parameters` to `equations` under the same name, and every
+formula that uses it follows: `c_1: {formula: 0.8 - 0.1 * debt_ratio}`. If it adjusts gradually, make it a stock:
+`{state_for: c_1, formula: (c_1_target - c_1) / tau}`.
 
 ### History, forecasts and scenarios
 
@@ -2150,7 +2189,7 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
 | `verify model.yml` | | |
 | `run model.yml` | `--set`, `--show`, `--until`, `--every` | A CSV of every variable, with `-o` |
 | `sweep model.yml` | `--vary`, `--measure`, `--until`, `--every` | A CSV of the cases, with `-o` |
-| `stress model.yml` | `--vary NAME=LOW:HIGH`, `--only` for some expectations by number, `--cases`, `--seed`, `--set`, `--until` | A CSV of every case, with `-o` |
+| `stress model.yml` | `--vary NAME=LOW:HIGH`, the ranges under `stress` if left out, `--only` for some expectations by number, `--cases`, `--seed`, `--set`, `--until` | A CSV of every case, with `-o` |
 | `compare model.yml` | `--only` for some scenarios, `--set`, `--show`, `--measure`, `--until`, `--every` | A CSV of every variable, with `-o` |
 | `baseline model.yml` | `--steady`, `--free`, `--target`, `--set` | The changed `model.yml`, with `-o` |
 | `estimates model.yml` | | A CSV of the coefficients, with `-o` |

@@ -404,6 +404,19 @@ class Layouts(unittest.TestCase):
                         self.assertEqual((at, numbers(got).keys()), (t, numbers(want).keys()))
                         self.assertLess(max(abs(got[k] - v) / max(1, abs(v)) for k, v in numbers(want).items()), 1e-12)
 
+    def test_a_grouped_file_can_be_edited(self):
+        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        for by in ('sectors', 'sections'):
+            with self.subTest(by):
+                text = mky.build(changed(demo, lambda s: s['canvas'].update(groups=by)))
+                new = mky.read(text)
+                mky.build(new)                          # its loops end on equations drawn elsewhere
+                new['equations']['Inv']['formula'] += ' * 1.01'
+                edited = mky.edit(text, new)
+                self.assertTrue(mky.render(edited, scale=0.2))
+                (_, got), (_, want) = in_minsky(edited, 5), in_minsky(mky.build(new), 5)
+                self.assertLess(max(abs(got[k] - want[k]) / max(1, abs(want[k])) for k in (':Y', ':Inv', ':Loans')), 1e-9)
+
     def test_groups_are_drawn_as_in_minsky(self):
         demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
         for by in ('sectors', 'sections'):
@@ -1084,6 +1097,23 @@ class Checking(unittest.TestCase):
         for c in mky.stress(cases, {'omega': (0.5, 0.7)}, cases=3)[0]['cases']:
             a, b = (mky.run(cases, {**c['settings'], 'scenario': s})['Y'][-1] for s in ('dear', 'baseline'))
             self.assertEqual(c['value'], a - b)
+
+    def test_stress_ranges_in_the_model(self):
+        spec = {**small('a * x', {'y': 'b'}, a=-0.5, b=1), 'expect': [{'measure': 'last x', 'below': 1}]}
+        kept = {**spec, 'stress': {'a': [-1, 1], 'b': [1, 2]}}
+        want = mky.stress(spec, {'a': (-1, 1), 'b': (1, 2)}, cases=20)
+        self.assertEqual(mky.stress(kept, cases=20), want)
+        self.assertEqual({*mky.stress(kept, {'a': (-1, 0)}, cases=2)[0]['cases'][0]['settings']}, {'a'})
+        self.assertEqual((mky.build(kept), mky.verify(kept)['warnings']), (mky.build(spec), mky.verify(spec)['warnings']))
+        for message, given in (('is not a parameter or opening stock', {'aa': [0, 1]}), ('write its lowest and highest', {'a': [1, 0]}), ('stress gives each setting', [1])):
+            with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
+                mky.build({**spec, 'stress': given})
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'm.yml').write_text(yaml.safe_dump(kept), encoding='utf-8')
+            run = lambda *a: subprocess.run([sys.executable, str(HERE / 'mky.py'), *a], cwd=d, capture_output=True, text=True)
+            typed, told = run('stress', 'm.yml', '--cases', '5', '-o', 'c.csv'), run('stress', 'm.yml', '--cases', '5', '--vary', 'a=-1:1', 'b=1:2')
+            self.assertEqual((typed.returncode, typed.stdout.replace('wrote c.csv', '').strip()), (0, told.stdout.strip()))
+            self.assertEqual((Path(d) / 'c.csv').read_text().splitlines()[0], 'expectation,says,a,b,value,outcome')
 
     def test_stress_messages(self):
         spec = {**small('a * x', a=-0.5), 'expect': [{'measure': 'last x', 'below': 1}]}

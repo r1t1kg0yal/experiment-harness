@@ -14,7 +14,7 @@ minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      all the agent reads: how to choose a model's parts, model.yml, every function and command, what each returns
-│   ├── test_mky.py   139 tests, run in real Minsky
+│   ├── test_mky.py   158 tests, run in real Minsky
 │   └── demo/         a four-sector rate-hike model, written from the guide alone, a small one with four scenarios,
 │                     and three that are mostly loops: debt boom, doom loop and housing; each states what it shows
 ├── cases/            questions worked through with the compiler
@@ -52,9 +52,9 @@ An agent with `mky.py`, `GUIDE.md` and Python can do all of this without Minsky:
 | Models | SFC with Godley tables, filled in from a list of payments written once each, system dynamics; continuous or discrete time; conditions, switches between versions of a model, and named scenarios with a start and an end | Agent-based models, arrays |
 | Data | CSV series inside the model, history then forecast, scenarios, one set of equations for several countries | Fetching data |
 | Checking | Every mistake in one message; books, opening balances, units, unused parameters, accounts that run out; results the model must show, listed under `expect`, tested at one set of values or at hundreds drawn at random; how a variable behaves, such as settling, swinging or running away, and the setting that divides two behaviors; a baseline at rest worked out from what must hold still | Whether the economics is right |
-| Estimation | Ordinary least squares | Instruments, systems, Bayesian methods |
-| Drawing | Positions, sections, plots, joined equations, feedback loops, a Start here panel, main settings, each equation written out beside its wiring, a canvas shaped like a screen or to any ratio; bookmarks for each section and for views you name; tabs, with every plot, the settings and the scenarios on one Dashboard | Changing the layout of an existing file |
-| Pictures | The canvas, a tab or a bookmark as Minsky shows it before or after a run, with the plots filled in, as PNG or SVG; several runs or scenarios in the same plots | Bar plots after a run; log axes, groups, sheets, ravels, tables shown as icons |
+| Estimation | Ordinary least squares, once or again every period with `forget` or `window` | Instruments, systems, Bayesian methods |
+| Drawing | Positions, sections, plots, joined equations, feedback loops and how strong each is, boxes for sectors or sections, a Start here panel, main settings, each equation written out beside its wiring, a canvas shaped like a screen or to any ratio; bookmarks for each section and for views you name; tabs, with every plot, the settings and the scenarios on one Dashboard | Changing the layout of an existing file |
+| Pictures | The canvas, a tab or a bookmark as Minsky shows it before or after a run, with the plots filled in, as PNG or SVG; several runs or scenarios in the same plots | Bar plots after a run; log axes, groups inside groups, sheets, ravels, tables shown as icons |
 | Existing `.mky` files | 146 of 170 gave the same results after `edit` with no changes; the rest were refused with a reason | Files older than Minsky 2.19 |
 
 **Where it stands:** the tool works end to end. The compiler is checked against real Minsky,
@@ -90,13 +90,17 @@ agent does useful work with it, have not been run.
 | 2026-12-28 | The canvas opens on a dashboard at full size: the main settings and Start here, with every plot beside them. Minsky 3.3 shrinks the plots on a tab whenever the canvas is zoomed out, and this one stays readable. The Dashboard tab is still there. `canvas.plots: right` draws plots in their sections, as before |
 | 2026-12-28 | Hovering shows what a thing is: its name and meaning on variables, the rate equation as well on integrals, and the description on tables and plots. `hover` replaces any of them. Before, only `short_description` was shown, integrals, tables and plots had nothing, notes showed the compiler's own tags, and a stock that stands only in a table lost its texts. In the demos, the guide's models and `cases/velocity`, the canvas is the same to the pixel in all three versions of Minsky |
 | 2026-12-28 | Behavior claims: `expect` can say that a variable settles, swings, grows steadily or runs away, and `verify` judges it from the numbers of the path. A run too short to tell does not fail, but is listed under `untested` and printed as NOT TESTED with how long to run. `stress` keeps such cases apart and gives the value at which a setting tips the result: the doom loop stops running away when spending cuts reach 1.93 for each unit of interest, up from 0.5. A run that blows up names the variable, the loop and the nearest settings that hold. `baseline` works out the settings at which chosen variables hold still; it finds the calibration of the rate-hike demo again from settings up to 60% off. No picture and no result changed |
+| 2026-12-29 | Loop strength: `canvas.loop_strength` writes on each loop what happens to the result when that loop is made 10% stronger, and how it changes growth and swings. `qa/loops.py` compares the ways of measuring it. Continuous time only, and less reliable with thousands of loops |
+| 2026-12-29 | Groups: `canvas.groups` folds a model into one box for each sector or section, with what it takes and gives on its edges, and `render --group` draws one opened. The rate-hike canvas takes 40% of its area by sector and 47% by section. Every demo gives the same results with and without boxes in Minsky 3.34.2 and 3.3.1. An opened box is drawn about 15% smaller in 3.34.2 than by `render`. Not yet opened by hand in the app |
+| 2026-12-29 | Coefficients that move: `forget` or `window` estimates an equation again every period on the data up to the one before. They match statsmodels, and Minsky and `run` agree. On US consumption they forecast slightly better than fixed ones over short horizons before 2020 and clearly worse from 2022 |
+| 2026-12-29 | `stress` in a `model.yml` keeps the range each setting is tried over, so `stress model.yml` needs no other input. Fixed: some models read back from a `.mky` could not be built again, because a second path was joined to an equation drawn on another loop |
 
 ## Using the compiler
 
     python mky/mky.py                                            # menu
     python mky/mky.py build model.yml -o model.mky
     python mky/mky.py verify model.yml                           # is it right, and does it show what it should?
-    python mky/mky.py stress model.yml --vary hike=0:0.05        # do those results survive random settings?
+    python mky/mky.py stress model.yml                           # do those results survive random settings?
     python mky/mky.py run model.yml --set hike=0.05
     python mky/mky.py sweep model.yml --vary hike=0:0.05:6
     python mky/mky.py compare model.yml --measure "min Y"          # its scenarios side by side

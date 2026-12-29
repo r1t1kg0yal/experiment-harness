@@ -440,10 +440,10 @@ JOBS = {'sim': ('Discrete time: textbook model', sim), 'us': ('US model: estimat
         'tracking': ('US model reproduces history', tracking), 'forecast': ('US model carries on past its data', forecast),
         'continuous': ('Continuous time', continuous),
         'panel': ('Four countries', panel), 'countries': ('Two countries solved together', countries), 'limits': ('Known limits', limits),
-        'moving': ('Prototype: coefficients that move', moving),
+        'moving': ('Coefficients that move', moving),
         'build': ('Only compile the .mky files', lambda: [print('  ' + str(compiled(n))) for n in MODELS]),
         'picture': ('Save a picture of the US model canvas', picture)}
-CHECKS = ('sim', 'us', 'tracking', 'forecast', 'continuous', 'panel', 'countries', 'limits')
+CHECKS = ('sim', 'us', 'tracking', 'forecast', 'continuous', 'panel', 'countries', 'limits', 'moving')
 
 
 def run(names):

@@ -745,6 +745,7 @@ class Model:
         self._plots()
         self._canvas()
         self._expect(written)
+        self._stress(written)
         self.bad.stop()
         self._hover()
         self.sim = dict(SIM_DEFAULT)
@@ -1495,6 +1496,20 @@ class Model:
                         raise MkyError(f'{where}: {n} is not in the model{near(n, known)}')
                 self.expected.append(x)
 
+    def _stress(self, spec):
+        """The settings stress moves when it is given none, each with its lowest and highest value."""
+        given, self.ranges = spec.get('stress') or {}, {}
+        if not isinstance(given, dict):
+            self.bad.found.append('stress gives each setting its lowest and highest value, such as {r_L: [0.01, 0.12]}')
+            return
+        for n, ends in given.items():
+            with self.bad:
+                if n in self.selectors or n == SCENARIO:
+                    raise MkyError(f'stress: {n} chooses the scenario, which each entry of expect names for itself')
+                if n not in self.params and n not in self.states:
+                    raise MkyError(f'stress: {n} is not a parameter or opening stock{near(n, [*self.params, *self.states])}')
+                self.ranges[n] = _ends(n, ends)
+
     def worth_drawing(self, found):
         """
         The loops worth drawing, as [(loop, the names worked out on it)]: the author's own first, then the one with most
@@ -1562,6 +1577,7 @@ class Model:
     def second_path(self, found, f, done):
         """The longest other way from one place on a lane to a later one, through equations not drawn yet; one the author asked for comes first."""
         best, asked = None, [x for x, _ in self.chosen_loops()]
+        here = {n for _, new in f['loops'] for n in new}                # a path can only end at an equation worked out on this figure
         for loop in [*asked, *found]:
             for lane, names in f['lanes'].items():
                 for i, u in enumerate(loop):
@@ -1573,7 +1589,7 @@ class Model:
                             break
                         run.append(n)
                     rank = loop in asked, len(run)
-                    if (run and n in names and n not in self.stocks and names.index(n) > names.index(u) and len(run) <= 4
+                    if (run and n in names and n in here and n not in self.stocks and names.index(n) > names.index(u) and len(run) <= 4
                             and names[names.index(n) - 1] != run[-1] and (best is None or rank > best['rank'])):
                         best = {'names': run, 'lane': lane, 'start': u, 'end': n, 'rank': rank}
         if best:                                                        # the loop it closes: along the lanes, but by the second path
@@ -3094,7 +3110,7 @@ _DOC = 'description short_description hover minsky_name unit category source'
 KEYS = {k: {*v.split()} for k, v in {
     '': ('name type description author metadata parameters state_variables equations derivatives data_sources '
          'godley_tables minsky_plots chain_config canvas simulation notes unsupported '
-         'data sample estimates for_each scenarios payments expect ' + ' '.join(ABOUT)),
+         'data sample estimates for_each scenarios payments expect stress ' + ' '.join(ABOUT)),
     'parameters': _DOC + ' default range series',
     'state_variables': _DOC + ' initial',
     'equations': _DOC + ' formula initial',
@@ -3500,6 +3516,10 @@ class Drawer:
             self.described.discard(n)
             for p in self.variable(n, float(icon.findtext('x')), float(icon.findtext('y')))[1]:
                 put(icon.find('ports'), 'int', p)
+            for g in self.groups:
+                if icon.findtext('id') in [e.text for e in g.iterfind('items/int')]:
+                    put(g.find('items'), 'int', self.items[-1].findtext('id'))
+                    outer_names(self.items[-1])
 
     # equation trees -------------------------------------------------------
     def tree(self, a):
@@ -4416,10 +4436,13 @@ def figure(d, f, elsewhere):
         extra[above] = deep['side'][True] + deep['side'][False] + 44
     room = lambda lane, under: deep[lane][not under] + (extra[not under] if side and side['lane'] == lane else 0)
     best = None
-    for tall, grow in sorted(((t, g) for t in range(0, 401, 40) for g in range(0, 801, 80)), key=lambda x: (x[0] + .6 * x[1], x)):
+    sizes = sorted(((t, g) for t in range(0, 401, 40) for g in range(0, 801, 80)), key=lambda x: (x[0] + .6 * x[1], x))
+    for apart, tall, grow in ((a, *x) for a in ((0, 60, 120, 180) if side else (0,)) for x in sizes):
+        if apart and not best[0][1]:                        # more room beside the inner lane only if its words do not fit without
+            break
         width = max(260, *(laid[k][1] + laid[k][2] for k in ('top', 'middle', 'bottom'))) + grow
         ys = {'top': 0.0}
-        inner = stories[2].height + 34 if side else 0       # between the inner lane and the one it leaves
+        inner = stories[2].height + 34 + apart if side else 0       # between the inner lane and the one it leaves
         more = lambda *at: max(0, inner - 34) if side and (side['lane'], above) in at else 0
         ys['middle'] = max(2 * CORNER, room('top', True) + room('middle', False) + 44) + tall + more(('top', False), ('middle', True))
         ys['bottom'] = ys['middle'] + max(2 * CORNER, room('middle', True) + room('bottom', False) + 44) + tall + more(('middle', False), ('bottom', True))
@@ -6038,6 +6061,7 @@ def edit(text, spec, files=None):
             for op in r.integrators.get(n, ()):
                 replace(op, 'tooltip', integral_hover(new, n, label))
     drawn_on = {**{title: icon for title, (_, icon) in old_tables.items()}, **d.tables}
+    d.groups = [*root.iter('Group')]
     count, seen = len(d.items), {i.findtext('name') for i in r.items if (i.findtext('type') or '').startswith('Variable:')}
     for t in new.tables:
         for n, _ in t['cols']:
@@ -6066,6 +6090,11 @@ def edit(text, spec, files=None):
             put(root, 'bookmarks')
         show_views(root, new, called)
         check_bookmarks(root)
+    there = {i.findtext('id') for i in r.items}
+    for g in root.iter('Group'):                        # what was removed is no longer in its box or on its edges
+        for tag in ('items', 'inVariables', 'outVariables'):
+            for e in [e for e in g.findall(f'{tag}/int') if e.text not in there]:
+                g.find(tag).remove(e)
     if new.sim != old.sim:
         e = root.find('rungeKutta')
         write_simulation(e if e is not None else put(root, 'rungeKutta'), new.sim)
@@ -7032,9 +7061,17 @@ def _tips(judged, low, high, own, tried):
     return {'held': good, 'broken': bad}
 
 
-def stress(spec, vary, cases=300, only=None, set=None, seed=1, until=None, files=None, progress=None):
+def _ends(n, ends):
+    """The lowest and highest value of a setting that stress varies."""
+    if not isinstance(ends, (list, tuple)) or len(ends) != 2 or not all(_is_number(v) and math.isfinite(float(v)) for v in ends) or not float(ends[0]) < float(ends[1]):
+        raise MkyError(f'{n} is varied over {ends!r}; write its lowest and highest value, such as (0.01, 0.12)')
+    return float(ends[0]), float(ends[1])
+
+
+def stress(spec, vary=None, cases=300, only=None, set=None, seed=1, until=None, files=None, progress=None):
     """
-    Try to break what the spec expects. vary is {name: (low, high)}; each case draws every one of them at random, evenly
+    Try to break what the spec expects. vary is {name: (low, high)}, or the
+    stress section of the spec if left out; each case draws every one of them at random, evenly
     between its ends, and tests each expectation, or those whose numbers are in only, counted from 1. set holds other
     settings fixed. Returns one dict per expectation: how many cases held, broke, had no result or were too short to test a behavior, the
     broken case closest to the model's own values, the settings that separate the two groups, the values at which three of them tip it
@@ -7049,18 +7086,17 @@ def stress(spec, vary, cases=300, only=None, set=None, seed=1, until=None, files
         if k not in range(1, len(m.expected) + 1):
             raise MkyError(f'there is no expectation {k}; they are numbered 1 to {len(m.expected)}, in the order of expect')
     expected = [m.expected[k - 1] for k in picked]
+    vary = m.ranges if vary is None else vary
     if not isinstance(vary, dict) or not vary:
-        raise MkyError("say what to vary and between which values, such as {'r_L': (0.01, 0.12)}")
-    for n, ends in vary.items():
-        if not isinstance(ends, (list, tuple)) or len(ends) != 2 or not all(_is_number(v) and math.isfinite(float(v)) for v in ends) or not float(ends[0]) < float(ends[1]):
-            raise MkyError(f'{n} is varied over {ends!r}; write its lowest and highest value, such as (0.01, 0.12)')
+        raise MkyError("say what to vary and between which values, such as {'r_L': (0.01, 0.12)}, here or under stress in the model.yml")
+    ends = {n: _ends(n, v) for n, v in vary.items()}
+    for n in ends:
         if n in fixed:
             raise MkyError(f'{n} is both varied and set')
     if SCENARIO in {**vary, **fixed}:
         raise MkyError('each expectation names its own scenario, so the scenario cannot be varied or set')
     if not isinstance(cases, int) or cases < 1:
         raise MkyError(f'cases is {cases!r}; write a whole number of 1 or more')
-    ends = {n: (float(a), float(b)) for n, (a, b) in vary.items()}
     draw = random.Random(seed)
     drawn = [{n: draw.uniform(*e) for n, e in ends.items()} for _ in range(cases)]
     runner.opening({**fixed, **drawn[0]})               # a wrong name stops it before it starts
@@ -9472,7 +9508,7 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
             save_csv(names, [[row.get(n, '') for n in names] for row in rows], out)
     elif command == 'stress':
         spec, files = load(source)
-        found = stress(spec, ranges(vary), cases, [int(k) for k in only] if only else None, settings(set), seed, until, files, counted)
+        found = stress(spec, ranges(vary) or None, cases, [int(k) for k in only] if only else None, settings(set), seed, until, files, counted)
         claim = [f"{x['scenario'] + ': ' if x['scenario'] else ''}{x['what']} {x['wanted']}" + (f"  ({x['says']})" if x['says'] else '') for x in found]
         print(f'{cases} random cases, seed {seed}\n\n{"":>3}{"held":>7}{"broken":>8}{"too short":>11}{"no result":>11}')
         for x, words in zip(found, claim):
@@ -9490,7 +9526,7 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
             print('\nCases that were too short to tell count for neither side. A larger --until, or until in the expectation, settles more of them.')
         print('\nA result that never broke has held in these cases and ranges. That is not a proof.')
         if out:
-            names = list(ranges(vary))
+            names = list(found[0]['cases'][0]['settings'])
             save_csv(['expectation', 'says', *names, 'value', 'outcome'], [[x['number'], x['says'], *(c['settings'][n] for n in names), c.get('value', ''),
                      c.get('error') or {True: 'held', False: 'broken', None: 'too short to tell'}[c['holds']]] for x in found for c in x['cases']], out)
     elif command == 'baseline':
@@ -9562,7 +9598,7 @@ def interactive():
         if command == 'sweep':
             more['vary'] = shlex.split(input('Vary, such as hike=0:0.05:6 tau=1,2,4: '))
         if command == 'stress':
-            more['vary'] = shlex.split(input('Vary between, such as hike=0:0.05 tau=1:4: '))
+            more['vary'] = shlex.split(input('Vary between, such as hike=0:0.05 tau=1:4 (Enter for those in the model.yml): '))
             more['set'] = shlex.split(input('Keep fixed, such as rule=1 (Enter for none): '))
             more['only'] = input('Expectations to test, by number (Enter for all): ').replace(',', ' ').split() or None
             if not all(k.isdecimal() for k in more['only'] or []):
@@ -9646,7 +9682,7 @@ def main():
         if name == 'sweep':
             p.add_argument('--vary', nargs='+', required=True, metavar='NAME=VALUES', help='name=1,2,4 or name=from:to:count')
         if name == 'stress':
-            p.add_argument('--vary', nargs='+', required=True, metavar='NAME=LOW:HIGH', help='settings to draw at random, each between two values')
+            p.add_argument('--vary', nargs='+', metavar='NAME=LOW:HIGH', help='settings to draw at random, each between two values; those under stress in the model.yml if left out')
             p.add_argument('--set', nargs='+', metavar='NAME=NUMBER', help='parameters or opening stocks to keep at another value')
             p.add_argument('--only', nargs='+', type=int, metavar='NUMBER', help='the expectations to test, counted from 1; all of them if left out')
             p.add_argument('--cases', type=int, default=300, help='how many to draw; 300 if left out')
