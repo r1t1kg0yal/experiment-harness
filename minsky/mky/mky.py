@@ -13,6 +13,7 @@ Headless Minsky: model.yml <-> .mky, without the Minsky software.
     run(spec)         model spec                 -> {'t': [...], variable: [...]}, solved without Minsky
     sweep(spec, vary) model spec + settings      -> one row of results per combination of settings
     stress(spec, vary) model spec + ranges       -> how often each result in expect fails with random settings, and where
+    baseline(spec, steady, free) model spec      -> the settings at which chosen variables hold still, and take the values you want
     compare(spec)     model spec with scenarios  -> {scenario: what run returns for it}
     estimates(spec)   model spec                 -> its coefficients, standard errors and fit
     render(source)    model spec or .mky text    -> a picture of the canvas, laid out as Minsky draws it
@@ -6605,6 +6606,78 @@ def stress(spec, vary, cases=300, only=None, set=None, seed=1, until=None, files
     return out
 
 
+def baseline(spec, steady, free, targets=None, set=None, files=None):
+    """
+    Work out a baseline at rest. free lists the parameters and opening stocks that may change; the others stay as they are. They are
+    solved for so that nothing in steady moves at the start, and everything in targets, {name: value}, opens at its value. Both take names
+    and formulas such as 'Dep / Y'; in an economy that grows, steady holds ratios and rates. set changes settings first, such as a shock to 0. Returns {values, drift, spec}: what to
+    write for each free name, the largest move of each steady variable over the whole run as a share of its opening value, and the changed spec.
+    """
+    runner = Runner(spec, files)
+    m, targets = runner.m, dict(targets or {})
+    steady, free = ([x] if isinstance(x, str) else list(x) for x in (steady, free))
+    if m.stepped:
+        raise MkyError('baseline needs a model in continuous time')
+    if not steady or not free:
+        raise MkyError("say what must hold still and what may change, such as steady=['debt_ratio', 'emp'], free=['payout', 'inv_0']")
+
+    def known(n):
+        if n not in m.info or n in m.whole:
+            raise MkyError(f'{n} is not a variable of the model{near(n, m.info)}')
+        return ('var', n)
+    asked = {n: substitute(parse(n), known) for n in (*steady, *targets)}
+    for n, v in targets.items():
+        if not _is_number(v) or not math.isfinite(float(v)):
+            raise MkyError(f'the target of {n} is {v!r}; write a number')
+    inside = {n: m.bases.get(n, n) for n in free}
+    for n in free:
+        if n in m.worked_out:
+            raise MkyError(f'{n} is worked out from the rest of its table, so it cannot be free; free another of its stocks')
+        if n in (set or {}):
+            raise MkyError(f'{n} is both free and set')
+    begin = runner.opening({**(set or {}), **({SCENARIO: 0} if m.menu else {})})
+    runner.check_names({k: begin.get(k, 0) for k in inside.values()})
+    if len(free) > len(steady) + len(targets):
+        raise MkyError(f'{len(free)} settings are free, but only {len(steady) + len(targets)} things are asked of them; free fewer, or add to steady or targets')
+    slopes = {n: runner._without_diff(runner._slope(asked[n])) for n in steady}
+
+    def opened(values):
+        env = {**begin, **dict(zip(inside.values(), map(float, values)))}
+        env.update({n: env[v] for n, v in m.states.items() if isinstance(v, str) and n not in inside.values() and n not in (set or {})})
+        for n in m.worked_out:
+            t = next(t for t in m.tables if n in dict(t['cols']))
+            env[n] = -SIDE[dict(t['cols'])[n]] * math.fsum(SIDE[k] * env[c] for c, k in t['cols'] if c != n)
+        return runner._fill(runner._fill(env, runner.constant, runner.idle), runner.varying, runner.idle)
+
+    def gaps(values):
+        env = opened(values)
+        return [*(evaluate(a, env) / (abs(evaluate(asked[n], env)) or 1) for n, a in slopes.items()), *((evaluate(asked[n], env) - float(v)) / (abs(float(v)) or 1) for n, v in targets.items())]
+    from scipy.optimize import least_squares
+    import numpy
+    first = [begin[k] for k in inside.values()]
+    size = [abs(v) or 1 for v in first]
+    try:
+        found = least_squares(gaps, first, x_scale=size, xtol=1e-14, ftol=1e-14, gtol=1e-14, max_nfev=500)
+    except ValueError as e:
+        raise MkyError(f'no baseline found from these opening values: {e}') from None
+    left = dict(zip([*(f'{n} still moves by {{:.2g}} of its size per unit of time' for n in steady), *(f'{n} is off its target by {{:.2%}}' for n in targets)], map(abs, found.fun.tolist())))
+    if max(left.values()) > 1e-7:
+        raise MkyError('no baseline found with these free. At the closest, ' + ', '.join(k.format(v) for k, v in sorted(left.items(), key=lambda x: -x[1])[:3] if v > 1e-7) + '. Free something that acts on it, or ask for less')
+    _, sizes, ways = numpy.linalg.svd(found.jac * size)
+    if sizes[-1] < 1e-7 * sizes[0]:
+        loose = [n for n, v in zip(free, ways[-1]) if abs(v) > 0.05]
+        raise MkyError(f"many baselines fit: {' and '.join(loose)} can still change without anything asked for changing. Take one out of free, or add a target")
+    values = {n: float(f'{v:.10g}') for n, v in zip(free, found.x)}
+    new = {**spec}
+    for section, main in (('parameters', 'default'), ('state_variables', 'initial')):
+        given = {**{n: v for n, v in (set or {}).items() if n != SCENARIO}, **values}
+        given = {n[:-5] if n in m.bases.values() else n: v for n, v in given.items()}
+        new[section] = {n: {**d, main: given[n]} if n in given else d for n, d in entries(section, spec)}
+    result = Runner(new, files).run()
+    paths = {n: [evaluate(asked[n], {k: v[i] for k, v in result.items()}) for i in range(len(result['t']))] for n in steady}
+    return {'values': values, 'drift': {n: max(abs(v - x[0]) for v in x) / (abs(x[0]) or 1) for n, x in paths.items()}, 'spec': new}
+
+
 MEASURES = {
     'first': lambda t, x: x[0], 'last': lambda t, x: x[-1], 'min': lambda t, x: min(x), 'max': lambda t, x: max(x),
     'change': lambda t, x: x[-1] - x[0], 'growth': lambda t, x: x[-1] / x[0] - 1,
@@ -8328,7 +8401,7 @@ def save_csv(names, rows, path):
     save(text.getvalue(), path)
 
 
-def act(command, source, changes=None, out=None, chains=None, every=None, set=None, until=None, show=None, vary=None, measure=None,
+def act(command, source, changes=None, out=None, chains=None, every=None, set=None, until=None, show=None, vary=None, measure=None, steady=None, free=None, target=None,
         scale=1.0, area=None, values=True, filled=False, only=None, tab=None, view=None, cases=300, seed=1):
     source, last = str(source), [time.monotonic()]
 
@@ -8478,6 +8551,16 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
             names = list(ranges(vary))
             save_csv(['expectation', 'says', *names, 'value', 'outcome'], [[x['number'], x['says'], *(c['settings'][n] for n in names), c.get('value', ''),
                      c.get('error') or {True: 'held', False: 'broken', None: 'too short to tell'}[c['holds']]] for x in found for c in x['cases']], out)
+    elif command == 'baseline':
+        spec, files = load(source)
+        found = baseline(spec, steady, free, settings(target), settings(set), files)
+        table(['setting', 'value'], [[n, format(v, '.10g')] for n, v in found['values'].items()])
+        print()
+        table(['steady', 'largest move over the run'], [[n, f'{v:.2g}'] for n, v in found['drift'].items()])
+        if max(found['drift'].values()) > 0.001:
+            print('\nThese hold still at the start but not for long: something behind them moves. Add it to steady.')
+        if out:
+            save(dump_yaml(found['spec']), out)
     elif command == 'compare':
         spec, files = load(source)
         runs = compare(spec, only or None, settings(set), until, every, files, counted)
@@ -8506,7 +8589,8 @@ MENU = (('build', 'Build a .mky from a model.yml'), ('read', 'Read a .mky into a
         ('run', 'Run a model.yml or .mky without Minsky'), ('sweep', 'Run it over many parameter values'),
         ('compare', 'Run each scenario of a model.yml and set them side by side'),
         ('verify', 'Check a model.yml, and that it shows the results it expects'),
-        ('stress', 'Try to break the results a model.yml expects, with random settings'))
+        ('stress', 'Try to break the results a model.yml expects, with random settings'),
+        ('baseline', 'Work out the settings at which a model starts at rest'))
 
 
 def interactive():
@@ -8547,6 +8631,11 @@ def interactive():
                 print('Those must be numbers.')
                 continue
             more.update(cases=int(count or 300), seed=int(seed or 1), until=float(until) if until else None)
+        if command == 'baseline':
+            more['steady'] = shlex.split(input('What must hold still, such as emp "Loans / Y": '))
+            more['free'] = input('Parameters and opening stocks that may change: ').replace(',', ' ').split()
+            more['target'] = shlex.split(input('Values to reach, such as emp=0.95 (Enter for none): '))
+            more['set'] = shlex.split(input('Set first, such as hike=0 (Enter for none): '))
         if command in ('sweep', 'compare'):
             more['measure'] = [x.strip() for x in input('Measure, such as min emp, last Y (Enter for the plotted ones): ').split(',') if x.strip()] or None
         if command == 'render':
@@ -8583,7 +8672,7 @@ def interactive():
                 continue
             more.update(until=float(until) if until else None, every=float(gap) if gap else None)
         ask = {'check': None, 'loops': None, 'estimates': 'Save as CSV (Enter to skip): ', 'layouts': 'Folder to build them in (Enter to only list): ', 'run': 'Save all results as CSV (Enter to skip): ',
-               'sweep': 'Save as CSV (Enter to skip): ', 'stress': 'Save every case as CSV (Enter to skip): ', 'compare': 'Save all results as CSV (Enter to skip): ', 'render': 'Save as .png or .svg (Enter for a .png beside the model): '}.get(command, 'Save as (Enter for the default): ')
+               'sweep': 'Save as CSV (Enter to skip): ', 'stress': 'Save every case as CSV (Enter to skip): ', 'compare': 'Save all results as CSV (Enter to skip): ', 'baseline': 'Save the changed model.yml as (Enter to skip): ', 'render': 'Save as .png or .svg (Enter for a .png beside the model): '}.get(command, 'Save as (Enter for the default): ')
         out = input(ask).strip().strip('"\'') if ask else None
         try:
             act(command, source, changes, out or None, chains or None, **more)
@@ -8619,6 +8708,11 @@ def main():
             p.add_argument('--cases', type=int, default=300, help='how many to draw; 300 if left out')
             p.add_argument('--seed', type=int, default=1, help='another seed draws other cases')
             p.add_argument('--until', type=float, help='stop time for expectations that give none; the model\'s own if left out')
+        if name == 'baseline':
+            p.add_argument('--steady', nargs='+', required=True, metavar='NAME', help='what must hold still, such as emp "Loans / Y"; ratios and rates if the economy grows')
+            p.add_argument('--free', nargs='+', required=True, metavar='NAME', help='parameters and opening stocks that may change')
+            p.add_argument('--target', nargs='+', metavar='NAME=NUMBER', help='values that variables must open at')
+            p.add_argument('--set', nargs='+', metavar='NAME=NUMBER', help='settings to change first, such as a shock to 0')
         if name in ('sweep', 'compare'):
             p.add_argument('--measure', action='append', metavar='"min NAME"', help='repeat for more; the last value of each plotted variable if left out')
         if name == 'render':
@@ -8636,7 +8730,7 @@ def main():
             p.add_argument('--every', type=float, help='time between results; a 200th of the run if left out')
         if name not in ('check', 'verify', 'loops'):
             p.add_argument('-o', '--out', help={'layouts': 'folder to build each one in', 'run': 'CSV file for every variable',
-                                                'sweep': 'CSV file', 'stress': 'CSV file for every case', 'compare': 'CSV file for every variable', 'estimates': 'CSV file', 'render': '.png or .svg file to write'}.get(name, 'file to write'))
+                                                'sweep': 'CSV file', 'stress': 'CSV file for every case', 'compare': 'CSV file for every variable', 'baseline': 'changed model.yml', 'estimates': 'CSV file', 'render': '.png or .svg file to write'}.get(name, 'file to write'))
     a = ap.parse_args()
     try:
         act(**vars(a))

@@ -79,6 +79,7 @@ Section 17 lists every command. Each does the same as the function of that name,
 | `run(spec, set=None, until=None, every=None)` | `{'t': [...], 'Y': [...], ...}`: the times, then every parameter, stock and equation | 17 |
 | `sweep(spec, vary, measures=None, until=None, every=None)` | A list with one dict per case: its settings, then its measures, or `error` | 17 |
 | `stress(spec, vary, cases=300, only=None, set=None, seed=1, until=None)` | A list with one dict per expectation: how often it held and broke, and where | 3 |
+| `baseline(spec, steady, free, targets=None, set=None)` | `{values, drift, spec}`: the settings at which a model starts at rest | 16 |
 | `compare(spec, scenarios=None, set=None, until=None, every=None)` | `{scenario: what run returns}` | 17 |
 | `measure(result, 'min Y')` | One number from what `run` returned | 17 |
 | `estimates(spec)` | `{name: {observations, R2, DW, coefficients: {b_1: {value, se, t}}}}` | 10 |
@@ -1926,6 +1927,8 @@ compile again: some mistakes, such as an algebraic loop, can only be looked for 
 | `is not a shape` | `behavior` takes the names listed in section 3, spelled exactly so. |
 | `was NOT TESTED` | The run is too short to show that behavior. Put the `until` it names in the entry. Until then nothing supports the claim. |
 | `the solution cannot be followed past about t = N` | The run stopped. The message names the variable that ran away first, the loop that drives it, and settings close to yours for which the run gets to its end. See section 17. |
+| `no baseline found` | What is under `steady` and `targets` cannot all be true with only those settings free, or your own values are too far away to start from. The message says what is furthest off. See section 16. |
+| `many baselines fit` | Two of the free settings can offset each other. Take one out of `free`, or give a target that tells them apart. |
 | `expectations do not hold` | The model compiles but does not show what you said it would. Find out why before changing either. |
 | `is a column of Godley table ..., so it must be a state variable` | A column is also an equation or parameter. Move it to `state_variables`. |
 | `closes a loop` | The chains form a circle. Leave one link out. |
@@ -1993,13 +1996,38 @@ A shock is easiest to read when nothing else is moving.
 1. Choose the steady growth rate, the main stocks relative to output, and the
    interest rates.
 2. Work out the parameters from them, so that every stock grows at that rate. For
-   example, new lending = repayments + growth rate x loans.
+   example, new lending = repayments + growth rate x loans. `baseline` does this for you.
 3. Put the shock in its own parameter and set it to 0. Ratios such as debt to
    output should stay flat.
 4. Turn the shock on. Whatever moves now is the result.
 
 Write step 3 as an expectation, `{scenario: baseline, steady: [debt_ratio, emp]}`, and `mky.verify` checks it each time
 (section 3).
+
+### Working out the baseline
+
+You say what must hold still, what must have a certain value, and which settings may change to get there:
+
+```python
+found = mky.baseline(spec, steady=['debt_ratio', 'Dep_H / Y'], free=['alpha', 'g_L'], targets={'Y': 100}, set={'shock': 0})
+found['values']        # {'alpha': 0.0542, 'g_L': 0.03}: write these into model.yml
+found['drift']         # {'debt_ratio': 4e-10, ...}: the largest move over the whole run, as a share of the opening value
+```
+
+    python mky.py baseline model.yml --steady debt_ratio "Dep_H / Y" --free alpha g_L --target Y=100 --set shock=0 -o steady.yml
+
+- **`steady`** takes variables and formulas of them. If nothing grows, list the stocks. If the economy grows, list ratios and rates:
+  every stock over output, such as `Loans / Y`, and employment, the wage share and the like.
+- **`free`** takes parameters and opening stocks. Choose those whose values you would otherwise make up, such as a payout ratio or a normal
+  profit rate, and not those you know, such as an interest rate. Net worth is always worked out from the rest of its table.
+- Free no more settings than there are things under `steady` and `targets`. More things than settings is fine, if they can all be true together.
+- `spec` holds the changed model, with what is under `set` written in too. Everything outside `free` and `set` stays as it is.
+- A model with scenarios is solved for its first one. It works in continuous time only.
+- **Look at `drift`.** What holds still at the start can move later, if something behind it moves. Then add that to `steady`.
+- **Look at the values.** The method knows nothing of economics, so it can return a negative saving rate.
+
+If it cannot be done, the message is `no baseline found`, when what you ask cannot all be true or lies too far from your own values to be reached, or
+`many baselines fit`, when some of the free settings do not matter for it or can offset each other.
 
 ## 17. Running and experimenting
 
@@ -2088,6 +2116,7 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
 | `sweep model.yml` | `--vary`, `--measure`, `--until`, `--every` | A CSV of the cases, with `-o` |
 | `stress model.yml` | `--vary NAME=LOW:HIGH`, `--only` for some expectations by number, `--cases`, `--seed`, `--set`, `--until` | A CSV of every case, with `-o` |
 | `compare model.yml` | `--only` for some scenarios, `--set`, `--show`, `--measure`, `--until`, `--every` | A CSV of every variable, with `-o` |
+| `baseline model.yml` | `--steady`, `--free`, `--target`, `--set` | The changed `model.yml`, with `-o` |
 | `estimates model.yml` | | A CSV of the coefficients, with `-o` |
 | `layouts model.yml` | `--every` lists every combination | One `.mky` per style, in the existing folder given with `-o` |
 | `loops model.yml` | | |
@@ -2095,7 +2124,7 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
 
 - `-o`, or `--out`, names the file to write. Without it, `build`, `read`, `edit` and `render` write the file shown, beside the
   source, and replace one that is already there.
-- `check`, `verify`, `run`, `sweep`, `estimates`, `loops` and `render` also take a `.mky`. `compare`, `stress` and `render --compare` need the
+- `check`, `verify`, `run`, `sweep`, `baseline`, `estimates`, `loops` and `render` also take a `.mky`. `compare`, `stress` and `render --compare` need the
   `model.yml`, because a `.mky` keeps neither the names of its scenarios nor `expect`.
 - `--every` is the time between results, except in `layouts`. `--measure` can be repeated.
 - Scenarios are named as in `--only baseline "credit crunch"` and `--vary "scenario=baseline,credit crunch"`.

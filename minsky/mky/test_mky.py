@@ -1720,6 +1720,59 @@ class Running(unittest.TestCase):
             self.assertEqual([len((Path(d) / f).read_text().splitlines()) for f in ('results.csv', 'sweep.csv')], [202, 13])
 
 
+class Baseline(unittest.TestCase):
+    HIKE = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+    BOOM = yaml.safe_load((HERE / 'demo/debt_boom.yml').read_text(encoding='utf-8'))
+
+    def test_a_growing_economy_worked_out_by_hand(self):
+        # at rest K grows with labour and productivity, 3%: investment is (delta + 0.03) v = 0.24 of output, so the profit share is normal, and employment is emp_n
+        found = mky.baseline(self.BOOM, ['emp', 'pi_s', 'd_Y'], ['K', 'w', 'D'])
+        want = {'K': 0.95 * 107 * 3, 'D': (0.24 - 0.16) / 0.03 * 0.95 * 107, 'w': 1 - 0.16 - 0.04 * (0.24 - 0.16) / 0.03}
+        for n, v in want.items():
+            self.assertAlmostEqual(found['values'][n] / v, 1, 8, n)
+        self.assertLess(max(found['drift'].values()), 1e-6)
+
+    def test_recovers_the_demo_from_wrong_settings(self):
+        free = ['payout', 'inv_0', 'lev_0', 'cap_B', 'c_wealth', 'gov_share', 'int_G0', 'res_ratio']
+        spoiled = changed(self.HIKE, lambda s: [s['parameters'][n].update(default=s['parameters'][n]['default'] * k) for n, k in zip(free, (.6, 1.5, .8, 1.4, 1.3, .7, 2, .5))])
+        before = copy.deepcopy(spoiled)
+        steady = ['emp', 'prof_rate', 'inv_rate', 'omega', 'burden', *(f'{n} / Y' for n in ('Loans', 'Dep_F', 'Dep_H', 'Bonds', 'Res', 'YD_e', 'E_B', 'K'))]
+        found = mky.baseline(spoiled, steady, free, set={'hike': 0})
+        self.assertEqual(spoiled, before)
+        for n in free:
+            self.assertAlmostEqual(found['values'][n] / self.HIKE['parameters'][n]['default'], 1, 2, n)
+        self.assertLess(max(found['drift'].values()), 1e-6)
+        self.assertEqual(found['spec']['parameters']['hike']['default'], 0)
+
+    def test_scenarios_and_net_worth(self):
+        found = mky.baseline(Scenarios.DEMO, ['Y', 'K', 'YD_e'], ['c_basic', 'YD_e', 'r_bar'], {'Dep / Y': 1.5})
+        self.assertLess(max(found['drift'].values()), 1e-6)
+        self.assertAlmostEqual(found['values']['r_bar'], 0.03 + (170 / 1.5 - 100) * 3 / 300 * 0.1 / 0.2, 6)     # more use of capacity, so dearer loans to hold investment
+        self.assertEqual(mky.check(found['spec']), [])
+
+    def test_messages(self):
+        steady = ['emp', 'pi_s', 'd_Y']
+        cases = {'did you mean emp': lambda: mky.baseline(self.BOOM, ['empp'], ['K']), 'free fewer': lambda: mky.baseline(self.BOOM, ['emp'], ['K', 'w']),
+                 'many baselines fit: k_0 and pi_n': lambda: mky.baseline(self.BOOM, steady, ['K', 'w', 'D', 'k_0', 'pi_n'], {'emp': 0.95, 'd_Y': 1}), 'no baseline found': lambda: mky.baseline(self.BOOM, steady, ['K']),
+                 'continuous time': lambda: mky.baseline(SIM, ['Y'], ['G']), 'say what must hold still': lambda: mky.baseline(self.BOOM, [], ['K']),
+                 'is not a parameter or stock': lambda: mky.baseline({**self.BOOM}, steady, ['KK']), 'write a number': lambda: mky.baseline(self.BOOM, steady, ['K'], {'emp': 'high'}),
+                 'worked out from the rest': lambda: mky.baseline(Scenarios.DEMO, ['Y'], ['E_F']), 'both free and set': lambda: mky.baseline(self.BOOM, steady, ['K'], set={'K': 1})}
+        for message, f in cases.items():
+            with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
+                f()
+
+    def test_from_a_terminal(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'm.yml').write_text(yaml.safe_dump(self.BOOM, sort_keys=False), encoding='utf-8')
+            run = lambda *a, **k: subprocess.run([sys.executable, str(HERE / 'mky.py'), *a], cwd=d, capture_output=True, text=True, **k)
+            typed = run('baseline', 'm.yml', '--steady', 'emp', 'pi_s', 'D / Y', '--free', 'N', 'w', 'D', 'k_0', '--target', 'emp=0.95', 'd_Y=1', '-o', 'a.yml')
+            self.assertEqual(typed.returncode, 0, typed.stderr)
+            menu = run(input='14\nm.yml\nemp pi_s "D / Y"\nN w D k_0\nemp=0.95 d_Y=1\n\nb.yml\nq\n')
+            self.assertIn(typed.stdout.replace('a.yml', 'b.yml'), menu.stdout)
+            made = yaml.safe_load((Path(d) / 'b.yml').read_text())
+            self.assertAlmostEqual(mky.run(made)['d_Y'][-1], 1, 6)
+
+
 class Discrete(unittest.TestCase):
     def same_in_minsky(self, spec, files=None, tolerance=1e-9):
         """Run a model in Minsky and with run(), and compare every variable in the last period."""
