@@ -492,7 +492,7 @@ expect:
   - {scenario: credit crunch, measure: min Y, between: [93, 95], says: Output falls about 6%}
   - {scenario: credit crunch, measure: last Y, minus: baseline, above: -1, says: Output comes back}
   - {measure: change debt_ratio, set: {hike: 0.05}, until: 40, below: 0, says: A larger hike cuts debt}
-  - {scenario: credit crunch, behavior: {Y: settles}, says: "Output comes to rest again, with no lasting cycle"}
+  - {scenario: credit crunch, behavior: {Y: settles}, until: 72, says: "Output comes to rest again, with no lasting cycle"}
 ```
 
 `mky.verify(spec)` runs them, and `python mky.py verify model.yml` prints them and fails if one does not hold:
@@ -1791,7 +1791,7 @@ expect:
   - {scenario: rate rise, measure: last Y, minus: baseline, below: -2, says: A lasting rate rise lowers output for good}
   - {scenario: credit crunch, measure: min Y, between: [93, 95], says: Output falls about 6% while the crunch lasts}
   - {scenario: credit crunch, measure: last Y, minus: baseline, between: [-1, 1], says: Output recovers after the crunch}
-  - {scenario: credit crunch, behavior: {Y: settles}, says: "Output comes to rest again, with no lasting cycle"}
+  - {scenario: credit crunch, behavior: {Y: settles}, until: 72, says: "Output comes to rest again, with no lasting cycle"}
   - {scenario: crunch with rate cuts, measure: min Y, minus: credit crunch, above: 1, says: Rate cuts soften the crunch}
 
 minsky_plots:

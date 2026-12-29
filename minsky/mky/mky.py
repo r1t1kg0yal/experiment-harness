@@ -6758,8 +6758,6 @@ def _to_come(t, x, size):
         return 0.0, t[-1]
     if min(d[1:]) <= 0 or not (d[2] < (1 - EVEN) * d[1] and d[3] < (1 - EVEN) * d[2]):
         return None
-    if d[3] > PAST * size and d[3] / d[2] < 0.5 * d[2] / d[1]:          # stops so suddenly that it is about to turn
-        return None
     keep = max(d[2] / d[1], d[3] / d[2])
     left = d[3] * keep / (1 - keep)
     wait = max(0.0, math.log(max(left, 1e-300) / (CLOSE * size)) / -math.log(keep)) * (t[-1] - t[0]) / 4
@@ -6811,8 +6809,23 @@ def shape(t, x, smooth=True, stopped=False, coarse=True):
     What a path does in the long run, judged from its numbers: {found, open, why, until, every}. found holds the shapes it has shown.
     If that cannot be told yet, found is empty, open holds the shapes still possible and until says how long to run. every is
     given when the path should be reported more finely before it is judged, unless coarse is false. stopped: the run ended there because
-    something grew without limit.
+    something grew without limit. A shape counts only if the path without the last fifth of its movement does not show another one.
     """
+    now = _shape(t, x, smooth, stopped, coarse)
+    if stopped or not now['found'] or now['found'] == {'at rest'}:
+        return now
+    first = next(i for i, v in enumerate(x) if abs(v - x[0]) > PAST * (max(x) - min(x)))
+    cut = first + (len(t) - first) * 4 // 5
+    before = _shape(t[:cut], x[:cut], smooth, coarse=False) if cut - first > 8 else now
+    if not before['found'] or before['found'] & {*now['found'], 'at rest'}:
+        return now
+    until, both = t[-1] + (t[-1] - t[0]) / 2, now['found'] | before['found']
+    return {'found': set(), 'open': both, 'until': float(f'{until:.3g}') if smooth else math.ceil(until), 'every': None,
+            'why': f"is on the edge between {' and '.join(sorted(both))}: until t = {t[cut - 1]:.4g} it {before['why']}, and now it {now['why']}"}
+
+
+def _shape(t, x, smooth=True, stopped=False, coarse=True):
+    """What shape says of a path, without looking back."""
     def told(shapes, why, until=None, every=None):
         sure = len(shapes) == 1 or stopped
         if until is not None:
@@ -6839,17 +6852,17 @@ def shape(t, x, smooth=True, stopped=False, coarse=True):
     t, x = t[first:], x[first:]
     if smooth and coarse and len(t) < 20:
         return told(ANY, 'moves too fast to be judged', end, (end - t[0]) / 40)
-    if len(t) < 9 <= len(whole[0]) and not smooth:      # it grows so fast that all before the last few periods looks still
-        got, why = _growth(whole[0][-9:], whole[1][-9:], whole)
-        if len(got) == 1:
-            return told(got, why)
     if len(t) < 9:
         return told(ANY, f'has moved for only {len(t) - 1} {"steps" if smooth else "periods"}', t[-1] + 12 * (t[-1] - t[-2]))
-    now, ends = x[-1], turns(t, x, max(1e-4 * span, 1e-7 * top), smooth)
-    marks = [(t[0], x[0]), *ends]
-    sizes = [abs(b - a) for (_, a), (_, b) in zip(marks, marks[1:])]          # the first is only from the start to the first turn
-    swings, gaps = sizes[1:], [b - a for (a, _), (b, _) in zip(ends, ends[1:])] or [max(u - t[0], end - u) for u, _ in ends]
-    gap = statistics.median(gaps) if gaps else 0
+    now = x[-1]
+    for fine in (smooth, True):
+        ends = turns(t, x, max(1e-4 * span, 1e-7 * top), fine)
+        marks = [(t[0], x[0]), *ends]
+        sizes = [abs(b - a) for (_, a), (_, b) in zip(marks, marks[1:])]      # the first is only from the start to the first turn
+        swings, gaps = sizes[1:], [b - a for (a, _), (b, _) in zip(ends, ends[1:])] or [max(u - t[0], end - u) for u, _ in ends]
+        gap = statistics.median(gaps) if gaps else 0
+        if smooth or gap < 4:                           # with four periods to a swing, its peak can be found between two of them
+            break
     if smooth and coarse and len(ends) > 1 and gap < 12 * (t[2] - t[1]):
         return told(ANY, 'swings too fast to be judged', end, gap / 24)
     last = bisect.bisect_left(t, marks[-1][0])
@@ -6860,23 +6873,21 @@ def shape(t, x, smooth=True, stopped=False, coarse=True):
     calm = _to_come(*tail, span) if len(tail[0]) > 8 else None
     left, rest, unsure = (abs(calm[0]), now + calm[0], 0.3) if calm else (math.inf, now, 1)       # unsure: how far rest can be out, as a share of left
     if left > CLOSE * span and len(swings) > 1 and moved <= 1.05 * sizes[-1]:
-        known = swings if len(swings) == 2 and sizes[0] < sizes[1] else sizes         # it can start just before a turn
-        keep = max(b / a for a, b in list(zip(known, known[1:]))[-2:])
+        keep = max(b / a for a, b in list(zip(sizes, sizes[1:]))[-2:])
         if keep < 1 - EVEN and keep * sizes[-1] <= CLOSE * span:
             left, rest, unsure = keep * sizes[-1], marks[-1][1] + (marks[-2][1] - marks[-1][1]) * keep / (1 + keep), 1
-    creeps = left > CLOSE * span and calm and len(swings) > 2 and swings[-3] > swings[-2] > swings[-1] and abs(rest - marks[-1][1]) <= max(swings[-3:])     # to rest, inside its last swings
-    if left <= CLOSE * span or creeps:
+    if left <= CLOSE * span:
         def way(at):
             sides = [1 if v > at else -1 for _, v in marks if abs(v - at) > PAST * span]
             return WAYS[min(sum(a != b for a, b in zip(sides, sides[1:])), 2)]
-        ways = {way(rest + k * (1 if creeps else unsure) * left) for k in (-1, 0, 1)}
+        ways = {way(rest + k * unsure * left) for k in (-1, 0, 1)}
         there = max((u for u, v in zip(t, x) if abs(v - rest) > CLOSE * span), default=t[0])
         fine = (there - t[0]) / 80 if smooth and coarse and there - t[0] < 40 * (t[2] - t[1]) else None
         how = ('without passing it', 'after passing it once', 'after passing it more than once')[WAYS.index(*ways)] if len(ways) == 1 else 'but how it gets there cannot be told yet'
         return told(ways, f'comes to rest near {rest:.4g} {how}', end + max(gap, (end - t[0]) / 2), fine)
 
     # swings that carry a trend are judged by the trend
-    count = max(min(len(swings), 4), -(-len(swings) // 2))
+    count = max(min(len(swings), 4), -(-len(swings) // 2))          # the later half, at least four
     turning = ANY if abs(now - x[0]) >= span / 2 else ANY - {'steady growth', 'runs away'}
     if len(swings) >= 5:
         middle = [((a + c) / 2, (b + d) / 2) for (a, b), (c, d) in zip(ends, ends[1:])]
@@ -6889,11 +6900,11 @@ def shape(t, x, smooth=True, stopped=False, coarse=True):
         if ends and max(now - max(before), min(before) - now) < max(before) - min(before):
             got, why = ANY, 'has turned, and has not gone far beyond where it was before'
         return told(got, why, calm[1] * 1.05 if calm else end + (end - tail[0][0]))
-    if len(swings) < 3:
-        return told(turning if len(swings) == 2 else ANY, f"has turned only {('once', 'twice', '3 times')[len(swings)]}", ends[-1][0] + 1.1 * (3 - len(swings)) * gap)
+    if len(swings) < 4:
+        return told(turning if len(swings) > 1 else ANY, f"has turned only {('once', 'twice', '3 times', '4 times')[len(swings)]}", ends[-1][0] + 1.1 * (4 - len(swings)) * gap)
 
     # swings about a level
-    rough = 0.002 if smooth else 0.0 if gap == 1 else 1 - math.cos(math.pi / 2 / gap)           # how far a peak can lie between two periods
+    rough = 0.002 if smooth else 0.0 if gap == 1 else 0.01 if gap >= 4 else 1 - math.cos(math.pi / 2 / gap)     # how far a peak can be out
     logs = [math.log(v) for v in swings[-count:]]
     steps, change = [b - a for a, b in zip(logs, logs[1:])], logs[-1] - logs[0]
     each = math.exp(change / (count - 1)) - 1
@@ -6902,21 +6913,18 @@ def shape(t, x, smooth=True, stopped=False, coarse=True):
     for p in range(1, max(2, count // 3 + 1)):          # swings that repeat after every one, two or more highs
         same = zip(ends[-count - 1:], ends[2 * p - count - 1:])
         drift = logs[-1] - logs[-1 - 2 * p * ((count - 1) // (2 * p))]
-        if all(abs(b - a) <= (0.02 + 2 * rough) * size for (_, a), (_, b) in same) and abs(drift) <= min(LEVEL * (count - 1), 0.1) + 2 * rough:
-            if 2 * rough > EVEN * (count - 1):
-                return told(turning, f'{many}about the same size, as far as whole periods show', end + 2 * len(swings) * gap)
+        apart = max(abs(b - a) for (_, a), (_, b) in same) / size
+        if apart <= 0.02 + 2 * rough and abs(drift) <= min(LEVEL * (count - 1), 0.1) + 2 * rough:
+            if apart > 0.04:                            # as far as whole periods can show
+                return told({'steady swings', 'irregular'}, f'{many}about the same size, but with too few periods in each to tell more', end + 2 * len(swings) * gap)
             return told({'steady swings'}, f'{many}' + (f'of the same size, about {swings[-1]:.3g}' if p == 1 else f'in a pattern that repeats after every {2 * p}'))
     for way, name, word in ((1, 'growing swings', 'larger'), (-1, 'shrinking swings', 'smaller')):
-        if count < 5 and max(steps) - min(steps) > (0.4 if count == 3 else 0.8) * max(map(abs, steps)):
-            break                                       # too few to call it a trend
         if min(s * way for s in steps) > -2 * rough and change * way > LEVEL * (count - 1) + 2 * rough:
-            if steps[-1] * way < (0.5 if len(steps) > 3 else 0.25) * steps[0] * way and steps[-1] * way < 0.1:
+            if steps[-1] * way < 0.5 * steps[0] * way:
                 return told({name, 'steady swings'}, f'{many}each {word} than the one before, but by less and less', end + 4 * gap)
             return told({name}, f'{many}each about {abs(each):.1%} {word} than the one before')
-    if max(map(abs, steps)) <= 0.05:
-        return told({'steady swings', 'growing swings' if change > 0 else 'shrinking swings'}, f'{many}still change a little', end + 6 * gap)
-    if len(swings) < 20:
-        return told(turning, f'makes {len(swings)} swings of uneven size', end + (21 - len(swings)) * gap)
+    if len(swings) < 12:
+        return told(turning, f'makes {len(swings)} swings of uneven size', end + (13 - len(swings)) * gap)
     middle = (t[0] + end) / 2
     one, two = (max(v) - min(v) for v in ([v for u, v in zip(t, x) if u <= middle], [v for u, v in zip(t, x) if u >= middle]))
     if two > 2 * one or two < one / 2:
