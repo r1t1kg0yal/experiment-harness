@@ -6658,7 +6658,7 @@ class Weigher:
         every = out['loops']
         if not out['swings']:
             return said.strip()
-        does = ['makes each swing larger than the last'] * (x['faster'] == max(y['faster'] for y in every) and x['faster'] > 0.0005)
+        does = ['makes each swing larger than the last' if out['growth'] > 0 else 'keeps the swings going'] * (x['faster'] == max(y['faster'] for y in every) and x['faster'] > 0.0005)
         does += ['sets how long a swing takes'] * (abs(x['longer']) == max(abs(y['longer']) for y in every))
         does += ['calms the swings'] * (x['faster'] < -0.0005)
         return (said + (f"It {' and '.join(does)}." if does else '')).strip()
