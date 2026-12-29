@@ -391,6 +391,30 @@ class Layouts(unittest.TestCase):
                 got = in_minsky(mky.build({**BANK, 'canvas': c}), 30)[1]
                 self.assertEqual({k: round(v, 6) for k, v in got.items()}, {k: round(v, 6) for k, v in want.items()})
 
+    def test_groups_do_not_change_results(self):
+        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        numbers = lambda got: {k: v for k, v in got.items() if not k.startswith('constant:')}        # constants are numbered as they are drawn
+        for version in ('3.34.2', '3.3.1'):
+            t, want = in_minsky(mky.build(demo), 25, version)
+            for by in ('sectors', 'sections'):
+                for loops in ('map', 'inside', 'outside'):
+                    with self.subTest(f'{version}, {by}, {loops}'):
+                        text = mky.build(changed(demo, lambda s: s['canvas'].update(groups={'by': by, 'loops': loops})))
+                        at, got = in_minsky(text, 25, version)
+                        self.assertEqual((at, numbers(got).keys()), (t, numbers(want).keys()))
+                        self.assertLess(max(abs(got[k] - v) / max(1, abs(v)) for k, v in numbers(want).items()), 1e-12)
+
+    def test_groups_are_drawn_as_in_minsky(self):
+        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        for by in ('sectors', 'sections'):
+            with self.subTest(by):
+                text = mky.build(changed(demo, lambda s: s['canvas'].update(groups=by)))
+                size, _ = drawn_in_minsky(text)
+                left, top, right, bottom = mky.Picture(mky.parse_xml(text), mky.Shown(text, text)).cv.whole()
+                self.assertLessEqual(max(abs(right - left - size[0]), abs(bottom - top - size[1])), 3)
+                plain_, folded = mky.run(demo), mky.run(mky.read(text))
+                self.assertLess(max(abs(a - b) for n in ('Y', 'Loans', 'emp') for a, b in zip(plain_[n], folded[n])), 1e-9)
+
     def test_loops(self):
         demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
         for name, spec in {**MODELS, 'demo': demo}.items():
