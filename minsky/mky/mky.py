@@ -6377,6 +6377,7 @@ def verify(spec, files=None, progress=None):
             progress(i, len(cases) + len(m.expected))
     for i, x in enumerate(m.expected, 1):
         row = _judge(runner, x, seen)
+        row.setdefault('verdict', 'no result' if 'error' in row else 'supported' if row['holds'] else 'contradicted')
         out['expect'].append(row)
         if row['holds'] is None:
             out['untested'].append(f"expectation {i}{f' ({said})' if (said := row['says']) else ''} was NOT TESTED, although it does not count as a failure: {row['evidence']}")
@@ -6765,6 +6766,10 @@ def shape(t, x, smooth=True, stopped=False, coarse=True):
     t, x = t[first:], x[first:]
     if smooth and coarse and len(t) < 20:
         return told(ANY, 'moves too fast to be judged', end, (end - t[0]) / 40)
+    if len(t) < 9 <= len(whole[0]) and not smooth:      # it grows so fast that all before the last few periods looks still
+        got, why = _growth(whole[0][-9:], whole[1][-9:], whole)
+        if len(got) == 1:
+            return told(got, why)
     if len(t) < 9:
         return told(ANY, f'has moved for only {len(t) - 1} {"steps" if smooth else "periods"}', t[-1] + 12 * (t[-1] - t[-2]))
     now, ends = x[-1], turns(t, x, max(1e-4 * span, 1e-7 * top), smooth)
@@ -6780,17 +6785,18 @@ def shape(t, x, smooth=True, stopped=False, coarse=True):
 
     # at rest, or as good as
     calm = _to_come(*tail, span) if len(tail[0]) > 8 else None
-    left, rest = (abs(calm[0]), now + calm[0]) if calm else (math.inf, now)
+    left, rest, unsure = (abs(calm[0]), now + calm[0], 0.3) if calm else (math.inf, now, 1)       # unsure: how far rest can be out, as a share of left
     if left > CLOSE * span and len(swings) > 1 and moved <= 1.05 * sizes[-1]:
-        keep = max(b / a for a, b in list(zip(sizes, sizes[1:]))[-2:])
+        known = swings if len(swings) == 2 and sizes[0] < sizes[1] else sizes         # it can start just before a turn
+        keep = max(b / a for a, b in list(zip(known, known[1:]))[-2:])
         if keep < 1 - EVEN and keep * sizes[-1] <= CLOSE * span:
-            left, rest = keep * sizes[-1], marks[-1][1] + (marks[-2][1] - marks[-1][1]) * keep / (1 + keep)
+            left, rest, unsure = keep * sizes[-1], marks[-1][1] + (marks[-2][1] - marks[-1][1]) * keep / (1 + keep), 1
     creeps = left > CLOSE * span and calm and len(swings) > 2 and swings[-3] > swings[-2] > swings[-1] and abs(rest - marks[-1][1]) <= max(swings[-3:])     # to rest, inside its last swings
     if left <= CLOSE * span or creeps:
         def way(at):
             sides = [1 if v > at else -1 for _, v in marks if abs(v - at) > PAST * span]
             return WAYS[min(sum(a != b for a, b in zip(sides, sides[1:])), 2)]
-        ways = {way(rest + k * (1 if creeps else 0.3) * left) for k in (-1, 0, 1)}
+        ways = {way(rest + k * (1 if creeps else unsure) * left) for k in (-1, 0, 1)}
         there = max((u for u, v in zip(t, x) if abs(v - rest) > CLOSE * span), default=t[0])
         fine = (there - t[0]) / 80 if smooth and coarse and there - t[0] < 40 * (t[2] - t[1]) else None
         how = ('without passing it', 'after passing it once', 'after passing it more than once')[WAYS.index(*ways)] if len(ways) == 1 else 'but how it gets there cannot be told yet'
@@ -6803,7 +6809,7 @@ def shape(t, x, smooth=True, stopped=False, coarse=True):
         middle = [((a + c) / 2, (b + d) / 2) for (a, b), (c, d) in zip(ends, ends[1:])]
         if abs(middle[-1][1] - middle[-count][1]) > max(swings[-count:]) and abs(middle[-1][1] - middle[0][1]) > 2 * max(swings):
             got, why = _growth(*zip(*middle), whole)
-            return told(got & {'steady growth', 'runs away'} or got, f'{why}, with swings round that', end + 4 * gap)
+            return told(got, f'{why}, with swings round that', end + 4 * gap)
     if not ends or moved > 3 * max(sizes[-4:]) or len(ends) > 1 and end - ends[-1][0] > 3 * gap:
         got, why = _growth(*tail, whole)
         before = [v for _, v in marks]
@@ -6836,8 +6842,8 @@ def shape(t, x, smooth=True, stopped=False, coarse=True):
             return told({name}, f'{many}each about {abs(each):.1%} {word} than the one before')
     if max(map(abs, steps)) <= 0.05:
         return told({'steady swings', 'growing swings' if change > 0 else 'shrinking swings'}, f'{many}still change a little', end + 6 * gap)
-    if len(swings) < 12:
-        return told(turning, f'makes {len(swings)} swings of uneven size', end + (13 - len(swings)) * gap)
+    if len(swings) < 20:
+        return told(turning, f'makes {len(swings)} swings of uneven size', end + (21 - len(swings)) * gap)
     middle = (t[0] + end) / 2
     one, two = (max(v) - min(v) for v in ([v for u, v in zip(t, x) if u <= middle], [v for u, v in zip(t, x) if u >= middle]))
     if two > 2 * one or two < one / 2:
@@ -8380,7 +8386,7 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
         if found['net_worth']:
             print('opening net worth: ' + ', '.join(f'{n} {v:.6g}' for n, v in found['net_worth'].items()))
         for x in found['expect']:
-            if 'verdict' in x:
+            if 'evidence' in x:
                 print(f"{ {True: 'holds ', False: 'FAILS ', None: 'NOT TESTED'}[x['holds']]} {x['scenario'] + ': ' if x['scenario'] else ''}{x['what']} is {x['value']}, wanted {x['wanted']}"
                       + (f"  ({x['says']})" if x['says'] else '') + f"\n         {x['evidence']}")
                 continue

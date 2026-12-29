@@ -42,7 +42,7 @@ report = mky.verify(spec)                            # checks it, runs every sce
 for problem in report['errors'] + report['warnings']:
     print(problem)
 for x in report['expect']:
-    print('holds' if x['holds'] else 'FAILS', x['what'], x['value'], x['wanted'], x['says'], x.get('error', ''))
+    print({True: 'holds', False: 'FAILS', None: 'NOT TESTED'}[x['holds']], x['what'], x['value'], x['wanted'], x['says'], x.get('error', ''))
 
 if report['ok']:
     Path('model.mky').write_text(mky.build(spec), encoding='utf-8')       # build returns the whole file as text
@@ -50,7 +50,9 @@ if report['ok']:
 ```
 
 **`verify` does not raise an error when the model is wrong.** It puts the reasons in `report['errors']`, so always
-look. Books that do not balance are among them. `ok` is true when there are no errors and every expectation holds; there can still be warnings, so read those too.
+look. Books that do not balance are among them. `ok` is true when there are no errors and no expectation fails; there can still be warnings, so read those too.
+**`ok` can be true for a claim about behavior that was never tested,** because the run was too short to tell. `report['untested']` lists those. It must be empty
+before you say that the model shows what it claims.
 All other functions raise `mky.MkyError`, whose text gives every reason.
 
 `mky.py` is one file, needs only the Python standard library, and never touches
@@ -69,7 +71,7 @@ Section 17 lists every command. Each does the same as the function of that name,
 | Call | Returns | Section |
 |---|---|---|
 | `check(spec)` | A list of warnings. Quicker than `verify`, because it runs nothing | 15 |
-| `verify(spec)` | `{errors, warnings, net_worth, expect, ok}`, described below | 3 |
+| `verify(spec)` | `{errors, warnings, net_worth, expect, untested, ok}`, described below | 3 |
 | `build(spec, chains=None)` | The `.mky`, as text | 8 |
 | `read(mky_text)` | A spec | 1 |
 | `edit(mky_text, spec)` | The changed `.mky`, as text | 1 |
@@ -98,8 +100,9 @@ What `verify` returns:
 | `errors` | Why the model cannot be compiled or run, and every table whose rows or opening balances do not balance, one text each. If it does not compile, the other keys stay empty |
 | `warnings` | What looks wrong, one text each |
 | `net_worth` | The opening net worth it worked out, as `{E_B: 5.0}` |
-| `expect` | One dict per expectation: `says`, `scenario`, `what` was measured, its `value`, what was `wanted`, and whether it `holds`. If the run failed, `error` says why, `value` is `nan` and `wanted` is `a result`. `worst` names the variable that moved most under `steady` |
-| `ok` | True if there are no errors and every expectation holds |
+| `expect` | One dict per expectation: `says`, `scenario`, `what` was measured, its `value`, what was `wanted`, and whether it `holds`. `verdict` says the same in words: `supported`, `contradicted`, `too short to tell` or `no result`. If the run failed, `error` says why, `value` is `nan` and `wanted` is `a result`. `worst` names the variable that moved most under `steady`. For `behavior`, `value` is the shape found, `holds` is `None` if the run is too short to tell, `run_to` is then the time to run to, `evidence` gives the numbers behind the verdict, `worst` names the variable it is about, and `stopped` is true if the run ended because something grew without limit |
+| `untested` | One text for each expectation that the run is too short to test, with how long to run. They are among the `warnings` too |
+| `ok` | True if there are no errors and no expectation fails. Those in `untested` do not make it false |
 
 ### Changing an existing .mky
 
@@ -488,6 +491,7 @@ expect:
   - {scenario: credit crunch, measure: min Y, between: [93, 95], says: Output falls about 6%}
   - {scenario: credit crunch, measure: last Y, minus: baseline, above: -1, says: Output comes back}
   - {measure: change debt_ratio, set: {hike: 0.05}, until: 40, below: 0, says: A larger hike cuts debt}
+  - {scenario: credit crunch, behavior: {Y: settles}, says: "Output comes to rest again, with no lasting cycle"}
 ```
 
 `mky.verify(spec)` runs them, and `python mky.py verify model.yml` prints them and fails if one does not hold:
@@ -503,6 +507,8 @@ FAILS  credit crunch: min Y is 96.1, wanted between 93 and 95  (Output falls abo
 | `above`, `below`, `between` | What it must be. Use one |
 | `minus` | A scenario whose value of the same measure is taken off: `max Y, minus: boom` is how much higher or lower the peak is than in the boom. `set` applies to both runs, unless both are the same scenario: then the difference is what the settings do |
 | `steady` | In place of `measure`: variables that must stay where they open |
+| `behavior` | In place of `measure`: variables and the shape each of them takes, described below |
+| `from` | With `behavior`: the time to judge from, a number or a parameter |
 | `within` | With `steady`: the largest move allowed, as a share of the opening value; 0.001 if left out |
 | `scenario`, `set`, `until` | The run to look at: a scenario, settings to change and a stop time. The first scenario and the model's own `tmax` if left out |
 | `says` | The claim in words. Write the one your description or `start_here` makes |
@@ -514,6 +520,47 @@ FAILS  credit crunch: min Y is 96.1, wanted between 93 and 95  (Output falls abo
 - `verify` also runs every scenario and warns about each account that opens at 0 or more and falls below it, such as
   deposits that run out.
 - `build` and `check` read `expect` for mistakes but do not run it. It is not stored in the `.mky`.
+
+### How a variable behaves
+
+`behavior` says what a variable does in the long run, such as `behavior: {emp: growing swings}`. A loop that is drawn need not
+make a cycle. If you say that it does, claim it here.
+
+| Ends up | Shape | What the path shows |
+|---|---|---|
+| At rest | `settles` | Any of the three below, or no movement at all |
+| | `settles straight` | Comes to rest without passing its resting place |
+| | `overshoots` | Passes it once, then comes back to it |
+| | `shrinking swings` | Passes it more than once, or each swing is smaller than the last |
+| Within limits, never at rest | `steady swings` | Swings of the same size, or a pattern that repeats |
+| | `irregular` | At least 20 swings of uneven size, with no pattern that repeats |
+| Beyond every limit | `steady growth` | Rises or falls at an even speed or by an even percentage, maybe with swings round that |
+| | `runs away` | Its rate of growth rises as it grows, or the run stops because it grows without limit |
+| | `growing swings` | Each swing is larger than the last |
+
+There are three verdicts, and `verify` prints the numbers behind each:
+
+```
+holds   behavior of emp is growing swings, wanted growing swings  (Each round of the cycle is larger than the last)
+         emp makes 9 swings, the last 5 each about 14.1% larger than the one before
+FAILS   behavior of emp is growing swings, wanted settles
+         emp makes 9 swings, the last 5 each about 14.1% larger than the one before
+NOT TESTED behavior of emp is too short to tell, wanted growing swings
+         too short to tell: by t = 15, emp has turned only twice. Run to about t = 31: write until: 31 in this entry
+```
+
+- **`NOT TESTED` is not a pass.** The claim does not fail, so `ok` can be true, but nothing has been shown. Give the entry the `until` it names, and
+  run `verify` again. It can ask for more than once.
+- **Say which variable.** In an economy that grows, output has `steady growth` while the debt ratio `settles`. Claim the ratio if the
+  argument is about the ratio.
+- A path is judged from the start of the run. With a scenario, it is judged from when the scenario ends, or from when it starts if it does not end
+  during the run. `from` sets another time, which helps if the path changes character late.
+- **A growth rate that stays the same is `steady growth`,** however high. `runs away` needs a rate that rises.
+- `runs away` holds if the run stops because that variable grew without limit. `verify` then gives the stop as a warning and not as an error.
+- A path that swings wider and wider until it blows up counts as both `growing swings` and `runs away`.
+- A change of less than 1% of the whole movement is not a swing, and what is still to come may be 5% of it when a path counts as at rest.
+- A verdict is about the run it saw. A path can look settled and break away later, so also try the claim at two or three times the length.
+- A discrete model with cycles of three or four periods needs many of them, because its true peaks fall between two periods.
 
 ### Trying to break what you expect
 
@@ -530,9 +577,10 @@ It returns one dict per expectation:
 | Key | Holds |
 |---|---|
 | `number`, `says`, `scenario`, `what`, `wanted` | Which expectation it is, counted from 1 in the order of `expect`, and what it asks for |
-| `held`, `broken`, `unsolved` | How many cases went each way. `unsolved` cases had no solution or no value, and count for neither side |
+| `held`, `broken`, `untested`, `unsolved` | How many cases went each way. `untested` cases were too short to tell a behavior, and `unsolved` ones had no solution or no value. Both count for neither side |
 | `closest` | The broken case closest to the model's own values, or `None` |
 | `separates` | `{setting: {apart, broken, held}}`, the setting that best tells broken cases from the others first. `apart` is 1 if a single limit on it separates them completely and near 0 if it makes no difference. `broken` and `held` give the lowest, middle and highest value in each group. Empty unless there are both |
+| `tips` | `{setting: {held, broken}}`: two values close together, one where the expectation holds and one where it breaks, with everything else at the model's own values. It is worked out for the three settings that separate best. A setting that does not tip it alone is left out. Empty unless some cases held and some broke |
 | `cases` | Every case: its `settings`, then its `value` and whether it `holds`, or an `error` |
 
 - **Choose which to test** with `only=[2, 5]`. An expectation of a `steady` baseline, or of an exact number, breaks as soon as the settings
@@ -541,6 +589,10 @@ It returns one dict per expectation:
   varied as `name_base`.
 - `set={'rule': 1}` keeps another setting fixed. To compare versions of a model behind a `Switch`, run `stress` once for each.
 - `until` applies to expectations that give none of their own.
+- **To find where one behavior turns into another,** claim one of the two shapes and vary the settings that could decide it. `tips` then gives
+  the value that divides them. To find it, paths that are too short to tell are run for longer; the random cases are not, so
+  give a longer `until` if many are `untested`.
+- Near a tipping point everything is slow, so those cases are the ones most often too short to tell.
 - With few broken or few held cases, a setting can look `apart` by chance. Draw more cases, or use another `seed`, before relying on it.
 - It runs the model once per case for each scenario and set of settings the expectations use, so 300 cases can take minutes. Start with 50.
 
@@ -1738,6 +1790,7 @@ expect:
   - {scenario: rate rise, measure: last Y, minus: baseline, below: -2, says: A lasting rate rise lowers output for good}
   - {scenario: credit crunch, measure: min Y, between: [93, 95], says: Output falls about 6% while the crunch lasts}
   - {scenario: credit crunch, measure: last Y, minus: baseline, between: [-1, 1], says: Output recovers after the crunch}
+  - {scenario: credit crunch, behavior: {Y: settles}, says: "Output comes to rest again, with no lasting cycle"}
   - {scenario: crunch with rate cuts, measure: min Y, minus: credit crunch, above: 1, says: Rate cuts soften the crunch}
 
 minsky_plots:
@@ -1869,6 +1922,10 @@ compile again: some mistakes, such as an algebraic loop, can only be looked for 
 | `changes the net worth of X ... no equity_column` | Give that table an `equity_column`, or use `for` if the payer gets something it keeps. |
 | `changes nothing` | `for` names the account the payment goes through. |
 | `expect, ...` | An expectation names something that does not exist, or lacks one of `above`, `below` and `between`. See section 3. |
+| `write one of measure, ... steady, ... and behavior` | One entry tests one kind of thing. Split it. |
+| `is not a shape` | `behavior` takes the names listed in section 3, spelled exactly so. |
+| `was NOT TESTED` | The run is too short to show that behavior. Put the `until` it names in the entry. Until then nothing supports the claim. |
+| `the solution cannot be followed past about t = N` | The run stopped. The message names the variable that ran away first, the loop that drives it, and settings close to yours for which the run gets to its end. See section 17. |
 | `expectations do not hold` | The model compiles but does not show what you said it would. Find out why before changing either. |
 | `is a column of Godley table ..., so it must be a state variable` | A column is also an equation or parameter. Move it to `state_variables`. |
 | `closes a loop` | The chains form a circle. Leave one link out. |
@@ -1918,6 +1975,7 @@ Warnings do not stop it, but each one means something is probably wrong:
 | `units: ... is in A, but ... is in B` | Two things are added, compared or set equal that cannot be. Correct the formula, or the `unit` if that is wrong. See section 3. |
 | `units: parameter ... works out in 1/$` | It multiplies an amount of money where a ratio is meant. If it is meant, give the parameter that unit. |
 | `parameter ... is not used by anything` | A forgotten term in a formula, or a parameter to delete. |
+| `the run stops, as expectation N says it does` | You claimed `runs away`, and it does, so the run cannot reach its end. Shorten `tmax` if the plots should be filled in. |
 | `... falls below 0 at t = N` | Deposits, loans or another account ran out in that scenario. Usually something keeps spending what it does not have. |
 | `chain ... left out, because ...` | That link is impossible for the reason given. Everything else is still joined. |
 | `... is the end of a text cut off at a comma` | Put the whole text in quotes. See section 5. |
@@ -2069,17 +2127,27 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
   times if no stock depends on it. Minsky shows some of these as infinite. If a stock does
   depend on it, the run stops and names it.
 - `the solution cannot be followed past about t = N` means that something grows
-  without limit there. That is often a true property of the model. Check for a
-  division by something that reaches 0, then look at the path up to N.
+  without limit there:
+
+  ```
+  the solution cannot be followed past about t = 28.04: b_Y grows without limit, because Y, which it is divided by, goes to 0.
+  It is on the loop 'The doom loop through banks': b_Y -> r_B -> Cap -> r_L -> Y_d -> Y -> b_Y. It gets to t = 40 with
+  tax at 0.407 instead of 0.4, or G_n at 36.3 instead of 37, or r_n at 0.024 instead of 0.03
+  ```
+
+  That is often a true property of the model. If it is the point, claim it with `behavior: {b_Y: runs away}`. If not, ask first
+  whether the loop lacks something that would stop it in life, and only then change a setting. The settings named are the
+  smallest changes found, one at a time, that get the run to its end. They do not make the model settle: a run can end just
+  before it would have blown up. In `sweep` and `stress` the message leaves them out, because looking for them takes a few seconds.
 
 ## 18. Before you finish
 
 `python mky.py verify model.yml`, or `mky.verify(spec)`, checks names, books, opening balances, units and unused parameters, runs
-every scenario and tests what you expect. It should end with no errors, no warnings and every expectation holding. What is left
+every scenario and tests what you expect. It should end with no errors, no warnings, nothing under `untested` and every expectation holding. What is left
 is what only you can judge:
 
 1. `expect` says that the baseline is steady and states every result that the description, the scenarios and
-   `start_here` promise.
+   `start_here` promise. If they speak of a cycle, a crisis or a recovery, a `behavior` says so, and it was tested.
 2. `mky.stress` has tried to break the claims the argument rests on, over ranges you find believable. If some cases break one, the
    description says under what condition it holds.
 3. The results make economic sense, not only the ones you expected. Look at the paths.
