@@ -1200,7 +1200,7 @@ the equations that are neither on nor beside a drawn loop, as `{name: why}`. Fro
 `python mky.py loops model.yml` prints both.
 
 `mky.loops(spec, strength=True)` also weighs the drawn loops, in continuous time only, and `canvas: {loop_strength: true}` writes the outcome
-beside each. Both judge a loop by the variable of the first expectation, or by a result you name, such as `'swing Y'`. It needs continuous time and judges the
+beside each. Both judge a loop by the variable of the first expectation, or by a result you name, such as `'swing Y'`. It judges the
 first scenario. With thousands of loops it takes half a minute or more, and its answer is less reliable.
 
 **Put as much of the model on loops as is true of it:**
