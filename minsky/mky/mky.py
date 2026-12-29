@@ -2200,6 +2200,7 @@ class Lowering:
         self.clock = identifier('clock', self.names)
         self.sections = {'Data': [], 'Estimation': [], 'Timing': [], 'Solver': []}
         self.out, self.solved, self.fits = {}, [], {}
+        self.moved = {b for d in wanted.values() if isinstance(d, dict) and (d.get('forget') or d.get('window')) for b in d.get('x') or {}}
         self.load(data, names)
         self.estimate(wanted)
         self.tables()
@@ -2365,17 +2366,136 @@ class Lowering:
                 raise MkyError(f'{where}: {missing[1]} has no value in {missing[0]}')
             if j - i + 1 <= len(xs):
                 raise MkyError(f'{where}: {j - i + 1} periods are too few for {len(xs)} coefficients')
-            self.check_independent(where, {b: seen[b][i:j + 1] for b in slopes}, xs)
+            moving = self.moves(where, d, len(xs), i, j)
+            if moving:
+                i = self.start - moving['window'] if moving['window'] else i
+            self.check_independent(where, {b: seen[b][i:self.start if moving else j + 1] for b in slopes}, xs)
             try:
                 whole = {b: self.history(a) for b, a in columns_.items()}
             except MkyError as problem:
                 raise MkyError(f'{where}: {problem}') from None
             lost = max(k for _, k in whole.values())
             self.fits[e] = {'x': xs, 'const': c, 'slopes': slopes, 'whole': whole, 'last': full[-1]}
-            self.least_squares(e, self.fits[e], lost, i, j)
+            if moving:
+                self.fits[e].update(moving, y=y)
+                self.open_moving(e, self.fits[e], {**seen, c: [1.0] * len(self.labels)}, range(i, self.start))
+            else:
+                self.least_squares(e, self.fits[e], lost, i, j)
         if self.fits:
             self.params.setdefault('use_residuals', {'default': 0, 'range': [0, 1],
                                    'description': '1 adds the estimated residuals back, so the model reproduces history'})
+
+    def moves(self, where, d, count, i, j):
+        """How an estimate is made again every period, or None when it is made once."""
+        given = [k for k in ('forget', 'window') if d.get(k) is not None]
+        if not given:
+            if d.get('after') is not None:
+                raise MkyError(f'{where}: after needs forget or window, which make the coefficients move')
+            return None
+        if len(given) == 2:
+            raise MkyError(f'{where} takes forget or window, not both')
+        if not self.discrete:
+            raise MkyError(f'{where}: {given[0]} needs type: discrete')
+        forget, window = d.get('forget', 1), d.get('window')
+        if not _is_number(forget) or not 0 < float(forget) <= 1:
+            raise MkyError(f'{where}: forget is the weight kept from one period to the next, above 0 and at most 1')
+        if window is not None and (not isinstance(window, int) or window <= count):
+            raise MkyError(f'{where}: window is a whole number of periods, more than its {count} coefficients')
+        if d.get('after') not in (None, 'hold', 'model'):
+            raise MkyError(f'{where}: after is hold or model')
+        need = window or count + 1
+        if self.start - i < need:
+            raise MkyError(f'{where}: {max(0, self.start - i)} periods of data come before {self.labels[self.start]}, and the first estimate needs {need}; start the sample later')
+        if j < self.start:
+            raise MkyError(f'{where}: to is before {self.labels[self.start]}, the first period simulated, so nothing would move')
+        own = d.get('after') == 'model'
+        if own and window and self.end - j > window:
+            raise MkyError(f'{where}: with after: model, a window of {window} can run {window} periods past the data; use forget')
+        return {'forget': float(forget), 'window': window, 'own': own, 'to': j}
+
+    def cross(self, e, b, q):
+        """The stock that holds one cell of P, the inverse of the regressors' cross products."""
+        return V(f'{e}_P_{b}_{q}' if f'{e}_P_{b}_{q}' in self.states else f'{e}_P_{q}_{b}')
+
+    def open_moving(self, e, fit, seen, sample):
+        """The estimate on the data before the first period simulated, in exact fractions, as opening values of stocks."""
+        xs, k = list(fit['x']), len(fit['x'])
+        w = {t: Fraction(fit['forget'] ** (sample[-1] - t)) for t in sample}
+        z = {b: {t: Fraction(seen[b][t]) for t in sample} for b in (*xs, 'y')}
+        dot = lambda p, q: sum(w[t] * z[p][t] * z[q][t] for t in sample)
+        rows = [[*(dot(p, q) for q in xs), *(Fraction(p == q) for q in xs)] for p in xs]
+        for r in range(k):
+            rows[r] = [v / rows[r][r] for v in rows[r]]
+            rows = [row if i == r else [v - row[r] * u for v, u in zip(row, rows[r])] for i, row in enumerate(rows)]
+        xy = [dot(p, 'y') for p in xs]
+        found = [sum(p * v for p, v in zip(row[k:], xy)) for row in rows]
+
+        def stock(name, value_, tip=''):
+            self.free(name)
+            self.states[name] = {'initial': float(value_), 'description': f'{e}: {tip}'}
+            self.sections['Estimation'].append(name)
+        for b, v in zip(xs, found):
+            stock(b, v, f'coefficient on {show(fit["x"][b])}, from data up to the period before')
+        for i, p in enumerate(xs):
+            for q, v in list(zip(xs, rows[i][k:]))[i:]:
+                stock(f'{e}_P_{p}_{q}', v, 'inverse of the cross products of the regressors')
+        stock(e + '_ssr', dot('y', 'y') - sum(b * v for b, v in zip(found, xy)), 'sum of squared residuals')
+        if fit['window'] is None:
+            stock(e + '_n', sum(w.values()), 'observations, each counted by its weight')
+
+    def move(self, e, rates):
+        """
+        Recursive least squares: P x is how far each coefficient moves per unit of surprise. With a window, the
+        period that leaves it is taken out in the same step. Coefficients in force come from the period before,
+        so they never depend on the period they are used in.
+        """
+        fit, xs = self.fits[e], list(self.fits[e]['x'])
+        put = lambda name, a, tip='': self.put(name, a, 'Estimation', tip and f'{e}: {tip}')
+        f, window, one = N(fit['forget']), fit['window'], {fit['const']: N(1)}
+        dot = lambda u, v: [times((u[b], v[b])) for b in xs]
+        P = lambda b: {q: self.cross(e, b, q) for q in xs}
+        in_data, B = comparison('<=', self.now(), N(fit['to'] - self.start + 1e-6)), {b: V(b) for b in xs}
+        z = {**self.current(e), **one}
+        if fit['own']:
+            own = {b: self.clean(a) for b, a in {'y': fit['y'], **{b: fit['x'][b] for b in fit['slopes']}}.items()}
+            z.update({b: put(f'{e}_{b}_seen', ('if', ((in_data, z[b]),), a), f'{b} in the data, then in the model') for b, a in own.items()})
+            miss = put(e + '_surprise', total((z['y'],), tuple(dot(B, z))), 'what the coefficients in force did not foresee')
+        else:
+            miss = self.residual(e)
+        g = {b: put(f'{e}_{b}_gain', plus(dot(P(b), z)), f'pull of a surprise on {b}') for b in xs}
+        h = put(e + '_h', plus((f, *dot(z, g))), 'how unusual the period is')
+        change = {b: [ratio((g[b], miss), (h,))] for b in xs}
+        less = {(p, q): (ratio((g[p], g[q]), (h,)),) for i, p in enumerate(xs) for q in xs[i:]}
+        more, ssr = dict.fromkeys(less, ()), [ratio((f, miss, miss), (h,))]
+        out = []
+        if window:
+            old = {**{b: self.look(f'{e}_{b}_old', a, k, f'{b} of {e} in the period that leaves the window', back=window)
+                      for b, (a, k) in fit['whole'].items()}, **one}
+            link = put(e + '_link', ratio((plus(dot(g, old)),), (h,)))
+            back = {b: put(f'{e}_{b}_back', total(tuple(dot(P(b), old)), (ratio((g[b], link), ()),)), f'pull of the leaving period on {b}') for b in xs}
+            left = put(e + '_left', total((N(1),), tuple(dot(old, back))))
+            gone = put(e + '_gone', total((old['y'],), (*dot(B, old), ratio((link, miss), ()))), 'residual of the leaving period')
+            change = {b: (change[b], [ratio((back[b], gone), (left,))]) for b in xs}
+            more = {(p, q): (ratio((back[p], back[q]), (left,)),) for p, q in less}
+            out = [ratio((gone, gone), (left,))]
+        else:
+            change = {b: (v, []) for b, v in change.items()}
+        fade = lambda name: [ratio((N(1 - fit['forget']), V(name)), ())] if fit['forget'] != 1 else []
+        flows = {b: plus(*v) for b, v in change.items()}
+        for p, q in less:
+            cell = self.cross(e, p, q)
+            flows[cell[1]] = ratio((plus((*fade(cell[1]), *more[p, q]), less[p, q]),), (f,)) if fit['forget'] != 1 else plus(more[p, q], less[p, q])
+        flows[e + '_ssr'] = plus(ssr, (*fade(e + '_ssr'), *out))
+        if not window:
+            flows[e + '_n'] = plus((N(1),), fade(e + '_n'))
+        if not fit['own'] and fit['to'] < self.end:
+            on = put(e + '_on', ('if', ((in_data, N(1)),), N(0)), '1 while there are data to estimate on; after that the coefficients hold')
+            flows = {n: ratio((on, a), ()) for n, a in flows.items()}
+        rates.update(flows)
+        spare = total((N(window) if window else V(e + '_n'),), (N(len(xs)),))
+        s2 = put(e + '_s2', ratio((V(e + '_ssr'),), (spare,)), 'residual variance')
+        for b in xs:
+            put(b + '_se', F('sqrt', ratio((s2, self.cross(e, b, b)), ())), f'standard error of {b}')
 
     def check_independent(self, where, columns_, xs):
         rest = {b: [v - sum(x) / len(x) for v in x] for b, x in columns_.items()}
@@ -2465,21 +2585,31 @@ class Lowering:
             return ('time',)
         return plus((times((self.now(),), (N(self.freq),)), N(self.t0)), (N(back / self.freq),))
 
-    def look(self, name, series, lost, tip, hold=None):
-        """A series in the current period; one that lost its first periods starts that much later. hold is the last period to read."""
+    def look(self, name, series, lost, tip, hold=None, back=0):
+        """A series in the current period, or back periods before; one that lost its first periods starts that much later. hold is the last period to read."""
         if name not in self.out:
             now = self.now() if hold is None else F('min', self.now(), N(hold - self.start))
-            self.put(name, F('gather', series, plus((now, N(max(0, self.start - lost))), (N(max(0, lost - self.start)),))), 'Data', tip)
+            self.put(name, F('gather', series, plus((now, N(max(0, self.start - lost - back))), (N(max(0, lost + back - self.start)),))), 'Data', tip)
         return V(name)
+
+    def current(self, e):
+        fit = self.fits[e]
+        return {b: self.look(f'{e}_{b}_now', a, k, f'{b} of {e} in the data', fit['last']) for b, (a, k) in fit['whole'].items()}
+
+    def residual(self, e):
+        fit = self.fits[e]
+        if e + '_residual' not in self.out:
+            now = self.current(e)
+            self.put(e + '_residual', total((now['y'],), (V(fit['const']), *(ratio((V(b), now[b]), ()) for b in fit['slopes']))),
+                     'Data', f'Residual of {e} in the current period; after the data end, the last one')
+        return V(e + '_residual')
 
     def fitted(self, e):
         if e not in self.fits:
             raise MkyError(f'fitted({e}): there is no estimate called {e}')
         fit = self.fits[e]
-        if e + '_residual' not in self.out:
-            now = {b: self.look(f'{e}_{b}_now', a, k, f'{b} of {e} in the data', fit['last']) for b, (a, k) in fit['whole'].items()}
-            residual = self.put(e + '_residual', total((now['y'],), (V(fit['const']), *(ratio((V(b), now[b]), ()) for b in fit['slopes']))),
-                                'Data', f'Residual of {e} in the current period; after the data end, the last one')
+        if e + '_add' not in self.out:
+            residual = self.residual(e)
             # Minsky's switch passes on a missing value even from the side it does not choose, hence hold above
             within = F('and_', comparison('>', V('use_residuals'), N(0.5)), comparison('<=', self.now(), N(fit['last'] - self.start + 1e-6)))
             self.put(e + '_add', ('if', ((within, residual),), N(0)), 'Data',
@@ -2506,6 +2636,8 @@ class Lowering:
                 return V(n)
             if k and not self.discrete:
                 raise MkyError(f'{n}(-{k}) is a lag; set type: discrete to use lags')
+            if n in self.moved and not k:
+                return V(n)                                             # a coefficient in force, not its closing value
             if n in self.states:
                 return self.lag(n, k) if k else V(self.closing(n)) if self.discrete else None
             if k and n not in self.eqs and n not in self.out:
@@ -2524,7 +2656,7 @@ class Lowering:
         return n + '_end'
 
     def lag(self, n, k):
-        if k == 1 and n in self.states:
+        if k == 1 and n in self.states and n not in self.moved:
             return V(n)                                                 # Minsky shows a stock's opening balance
         if k == 1 and n in self.closed:
             return V(self.closed[n])
@@ -2547,6 +2679,9 @@ class Lowering:
                     with bad:
                         f['entries'][c] = self.cleaned(f"Godley table {t['name']}, {f.get('label') or 'a flow'}", a)
         bad.stop()
+        for e, fit in self.fits.items():
+            if 'forget' in fit:
+                self.move(e, rates)
         while self.closed.keys() - body.keys():                         # a closing balance may need further ones
             for name in [n for n in self.closed if n not in body]:
                 self.free(name)
@@ -2740,6 +2875,8 @@ class Lowering:
                  'Estimation': 'Least squares, worked out from the stored series when the model starts.',
                  'Timing': 'Values from earlier periods, closing balances and the clock.',
                  'Solver': 'Finds the values that satisfy equations which depend on each other in the same period.'}
+        if self.moved:
+            notes['Estimation'] = 'Least squares. ' + ', '.join(e for e, f in self.fits.items() if 'forget' in f) + ' again every period, by adding the new period to the last estimate; any others once, when the model starts.'
         made = [{'title': k, 'note': notes[k], 'equations': v} for k, v in self.sections.items() if v]
         if made:
             canvas_ = dict(self.spec.get('canvas') or {})
@@ -2892,7 +3029,7 @@ KEYS = {k: {*v.split()} for k, v in {
     'equations': _DOC + ' formula initial',
     'data': 'file series',
     'sample': 'start end frequency',
-    'estimate': 'y x from to',
+    'estimate': 'y x from to forget window after',
     'derivatives': 'state_for formula',
     'data_sources': 'name target ' + _DOC,
     'payment': 'label from to amount using for changes',
@@ -6182,10 +6319,15 @@ def compare(spec, scenarios=None, set=None, until=None, every=None, files=None, 
 def estimates(spec, files=None):
     """
     Every estimate in a model: {name: {observations, R2, DW, coefficients: {name: {value, se, t}}}}, worked out
-    without Minsky by the same formulas that go into the .mky.
+    without Minsky by the same formulas that go into the .mky. One that moves is given as it stands in the last period, without R2 and DW.
     """
     r = Runner(spec, files)
     env = r._fill(r.opening({}), r.constant)
+    if any('forget' in fit for fit in r.m.fits.values()):
+        last = {n: v[-1] for n, v in r.run().items()}
+        for e, fit in r.m.fits.items():
+            if 'forget' in fit:
+                env.update({**last, e + '_n': fit['window'] or last[e + '_n'], e + '_R2': math.nan, e + '_DW': math.nan}, **{b + '_t': last[b] / last[b + '_se'] for b in fit['x']})
     return {e: {'observations': int(env[e + '_n']), 'R2': env[e + '_R2'], 'DW': env[e + '_DW'],
                 'coefficients': {b: {'value': env[b], 'se': env[b + '_se'], 't': env[b + '_t']} for b in fit['x']}} for e, fit in r.m.fits.items()}
 
