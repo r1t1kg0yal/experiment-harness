@@ -4387,7 +4387,7 @@ def build(spec, files=None, chains=None):
     m = Model(spec, files)
     if m.canvas['loop_strength'] and m.loops:
         by = m.canvas['loop_strength']
-        m.roles = {frozenset(x['loop']): x['role'] for x in weigh(spec, files, None if by is True else by)['loops']}
+        m.roles = {frozenset(x['loop']): x['role'] for x in weigh(spec, files, None if by is True else by)['loops'] if x['role']}
     d = Drawer(m)
     placed, marks = canvas(d, m.connect(chains) if chains is not None else m.beside_loops())
     for block, x, y in placed:
@@ -4721,7 +4721,7 @@ def loops(spec, files=None, strength=False):
     if strength:
         got = weigh(spec, files, None if strength is True else strength)
         for k, (x, y) in enumerate(zip(out, got['loops'])):
-            x.update({key: y[key] for key in ('role', 'link', 'takes', 'faster', 'longer')}, share=float(statistics.fmean(v for v in y['share'] if v == v)),
+            x.update({key: y[key] for key in ('role', 'link', 'takes', 'nudge', 'faster', 'longer')}, share=float(statistics.fmean(v for v in y['share'] if v == v)),
                      leads=[(a, b) for a, b, j in got['lead'] if j == k])
     return out
 
@@ -6484,14 +6484,17 @@ class Weigher:
         what, n = self.result.split(' ', 1)
         return max(run[n]) - min(run[n]) if what == 'swing' else measure(run, self.result)
 
-    def held(self, links, run, trend, keep=0.0):
-        """The model with only a share of each link kept: the rest of its input stays at its opening value, or on its trend."""
+    def held(self, links, run, trend, settings=None, until=None, keep=0.0, level=None):
+        """
+        A run with only a share of each link kept: the rest of its input stays at its opening value, or another level, or on its trend.
+        What is reported is worked out from the stocks by the model's own equations, since a held link would hide what happens.
+        """
         import copy
         r = copy.copy(self.r)
         r.m, r.rates = copy.copy(self.m), [*self.r.rates]
         r.m.eqs = dict(self.m.eqs)
         for a, b in links:
-            path = ('num', run[a][0])
+            path = ('num', (level or {}).get(a, run[a][0]))
             if trend.get(a):
                 path = ('prod', (path, ('fn', 'exp', (('prod', (('num', trend[a]), ('sum', (('time',),), (('num', run['t'][0]),))), ()),))), ())
             path = ('sum', (path, ('prod', (('num', keep), ('sum', (('var', a),), (path,))), ())), ()) if keep else path
@@ -6501,7 +6504,13 @@ class Weigher:
             else:
                 k = self.r.names.index(b)
                 r.rates[k] = substitute(r.rates[k], swap)
-        return r
+        out = r.run(settings, until)
+        still = {n: v[0] for n, v in out.items() if n in self.m.params or n in self.r.fixed}
+        for i, t in enumerate(out['t']):
+            e = self.r._fill({**still, **{n: out[n][i] for n in self.r.names}, None: t}, self.r.varying, self.r.idle)
+            for n in self.r.varying:
+                out[n][i] = e[n]
+        return out
 
     def moments(self, run):
         """At each time of a run: the effect along each link, how fast each stock moves, and how fast that changes."""
@@ -6607,9 +6616,9 @@ class Weigher:
         trend = self.trend(run, effects, speed)
         t, full = run['t'], self.size(run)
 
-        def without(links):
+        def without(links, keep=0.0):
             try:
-                cut = self.held(links, run, trend).run(settings, until)
+                cut = self.held(links, run, trend, settings, until, keep)
             except MkyError:                            # nothing holds the model back any more
                 return None, math.inf
             return cut, self.size(cut)
@@ -6628,6 +6637,7 @@ class Weigher:
             out['loops'].append({
                 'loop': loop, 'title': self.m.of_loop(loop, 'title') or ' -> '.join(loop), 'link': link, 'also': [self.every[j] for j in family if j != i],
                 'without': alone, 'takes': 1 - alone / full if full else math.nan,
+                'nudge': without([link], 1.1)[1] / full - 1 if full else math.nan,
                 'gain': gains[i], 'share': shares[family].sum(axis=0), 'own_share': shares[i], 'speed': speeds[i],
                 'mode': mode, 'own_mode': own[i], 'cut_run': path,
                 'faster': float(np.median(mode.real[on])) / 10, 'longer': float(np.median(-2 * math.pi * mode.imag[on] / w ** 2)) / 10 if swings else None})
@@ -6642,19 +6652,16 @@ class Weigher:
 
     def role(self, out, x):
         """What a loop does, in a sentence for the canvas."""
-        what, n = out['result'].split()[0], called(self.m, out['result'].split()[-1])
-        moves, less = ('moves', 'far') if what == 'swing' else ('ends', 'high')
-        left = x['without'] / out['value'] if out['value'] else math.nan
-        said = ('nothing holds the model back' if left == math.inf else f'{n} {moves} about as {less}' if abs(left - 1) < 0.05 else
-                f'{n} hardly moves' if left < 0.05 and what == 'swing' else f'{n} {moves} {1 - left:.0%} less' if 0 <= left < 1 else
-                f'{n} {moves} {left:.1f} times as {less}' if left > 1.5 else f'{n} {moves} {left - 1:.0%} more' if left > 1 else f'{n} turns the other way')
-        said, every = f'Cut it, and {said}.', out['loops']
+        what, n, more = out['result'].split()[0], called(self.m, out['result'].split()[-1]), x['nudge']
+        moves, up, down, as_ = ('moves', 'further', 'less', 'far') if what == 'swing' else ('ends', 'higher', 'lower', 'high')
+        said = '' if more != more else '10% stronger, and ' + ('nothing holds the model back' if more > 20 else f'{n} {moves} about as {as_}' if abs(more) < 0.02 else f'{n} {moves} {abs(more):.0%} {up if more > 0 else down}') + '. '
+        every = out['loops']
         if not out['swings']:
-            return said
+            return said.strip()
         does = ['makes each swing larger than the last'] * (x['faster'] == max(y['faster'] for y in every) and x['faster'] > 0.0005)
         does += ['sets how long a swing takes'] * (abs(x['longer']) == max(abs(y['longer']) for y in every))
         does += ['calms the swings'] * (x['faster'] < -0.0005)
-        return said + (f" It {' and '.join(does)}." if does else '')
+        return (said + (f"It {' and '.join(does)}." if does else '')).strip()
 
 
 def leads(t, shares, least=0.02):
@@ -6680,7 +6687,7 @@ def weigh(spec, files=None, result=None, set=None, until=None):
     """
     How much each drawn loop matters, by three measures. result is what the loops are weighed by, 'swing P' or any measure; without it, the
     swing of the variable in the first expectation. Cutting a loop gives without, the result when one link of it is held still, and takes,
-    the share of the result that goes with it. share is its part, at each time, of all that moves the model, together with the loops cut
+    the share of the result that goes with it. nudge is how much larger the result is with the loop 10% stronger. share is its part, at each time, of all that moves the model, together with the loops cut
     with it, and lead says which is largest when. mode is how the model's own growth (real part) and swings (imaginary part) at each time
     move for each unit of extra strength; faster is what a loop 10% stronger adds to growth a year, and longer what it adds to the time
     a swing takes.
