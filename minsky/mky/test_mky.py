@@ -605,6 +605,57 @@ simulation: {tmax: 20}
 """)
 
 
+class LoopStrength(unittest.TestCase):
+    """Loops whose weight is known by hand."""
+
+    @staticmethod
+    def weigh(params, stocks, equations, rates, loops, tmax, result):
+        return mky.weigh({'name': 'By hand', 'parameters': {n: {'default': v} for n, v in params.items()}, 'state_variables': {n: {'initial': v} for n, v in stocks.items()},
+                          'equations': {n: {'formula': f} for n, f in equations.items()}, 'derivatives': [{'state_for': n, 'formula': f} for n, f in rates.items()],
+                          'canvas': {'loops': loops}, 'simulation': {'t0': 0, 'tmax': tmax}}, result=result)
+
+    def test_growth_up_to_a_limit(self):
+        """S' = rS - cS^2 from 10 to a limit of 100: the lead passes at S = 50, at t = ln 9 / r."""
+        o = self.weigh({'r': 0.5, 'c': 0.005}, {'S': 10}, {'Birth': 'r * S', 'Death': 'c * S * S'}, {'S': 'Birth - Death'}, [['S', 'Birth'], ['S', 'Death']], 20, 'last S')
+        birth, death = o['loops']
+        self.assertEqual([k for *_, k in o['lead']], [0, 1])
+        self.assertAlmostEqual(o['lead'][0][1], math.log(9) / 0.5, delta=0.1)
+        self.assertAlmostEqual(death['without'] / (1 + 9 * math.exp(10)), 1, places=6)
+        for t, s, share, root, a, b in zip(o['t'], o['run']['S'], birth['share'], o['root'], birth['mode'], death['mode']):
+            self.assertAlmostEqual(share, 0.5 / (0.5 + 0.01 * s), places=6)
+            self.assertAlmostEqual(root, 0.5 - 0.01 * s, places=6)
+            self.assertAlmostEqual(a, 0.5, places=6)
+            self.assertAlmostEqual(b, -0.01 * s, places=6)
+
+    def test_a_swing_and_what_calms_it(self):
+        """x' = a(y - 1), y' = -b(x - 1) - d(y - 1): the long loop sets the length of a swing, the short one calms it."""
+        o = self.weigh({'a': 0.5, 'b': 0.32, 'd': 0.1}, {'x': 1.2, 'y': 1}, {'up': 'a * (y - 1)', 'down': 'b * (x - 1)', 'drag': 'd * (y - 1)'},
+                       {'x': 'up', 'y': '-down - drag'}, [['x', 'down', 'y', 'up'], ['y', 'drag']], 40, 'swing x')
+        w = math.sqrt(0.16 - 0.0025)
+        self.assertAlmostEqual(o['period'], 2 * math.pi / w, places=5)
+        self.assertAlmostEqual(o['growth'], -0.05, places=6)
+        long, short = (x['mode'][5] for x in o['loops'])
+        self.assertAlmostEqual(long, 0.08j / w, places=6)
+        self.assertAlmostEqual(short, -0.1 * complex(-0.05, w) / (2j * w), places=6)
+        self.assertAlmostEqual(2 * long + short, o['root'][5], places=6)        # all loops 1% faster make the model 1% faster
+
+    def test_two_that_compound(self):
+        """S' = pS + qS: with one flow held at its opening value the other still grows."""
+        o = self.weigh({'p': 0.05, 'q': 0.03}, {'S': 10}, {'F1': 'p * S', 'F2': 'q * S'}, {'S': 'F1 + F2'}, [['S', 'F1'], ['S', 'F2']], 20, 'last S')
+        alone = lambda held, live: 10 * math.exp(live * 20) + held * 10 * (math.exp(live * 20) - 1) / live
+        pair, = o['pairs']
+        for key, v in (('neither', 26), ('first', alone(0.03, 0.05)), ('second', alone(0.05, 0.03)), ('both', 10 * math.exp(1.6))):
+            self.assertAlmostEqual(pair[key], v, places=4)
+        self.assertGreater(pair['extra'], 0)
+
+    def test_only_on_request(self):
+        self.assertEqual({k for x in mky.loops(DOOM) for k in x}, {'loop', 'kind', 'drawn'})
+        plain, weighed = (mky.build({**DOOM, 'canvas': {**DOOM['canvas'], **more}}) for more in ({}, {'loop_strength': True}))
+        self.assertEqual(plain, mky.build(DOOM))
+        self.assertEqual([x.count('stronger,') for x in (plain, weighed)], [0, 3])
+        self.assertEqual([x['link'] for x in mky.loops(DOOM, strength='swing Y') if x['drawn']], [('Int', 'Def'), ('r_B', 'Cap'), ('G', 'Def')])
+
+
 class Switches(unittest.TestCase):
     """Conditions and switches mean the same in Minsky, in run and when read back."""
 

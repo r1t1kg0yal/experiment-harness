@@ -83,7 +83,7 @@ Section 17 lists every command. Each does the same as the function of that name,
 | `compare(spec, scenarios=None, set=None, until=None, every=None)` | `{scenario: what run returns}` | 17 |
 | `measure(result, 'min Y')` | One number from what `run` returned | 17 |
 | `estimates(spec)` | `{name: {observations, R2, DW, coefficients: {b_1: {value, se, t}}}}` | 10 |
-| `loops(spec)` | A list of `{loop, kind, drawn}` | 9 |
+| `loops(spec, strength=False)` | A list of `{loop, kind, drawn}`; with `strength`, also how much each drawn loop matters | 9 |
 | `off_loops(spec)` | `{equation: why it is on no loop}` | 9 |
 | `choices(spec)` | `{equation: [the equations it can be joined into]}` | 8 |
 | `layouts(spec, every=False)` | A list of `{name, trees, longest, chains}` | 8 |
@@ -1180,6 +1180,9 @@ its number on the canvas, or `None`. It is a quick way to explain what drives a 
 through each link between two variables, not every possible one. `mky.off_loops(spec)` gives
 the equations that are neither on nor beside a drawn loop, as `{name: why}`. From a terminal,
 `python mky.py loops model.yml` prints both.
+
+`mky.loops(spec, strength=True)` also weighs the drawn loops, in continuous time only, and `canvas: {loop_strength: true}` writes the outcome
+beside each. Both judge a loop by the variable of the first expectation, or by a result you name, such as `'swing Y'`. This is a prototype.
 
 **Put as much of the model on loops as is true of it:**
 
