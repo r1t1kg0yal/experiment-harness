@@ -143,31 +143,31 @@ state_variables:
   Dep_2: {initial: 50, unit: $, short_description: Money of person 2, description: What person 2 has in the bank}
   NW_1: {short_description: Net worth of person 1, description: Money of person 1 less loans}
   NW_2: {short_description: Net worth of person 2, description: Money of person 2 less loans}
-  Plan_1: {initial: 100, unit: $/year, short_description: Spending plan 1, description: Spending that person 1 plans}
-  Plan_2: {initial: 100, unit: $/year, short_description: Spending plan 2, description: Spending that person 2 plans}
-  Price_1: {initial: 1, unit: $/unit, short_description: Price 1, description: What person 1 charges for a service}
-  Price_2: {initial: 1, unit: $/unit, short_description: Price 2, description: What person 2 charges for a service}
-  pe_1: {initial: 0, unit: 1/year, short_description: Expected inflation 1, description: Inflation person 1 expects from the price she pays}
-  pe_2: {initial: 0, unit: 1/year, short_description: Expected inflation 2, description: Inflation person 2 expects from the price he pays}
-  k_1: {initial: 0.5, unit: year, short_description: Usual balance 1, description: "Balance person 1 is used to, in years of income"}
-  k_2: {initial: 0.5, unit: year, short_description: Usual balance 2, description: "Balance person 2 is used to, in years of income"}
+  Plan_1: {initial: 100, unit: $/year, short_description: Spending plan of person 1, description: Spending that person 1 plans}
+  Plan_2: {initial: 100, unit: $/year, short_description: Spending plan of person 2, description: Spending that person 2 plans}
+  Price_1: {initial: 1, unit: $/unit, short_description: Price of person 1, description: What person 1 charges for a service}
+  Price_2: {initial: 1, unit: $/unit, short_description: Price of person 2, description: What person 2 charges for a service}
+  pe_1: {initial: 0, unit: 1/year, short_description: Inflation expected by person 1, description: Inflation person 1 expects from the price she pays}
+  pe_2: {initial: 0, unit: 1/year, short_description: Inflation expected by person 2, description: Inflation person 2 expects from the price he pays}
+  k_1: {initial: 0.5, unit: year, short_description: Usual balance of person 1, description: "Balance person 1 is used to, in years of income"}
+  k_2: {initial: 0.5, unit: year, short_description: Usual balance of person 2, description: "Balance person 2 is used to, in years of income"}
 
 equations:
   push_now: {formula: "Piecewise((push, t >= t_push and t < t_push + T_push), (0, True))", short_description: Push at this moment, description: Extra spending growth of person 1. It is 0 before and after the push}
-  want_1: {formula: "k_1 * (1 - k_cut) * exp(-flight * pe_1)", short_description: Wanted balance 1, description: "Balance person 1 wants, in years of income"}
-  want_2: {formula: "k_2 * (1 - k_cut) * exp(-flight * pe_2)", short_description: Wanted balance 2, description: "Balance person 2 wants, in years of income"}
-  fix_1: {formula: "Switch(version, 0, (Dep_1 - want_1 * Spend_2) / tau_M, 0)", short_description: Balance correction 1, description: What person 1 spends beyond income to correct her balance. Below 0 she saves}
-  fix_2: {formula: "Switch(version, 0, (Dep_2 - want_2 * Spend_1) / tau_M, 0)", short_description: Balance correction 2, description: What person 2 spends beyond income to correct his balance. Below 0 he saves}
-  Spend_1: {formula: "Switch(version, Plan_1, Plan_1, Min(Plan_1, Dep_1 / m_min))", short_description: Spending 1, description: What person 1 pays. It is the income of person 2}
-  Spend_2: {formula: "Switch(version, Plan_2, Plan_2, Min(Plan_2, Dep_2 / m_min))", short_description: Spending 2, description: What person 2 pays. It is the income of person 1}
-  sales_1: {formula: Spend_2 / Price_1, short_description: Sales 1, description: Services person 1 sells}
-  sales_2: {formula: Spend_1 / Price_2, short_description: Sales 2, description: Services person 2 sells}
-  aim_1: {formula: pass_P * pe_1 + slope * (sales_1 / y_n - 1), short_description: Price aim 1, description: Price rise person 1 aims for}
-  aim_2: {formula: pass_P * pe_2 + slope * (sales_2 / y_n - 1), short_description: Price aim 2, description: Price rise person 2 aims for}
-  infl_1: {formula: "Max(aim_1, down * aim_1)", short_description: Inflation 1, description: "Rise of price 1. A fall goes through only in part, or not at all"}
-  infl_2: {formula: "Max(aim_2, down * aim_2)", short_description: Inflation 2, description: "Rise of price 2. A fall goes through only in part, or not at all"}
-  Lend_1: {formula: g_M * Dep_1, short_description: New loans 1, description: What the bank lends to person 1 each year}
-  Lend_2: {formula: g_M * Dep_2, short_description: New loans 2, description: What the bank lends to person 2 each year}
+  want_1: {formula: "k_1 * (1 - k_cut) * exp(-flight * pe_1)", short_description: Balance wanted by person 1, description: "Balance person 1 wants, in years of income"}
+  want_2: {formula: "k_2 * (1 - k_cut) * exp(-flight * pe_2)", short_description: Balance wanted by person 2, description: "Balance person 2 wants, in years of income"}
+  fix_1: {formula: "Switch(version, 0, (Dep_1 - want_1 * Spend_2) / tau_M, 0)", short_description: Correction by person 1, description: What person 1 spends beyond income to correct her balance. Below 0 she saves}
+  fix_2: {formula: "Switch(version, 0, (Dep_2 - want_2 * Spend_1) / tau_M, 0)", short_description: Correction by person 2, description: What person 2 spends beyond income to correct his balance. Below 0 he saves}
+  Spend_1: {formula: "Switch(version, Plan_1, Plan_1, Min(Plan_1, Dep_1 / m_min))", short_description: Spending of person 1, description: What person 1 pays. It is the income of person 2}
+  Spend_2: {formula: "Switch(version, Plan_2, Plan_2, Min(Plan_2, Dep_2 / m_min))", short_description: Spending of person 2, description: What person 2 pays. It is the income of person 1}
+  sales_1: {formula: Spend_2 / Price_1, short_description: Sales of person 1, description: Services person 1 sells}
+  sales_2: {formula: Spend_1 / Price_2, short_description: Sales of person 2, description: Services person 2 sells}
+  aim_1: {formula: pass_P * pe_1 + slope * (sales_1 / y_n - 1), short_description: Price rise wanted by person 1, description: Price rise person 1 aims for}
+  aim_2: {formula: pass_P * pe_2 + slope * (sales_2 / y_n - 1), short_description: Price rise wanted by person 2, description: Price rise person 2 aims for}
+  infl_1: {formula: "Max(aim_1, down * aim_1)", short_description: Price rise of person 1, description: "Rise of price 1. A fall goes through only in part, or not at all"}
+  infl_2: {formula: "Max(aim_2, down * aim_2)", short_description: Price rise of person 2, description: "Rise of price 2. A fall goes through only in part, or not at all"}
+  Lend_1: {formula: g_M * Dep_1, short_description: New loans to person 1, description: What the bank lends to person 1 each year}
+  Lend_2: {formula: g_M * Dep_2, short_description: New loans to person 2, description: What the bank lends to person 2 each year}
   Money: {formula: Dep_1 + Dep_2, short_description: Money, description: All deposits together}
   Income: {formula: Spend_1 + Spend_2, short_description: Income, description: "What both people earn in a year, which is what both spend"}
   velocity: {formula: Income / Money, short_description: Velocity, description: Times a year that money is spent}

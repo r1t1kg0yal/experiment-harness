@@ -46,6 +46,7 @@ minsky_plots:
     - {title: Mortgage debt, description: Debt follows house prices about two years later.,
        ports: {y_left: [{variable: M, label: Mortgage debt}]}}
 canvas:
+  ratio: 1.5             # the dashboard above the loops, not beside them
   loops:
     - {title: Prices and credit push each other up, through: [P, Value, Limit, Loans, Demand, Gap],
        says: "Dearer homes are better collateral, so banks lend more, and the new loans bid prices up again."}
