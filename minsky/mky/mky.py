@@ -3833,14 +3833,16 @@ class Drawer:
             return Node(f'Operation:{op}', 44, [(1, pairs(first)), (2, pairs(second))])
         return Node(f'Operation:{op}', 44, [(1, self.tree(x)) for x in first] + [(2, self.tree(x)) for x in second])
 
-    def defined(self, n):
-        """The tree that calculates n. Equations linked to it are drawn in place, where n first uses them."""
+    def defined(self, n, beside=()):
+        """The tree that calculates n. Equations linked to it are drawn in place, where n first uses them. beside names what a loop wires straight into it."""
         outer, self.pending = self.pending, {a for a, b in self.links.items() if b == n}
         b = self.m.boxed.get(n)
         if b and b is not self.inside:
-            node = Node('Group', self.shape(b)[0], [(k, self.tree(('var', x))) for k, x in enumerate(b['takes'], 1)], name=n, box=b)
+            inputs = [(k, self.tree(('var', x))) for k, x in enumerate(b['takes'], 1)]
             self.pending = outer
-            return node
+            # Minsky hides a wire from one closed box to another, so an arrow that passes the value on stands between them
+            seen = lambda c: c.kind == 'Group' or c.kind == 'var' and c.data['name'] in beside and c.data['name'] in self.m.boxed
+            return Node('Group', self.shape(b)[0], [(k, Node('Operation:copy', 34, [(1, c)]) if seen(c) else c) for k, c in inputs], name=n, box=b)
         root = self.tree(self.m.eqs[n] if n in self.m.eqs else self.m.derivs[n])
         self.pending = outer
         integral = n not in self.m.eqs
@@ -4555,7 +4557,7 @@ def stops(d, loop, new, elsewhere):
             if after in new or elsewhere[after] != elsewhere[n]:
                 out.append(Stop(d, Node('var', 0, name=n)))
             continue
-        level = [[d.defined(n)]]
+        level = [[d.defined(n, {before} & new)]]
         while not (level[0][-1].kind == 'var' and level[0][-1].data['name'] == before):
             path = level.pop(0)
             level += [path + [c] for _, c in path[-1].inputs]
@@ -4728,7 +4730,7 @@ def lane_stops(d, names, before, after, new, elsewhere, taps):
             if following in new or elsewhere[following] != elsewhere[n]:
                 out.append((n, Stop(d, Node('var', 0, name=n))))
             continue
-        root = d.defined(n)
+        root = d.defined(n, {prev, *taps.get(n, ())})
         level = [[root]]
         while not (level[0][-1].kind == 'var' and level[0][-1].data['name'] == prev):
             path = level.pop(0)
@@ -5613,6 +5615,9 @@ class Reader:
                 name = i.findtext('name') or '' if i is not None else ':'
                 wires = self.into.get(self.ports(i)[1], ()) if i is not None and len(self.ports(i)) > 1 else ()
                 source = self.owner.get(wires[0].findtext('from'), (None,))[0] if len(wires) == 1 else None
+                while source is not None and source.findtext('type') == 'Operation:copy':
+                    wires = self.into.get(self.ports(source)[1], ())
+                    source = self.owner.get(wires[0].findtext('from'), (None,))[0] if len(wires) == 1 else None
                 if name.startswith(':') or source is None or not (source.findtext('type') or '').startswith('Variable:') or self.group.get(source.findtext('id')) == g.findtext('id'):
                     continue
                 outer = self.scope(source.findtext('id'), source.findtext('name') or '')
@@ -5725,6 +5730,8 @@ class Reader:
             return ARGUMENT_FREE[op]
         if op in CONSTANTS:
             return ('const', op)
+        if op == 'copy':
+            return self.one(p[1], i)
         if op in ('add', 'subtract'):
             a, b = self.sources(p[1]), self.sources(p[2])
             return total(a + b, ()) if op == 'add' and a + b else total(a, b) if a or b else ('num', 0.0)
@@ -8617,8 +8624,7 @@ class Picture:
             b.draw(self, by_id)
         whose = {p: self.home.get(self.word(i, 'id')) for i in self.items for p in self.port_ids(i)}
         for w in root.iterfind('wires/Wire'):
-            a, b = (whose.get(w.findtext(k)) for k in ('from', 'to'))
-            if a is not b or a is None or a.open:
+            if any(b is None or b.open for b in (whose.get(w.findtext(k)) for k in ('from', 'to'))):      # one end can be seen
                 self.wire(w)
 
     def alone(self, box, root, by_id, shown):

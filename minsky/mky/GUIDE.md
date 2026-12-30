@@ -1219,6 +1219,8 @@ canvas:
   that setting beside Start here as well.
 - `plot` is what goes on the horizontal axis: one of the names the box takes, or `time`. Left out, it is the name the loop comes in by.
   `false` puts no plot on the box.
+- Where one box feeds another, a small arrow stands between them. It passes the value on unchanged: Minsky does not draw a wire that runs
+  straight from one closed box to another.
 - One to three boxes in a figure are enough. An equation can be in one box only. Stocks of Godley tables and equations solved together cannot be in one.
 - Results are the same with and without boxes. `render --group TITLE` draws one opened. After `edit`, a rewritten equation stands
   written out below the model.

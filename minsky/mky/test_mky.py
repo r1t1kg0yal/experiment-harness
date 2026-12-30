@@ -479,6 +479,25 @@ class Layouts(unittest.TestCase):
             for b in mky.Model(spec).boxes:
                 self.assertTrue(mky.render(text, 'svg', group=b['title']))
 
+    def test_every_wire_of_a_box_can_be_seen(self):
+        """Minsky draws a wire only if one of its ends is outside every closed box."""
+        two = changed(kept('doom_loop'), lambda s: s['canvas'].update(boxes=['r_B', 'Int', {'title': 'Banks', 'equations': ['Cap', 'r_L']}, 'Y_d', {'title': 'Cuts', 'equations': ['Cuts', 'G']}, 'Def']))
+        apart = changed(two, lambda s: s['canvas'].update(join_loops=False))
+        for name, spec in [(n, s) for n, _, s in self.boxed()] + [('side by side', two), ('side by side, loops apart', apart)]:
+            with self.subTest(name):
+                root = mky.parse_xml(mky.build(spec))
+                home = {e.text: g.findtext('id') for g in root.iterfind('groups/Group') for e in g.iterfind('items/int')}
+                whose = {p.text: home.get(i.findtext('id')) for i in root.iterfind('items/Item') for p in i.iterfind('ports/int')}
+                for w in root.iterfind('wires/Wire'):
+                    a, b = whose[w.findtext('from')], whose[w.findtext('to')]
+                    self.assertTrue(a == b or a is None or b is None, w.findtext('id'))
+                self.assertEqual(mky.run(spec), mky.run({**spec, 'canvas': {}}))
+                new = mky.read(mky.build(spec))
+                self.assertNotIn('unsupported', new)
+                self.assertEqual(len(new['canvas']['boxes']), len(spec['canvas']['boxes']))
+                (_, got), (_, want) = in_minsky(mky.build(spec), 5), in_minsky(mky.build({**spec, 'canvas': {}}), 5)
+                self.assertEqual([k for k, v in want.items() if re.fullmatch(':[^:]+', k) and v == v and abs(got[k] - v) > 1e-9 * max(1, abs(v))], [])
+
     def test_boxes_can_be_read_and_edited(self):
         for name, plain_, spec in self.boxed():
             text = mky.build(spec)
