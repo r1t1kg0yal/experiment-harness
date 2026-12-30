@@ -628,6 +628,11 @@ PLOT_OPTIONS = ('logx', 'logy', 'ypercent', 'grid', 'subgrid', 'legend', 'plotTy
                 'xmin', 'xmax', 'ymin', 'ymax', 'y1min', 'y1max')
 
 
+def titled_by(title, lines, marks):
+    """Whether a plot needs no legend: it has one line, and the title says its name. lines are the names in the legend."""
+    return len(lines) == 1 and not marks and bool(lines[0]) and lines[0].casefold() in title.casefold()
+
+
 def identifier(text, taken=()):
     s = re.sub(r'\W+', '_', re.sub(r'[\\{}]', '', text)).strip('_') or 'x'
     s = 'v_' + s if s[0].isdigit() else s
@@ -1121,8 +1126,10 @@ class Model:
             for side in ('y_left', 'y_right'):
                 if len(ports.get(side) or []) > PER_SIDE:
                     self.warnings.append(f"plot '{title or i + 1}' has {len(ports[side])} lines under {side}; Minsky 3.3 has room for {PER_SIDE} on a side and draws the rest wrongly. Split it into two plots")
-            self.plots.append({'title': title, 'markers': marks, 'left': [pen(p) for p in ports.get('y_left') or []],
-                               'right': [pen(p) for p in ports.get('y_right') or []],
+            left, right = ([pen(p) for p in ports.get(side) or []] for side in ('y_left', 'y_right'))
+            if titled_by(title, [name or self.legend(v) for v, name, _ in (*left, *right)], marks) and not self.menu:
+                options.setdefault('legend', False)
+            self.plots.append({'title': title, 'markers': marks, 'left': left, 'right': right,
                                'x': pen(x)[0] if x and x not in ('t', 'time') else None, 'options': options,
                                'about': ' '.join(str(w.get('description') or '').split()),
                                'hover': hover_text(own_hover(w) or ' '.join(str(w.get('description') or '').split())),
@@ -3292,7 +3299,7 @@ def replace(item, tag, content):
 # ── Layout ──────────────────────────────────────────────────────────────────
 # Sizes are estimates of what Minsky draws, on the generous side.
 
-ROW, GAP_X, GAP_Y = 40, 45, 34
+ROW, GAP_X, GAP_Y, BESIDE = 40, 45, 34, 34              # BESIDE: from a plot to the names of its lines
 SPACING = {'compact': 0.75, 'normal': 1, 'wide': 1.4}
 
 
@@ -3340,10 +3347,10 @@ def stack(blocks, gap):
 # What each note the compiler writes is, by which read and edit know it again. In a file it is the hover text, in the words of IN_WORDS
 START, ABOUT_MODEL, STEP, OWN_STEP, PLOTS = 'Start here', 'Start here: about', 'Start here: step', 'Start here: to try', 'Start here: plots'
 CAPTION, OF_TABLE, OF_PLOT, SETTING = 'What it is: ', 'About table: ', 'About plot: ', 'Setting: '
-DASHBOARD, ON_TAB, TAB_NOTE = 'Dashboard', 'On this tab: ', 'On this tab: note'
+DASHBOARD, ON_TAB, TAB_NOTE, REMARK = 'Dashboard', 'On this tab: ', 'On this tab: note', 'Remark'
 IN_WORDS = {START: 'How to use this model', ABOUT_MODEL: 'What this model is about', STEP: 'How to use this model, step by step', OWN_STEP: 'Something to try',
             PLOTS: 'What the model does over time', 'Section': 'A part of the model', 'Section note': 'What this part of the model does',
-            'About this model': 'Who made this model, and when', TAB_NOTE: 'On this tab: a remark by the author', ON_TAB + 'title': 'On this tab: what it shows',
+            'About this model': 'Who made this model, and when', REMARK: 'A remark by the author', TAB_NOTE: 'On this tab: a remark by the author', ON_TAB + 'title': 'On this tab: what it shows',
             ON_TAB + 'about': 'On this tab: what the model is about', ON_TAB + 'to try': 'On this tab: something to try',
             ON_TAB + 'scenario': 'On this tab: what this scenario changes'}
 OPENINGS = {CAPTION: 'How this is worked out: ', OF_TABLE: 'What this table shows: ', OF_PLOT: 'What this plot shows: ', SETTING: 'What this setting does: ',
@@ -3416,7 +3423,9 @@ def integral_hover(m, n, label):
 
 
 def wrapped(text, width):
-    return '\n'.join('\n'.join(textwrap.wrap(x, width, break_long_words=False, break_on_hyphens=False)) for x in text.split('\n'))
+    """A text in lines of at most width letters. A range such as (0 to 6) and the last word after 'otherwise' stay on one line."""
+    text = re.sub(r'\([-+.\de]+ (?:to|or) [-+.\de]+\)|\botherwise \S+$', lambda x: x[0].replace(' ', '\xa0'), text, flags=re.M)
+    return '\n'.join('\n'.join(textwrap.wrap(x, width, break_long_words=False, break_on_hyphens=False)) for x in text.split('\n')).replace('\xa0', ' ')
 
 
 def equation(m, n, label):
@@ -3658,8 +3667,7 @@ class Drawer:
     # other blocks ---------------------------------------------------------
     def godley(self, t):
         data = godley_cells(self.m, t, self.label)
-        widths = [max(len(r[c]) for r in data) * 8 + 24 for c in range(len(data[0]))]
-        w, h = max(260, sum(widths) + 50), 26 * len(data) + 70
+        w, h = table_size(data, ['noAssetClass'] + [cls for _, cls in t['cols']])
 
         def draw(x, y):
             e, _ = self.item('GodleyIcon', x + w / 2, y + h / 2, 0, w, h)
@@ -3695,15 +3703,15 @@ class Drawer:
     def plot(self, p):
         left, right, n = p['left'], p['right'], max(PER_SIDE, len(p['left']), len(p['right']))
         w, h, spot, beside, above = self.frame(p)
-        lw = max([text_width(self.label(v)) for v, *_ in left] or [0])
-        rw = max([text_width(self.label(v)) for v, *_ in right] or [0])
+        name_width = lambda v: shown_width(self.label(v)) + 4
+        lw, rw = (max([name_width(v) for v, *_ in pens] or [0]) for pens in (left, right))
         # Minsky styles lines in the order they are wired, whatever ports they use. Minsky 3.3 goes by port, so the right-hand lines have a second place
         styles = {side * len(left) + i: {'color': hex_colour(PALETTE[(i + side * len(left)) % len(PALETTE)]), **dict(style)}
                   for side, pens in enumerate((left, right)) for i, (_, _, style) in enumerate(pens)}
         by_port = {n + i: styles[len(left) + i] for i in range(len(right))}
         marks = range(len(left) + len(right), len(left) + len(right) + len(p['markers']))           # Minsky styles marker lines after these
         styles = {**by_port, **styles, **{i: {**MARKER, **({'color': by_port[i]['color']} if i in by_port else {})} for i in marks}}
-        x_plot, options = lw + GAP_X + w / 2, {**PLOT_DEFAULTS, **p['options']}
+        x_plot, options = lw + BESIDE + w / 2, {**PLOT_DEFAULTS, **p['options']}
         def draw(x0, y0):
             y0 += above
             e, ports = self.item('PlotWidget', x0 + x_plot, y0 + h / 2, 6 + 4 * n, w, h)
@@ -3729,7 +3737,7 @@ class Drawer:
                 put(style, 'dashStyle', look.get('dash', 'solid'))
             for side, pens in enumerate((left, right)):
                 for i, (v, tip, _) in enumerate(pens):
-                    at = x0 + lw - text_width(self.label(v)) / 2 if side == 0 else x0 + x_plot + w / 2 + GAP_X + text_width(self.label(v)) / 2
+                    at = x0 + lw - name_width(v) / 2 if side == 0 else x0 + x_plot + w / 2 + BESIDE + name_width(v) / 2
                     self.wire(self.variable(v, at, y0 + h * (i + .5) / n)[1][0], ports[6 + side * n + i],
                               tip or (self.m.legend(v) if self.m.info[v]['hover'] != self.m.info[v]['tip'] else ''))     # or Minsky takes the hover text
             if p['x']:
@@ -3737,7 +3745,7 @@ class Drawer:
                 for side, pens in enumerate((left, right)):
                     for i in range(len(pens)):
                         self.wire(src, ports[6 + (2 + side) * n + i])
-        block = Block(lw + GAP_X + w + (GAP_X + rw if right else beside), above + h + (56 if p['x'] else 0), draw)
+        block = Block(lw + BESIDE + w + (BESIDE + rw if right else beside), above + h + (56 if p['x'] else 0), draw)
         return self.captioned(block, [OF_PLOT + p['title']], 8)
 
     def note(self, text, tip='', scale=1):
@@ -3976,7 +3984,10 @@ class Section:
             low = extent(body)[1] + 1.5 * GAP_Y * gap if body else 0
             body += moved(columns(self.trees, 0, 0, 1.3, c['columns'], gap)[0], 0, low)
         else:
-            body = pack(self.rings + self.trees, room, gap)
+            body, ring = pack(self.rings + self.trees, room, gap), max((b.width for b in self.rings), default=0)
+            if ring:                                    # an equation off the loops goes below them, unless that takes much more room
+                below = pack(self.rings + self.trees, ring, gap)
+                body = below if math.prod(extent(below)) < 1.3 * math.prod(extent(body)) else body
         for where, blocks in ((c['plots'], self.plots), (c['tables'], self.tables)):
             if not blocks:
                 continue
@@ -4020,16 +4031,19 @@ def newspaper(choices, gap, shape=None):
                     y = 0
                 groups[-1].append(i)
                 y += t
-            wide = [max(sizes[i][picks[i]][0] for i in g) for g in groups]
-            w, h = sum(wide) + between * (len(wide) - 1), max(sum(tall[i] for i in g) for g in groups) - below
+            wide, chosen = [max(sizes[i][picks[i]][0] for i in g) for g in groups], {}
+            for g, across in zip(groups, wide):         # each as low as the widest in its column allows
+                chosen.update({i: min((k for k, x in enumerate(sizes[i]) if x[0] <= across), key=lambda k: (sizes[i][k][1], sizes[i][k][0])) for i in g})
+            deep = [sizes[i][chosen[i]][1] + below for i in range(len(choices))]
+            w, h = sum(wide) + between * (len(wide) - 1), max(sum(deep[i] for i in g) for g in groups) - below
             cost = (3 if shape else 1) * abs(math.log(w / h / (shape or SCREEN))) + 0.6 * math.log(w * h)
             if best is None or cost < best[0] - 1e-9:
-                best = cost, groups, wide, picks, tall
-    _, groups, wide, picks, tall = best
+                best = cost, groups, wide, chosen, deep
+    _, groups, wide, picks, deep = best
     out = {}
     for k, g in enumerate(groups):
         for j, i in enumerate(g):
-            out[i] = choices[i][picks[i]], sum(wide[:k]) + between * k, sum(tall[n] for n in g[:j])
+            out[i] = choices[i][picks[i]], sum(wide[:k]) + between * k, sum(deep[n] for n in g[:j])
     return [out[i] for i in range(len(choices))]
 
 
@@ -4292,7 +4306,8 @@ def clashes(icons, wires, texts):
 
 def called(m, n):
     """A variable in a sentence: its short description, or its symbol as it is written."""
-    tip = m.info[n]['tip']
+    tip, about = m.info[n]['tip'], m.info[n]['about']
+    tip = tip or (about.rstrip('.') if 0 < len(about.split()) <= 4 else '')
     return (tip[:1].lower() + tip[1:] if tip[1:2].islower() else tip) or m.info[n]['label']
 
 
@@ -4344,7 +4359,7 @@ def overview(d):
     for k, (loop, _) in enumerate(m.loops, 1):
         kind = {1: 'reinforcing', -1: 'balancing', 0: 'off at the start'}[m.moves(loop + loop[:1])[-1]]
         named = ' and '.join(called(m, n) for n in loop[:2])
-        named = named[:1].upper() + named[1:] if m.info[loop[0]]['tip'] else named
+        named = named[:1].upper() + named[1:] if named.split(' and ')[0] != m.info[loop[0]]['label'] else named
         lines.append(wrapped(f"{k}  {m.of_loop(loop, 'title') or named} ({kind})", 42 if m.dashboard else 200))
     key = 'The arrows on a loop show which way each variable moves when the one marked start rises.'
     if m.chosen and m.undrawn:
@@ -4691,7 +4706,7 @@ def canvas(d, links):
     gap = SPACING[m.canvas['spacing']]
     byline = ' | '.join(x for x in (m.author, m.about.get('version'), m.about.get('date')) if x)
     head = ([d.note(m.name, hover_text(m.description), 1.6)] if m.name else []) + ([d.note(byline, 'About this model')] if byline else [])
-    head += [d.note(n) for n in m.notes]
+    head += [d.note(n) if '\n' in n or len(n) <= 90 else d.note(wrapped(n, 90), REMARK) for n in m.notes]
     head = columns(head, 0, 0, count=1, gap=0.3)[0]
     words = [stack([d.start_here(), *([overview(d)] if m.loops else [])], 26)] if m.canvas['start_here'] else []
     settings = [d.controls()] if m.canvas['controls'] else []
@@ -5543,7 +5558,7 @@ class Reader:
         if notes and notes[0][0] == title:
             text = text or plain_text(notes.pop(0)[1])
             notes = [n for n in notes if n[0] != title]
-        notes = [n[0] for n in notes]
+        notes = [' '.join(n[0].split()) if n[1] == REMARK else n[0] for n in notes]
         if text:
             out['description'] = text
         if self.root.findtext('author'):
@@ -5808,7 +5823,7 @@ class Reader:
             if {STARTS, ENDS} & {*marks} and options.get('xmin') == float(self.root.findtext('rungeKutta/t0') or 0):
                 del options['xmin']                     # what a plot with these gets by itself
             legend = {'true': 'left', 'false': False, 'boundingBox': 'outside'}.get(i.findtext('legend') or 'false', i.findtext('legend'))
-            if legend != 'outside':
+            if legend != (False if titled_by(title, [name for side in drawn[:2] for _, name in side], marks) else 'outside'):
                 options['legend'] = legend
             if not left and not right:
                 self.note(f"plot '{title}' has nothing wired to it")
@@ -8174,6 +8189,15 @@ LINE_ICONS = {'and_': [('M', (-4, 3)), ('L', (-1, -3)), ('L', (2, 3))], 'or_': [
               'add': STROKES['+'], 'subtract': STROKES['-'], 'multiply': STROKES['*'], 'divide': STROKES['/']}
 
 
+def table_size(cells, kinds):
+    """The width and height at which Minsky, which fits a table to its icon, writes its text as large as a note."""
+    picture, trial = object.__new__(Picture), Canvas()
+    picture.values = None
+    picture.table(trial, *by_class(cells, kinds))
+    left, top, right, bottom = trial.whole()
+    return math.ceil(right - left) + 26, math.ceil(bottom - top) + 35           # the edge all round, the title, and room for a sum that is not 0
+
+
 class Picture:
     """A .mky file drawn as Minsky draws it: its canvas, or one of its tabs. ports: id -> (x, y)."""
 
@@ -8736,7 +8760,7 @@ class Picture:
             cv.text(text, x, .92 * h)
             grey((x, h), (x, 0))
         cv.restore()
-        if pens and self.word(i, 'legend', 'false') != 'false':
+        if pens and (self.runs or self.word(i, 'legend', 'false') != 'false'):
             self.legend(i, pens + upright * (not self.runs), *full)
 
     def markers(self, i, pens, x0, x1):

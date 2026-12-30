@@ -897,7 +897,7 @@ minsky_plots:
   `{variable: Y, label: Output, color: "#1f77b4", width: 2, dash: dash}`.
 - `legend` is `outside` (the default), `left`, `right` or `false`. Outside means beside
   the frame, or above it on the dashboard and if the plot has a right-hand axis. `left` and `right` are inside
-  the frame, where the legend can cover the lines.
+  the frame, where the legend can cover the lines. A plot of one line whose title contains the name of that line has none.
 - `markers: [t_shock]` draws an upright dashed line where the horizontal axis equals that parameter or variable, and
   names it in the legend by its `short_description`. In a model whose `scenarios` have dates, plots against time
   mark those dates by themselves and start at the start of the run; `markers: false` leaves the lines out.

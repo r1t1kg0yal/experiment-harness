@@ -597,6 +597,40 @@ class Layouts(unittest.TestCase):
         self.assertRegex(apart['Bal_H'], 'only a result')
         self.assertEqual(mky.off_loops(GOODWIN), {})
 
+    def test_words_and_tables_are_easy_to_read(self):
+        self.assertEqual(mky.wrapped('Share of planned investment that is lost, from now on (0.25 to 6)', 60).split('\n')[1], '(0.25 to 6)')
+        self.assertEqual(mky.wrapped('push = 1 if the year is later than five and before eight, otherwise 0', 66).split('\n')[1], 'otherwise 0')
+        long = 'Prices do not fall in the standard setting. Set down to 1 to let them fall as easily as they rise, and see what is left of the result then.'
+        spec = {**BANK, 'notes': [long, 'Two lines\nof my own']}
+        text = mky.build(spec)
+        self.assertNotIn(long, text)
+        self.assertEqual(mky.read(text)['notes'], spec['notes'])
+        self.assertEqual(mky.edit(text, spec), text)
+        for name in ('credit_crunch', 'rate_hike', 'us_annual'):                    # every table is drawn with letters of the same size
+            m = mky.Model(kept(name), FILES)
+            for t in m.tables:
+                kinds, cells = ['noAssetClass'] + [c for _, c in t['cols']], mky.godley_cells(m, t, lambda n: m.info[n]['label'])
+                picture, trial = object.__new__(mky.Picture), mky.Canvas()
+                picture.values = None
+                picture.table(trial, *mky.by_class(cells, kinds))
+                (w, h), (a, b, c, e) = mky.table_size(cells, kinds), trial.whole()
+                self.assertAlmostEqual(min((w - 20) / (c - a), (h - 35) / (e - b)), 1, delta=.02)
+
+    def test_a_legend_says_something_new(self):
+        plot = lambda title, **k: mky.build(changed(GOODWIN, lambda s: s['minsky_plots'].update(widgets=[{'title': title, 'ports': {'y_left': [{'variable': 'lambda', **k}]}}])))
+        has = lambda text: '<legend>' in text
+        name = mky.Model(GOODWIN).legend('lambda')
+        self.assertEqual([has(plot(f'{name} over time')), has(plot('The cycle')), has(plot(name, label='Jobs'))], [False, True, True])
+        for text in (plot(name), plot('The cycle')):
+            self.assertNotIn('legend', mky.read(text)['minsky_plots']['widgets'][0]['options'])
+            self.assertEqual(mky.edit(text, mky.read(text)), text)
+
+    def test_the_first_plots_fit_a_window(self):
+        for name in CORE:
+            d = mky.Drawer(mky.Model(kept(name)))
+            placed = mky.dashboard(d, [d.start_here(), mky.overview(d)], [d.controls()] if d.m.canvas['controls'] else [])
+            self.assertLess(max(x + b.width for b, x, _ in placed if b in d.on_dashboard[:2]), mky.WINDOW[0] - mky.EDGE, name)
+
     def test_the_canvas_suits_a_screen(self):
         demo = kept('rate_hike')
         for spec in (*MODELS.values(), demo):
