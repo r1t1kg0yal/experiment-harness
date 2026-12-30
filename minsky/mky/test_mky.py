@@ -495,6 +495,24 @@ class Layouts(unittest.TestCase):
             (_, got), (_, want) = in_minsky(edited, 5), in_minsky(mky.build(new), 5)
             self.assertLess(max(abs(got[k] - v) / max(1, abs(v)) for k, v in want.items() if re.fullmatch(':[^:]+', k)), 1e-9)
 
+    def test_scenarios_are_short_and_can_open_on_another(self):
+        spec = kept('velocity')
+        other = changed(spec, lambda s: s['canvas'].update(opens_with='gradual response'))
+        one, two = (mky.parse_xml(mky.build(s)) for s in (spec, other))
+        opens = lambda root: {i.findtext('init') for i in root.iterfind('items/Item') if i.findtext('name') == 'scenario'}
+        self.assertEqual((opens(one), opens(two)), ({'0'}, {'2'}))
+        self.assertEqual(mky.run(spec, until=5)['P_level'], mky.run(other, until=5)['P_level'])
+        until = spec['simulation']['tmax']
+        (_, got), want = in_minsky(mky.build(other), until), mky.run(spec, set={'scenario': 'gradual response'}, until=until)
+        self.assertLess(abs(got[':Money'] - want['Money'][-1]) + abs(got[':Income'] - want['Income'][-1]), 1e-3)
+        with self.assertRaisesRegex(mky.MkyError, 'opens_with'):
+            mky.build(changed(spec, lambda s: s['canvas'].update(opens_with='a flood')))
+        for switch in (i for i in one.iterfind('items/Item') if i.findtext('type') == 'SwitchIcon'):      # neighbouring cases do not repeat a box
+            cases = [next((w.findtext('from') for w in one.iterfind('wires/Wire') if w.findtext('to') == p.text)) for p in switch.findall('ports/int')[2:]]
+            name = {p.text: (i.findtext('name'), i.findtext('init')) for i in one.iterfind('items/Item') for p in i.findall('ports/int')[:1] if (i.findtext('type') or '')[:3] == 'Var'}
+            for a, b in zip(cases, cases[1:]) if len(cases) > 4 else ():
+                self.assertTrue(a == b or name.get(a, 1) != name.get(b, 2), name.get(a))
+
     def test_what_a_box_can_hold(self):
         box = lambda *b: changed(kept('doom_loop'), lambda s: s['canvas'].update(boxes=[*b]))
         for boxes, says in ((['r_B', 'r_B'], 'r_B is already in a box'), (['nothing'], "'nothing' is not an equation"),

@@ -505,6 +505,8 @@ scenario ─┬─→ scenario_from ──┬─→ scenario_now ──┬──
   All the changes in one scenario share them. If one must end sooner, write that into its value.
 - Every plot against time gets a dashed grey line where the chosen scenario starts and one where it ends
   (section 7).
+- The file opens on the first scenario. If nothing happens in that one, its plots stay flat, and whoever presses Play sees nothing:
+  `opens_with: rate rise` under `canvas` makes the file open on another. `run`, `verify` and the rest are not affected.
 - To change behavior and not only a number, let a scenario set the parameter of a `Switch`
   (section 5), as `rule` does above.
 - A parameter that scenarios change is shown as calculated. Its slider is called `r_bar_base` and sets the

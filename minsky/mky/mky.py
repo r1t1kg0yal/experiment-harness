@@ -1207,6 +1207,10 @@ class Model:
         for n in self.canvas['controls']:
             if n not in self.params or 'series' in self.params[n]:
                 self.bad.found.append(f"canvas.controls: {n!r} is not one of the model's parameters{near(n, self.params)}")
+        first = c.get('opens_with')
+        if first is not None and (not self.menu or first not in self.menu):
+            raise MkyError(f"canvas.opens_with is {first!r}; " + (f"use one of the scenarios: {', '.join(self.menu)}" if self.menu else 'it names one of the scenarios, and this model has none'))
+        self.opens_on = self.menu.index(first) if first is not None else None
         for key, allowed in (('tables', 'top left right bottom'), ('plots', 'dashboard right left bottom top'),
                              ('spacing', 'normal compact wide'), ('arrange', 'wide down across')):
             v = c.get(key) or allowed.split()[0]
@@ -3296,7 +3300,7 @@ KEYS = {k: {*v.split()} for k, v in {
     'pen': 'variable label color width dash',
     'chain_config': 'default named_configurations',
     'chain': 'label description chains',
-    'canvas': 'tables plots spacing arrange ratio columns bookmarks loops join_loops loop_strength captions start_here controls sections views tabs boxes',
+    'canvas': 'tables plots spacing arrange ratio columns bookmarks loops join_loops loop_strength captions start_here controls opens_with sections views tabs boxes',
     'box': 'title equations plot',
     'loop': 'title through says',
     'view': 'title show',
@@ -3671,7 +3675,7 @@ class Drawer:
                 self.filled.add(n)
                 put(e, 'tensorData', pack_series(m.params[n]['series']))
         elif n in m.params:
-            put(e, 'init', number(m.params[n]['value']))
+            put(e, 'init', number(m.opens_on if n == SCENARIO and m.opens_on is not None else m.params[n]['value']))
             slider(e, m.params[n])
         elif n in m.states:
             v = m.states[n]
@@ -3835,14 +3839,22 @@ class Drawer:
 
     def block(self, root):
         columns, rows = [], [0]
+        leaf = lambda c: (c.kind, c.data.get('name'), c.data.get('init')) if c.kind in ('var', 'VarConstant') else None
 
         def place(node, depth):
             while len(columns) <= depth:
                 columns.append(0)
             columns[depth] = max(columns[depth], node.width)
             node.depth = depth
-            ys = [place(c, depth + 1) for _, c in node.inputs]
+            if node.kind == 'SwitchIcon':               # cases in a row with one value share its icon
+                for k in range(2, len(node.inputs)):
+                    if leaf(node.inputs[k][1]) and leaf(node.inputs[k][1]) == leaf(node.inputs[k - 1][1]):
+                        node.inputs[k] = node.inputs[k][0], node.inputs[k - 1][1]
+                short = switch_size(len(node.inputs) - 1) / ROW - len({id(c) for _, c in node.inputs}) + 1
+                rows[0] += max(0, short) / 2            # the switch is taller than what is left
+            ys = [place(c, depth + 1) for c in {id(c): c for _, c in node.inputs}.values()]
             if node.kind == 'SwitchIcon':
+                rows[0] += max(0, short) / 2
                 ys = ys[1:]            # level with its cases; the selector comes in from above
             if ys:
                 node.y = (ys[0] + ys[-1]) / 2
@@ -3858,7 +3870,8 @@ class Drawer:
         def draw(x0, y0):
             def emit(node):
                 x, y = x0 + right[node.depth] - node.width / 2, y0 + ROW / 2 + spare + node.y
-                sources = [(p, emit(c)) for p, c in node.inputs]
+                once = {}
+                sources = [(p, once[id(c)] if id(c) in once else once.setdefault(id(c), emit(c))) for p, c in node.inputs]
                 ports = self.icon(node, x, y)
                 for p, src in sources:
                     self.wire(src, ports[p])
@@ -4031,7 +4044,7 @@ class Drawer:
             steps.append('A blue box with a dot is a setting. Drag the dot, then press Reset and Play to see what changes.'
                          + (f" The main ones are {'above' if m.dashboard else 'beside'} this note." if c['controls'] else ''))
         if m.menu:
-            steps.append(f"The setting {SCENARIO} picks what happens: {m.info[SCENARIO]['about']}. It can also be changed while the model runs.")
+            steps.append(f"The setting {SCENARIO} picks what happens: {m.info[SCENARIO]['about']}. {f'It starts on {m.opens_on}, and' if m.opens_on else 'It'} can {'' if m.opens_on else 'also '}be changed while the model runs.")
         named = [self.named(x) for x in c['steps']]
         steps.append('A red box is calculated. A name that appears in several places is the same variable everywhere.')
         if m.tables:
