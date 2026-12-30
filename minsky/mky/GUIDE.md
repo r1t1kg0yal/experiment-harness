@@ -2008,7 +2008,7 @@ compile again: some mistakes, such as an algebraic loop, can only be looked for 
 | `is a column of Godley table ..., so it must be a state variable` | A column is also an equation or parameter. Move it to `state_variables`. |
 | `closes a loop` | The chains form a circle. Leave one link out. |
 | `canvas.loops ... there is no link from A to B` | The formula of B does not use A. Correct the order under `through`, or name the step between them. |
-| `canvas.loops ... is left out` | Loops listed above it already draw all its equations. Drop it or move it up. |
+| `canvas.loops ... is left out` | Its equations are already drawn on the loops the message names. Move it up the list or drop it. If it has an equation that no loop above it has, `join_loops: false` draws it too. |
 | `canvas.loops ... has no says` | The canvas shows what moves round that loop but not why. Add a `says`. |
 | `no room for what it says` | The words do not fit inside that loop. Shorten its `says` or `title`. |
 | `canvas.loops: nothing to draw` | No loop meets the conditions in section 9. The model is drawn without loops. |

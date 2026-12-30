@@ -769,9 +769,16 @@ class Model:
             self.warnings.append('canvas.loops: nothing to draw; a loop needs an integral or two equations of its own, '
                                  'and cannot run through equations that several variables or repeated correction solve together')
         drawn = [{*loop} for loop, _ in self.loops]
-        for x in self.chosen:
-            if {*x['through']} in drawn and not str(x.get('says') or '').strip():
-                self.warnings.append(f"canvas.loops {x.get('title') or ' -> '.join(x['through'])!r} has no says: write in a sentence or two why a change comes back round")
+        for k, x in enumerate(self.chosen):
+            loop, title = {*x['through']}, x.get('title') or ' -> '.join(x['through'])
+            if drawn and (loop not in drawn or any(loop == {*y['through']} for y in self.chosen[:k])):
+                on = [str(i) for i, (_, new) in enumerate(self.loops, 1) if new & loop]
+                own = loop - {*self.stocks}.union(*(y['through'] for y in self.chosen[:k]))         # without any, it has no place in either style
+                self.warnings.append(f"canvas.loops {title!r} is left out, because {'' if own else 'all '}equations on it are already drawn on loop{'s' * (len(on) > 1)} "
+                                     f"{' and '.join([', '.join(on[:-1])] * (len(on) > 1) + on[-1:])}: "
+                                     + ('move it up the list, ' * (len(loop - {*self.stocks}) > 1) + 'set join_loops: false, ' * bool(own) + 'or drop it').removeprefix('or '))
+            elif loop in drawn and not str(x.get('says') or '').strip():
+                self.warnings.append(f"canvas.loops {title!r} has no says: write in a sentence or two why a change comes back round")
         self.warnings += unused_parameters(written, self.info) + Units(before).problems()
 
     def _variables(self):
@@ -872,11 +879,15 @@ class Model:
             row[col] = row.get(col, 0) + k
 
     def _exact_openings(self):
-        """Minsky rounds a number typed as an opening balance to six digits, so longer ones become parameters."""
+        """
+        Minsky rounds a number typed as an opening balance to six digits, so longer ones become parameters. It shows their names in the
+        table as they are typed, so they get names without braces: Loans_0 for Loans, EF_0 for E_F.
+        """
         for n in sorted(self.stocks):
             v = self.states[n]
             if not isinstance(v, str) and float(f'{v:.6g}') != v:
-                name = identifier(n + '_open', self.info)
+                short = n.replace('_', '')
+                name = next((x for x in (f'{short}_0', f'{short}0') if x not in self.info), None) or identifier(f'{short}_0', self.info)
                 self.params[name] = {'value': v, 'range': None}
                 self.info[name] = {'label': display(name), 'tip': '', 'text': f'Opening balance of {n}', 'unit': self.info[n]['unit']}
                 self.states[n] = name
@@ -1519,11 +1530,9 @@ class Model:
         done, out, place = set(), [], {n: i for i, n in enumerate([*self.states, *self.eqs])}
         for loop, _ in self.chosen_loops():
             new = {n for n in loop if n not in self.stocks and n not in done}
-            if not new:
-                self.warnings.append(f"canvas.loops: {' -> '.join(loop)} is left out, because every equation on it is already on a loop above it")
-                continue
-            out.append((loop, new))
-            done |= new
+            if new:                                                     # one with nothing of its own is reported with the others that are not drawn
+                out.append((loop, new))
+                done |= new
         while True:
             best = None
             for loop in found:
@@ -6680,8 +6689,8 @@ class Runner:
                     except (ValueError, TooLarge):  # scipy refuses a slope that has become infinite
                         s = None
                 if s is None or s.status < 0 or len(s.t) < len(wanted) or any(not math.isfinite(v) for v in s.y.ravel().tolist()):
-                    good = [(t, v) for t, v in zip(s.t.tolist(), s.y.T.tolist()) if all(map(math.isfinite, v))] if s else []
-                    raise self._stopped(settings or {}, end, env, [*zip(times, rows), *good] or [(a, y)], slope, b, (end - start) / 200)
+                    good = [(t, v) for t, v in zip(s.t.tolist(), s.y.T.tolist()) if all(map(math.isfinite, v))] if s and len(s.t) else []      # with no point at all, these are lists
+                    raise self._stopped(settings or {}, end, env, [*zip(times, rows), (a, y), *good], slope, b, (end - start) / 200)
                 rows += s.y.T.tolist()[:len(wanted)]
                 y = s.y[:, -1].tolist()
             else:

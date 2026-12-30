@@ -508,7 +508,7 @@ def score(folder):
             print(f'  {len(got)}/{len(places)}  {jobs[f].relative_to(folder)}', flush=True)
     print(f"\nbefore  {about['before']}\nafter   {about['after']}\n")
     keys = ('first', 'tries', 'verify', 'claims', 'survives', 'tables', 'equations', 'loops', 'explained', 'cycle_plots', 'scenarios', 'canvas')
-    table(['answer', *(k.replace('_', ' ') for k in keys)], [[str(p.relative_to(folder)), *(['no model.yml'] if got[p].get('missing') else [got[p].get(k, '-') for k in keys])] for p in places])
+    table(['answer', *(k.replace('_', ' ') for k in keys)], [[str(p.relative_to(folder)), *(['no model.yml', *'-' * (len(keys) - 1)] if got[p].get('missing') else [got[p].get(k, '-') for k in keys])] for p in places])
     print('\nfirst: did its first version pass verify. survives: how often its claims held in 60 cases with every setting moved by up to a quarter.')
     for p in places:
         if got[p].get('error'):

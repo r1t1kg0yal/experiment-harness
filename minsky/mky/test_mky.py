@@ -468,7 +468,20 @@ class Layouts(unittest.TestCase):
                                ('at least two', [['Loans']]), ('is true, false or a list', [{'title': 'x'}])):
             with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
                 mky.build({**BANK, 'canvas': {'loops': loops}})
-        self.assertRegex(' '.join(mky.check({**BANK, 'canvas': {'loops': [through, through]}})), 'already on a loop above it')
+        self.assertRegex(' '.join(mky.check({**BANK, 'canvas': {'loops': [through, through]}})), 'Repay. is left out, because all equations on it are already drawn on loop 1: drop it')
+
+    def test_a_chosen_loop_that_is_not_drawn_is_reported(self):
+        demo = yaml.safe_load((HERE / 'demo/scenarios.yml').read_text(encoding='utf-8'))
+        own, apart = demo['canvas']['loops'], {'join_loops': False}
+        shared = {'title': 'Lost pay', 'through': ['Dep', 'Cons', 'Y', 'Wages'], 'says': 'Spending is income.'}             # nothing of its own
+        partly = {'title': 'Lost profit', 'through': ['Dep', 'Cons', 'Y', 'Prof'], 'says': 'Spending is profit.'}           # Prof is on no other
+        for loop, first, more, advice in ((shared, False, {}, 'move it up the list, or drop it'), (shared, True, {}, None), (shared, False, apart, 'move it up the list, or drop it'),
+                                          (partly, False, {}, 'move it up the list, set join_loops: false, or drop it'), (partly, True, {}, None), (partly, False, apart, None)):
+            with self.subTest(loop['title'], first=first, **more):
+                spec = {**demo, 'canvas': {**demo['canvas'], 'loops': [loop, *own] if first else [*own, loop], **more}}
+                said = [w for w in mky.check(spec) if f"'{loop['title']}' is left out" in w]
+                self.assertEqual(loop['title'].replace(' ', '&#0032;') in mky.build(spec), advice is None)
+                self.assertEqual([w.split(': ', 1)[1] for w in said], [advice] if advice else [])
 
     def test_loops_that_share_a_stretch_are_one_figure(self):
         m = mky.Model(DOOM)
@@ -966,6 +979,20 @@ class Payments(unittest.TestCase):
         named = changed(BANK, lambda s: (s['parameters'].update(L_0={'default': 100}), s['state_variables']['Loans'].update(initial='L_0')))
         self.assertEqual(mky.run(named)['E_F'], mky.run(BANK)['E_F'])
         self.assertEqual(mky.check(named), [])
+
+    def test_long_opening_balances_read_well_and_stay_exact(self):
+        third = changed(BANK, lambda s: s['state_variables']['Loans'].update(initial=400 / 3))
+        m, text = mky.Model(third), mky.build(third)
+        self.assertEqual((m.states['Loans'], m.states['E_F']), ('Loans_0', 'EF_0'))
+        self.assertEqual(m.start()['Loans'], 400 / 3)
+        cells = re.findall(r'<string>([^<]*_0)</string>', text)
+        self.assertTrue({'Loans_0', 'EF_0'} <= {*cells}, cells)
+        self.assertFalse([c for c in cells if re.search(r'[\\\\{}]', c)])
+        t, got = in_minsky(text, 5)
+        self.assertLess(abs({plain(n): v for n, v in got.items()}['Loans'] / mky.run(third, until=t)['Loans'][-1] - 1), 1e-7)
+        self.assertEqual(mky.edit(text, mky.read(text)), text)
+        taken = changed(third, lambda s: s['parameters'].update(Loans_0={'default': 1}))
+        self.assertEqual(mky.Model(taken).states['Loans'], 'Loans0')
 
     def test_groups_and_discrete_time(self):
         spec = {'name': 'Regions', 'type': 'discrete', 'for_each': {'r': ['n', 's']}, 'parameters': {'G_{r}': 10, 'theta': 0.2},
@@ -1767,6 +1794,11 @@ class Running(unittest.TestCase):
         good, bad = mky.sweep(small('a * x', a=1), {'a': [-1, 1e10]}, 'last x')      # overflows inside one step
         self.assertIn('last x', good)
         self.assertRegex(bad['error'], 'grows without limit')
+
+    def test_a_blow_up_before_the_next_reported_time_does_not_stop_a_sweep(self):
+        good, bad = mky.sweep(small('Piecewise((0, t < 10.03), (a * x * x, True))', a=1), {'a': [0.01, 1e10]}, 'last x')
+        self.assertAlmostEqual(good['last x'], 1 / (1 - 0.01 * 9.97), 5)
+        self.assertRegex(bad['error'], r'past about t = 10\.03')
 
     def test_a_run_that_stops_names_the_cause_and_a_way_out(self):
         with self.assertRaises(mky.MkyError) as e:
