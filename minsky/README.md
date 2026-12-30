@@ -14,7 +14,7 @@ minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      all the agent reads: how to choose a model's parts, model.yml, every function and command, what each returns
-│   ├── test_mky.py   158 tests, run in real Minsky
+│   ├── test_mky.py   161 tests, run in real Minsky
 │   └── demo/         a four-sector rate-hike model, written from the guide alone, a small one with four scenarios,
 │                     and three that are mostly loops: debt boom, doom loop and housing; each states what it shows
 ├── cases/            questions worked through with the compiler
@@ -94,6 +94,7 @@ agent does useful work with it, have not been run.
 | 2026-12-29 | Groups: `canvas.groups` folds a model into one box for each sector or section, with what it takes and gives on its edges, and `render --group` draws one opened. The rate-hike canvas takes 40% of its area by sector and 47% by section. Every demo gives the same results with and without boxes in Minsky 3.34.2 and 3.3.1. An opened box is drawn about 15% smaller in 3.34.2 than by `render`. Not yet opened by hand in the app |
 | 2026-12-29 | Coefficients that move: `forget` or `window` estimates an equation again every period on the data up to the one before. They match statsmodels, and Minsky and `run` agree. On US consumption they forecast slightly better than fixed ones over short horizons before 2020 and clearly worse from 2022 |
 | 2026-12-29 | `stress` in a `model.yml` keeps the range each setting is tried over, so `stress model.yml` needs no other input. Fixed: some models read back from a `.mky` could not be built again, because a second path was joined to an equation drawn on another loop |
+| 2026-12-30 | Five fresh agents, one for each question in `qa/questions.yml`, answered from the guide alone. All five models balance and pass `verify`; none used groups or loop strength. Fixed, all found through them: a loop listed under `canvas.loops` could be missing from the canvas without a message, a run that blew up right after a timed change stopped a whole `sweep` or `stress`, long opening balances stood in tables as `E_{F\_open}` and now as `EF_0`, and `qa.py score` failed when one side had no answers |
 
 ## Using the compiler
 
