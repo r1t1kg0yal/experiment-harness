@@ -708,6 +708,25 @@ equations:
   phillips: {formula: "Piecewise((0, u > 0.1), (0.02 * (0.1 - u), True))"}
 ```
 
+### Functions
+
+A formula that several equations share is written once, under `functions`, and called by name:
+
+```yaml
+functions:
+  response:
+    inputs: [x, x_n, slope]
+    formula: slope * (x - x_n)
+    description: Rises in a straight line as x goes above its normal value
+equations:
+  g_w: {formula: "g_a + response(emp, emp_n, phi)", short_description: Wage growth}
+  inv_share: {formula: "k_0 + response(pi_s, pi_n, k_1)", short_description: Investment share}
+```
+
+Each call is written out with its own inputs before anything else happens, so the canvas and `read` show the full formula. An
+input can be a name, a number or a formula. A function can call another, and its formula can also use names of the model.
+A function needs a name that no variable and no built-in function has.
+
 ### Conditions and switches
 
 Both forms become Minsky's switch. **Use `Switch` to let the reader choose between versions of a
@@ -1038,7 +1057,7 @@ canvas:
       through: [Dep_F, Y, Wages, Dep_H, Cons]
       says: What firms pay out, households spend, and it comes back to firms.
   join_loops: true       # loops that share a stretch in one figure; false draws each on its own
-  groups: sectors        # fold the equations into one box for each sector or section; left out, nothing is folded
+  boxes: [debt_ratio]    # equations drawn as one box with a plot on it; leave it out unless the user asks for boxes
   captions: true         # each equation written out, and what it, each table and each plot is
   start_here:            # things to try, added to the Start here panel; false leaves it out
     - Set g_slump to 0.12, the same as g_boom, then Reset and Play. Output keeps growing.
@@ -1174,13 +1193,32 @@ stretch, the later one shows it as a dashed arrow such as `- - - see loop 1 - - 
 
 It applies to the whole canvas. `render` both if you are unsure.
 
-**`groups` folds a model that has outgrown its canvas into boxes.** `groups: sectors` makes one for each `category` of the
-equations, with each table where its net worth belongs. `groups: sections` makes one for each section. A folded box shows what it takes
-from the others on its left edge, what it gives them on its right, and a plot of what it works out if there is one. Its
-bookmark opens it. `groups: {by: sectors, loops: map}` also says what happens to the loops: `map`, the default, draws each
-outside as the names it leaves the boxes by; `inside` hides them; `outside` keeps them whole, which saves little room.
-Results are the same with and without boxes. `render --group TITLE` draws one opened. After `edit`, a rewritten equation stands below
-the model and not in its box, and `read` does not give `groups` back, so keep the `model.yml` and build from it.
+**`boxes` draws a step of a loop as one box, wired into the loop.** On its left edge is what it takes, on its right edge what it
+gives, and on its face a plot of one against the other. Zoom in on it, or pick it in the Bookmarks menu, and it opens to show the equation and its
+settings. Leave boxes out unless the user asks for them: written out, every step can be read and every slider reached at once.
+
+```yaml
+canvas:
+  boxes:
+    - r_B                                                  # one equation; its short_description is the title
+    - {title: Austerity, equations: [Cuts, G]}             # several, the last one being what the box gives
+    - {title: Weak banks lend dearly, equations: [Cap, r_L], plot: false}
+```
+
+- **Box a response, not a balance.** The best box is one behaviour: how wages respond to jobs, how lending responds to
+  collateral. Then its plot is a curve that says what the behaviour is. If an equation holds a level as well, such as
+  `Inv: (k_0 + k_1 * (pi_s - pi_n)) * Y`, split it: give `inv_share` its own equation and box that one.
+- **Box what a loop runs through.** A loop that enters a box has to leave it by its last equation; if not, the message says which
+  loop does not. A box on no loop that is drawn is an island, so it gets a warning.
+- Leave out of boxes what the argument turns on, and anything the reader should change, as its slider is inside the box. `controls` shows
+  that setting beside Start here as well.
+- `plot` is what goes on the horizontal axis: one of the names the box takes, or `time`. Left out, it is the name the loop comes in by.
+  `false` puts no plot on the box.
+- One to three boxes in a figure are enough. An equation can be in one box only. Stocks of Godley tables and equations solved together cannot be in one.
+- Results are the same with and without boxes. `render --group TITLE` draws one opened. After `edit`, a rewritten equation stands
+  written out below the model.
+
+A formula used in several places is written once under `functions`, in section 5. Each use can then be a box of its own.
 
 **What is written on a loop:**
 
@@ -1254,7 +1292,7 @@ png = mky.render(spec)                                   # or .mky text; bytes, 
 part = mky.render(spec, area=(0, 1200, 1400, 900))       # left, top, width, height, as x and y in the .mky
 page = mky.render(spec, tab='Dashboard')                 # a tab, at the zoom it opens with
 view = mky.render(spec, view='Households')               # what a bookmark shows, by its name with or without the number
-firms = mky.render(spec, group='Firms')                  # what is inside a group
+inside = mky.render(spec, group='Austerity')             # what is inside a box
 svg = mky.render(spec, 'svg')                            # text; needs no numpy
 ```
 

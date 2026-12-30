@@ -100,6 +100,14 @@ print("RESULT" + json.dumps([struct.unpack(">II", open(sys.argv[3], "rb").read()
 '''
 
 
+# One way to box each demo: what a box gives follows from what comes round the loop, so its plot is a curve
+BOXES = {'debt_boom': [{'title': 'Investment', 'equations': ['Inv']}, {'title': 'Wage bargaining', 'equations': ['w']}],
+         'doom_loop': ['r_B', {'title': 'Weak banks lend dearly', 'equations': ['Cap', 'r_L']}, {'title': 'Austerity', 'equations': ['Cuts', 'G']}],
+         'credit_crunch': [{'title': 'Central bank', 'equations': ['r_P', 'r_L']}, {'title': 'Investment plans', 'equations': ['inv_plan']}],
+         'housing': [{'title': 'Lending limit', 'equations': ['Value', 'Limit']}, {'title': 'Builders', 'equations': ['Margin', 'Starts']}],
+         'rate_hike': [{'title': 'Wage growth', 'equations': ['g_w']}, {'title': 'Debt finance', 'equations': ['debt_share'], 'plot': 'time'}]}
+
+
 def in_minsky(text, until, version='3.34.2'):
     """Final time and values, in a process of its own because pyminsky keeps global state."""
     with tempfile.NamedTemporaryFile('w', suffix='.mky', encoding='utf-8') as f:
@@ -411,42 +419,97 @@ class Layouts(unittest.TestCase):
                 got = in_minsky(mky.build({**BANK, 'canvas': c}), 30)[1]
                 self.assertEqual({k: round(v, 6) for k, v in got.items()}, {k: round(v, 6) for k, v in want.items()})
 
-    def test_groups_do_not_change_results(self):
-        demo = kept('rate_hike')
-        numbers = lambda got: {k: v for k, v in got.items() if not k.startswith('constant:')}        # constants are numbered as they are drawn
-        for version in ('3.34.2', '3.3.1'):
-            t, want = in_minsky(mky.build(demo), 25, version)
-            for by in ('sectors', 'sections'):
-                for loops in ('map', 'inside', 'outside'):
-                    with self.subTest(f'{version}, {by}, {loops}'):
-                        text = mky.build(changed(demo, lambda s: s['canvas'].update(groups={'by': by, 'loops': loops})))
-                        at, got = in_minsky(text, 25, version)
-                        self.assertEqual((at, numbers(got).keys()), (t, numbers(want).keys()))
-                        self.assertLess(max(abs(got[k] - v) / max(1, abs(v)) for k, v in numbers(want).items()), 1e-12)
+    def test_functions(self):
+        """An equation that calls functions is the one with their formulas written out."""
+        spec = changed(GOODWIN, lambda s: s.update(functions={'line': {'inputs': ['x', 'x0', 'k'], 'formula': 'k * (x - x0)'},
+                                                              'bend': {'inputs': ['x', 'y0', 'low'], 'formula': 'low + (y0 - low) * exp(line(x, 0, 2) / (y0 - low))'}}))
+        with_call = changed(spec, lambda s: s['equations']['g_wage'].update(formula='bend(lambda - 0.9, 0, -0.04) + line(omega, 0, alpha)'))
+        by_hand = changed(GOODWIN, lambda s: s['equations']['g_wage'].update(formula='-0.04 + 0.04 * exp(2 * (lambda - 0.9) / 0.04) + alpha * omega'))
+        self.assertNotIn('function', ' '.join(mky.check(with_call)))
+        self.assertEqual(mky.Model(with_call).eqs['g_wage'], mky.Model(by_hand).eqs['g_wage'])
+        self.assertEqual(mky.run(with_call, until=5)['omega'], mky.run(by_hand, until=5)['omega'])
+        for functions, formula, says in (
+                ({'f': {'inputs': ['x'], 'formula': '2 * x'}}, 'f(lambda, 1)', r'^g_wage: f takes 1 input \(x\), not 2$'),
+                ({'f': {'inputs': ['x'], 'formula': 'x + f(x)'}}, 'f(lambda)', '^g_wage: function f uses itself$'),
+                ({'exp': {'inputs': ['x'], 'formula': 'x'}}, 'exp(lambda)', 'already a function of that name'),
+                ({'omega': {'inputs': ['x'], 'formula': 'x'}}, 'lambda', 'the model has a variable of that name'),
+                ({'f': {'inputs': ['x', 'y'], 'formula': 'x'}}, 'f(lambda, 1)', '^function f: its formula does not use y$'),
+                ({'f': {'formula': 'x'}}, 'f(lambda)', 'write {inputs')):
+            with self.subTest(says), self.assertRaisesRegex(mky.MkyError, says):
+                mky.build(changed(spec, lambda s: (s.update(functions=functions), s['equations']['g_wage'].update(formula=formula))))
+        self.assertRegex(' '.join(mky.check(changed(with_call, lambda s: s['functions']['line'].update(input=['x'])))), 'function line: .*input')
 
-    def test_a_grouped_file_can_be_edited(self):
-        demo = kept('rate_hike')
-        for by in ('sectors', 'sections'):
-            with self.subTest(by):
-                text = mky.build(changed(demo, lambda s: s['canvas'].update(groups=by)))
-                new = mky.read(text)
-                mky.build(new)                          # its loops end on equations drawn elsewhere
-                new['equations']['Inv']['formula'] += ' * 1.01'
-                edited = mky.edit(text, new)
-                self.assertTrue(mky.render(edited, scale=0.2))
-                (_, got), (_, want) = in_minsky(edited, 5), in_minsky(mky.build(new), 5)
-                self.assertLess(max(abs(got[k] - want[k]) / max(1, abs(want[k])) for k in (':Y', ':Inv', ':Loans')), 1e-9)
+    def boxed(self):
+        for name, boxes in BOXES.items():
+            with self.subTest(name):
+                plain_ = kept(name)
+                yield name, plain_, changed(plain_, lambda s: s['canvas'].update(boxes=boxes))
 
-    def test_groups_are_drawn_as_in_minsky(self):
-        demo = kept('rate_hike')
-        for by in ('sectors', 'sections'):
-            with self.subTest(by):
-                text = mky.build(changed(demo, lambda s: s['canvas'].update(groups=by)))
-                size, _ = drawn_in_minsky(text)
-                left, top, right, bottom = mky.Picture(mky.parse_xml(text), mky.Shown(text, text)).cv.whole()
-                self.assertLessEqual(max(abs(right - left - size[0]), abs(bottom - top - size[1])), 3)
-                plain_, folded = mky.run(demo), mky.run(mky.read(text))
-                self.assertLess(max(abs(a - b) for n in ('Y', 'Loans', 'emp') for a, b in zip(plain_[n], folded[n])), 1e-9)
+    def test_boxes_do_not_change_results(self):
+        numbers = lambda got: {k: v for k, v in got.items() if re.fullmatch(':[^:]+', k)}         # not what a box calls the names it takes
+        for name, plain_, spec in self.boxed():
+            text, until = mky.build(spec), min(25, plain_['simulation']['tmax'])
+            for version in ('3.34.2', '3.3.1'):
+                (t, want), (at, got) = in_minsky(mky.build(plain_), until, version), in_minsky(text, until, version)
+                self.assertEqual((at, numbers(got).keys()), (t, numbers(want).keys()))
+                self.assertLess(max(abs(got[k] - v) / max(1, abs(v)) for k, v in numbers(want).items()), 1e-9)
+
+    def test_boxes_are_part_of_their_loops(self):
+        """Every wire of a box leads somewhere, and what it takes and gives is what the loop passes on."""
+        for name, plain_, spec in self.boxed():
+            root = mky.parse_xml(mky.build(spec))
+            groups, items = [*root.iterfind('groups/Group')], {i.findtext('id'): i for i in root.iterfind('items/Item')}
+            ends = {tag: {w.findtext(tag) for w in root.iterfind('wires/Wire')} for tag in ('from', 'to')}
+            self.assertEqual(len(groups), len(BOXES[name]))
+            for g in groups:
+                for e in g.iterfind('inVariables/int'):
+                    self.assertIn(items[e.text].findall('ports/int')[1].text, ends['to'])
+                out, = [items[e.text] for e in g.iterfind('outVariables/int')]
+                self.assertIn(out.find('ports/int').text, ends['from'])
+                self.assertIn(out.findtext('name')[1:], {mky.display(b if isinstance(b, str) else b['equations'][-1]) for b in BOXES[name]} | {d.get('minsky_name') for d in spec['equations'].values()})
+            self.assertEqual(mky.Model(spec).warnings, mky.Model(plain_).warnings)
+
+    def test_boxes_are_drawn_as_in_minsky(self):
+        for name, plain_, spec in self.boxed():
+            text = mky.build(spec)
+            size, _ = drawn_in_minsky(text)
+            left, top, right, bottom = mky.Picture(mky.parse_xml(text), mky.Shown(text, text)).cv.whole()
+            self.assertLessEqual(max(abs(right - left - size[0]), abs(bottom - top - size[1])), 3)
+            for b in mky.Model(spec).boxes:
+                self.assertTrue(mky.render(text, 'svg', group=b['title']))
+
+    def test_boxes_can_be_read_and_edited(self):
+        for name, plain_, spec in self.boxed():
+            text = mky.build(spec)
+            new, boxes = mky.read(text), mky.Model(spec).boxes
+            self.assertNotIn('unsupported', new)
+            self.assertCountEqual([(b['title'], b['equations'][-1], {*b['equations']}, b['plot']) for b in new['canvas']['boxes']],
+                                  [(b['title'], b['gives'], {*b['names']}, b['face']) for b in boxes])
+            self.assertEqual(len(new['minsky_plots']['widgets']), len(plain_['minsky_plots']['widgets']))
+            self.assertEqual(mky.edit(text, new), text)
+            mky.build(new)
+            n = boxes[0]['gives']
+            new['equations'][n]['formula'] = f"({new['equations'][n]['formula']}) * 1.01"
+            edited = mky.edit(text, new)
+            self.assertTrue(mky.render(edited, 'svg'))
+            (_, got), (_, want) = in_minsky(edited, 5), in_minsky(mky.build(new), 5)
+            self.assertLess(max(abs(got[k] - v) / max(1, abs(v)) for k, v in want.items() if re.fullmatch(':[^:]+', k)), 1e-9)
+
+    def test_what_a_box_can_hold(self):
+        box = lambda *b: changed(kept('doom_loop'), lambda s: s['canvas'].update(boxes=[*b]))
+        for boxes, says in ((['r_B', 'r_B'], 'r_B is already in a box'), (['nothing'], "'nothing' is not an equation"),
+                            ([{'equations': ['Cap', 'Def']}], 'nothing else in the box uses Cap'), ([{'title': 'Banks'}], 'a box needs equations'),
+                            ([{'equations': ['r_B'], 'plot': 'Y'}], "plot is 'Y'.*b_Y"), ([{'equations': ['r_B', 'Cap']}], 'goes through only part of it')):
+            with self.subTest(str(boxes)), self.assertRaisesRegex(mky.MkyError, says):
+                mky.build(box(*boxes))
+        with self.assertRaisesRegex(mky.MkyError, 'drawn in its Godley table'):
+            mky.build(changed(kept('credit_crunch'), lambda s: s['canvas'].update(boxes=['Loans'])))
+        self.assertNotIn('canvas.boxes', ' '.join(mky.check(box('r_B', {'title': 'Banks', 'equations': ['Cap', 'r_L'], 'plot': False}))))
+        off = changed(kept('credit_crunch'), lambda s: s['canvas'].update(boxes=['debt_ratio']))
+        self.assertIn('is on no loop that is drawn', ' '.join(mky.check(off)))
+        self.assertTrue(mky.render(mky.build(off), 'svg'))
+        view = changed(box('r_B'), lambda s: s['canvas'].update(views=[{'title': 'The yield', 'show': ['r_B']}]))
+        self.assertTrue(mky.render(mky.build(view), 'svg', view='The yield'))
 
     def test_loops(self):
         demo = kept('rate_hike')
