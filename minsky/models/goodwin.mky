@@ -550,15 +550,15 @@
   <Item>
    <id>8</id>
    <type>Item</type>
-   <x>132</x>
+   <x>202.5</x>
    <y>514</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>164</width>
+   <width>305</width>
    <height>20</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>1&#0032;&#0032;\omega&#0032;and&#0032;\pi_s&#0032;(balancing)</detailedText>
+   <detailedText>1&#0032;&#0032;Wage&#0032;share&#0032;and&#0032;profit&#0032;share&#0032;(balancing)</detailedText>
    <tooltip>Feedback&#0032;loop</tooltip>
   </Item>
   <Item>
@@ -1125,7 +1125,7 @@
   <Item>
    <id>122</id>
    <type>Item</type>
-   <x>779</x>
+   <x>773</x>
    <y>755.8</y>
    <scaleFactor>1.3</scaleFactor>
    <rotation>0</rotation>
@@ -1134,12 +1134,12 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Loop&#0032;1</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;\omega&#0032;→&#0032;\pi_s&#0032;→&#0032;g&#0032;→&#0032;\lambda&#0032;→&#0032;g_{wage}&#0032;→&#0032;&#0010;\omega</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;wage&#0032;share&#0032;→&#0032;profit&#0032;share&#0032;→&#0032;g&#0032;→&#0032;employment&#0032;&#0010;rate&#0032;→&#0032;real&#0032;wage&#0032;growth&#0032;→&#0032;wage&#0032;share</tooltip>
   </Item>
   <Item>
    <id>123</id>
    <type>Item</type>
-   <x>875.7</x>
+   <x>869.7</x>
    <y>781.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1148,21 +1148,21 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Balancing:&#0032;a&#0032;change&#0032;is&#0032;pushed&#0032;back</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;\omega&#0032;→&#0032;\pi_s&#0032;→&#0032;g&#0032;→&#0032;\lambda&#0032;→&#0032;g_{wage}&#0032;→&#0032;&#0010;\omega</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;wage&#0032;share&#0032;→&#0032;profit&#0032;share&#0032;→&#0032;g&#0032;→&#0032;employment&#0032;&#0010;rate&#0032;→&#0032;real&#0032;wage&#0032;growth&#0032;→&#0032;wage&#0032;share</tooltip>
   </Item>
   <Item>
    <id>124</id>
    <type>Item</type>
-   <x>877.7</x>
+   <x>937.7</x>
    <y>814.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>265</width>
+   <width>397</width>
    <height>40</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>\omega&#0032;up,&#0032;\pi_s&#0032;down,&#0032;g&#0032;down,&#0032;\lambda&#0032;down,&#0032;g_{wage}&#0010;down,&#0032;\omega&#0032;down</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;\omega&#0032;→&#0032;\pi_s&#0032;→&#0032;g&#0032;→&#0032;\lambda&#0032;→&#0032;g_{wage}&#0032;→&#0032;&#0010;\omega</tooltip>
+   <detailedText>Wage&#0032;share&#0032;up,&#0032;profit&#0032;share&#0032;down,&#0032;g&#0032;down,&#0032;employment&#0010;rate&#0032;down,&#0032;real&#0032;wage&#0032;growth&#0032;down,&#0032;wage&#0032;share&#0032;down</detailedText>
+   <tooltip>Feedback&#0032;loop:&#0032;wage&#0032;share&#0032;→&#0032;profit&#0032;share&#0032;→&#0032;g&#0032;→&#0032;employment&#0032;&#0010;rate&#0032;→&#0032;real&#0032;wage&#0032;growth&#0032;→&#0032;wage&#0032;share</tooltip>
   </Item>
   <Item>
    <id>125</id>
@@ -1307,7 +1307,7 @@
   <Item>
    <id>135</id>
    <type>PlotWidget</type>
-   <x>621</x>
+   <x>614</x>
    <y>293.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1433,7 +1433,7 @@
   <Item>
    <id>158</id>
    <type>Variable:integral</type>
-   <x>408.5</x>
+   <x>410.5</x>
    <y>218.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1450,7 +1450,7 @@
   <Item>
    <id>162</id>
    <type>Variable:integral</type>
-   <x>408.5</x>
+   <x>412</x>
    <y>268.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1467,7 +1467,7 @@
   <Item>
    <id>166</id>
    <type>PlotWidget</type>
-   <x>1028</x>
+   <x>1014</x>
    <y>277.9</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1593,7 +1593,7 @@
   <Item>
    <id>189</id>
    <type>Variable:integral</type>
-   <x>815.5</x>
+   <x>810.5</x>
    <y>202.9</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1610,7 +1610,7 @@
   <Item>
    <id>193</id>
    <type>Variable:integral</type>
-   <x>1028</x>
+   <x>1014</x>
    <y>413.9</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>

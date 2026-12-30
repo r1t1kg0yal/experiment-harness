@@ -1070,14 +1070,14 @@
    <id>10</id>
    <type>Item</type>
    <x>207</x>
-   <y>710</y>
+   <y>720</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>314</width>
-   <height>60</height>
+   <height>80</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>The&#0032;arrows&#0032;on&#0032;a&#0032;loop&#0032;show&#0032;which&#0032;way&#0032;each&#0010;variable&#0032;moves&#0032;when&#0032;the&#0032;one&#0032;marked&#0032;start&#0010;rises.</detailedText>
+   <detailedText>The&#0032;arrows&#0032;on&#0032;a&#0032;loop&#0032;show&#0032;which&#0032;way&#0032;each&#0010;variable&#0032;moves&#0032;when&#0032;the&#0032;one&#0032;marked&#0032;start&#0010;rises.&#0032;5&#0032;other&#0032;loops&#0032;run&#0032;through&#0032;this&#0010;model&#0032;and&#0032;are&#0032;not&#0032;drawn.</detailedText>
    <tooltip>Feedback&#0032;loop</tooltip>
   </Item>
   <Item>
@@ -2647,8 +2647,8 @@
   <Item>
    <id>286</id>
    <type>Item</type>
-   <x>2024.5</x>
-   <y>865.6</y>
+   <x>159</x>
+   <y>1652.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>218</width>
@@ -2661,8 +2661,8 @@
   <Item>
    <id>287</id>
    <type>Variable:integral</type>
-   <x>1933</x>
-   <y>913.6</y>
+   <x>67.5</x>
+   <y>1700.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
@@ -2678,8 +2678,8 @@
   <Item>
    <id>290</id>
    <type>Variable:flow</type>
-   <x>1933</x>
-   <y>953.6</y>
+   <x>67.5</x>
+   <y>1740.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
@@ -2694,8 +2694,8 @@
   <Item>
    <id>293</id>
    <type>Operation:divide</type>
-   <x>2017.5</x>
-   <y>933.6</y>
+   <x>152</x>
+   <y>1720.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
@@ -2710,8 +2710,8 @@
   <Item>
    <id>299</id>
    <type>Variable:flow</type>
-   <x>2106.5</x>
-   <y>933.6</y>
+   <x>241</x>
+   <y>1720.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
@@ -2742,7 +2742,7 @@
   <Item>
    <id>304</id>
    <type>PlotWidget</type>
-   <x>639</x>
+   <x>630</x>
    <y>321.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -2869,7 +2869,7 @@
   <Item>
    <id>327</id>
    <type>Variable:flow</type>
-   <x>417.5</x>
+   <x>418.5</x>
    <y>246.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -2885,7 +2885,7 @@
   <Item>
    <id>331</id>
    <type>Variable:flow</type>
-   <x>856</x>
+   <x>835.1</x>
    <y>246.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -2901,7 +2901,7 @@
   <Item>
    <id>335</id>
    <type>Item</type>
-   <x>1081.5</x>
+   <x>1059.7</x>
    <y>174</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -2915,7 +2915,7 @@
   <Item>
    <id>336</id>
    <type>PlotWidget</type>
-   <x>1144</x>
+   <x>1109.3</x>
    <y>325.9</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -3044,7 +3044,7 @@
   <Item>
    <id>359</id>
    <type>Variable:flow</type>
-   <x>927</x>
+   <x>904.2</x>
    <y>250.9</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -3060,7 +3060,7 @@
   <Item>
    <id>363</id>
    <type>Variable:flow</type>
-   <x>1144</x>
+   <x>1109.3</x>
    <y>461.9</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -3076,21 +3076,21 @@
   <Item>
    <id>367</id>
    <type>Item</type>
-   <x>592.5</x>
+   <x>547</x>
    <y>518.9</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>403</width>
+   <width>312</width>
    <height>40</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>Debt&#0032;to&#0032;output&#0032;is&#0032;highest&#0032;in&#0032;the&#0032;slump,&#0032;when&#0032;employment&#0010;is&#0032;lowest.</detailedText>
+   <detailedText>Debt&#0032;to&#0032;output&#0032;is&#0032;highest&#0032;in&#0032;the&#0032;slump,&#0032;when&#0010;employment&#0032;is&#0032;lowest.</detailedText>
    <tooltip>What&#0032;this&#0032;plot&#0032;shows:&#0032;Debt&#0032;to&#0032;output</tooltip>
   </Item>
   <Item>
    <id>368</id>
    <type>PlotWidget</type>
-   <x>630</x>
+   <x>618.7</x>
    <y>670.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -3217,7 +3217,7 @@
   <Item>
    <id>391</id>
    <type>Variable:flow</type>
-   <x>413</x>
+   <x>412.9</x>
    <y>595.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -3249,9 +3249,9 @@
  <bookmarks>
   <Bookmark>
    <name>00&#0032;Whole&#0032;model</name>
-   <x>-10.6</x>
-   <y>-10.6</y>
-   <zoom>0.5285</zoom>
+   <x>-9.6</x>
+   <y>-9.6</y>
+   <zoom>0.4801</zoom>
   </Bookmark>
   <Bookmark>
    <name>01&#0032;Dashboard</name>
