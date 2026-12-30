@@ -764,7 +764,9 @@ class Model:
         self.notes = [str(n) for n in spec.get('notes') or []]
         self.warnings += [f'not carried over: {u}' for u in spec.get('unsupported') or []]
         self.opening, self.figures = None, []
-        self.loops = self.drawn_loops(self.all_loops()) if self.canvas['loops'] else []
+        found = self.all_loops() if self.canvas['loops'] else []
+        self.loops = self.drawn_loops(found)
+        self.undrawn = sum({*x} not in [{*loop} for loop, _ in self.loops] for x in found)
         if (spec.get('canvas') or {}).get('loops') and not self.loops:
             self.warnings.append('canvas.loops: nothing to draw; a loop needs an integral or two equations of its own, '
                                  'and cannot run through equations that several variables or repeated correction solve together')
@@ -1523,8 +1525,8 @@ class Model:
 
     def worth_drawing(self, found):
         """
-        The loops worth drawing, as [(loop, the names worked out on it)]: the author's own first, then the one with most
-        equations, then any that adds an integral or two equations, or a single one that goes out and back through one table.
+        The loops worth drawing, as [(loop, the names worked out on it)]: the author's own and no others or, if none are listed, the one
+        with most equations, then any that adds an integral or two equations, or a single one that goes out and back through one table.
         Each equation is worked out once, and tables work out their own stocks.
         """
         done, out, place = set(), [], {n: i for i, n in enumerate([*self.states, *self.eqs])}
@@ -1535,7 +1537,7 @@ class Model:
                 done |= new
         while True:
             best = None
-            for loop in found:
+            for loop in () if self.chosen else found:
                 new = [n for n in loop if n not in self.stocks and n not in done]
                 own = [n for n in new if n not in self.added]
                 gaps = sum(n not in new and loop[i - 1] in new for i, n in enumerate(loop))
@@ -1584,10 +1586,10 @@ class Model:
         return out
 
     def second_path(self, found, f, done):
-        """The longest other way from one place on a lane to a later one, through equations not drawn yet; one the author asked for comes first."""
+        """The longest other way from one place on a lane to a later one, through equations not drawn yet: one the author asked for, if any are listed."""
         best, asked = None, [x for x, _ in self.chosen_loops()]
         here = {n for _, new in f['loops'] for n in new}                # a path can only end at an equation worked out on this figure
-        for loop in [*asked, *found]:
+        for loop in asked or found:
             for lane, names in f['lanes'].items():
                 for i, u in enumerate(loop):
                     if u not in names or u in self.stocks or loop[(i + 1) % len(loop)] in names:
@@ -1597,7 +1599,7 @@ class Model:
                         if n in done or n in self.stocks:
                             break
                         run.append(n)
-                    rank = loop in asked, len(run)
+                    rank = len(run)
                     if (run and n in names and n in here and n not in self.stocks and names.index(n) > names.index(u) and len(run) <= 4
                             and names[names.index(n) - 1] != run[-1] and (best is None or rank > best['rank'])):
                         best = {'names': run, 'lane': lane, 'start': u, 'end': n, 'rank': rank}
@@ -4345,6 +4347,8 @@ def overview(d):
         named = named[:1].upper() + named[1:] if m.info[loop[0]]['tip'] else named
         lines.append(wrapped(f"{k}  {m.of_loop(loop, 'title') or named} ({kind})", 42 if m.dashboard else 200))
     key = 'The arrows on a loop show which way each variable moves when the one marked start rises.'
+    if m.chosen and m.undrawn:
+        key += f" {m.undrawn} other loop{'s run' if m.undrawn > 1 else ' runs'} through this model and {'are' if m.undrawn > 1 else 'is'} not drawn."
     return stack([d.note('What drives this model', LOOP_TIP, 1.3), d.note('\n'.join(lines), LOOP_TIP), d.note(wrapped(key, 42 if m.dashboard else 66), LOOP_TIP)], 8)
 
 
@@ -4645,7 +4649,7 @@ def single(d, k, loop, new, elsewhere, within=math.inf):
         xs, ys = [p[1] for p in placed], [p[2] for p in placed]
         middle = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
         said, missing = told(d, [story(d, k, loop)], [middle], icons, texts, paths)
-        missing += any(math.dist(middle, ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)) > within for _, b in said)
+        missing += any(math.dist(middle, ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)) > within or b[1] < min(ys) or b[3] > max(ys) for _, b in said)
         if best is None or (missing, bad) < best[0]:
             best = (missing, bad), [(n, *p) for n, p in zip(names, placed)], icons, wires, paths, texts, said
         if not bad and not missing:

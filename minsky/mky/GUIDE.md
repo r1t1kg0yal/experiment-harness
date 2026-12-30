@@ -1033,7 +1033,7 @@ canvas:
   ratio: 1.7             # width over height to aim for, such as 1, 1.7 or "16:9"
   columns: 3             # columns of equations; chosen for you if left out
   bookmarks: true        # bookmarks for the whole model, the dashboard and each section
-  loops:                 # true, the default, chooses them for you; false draws none
+  loops:                 # these and no others; true, the default, chooses them for you; false draws none
     - title: Spending circuit
       through: [Dep_F, Y, Wages, Dep_H, Cons]
       says: What firms pay out, households spend, and it comes back to firms.
@@ -1196,9 +1196,9 @@ the model and not in its box, and `read` does not give `groups` back, so keep th
 These sentences call a variable by its `short_description`, or by its symbol if it has none, so give every variable on
 a loop a `short_description` of two to four words, such as `Loan rate`.
 
-- Your own loops are drawn first, then the one with most equations, then any that adds an
-  integral, two equations, or one that goes out and back through a single table, such as
-  repayment out of loans. Each equation is drawn once. Loops are numbered as they come on the canvas.
+- If you list loops, only those are drawn, and Start here says how many others there are. If you list none, the one with most
+  equations is drawn, then any that adds an integral, two equations, or one that goes out and back through a single table, such
+  as repayment out of loans. Each equation is drawn once. Loops are numbered as they come on the canvas.
 - A dashed arrow stands for a step that has no wire to draw. `- - - adds to Loans - - - >` is a payment that a Godley table
   adds to a stock, `takes from Loans` one that it takes out, and `see loop 2` a step worked out on that loop.
 - A loop goes in the section that lists most of its equations, and takes its other equations there with it, whatever section lists them.
@@ -1222,8 +1222,8 @@ first scenario. With thousands of loops it takes half a minute or more, and its 
 
 **Put as much of the model on loops as is true of it:**
 
-1. List the loops before you arrange the canvas. Give the two to four that carry the argument under `loops`. The rest are
-   still chosen for you.
+1. List the loops before you arrange the canvas. Give the two to four that carry the argument under `loops`. Equations on
+   no loop you list are drawn on their own, so list a loop too if the reader has to see it close.
    - `through` names the stocks and equations in order, each one used by the next and the last by the first. A stock in a
      table uses the amounts of the payments that change it, so write `[Cons, Dep_F]` if `Cons` is what is paid in, not a
      total such as `Y`.

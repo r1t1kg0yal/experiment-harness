@@ -473,6 +473,10 @@ class Layouts(unittest.TestCase):
         self.assertEqual(kinds['Cons', 'Dep_F', 'Dep_H', 'Wages', 'Y'][0], 'reinforcing')
         numbers = [n for _, n in kinds.values() if n]
         self.assertEqual(sorted(numbers), list(range(1, len(numbers) + 1)))
+        listed = [x for x in mky.loops(kept('rate_hike')) if x['drawn']]               # the author's loops and no others
+        self.assertCountEqual([{*x['loop']} for x in listed], [{*x['through']} for x in kept('rate_hike')['canvas']['loops']])
+        self.assertEqual(len(listed), 4)
+        self.assertIn('other loops run through this model and are not drawn', ' '.join(' '.join(i.findtext('detailedText') or '' for i in mky.parse_xml(mky.build(kept('rate_hike'))).iterfind('items/Item')).split()))
         self.assertGreaterEqual(len(numbers), 3)
         self.assertEqual(mky.loops(small('-x')), [])
         self.assertRegex(mky.check(with_loops(small('-x')))[-1], 'nothing to draw')
@@ -586,8 +590,9 @@ class Layouts(unittest.TestCase):
 
     def test_what_is_not_on_a_loop(self):
         demo = kept('rate_hike')
-        apart = mky.off_loops(demo)
+        apart = mky.off_loops(with_loops(demo))
         self.assertLess(len(apart), 12)
+        self.assertRegex(mky.off_loops(demo)['Reval'], 'can be asked for in canvas.loops')      # the author listed four others
         self.assertRegex(apart['r_P'], 'nothing it affects comes back')
         self.assertRegex(apart['Bal_H'], 'only a result')
         self.assertEqual(mky.off_loops(GOODWIN), {})
