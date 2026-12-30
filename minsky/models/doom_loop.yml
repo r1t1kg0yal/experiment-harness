@@ -42,8 +42,9 @@ expect:
 stress: {risk: [0.03, 0.08], dur: [0, 200], q: [0.002, 0.008], c_G: [0, 1], m_G: [0.5, 1.2]}
 minsky_plots:
   widgets:
-    - {title: Debt and yield, description: "Debt to output rises year after year, and the yield doubles with it.",
-       ports: {y_left: [{variable: b_Y, label: Debt / output}], y_right: [{variable: r_B, label: Bond yield}]}}
+    - {title: Debt to output, description: "It rises year after year, and faster each year.", ports: {y_left: [{variable: b_Y, label: Debt / output}]}}
+    - {title: Interest rates, description: "The yield doubles, and banks that lost capital on their bonds charge more for loans.",
+       ports: {y_left: [{variable: r_B, label: Bond yield}, {variable: r_L, label: Loan rate}]}}
     - {title: Output and bank capital, description: "Rising yields cost banks about half their capital, and output falls with it.",
        ports: {y_left: [{variable: Y, label: Output}], y_right: [{variable: Cap, label: Bank capital}]}}
 canvas:

@@ -607,6 +607,69 @@ def value(a, env):
     return MATH[a[1]](*(value(x, env) for x in a[2]))
 
 
+def _pick(k, cases, plain_):
+    """The case a switch is set to, if every case that is worked out has a value."""
+    for v in plain_:
+        if v - v != 0:
+            raise ArithmeticError
+    return cases[k]
+
+
+def _number_of(x, last):
+    return min(max(int(x), 0), last)
+
+
+def _at(t, times, values):
+    if t <= times[0]:
+        return values[0]
+    if t > times[-1]:
+        return values[-1]
+    i = bisect.bisect_left(times, t)
+    return values[i - 1] + (values[i] - values[i - 1]) * (t - times[i - 1]) / (times[i] - times[i - 1])
+
+
+def as_python(formulas, inputs, outputs, still=()):
+    """
+    The formulas {name: formula}, in order, as one Python function of (time, [inputs]) that gives the outputs, each a formula too. still
+    names what does not change during a run; the function is made for its values by calling what this returns with them. It gives
+    exactly the numbers value() does, and raises an ArithmeticError or a ValueError wherever value() has more to say about a switch or a mistake.
+    """
+    names, held = {n: f'v{k}' for k, n in enumerate((*inputs, *still, *formulas))}, []
+
+    def code(a):
+        kind = a[0]
+        if kind == 'num':
+            return repr(float(a[1])) if math.isfinite(a[1]) else f"float('{a[1]}')"
+        if kind == 'var':
+            return names[a[1]]
+        if kind == 'time':
+            return 't'
+        if kind == 'const':
+            return code(('num', CONSTANTS[a[1]]))
+        if kind == 'data':
+            held.append(tuple(zip(*a[2])))
+            return f'at(t, *held[{len(held) - 1}])'
+        if kind in ('sum', 'prod'):
+            def side(xs):
+                xs = [code(x) for x in xs]
+                return f"({' + '.join(xs) if kind == 'sum' else ' * '.join(xs)})" if len(xs) < 3 or kind == 'prod' else f"sum(({', '.join(xs)}))"
+            sign = '-' if kind == 'sum' else '/'
+            return f'({side(a[1])} {sign} {side(a[2])})' if a[1] and a[2] else side(a[1]) if a[1] else f"({'0' if kind == 'sum' else '1.0'} {sign} {side(a[2])})"
+        if kind == 'if' or a[1] == 'switch':
+            cases = [*(v for _, v in a[1]), a[2]] if kind == 'if' else a[2][1:]
+            which = ''.join(f'{k} if {code(c)} >= 1 else ' for k, (c, _) in enumerate(a[1])) + str(len(a[1])) if kind == 'if' else f'number_of({code(a[2][0])}, {len(cases) - 1})'
+            shown = [code(v) for v in cases]
+            return f"pick({which}, ({', '.join(shown)},), ({''.join(x + ', ' for x, v in zip(shown, cases) if v[0] not in ('num', 'const'))}))"
+        return f"f_{a[1]}({', '.join(code(x) for x in a[2])})"
+    lines = [f'    {names[n]} = {code(a)}' for n, a in formulas.items()]
+    out = f"    return [{', '.join(code(a) for a in outputs)}]"
+    unpack = lambda ns, x: f"{', '.join(names[n] for n in ns)}, = {x}" if ns else 'pass'
+    text = '\n'.join(['def make(still):', '  ' + unpack(still, 'still'), '  def run(t, given):', '    ' + unpack(inputs, 'given'), *lines, out, '  return run'])
+    space = {'at': _at, 'pick': _pick, 'number_of': _number_of, 'held': held, **{f'f_{n}': f for n, f in MATH.items()}}
+    exec(compile(text, 'formulas', 'exec'), space)
+    return space['make']
+
+
 # ── The model ───────────────────────────────────────────────────────────────
 
 CLASSES = {'asset': 'asset_columns', 'liability': 'liability_columns', 'equity': 'equity_columns',
@@ -773,6 +836,7 @@ class Model:
         found = self.all_loops() if self.canvas['loops'] else []
         self.loops = self.drawn_loops(found)
         self._enter_boxes()
+        self._emptied()
         self.undrawn = sum({*x} not in [{*loop} for loop, _ in self.loops] for x in found)
         if (spec.get('canvas') or {}).get('loops') and not self.loops:
             self.warnings.append('canvas.loops: nothing to draw; a loop needs an integral or two equations of its own, '
@@ -1538,7 +1602,7 @@ class Model:
                     if x.get(key) is not None and x[key] not in self.menu:
                         raise MkyError(f"{where}: {key} is {x[key]!r}, which is not one of the scenarios{near(x[key], self.menu)}")
                 for n in x.get('set') or {}:
-                    if n not in self.params and n not in self.states:
+                    if n not in self.params and n not in self.states and n not in self.bases:
                         raise MkyError(f'{where}: sets {n}, which is not a parameter or stock{near(n, [*self.params, *self.states])}')
                 if sum(x.get(kind) is not None for kind in ('measure', 'steady', 'behavior')) != 1:
                     raise MkyError(f'{where}: write one of measure, such as min Y, steady, such as [Y, debt_ratio], and behavior, such as {{Y: growing swings}}')
@@ -1585,7 +1649,7 @@ class Model:
             with self.bad:
                 if n in self.selectors or n == SCENARIO:
                     raise MkyError(f'stress: {n} chooses the scenario, which each entry of expect names for itself')
-                if n not in self.params and n not in self.states:
+                if n not in self.params and n not in self.states and n not in self.bases:
                     raise MkyError(f'stress: {n} is not a parameter or opening stock{near(n, [*self.params, *self.states])}')
                 self.ranges[n] = _ends(n, ends)
 
@@ -1738,6 +1802,16 @@ class Model:
             on[n] = on[links[n]]
             size[links[n]] = size[n]
             rest.remove(n)
+
+    def _emptied(self):
+        """Says which sections are not drawn, because loops take their equations to other sections."""
+        joined = [{n for k in f['numbers'] for n in self.loops[k - 1][1]} for f in self.figures]
+        rings = joined + [new for k, (_, new) in enumerate(self.loops, 1) if not any(k in f['numbers'] for f in self.figures)]
+        homes = {n: self.loop_home(new) for new in rings for n in new}
+        for i, s in enumerate(self.sections):
+            if s['title'] and not s['made'] and s['equations'] and not s['tables'] and not s['plots'] and i not in homes.values() and all(n in homes for n in s['equations']):
+                to = ', '.join(f"'{self.sections[k]['title']}'" for k in sorted({homes[n] for n in s['equations']}))
+                self.warnings.append(f"canvas section '{s['title']}' is not drawn: all its equations are on loops drawn in {to}. Leave it out, or list more of a loop's equations in it")
 
     def loop_home(self, new):
         """The section a loop is drawn in: the one that lists most of its equations."""
@@ -6685,6 +6759,15 @@ class Runner:
         needed = m._needed(self.rates)
         self.moving = [n for n in needed if n not in self.fixed]                     # worked out at every solver step
         self.idle = {*m.order} - {*needed}              # no stock depends on these, so one without a value stops nothing
+        self.compile()
+
+    def compile(self):
+        """Turn the formulas into Python, which has to be done again when one of them is changed."""
+        m = self.m
+        if not m.whole and not m.stepped:
+            self.still = still = [*(n for n, p in m.params.items() if 'series' not in p), *self.constant]
+            self._rates_of = as_python({n: m.eqs[n] for n in self.moving}, self.names, self.rates, still)
+            self._rest_of = as_python({n: m.eqs[n] for n in self.varying}, self.names, [('var', n) for n in self.varying], still)
 
     def _without_diff(self, a):
         if a[:2] == ('fn', 'differentiate'):
@@ -6756,15 +6839,17 @@ class Runner:
     # settings ------------------------------------------------------------
     def check_names(self, settings):
         """The settings as numbers, or the reason they cannot be used."""
-        settings, names = dict(settings), self.m.menu
+        names, bases = self.m.menu, self.m.bases
+        for n in settings:
+            if bases.get(n) in settings:
+                raise MkyError(f'{n} and {bases[n]} are the same setting; give one of them')
+        settings = {bases.get(n, n): v for n, v in settings.items()}
         if names and SCENARIO in settings:
             v = settings[SCENARIO]
             settings[SCENARIO] = v = names.index(v) if v in names else float(v) if _is_number(v) else v
             if v not in range(len(names)):
                 raise MkyError(f"there is no scenario {v!r}; this model has {', '.join(f'{k} {n}' for k, n in enumerate(names))}")
         for n in settings:
-            if n in self.m.bases:
-                raise MkyError(f'{n} is chosen by the scenarios; set {self.m.bases[n]}, its value in the baseline')
             if n in self.m.eqs:
                 raise MkyError(f'{n} is calculated by the model, so it cannot be set; set a parameter it depends on')
             if 'series' in self.m.params.get(n, {}):
@@ -6782,11 +6867,20 @@ class Runner:
         for n, v in self.m.states.items():
             env[n] = float(settings[n]) if n in settings else env[v] if isinstance(v, str) else v
         env[None] = float(self.m.sim['t0'])
+        self.net_worth(env, settings)
         before = self.m.opening_gaps(self.m.start())
         for name, gap in self.m.opening_gaps(env).items():
             if name not in before:
                 raise MkyError(f'these settings leave the opening balances of table {name} out by {gap:g}; set another of its stocks too')
         return env
+
+    def net_worth(self, env, settings=()):
+        """Work out again each net worth that follows from its table, where another column of it opens at a different value and it is not set itself."""
+        start = self.m.start()
+        for n in self.m.worked_out:
+            t = next(t for t in self.m.tables if n in dict(t['cols']))
+            if n not in settings and any(env[c] != start[c] for c, _ in t['cols'] if c != n):
+                env[n] = -SIDE[dict(t['cols'])[n]] * math.fsum(SIDE[k] * env[c] for c, k in t['cols'] if c != n)
 
     # solving --------------------------------------------------------------
     def _fill(self, env, names, idle=()):
@@ -6895,12 +6989,19 @@ class Runner:
         self._fill(dict(env), self.moving)              # a stock that cannot even start is reported at the start
         y, rows, stops, tiny = [env[n] for n in self.names], [], [start, *self._turns(env, start, end), end], 1e-12 * (end - start)
         calls = [0]
+        quick, rest = (f([env[n] for n in self.still]) for f in (self._rates_of, self._rest_of)) if not self.m.whole else (None, None)
         for a, b in zip(stops, stops[1:]):
             def slope(t, y, a=a, b=b):
                 calls[0] += 1
                 if calls[0] > 500000:
                     raise MkyError(f'gave up at about t = {t:g} after 500,000 steps: something there changes too fast or keeps flipping')
-                e = {**env, **dict(zip(self.names, y.tolist())), None: min(max(t, a + tiny), b - tiny)}
+                at, y = min(max(t, a + tiny), b - tiny), y.tolist()
+                if quick:
+                    try:
+                        return quick(at, y)
+                    except (ArithmeticError, ValueError, TypeError):
+                        pass                            # what is wrong, and whether it matters, is found formula by formula
+                e = {**env, **dict(zip(self.names, y)), None: at}
                 self._fill(e, self.moving)
                 try:
                     return [evaluate(x, e) if self.m.whole else value(x, e) for x in self.rates]
@@ -6924,7 +7025,11 @@ class Runner:
                 rows += [y] * len(wanted)
         out = {'t': times, **{n: [] for n in self.m.info if n not in self.m.whole}}
         for t, y in zip(times, rows):
-            e = self._fill({**env, **dict(zip(self.names, y)), None: t}, self.varying, self.idle)
+            e = {**env, **dict(zip(self.names, y)), None: t}
+            try:
+                e.update(zip(self.varying, rest(t, y))) if rest else self._fill(e, self.varying, self.idle)
+            except (ArithmeticError, ValueError, TypeError):
+                self._fill(e, self.varying, self.idle)
             for n in out.keys() - {'t'}:
                 out[n].append(e[n])
         return out
@@ -7027,7 +7132,14 @@ class Runner:
                 return all(math.isfinite(v[-1]) for v in self.run(settings, end).values())
             from scipy.integrate import RK45
 
+            quick = self._rates_of([env[n] for n in self.still]) if not self.m.whole else None
+
             def slope(t, y):
+                if quick:
+                    try:
+                        return quick(t, y.tolist())
+                    except (ArithmeticError, ValueError, TypeError):
+                        pass
                 e = self._fill({**env, **dict(zip(self.names, y.tolist())), None: t}, self.moving)
                 return [evaluate(x, e) for x in self.rates]
             with warnings.catch_warnings():
@@ -7148,16 +7260,43 @@ def verify(spec, files=None, progress=None):
             out['warnings'].append(f"{row['scenario'] + ': ' if row['scenario'] else ''}the run stops, as expectation {i} says it does: {stopped.pop(x.get('scenario') or cases[0])}")
         if progress:
             progress(len(cases) + i, len(cases) + len(m.expected))
+    out['warnings'] += _hidden_lines(m, [r for r in seen.values() if isinstance(r, dict)][:len(cases)])
     out['errors'] += [f'scenario {case!r}: {e.explained()}' if case else str(e.explained()) for case, e in stopped.items()]
     out['warnings'] += out['untested']
     out['ok'] = not out['errors'] and all(x['holds'] is not False for x in out['expect'])
     return out
 
 
+def _hidden_lines(m, runs):
+    """A warning for each two lines of a plot against time that lie on top of each other whenever either of them moves."""
+    out = []
+    for p in m.plots:
+        if p['x']:
+            continue
+        lines, apart, moved = [(side, line[0]) for side in ('left', 'right') for line in p[side]], set(), set()
+        for r in runs:
+            drawn = {}
+            for side, first, last in (('left', 'ymin', 'ymax'), ('right', 'y1min', 'y1max')):
+                paths = {(s, n): r[n] for s, n in lines if s == side and n in r and all(map(math.isfinite, r[n]))}
+                low, high = (p['options'].get(k, how((v for x in paths.values() for v in x), default=0)) for k, how in ((first, min), (last, max)))
+                size = high - low
+                for key, x in paths.items():
+                    drawn[key] = [(v - low) / size for v in x] if size > 1e-9 * max(abs(high), abs(low)) else [0.5] * len(x)
+            for a, b in itertools.combinations(drawn, 2):
+                if max(max(drawn[k]) - min(drawn[k]) for k in (a, b)) > 0.05:
+                    moved.add((a, b))
+                    if max(abs(u - v) for u, v in zip(drawn[a], drawn[b])) > 0.015:
+                        apart.add((a, b))
+        out += [f"plot '{p['title']}': {a} and {b} lie on top of each other, so only one of them can be seen. Leave one out, or draw them in separate plots"
+                for (s, a), (z, b) in itertools.combinations(lines, 2) if ((s, a), (z, b)) in moved - apart]
+    return out
+
+
 def _case(runner, x, scenario, seen, given=None, until=None, plain=False, every=None):
     """The run an expectation looks at. Its own set and until come before the ones given; plain leaves its set out."""
     m, until = runner.m, until if x.get('until') is None else x['until']
-    change = {**(given or {}), **({} if plain else x.get('set') or {}), **({SCENARIO: scenario or m.menu[0]} if m.menu else {})}
+    named = lambda d: {m.bases.get(n, n): v for n, v in (d or {}).items()}
+    change = {**named(given), **({} if plain else named(x.get('set'))), **({SCENARIO: scenario or m.menu[0]} if m.menu else {})}
     key = (*sorted(change.items(), key=str), until, every)
     if key not in seen:
         try:
@@ -7195,9 +7334,43 @@ def _judge(runner, x, seen, given=None, until=None):
             row.update(what=told, value=v,
                        wanted=f'between {a[0]:g} and {a[1]:g}' if how == 'between' else f'{how} {a:g}',
                        holds=v > a if how == 'above' else v < a if how == 'below' else min(a) <= v <= max(a))
+    except Unbounded as e:
+        row.update(_despite(x, e) or {'what': what or 'steady', 'wanted': 'a result', 'holds': False, 'error': str(e)})
     except MkyError as e:
         row.update(what=what or 'steady', wanted='a result', holds=False, error=str(e))
     return row
+
+
+def _despite(x, e):
+    """What a run that grew without limit already settles: a peak above a limit stays above it, whatever would have come next. None if it settles nothing."""
+    t, r = e.path['t'], {n: [v for v in e.path[n] if math.isfinite(v)] for n in e.path}
+    if x.get('minus') is not None:
+        return None
+    if x.get('steady') is not None:
+        names, most = x['steady'] if isinstance(x['steady'], list) else [x['steady']], float(x.get('within', 0.001))
+        far = {n: max(abs(v - r[n][0]) for v in r[n]) / (abs(r[n][0]) or 1) for n in names if r[n]}
+        worst = max(far, key=far.get, default=None)
+        if worst is None or far[worst] <= most:
+            return None
+        return {'what': f"steady {', '.join(names)}", 'wanted': f'within {most:g}', 'value': far[worst], 'holds': False, 'worst': worst, 'evidence': str(e)}
+    words, n = x['measure'].split(), x['measure'].split()[-1]
+    v, kind = r[n], words[0]
+    if not v:
+        return None
+    away = math.copysign(math.inf, v[-1])
+    low, high = {'first': (v[0], v[0]), 'max': (max(v), math.inf), 'min': (-math.inf, min(v)), 'swing': (max(v) - min(v), math.inf)}.get(kind, (-math.inf, math.inf))
+    if kind == 'at' and float(words[1]) <= t[-1] and len(v) == len(t):
+        low = high = measure(e.path, x['measure'])
+    if n == e.source and kind in ('last', 'change', 'growth', 'swing') or n == e.source and kind == ('max' if away > 0 else 'min'):
+        low = high = math.inf if kind == 'swing' else away * (-1 if kind == 'growth' and v[0] < 0 else 1)
+    how = next(k for k in ('above', 'below', 'between') if x.get(k) is not None)
+    a, b = {'above': (x[how], math.inf), 'below': (-math.inf, x[how])}.get(how) or sorted(x[how])
+    inside = low > a if how == 'above' else high < b if how == 'below' else a <= low and high <= b
+    outside = high <= a if how == 'above' else low >= b if how == 'below' else low > b or high < a
+    if not inside and not outside:
+        return None
+    return {'what': x['measure'], 'wanted': f'between {a:g} and {b:g}' if how == 'between' else f'{how} {x[how]:g}', 'value': low if math.isfinite(low) or not math.isfinite(high) else high,
+            'holds': inside, 'evidence': str(e)}
 
 
 def _behaves(runner, x, seen, given, until):
@@ -7234,7 +7407,7 @@ def _behaves(runner, x, seen, given, until):
         if stop:
             why = str(stop) if stop.source == n else f'{why}; {stop}'
         if holds is None:
-            why = f"too short to tell: by t = {t[-1]:g}, {why}. Run to about t = {got['until']:g}: write until: {got['until']:g} in this entry"
+            why = f"too short to tell: by t = {t[-1]:g}, {why}. Run to about t = {got['until']:g}: write until: {got['until']:g} in this entry" + ', or from: with an earlier time to judge it from' * (start > t[0])
         rows.append({'holds': holds, 'value': name, 'worst': n, 'evidence': why, 'run_to': got['until'] if holds is None else None, 'stopped': bool(stop)})
     worst = min(rows, key=lambda y: {False: 0, None: 1, True: 2}[y['holds']])
     late = [y['run_to'] for y in rows if y['run_to']]
@@ -7327,7 +7500,7 @@ def stress(spec, vary=None, cases=300, only=None, set=None, seed=1, until=None, 
         raise MkyError("say what to vary and between which values, such as {'r_L': (0.01, 0.12)}, here or under stress in the model.yml")
     ends = {n: _ends(n, v) for n, v in vary.items()}
     for n in ends:
-        if n in fixed:
+        if {n, m.bases.get(n, n)} & {x for f in fixed for x in (f, m.bases.get(f, f))}:
             raise MkyError(f'{n} is both varied and set')
     if SCENARIO in {**vary, **fixed}:
         raise MkyError('each expectation names its own scenario, so the scenario cannot be varied or set')
@@ -7337,6 +7510,7 @@ def stress(spec, vary=None, cases=300, only=None, set=None, seed=1, until=None, 
     drawn = [{n: draw.uniform(*e) for n, e in ends.items()} for _ in range(cases)]
     runner.opening({**fixed, **drawn[0]})               # a wrong name stops it before it starts
     own, tests = m.start(), [[] for _ in expected]
+    own.update({n: own[b] for n, b in m.bases.items()})
     names = [None] * len(tests)
     for i, c in enumerate(drawn):
         seen = {}
@@ -7413,9 +7587,7 @@ def baseline(spec, steady, free, targets=None, set=None, files=None):
     def opened(values):
         env = {**begin, **dict(zip(inside.values(), map(float, values)))}
         env.update({n: env[v] for n, v in m.states.items() if isinstance(v, str) and n not in inside.values() and n not in (set or {})})
-        for n in m.worked_out:
-            t = next(t for t in m.tables if n in dict(t['cols']))
-            env[n] = -SIDE[dict(t['cols'])[n]] * math.fsum(SIDE[k] * env[c] for c, k in t['cols'] if c != n)
+        runner.net_worth(env)
         return runner._fill(runner._fill(env, runner.constant, runner.idle), runner.varying, runner.idle)
 
     def gaps(values):
@@ -7451,7 +7623,7 @@ MEASURES = {
     'first': lambda t, x: x[0], 'last': lambda t, x: x[-1], 'min': lambda t, x: min(x), 'max': lambda t, x: max(x),
     'change': lambda t, x: x[-1] - x[0], 'growth': lambda t, x: x[-1] / x[0] - 1,
     'mean': lambda t, x: sum((b - a) * (p + q) / 2 for a, b, p, q in zip(t, t[1:], x, x[1:])) / (t[-1] - t[0]),
-    'when_min': lambda t, x: t[x.index(min(x))], 'when_max': lambda t, x: t[x.index(max(x))]}
+    'swing': lambda t, x: max(x) - min(x), 'when_min': lambda t, x: t[x.index(min(x))], 'when_max': lambda t, x: t[x.index(max(x))]}
 
 
 def measure(result, what):
@@ -7807,9 +7979,8 @@ class Weigher:
         self.result = result
 
     def size(self, run):
-        """The result the loops are weighed by. A swing is the distance from the lowest to the highest value."""
-        what, n = self.result.split(' ', 1)
-        return max(run[n]) - min(run[n]) if what == 'swing' else measure(run, self.result)
+        """The result the loops are weighed by."""
+        return measure(run, self.result)
 
     def held(self, links, run, trend, settings=None, until=None, keep=0.0, level=None):
         """
@@ -7831,6 +8002,7 @@ class Weigher:
             else:
                 k = self.r.names.index(b)
                 r.rates[k] = substitute(r.rates[k], swap)
+        r.compile()
         out = r.run(settings, until)
         still = {n: v[0] for n, v in out.items() if n in self.m.params or n in self.r.fixed}
         for i, t in enumerate(out['t']):
@@ -9690,7 +9862,7 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
             print('opening net worth: ' + ', '.join(f'{n} {v:.6g}' for n, v in found['net_worth'].items()))
         for x in found['expect']:
             if 'evidence' in x:
-                print(f"{ {True: 'holds ', False: 'FAILS ', None: 'NOT TESTED'}[x['holds']]} {x['scenario'] + ': ' if x['scenario'] else ''}{x['what']} is {x['value']}, wanted {x['wanted']}"
+                print(f"{ {True: 'holds ', False: 'FAILS ', None: 'NOT TESTED'}[x['holds']]} {x['scenario'] + ': ' if x['scenario'] else ''}{x['what']} is {x['value'] if isinstance(x['value'], str) else f"{x['value']:.6g}"}, wanted {x['wanted']}"
                       + (f"  ({x['says']})" if x['says'] else '') + f"\n         {x['evidence']}")
                 continue
             print(f"{'holds ' if x['holds'] else 'FAILS '} {x['scenario'] + ': ' if x['scenario'] else ''}{x['what']} is {x['value']:.6g}"

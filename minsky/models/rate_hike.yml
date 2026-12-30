@@ -246,11 +246,11 @@ minsky_plots:
           - {variable: Y_real, label: Real output, color: "#1f77b4", width: 2}
           - {variable: Y_trend, label: Trend, color: "#7f7f7f", dash: dash}
       options: {grid: true, xlabel: Year}
-    - title: Employment and wage growth
-      description: "With fewer people in work, wages grow more slowly."
+    - title: Employment and the wage share
+      description: "With fewer people in work, wages grow more slowly than prices and productivity, so their share of output falls."
       ports:
         y_left:  [{variable: emp, label: Employment rate, color: "#1f77b4", width: 2}]
-        y_right: [{variable: g_w, label: Wage growth (right), color: "#ff7f0e", width: 2}]
+        y_right: [{variable: omega, label: Wage share (right), color: "#ff7f0e", width: 2}]
       options: {grid: true, xlabel: Year}
     - title: Sector balances
       description: "One sector's surplus is another's deficit, so the four always add up to zero."

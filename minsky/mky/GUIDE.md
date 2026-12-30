@@ -509,9 +509,9 @@ scenario ─┬─→ scenario_from ──┬─→ scenario_now ──┬──
   `opens_with: rate rise` under `canvas` makes the file open on another. `run`, `verify` and the rest are not affected.
 - To change behavior and not only a number, let a scenario set the parameter of a `Switch`
   (section 5), as `rule` does above.
-- A parameter that scenarios change is shown as calculated. Its slider is called `r_bar_base` and sets the
-  baseline. Use that name to set it from outside: in `run`, `sweep`, `compare`, `set` under `expect`, and `--set` and `--vary`.
-  Formulas and `controls` keep `r_bar`.
+- A parameter that scenarios change is shown as calculated, and its slider in Minsky is called `r_bar_base`: it sets the baseline.
+  In your file and in every call it stays `r_bar`. Setting `r_bar` in `run`, `sweep`, `expect` or `stress` sets the baseline too, so
+  a scenario that gives `r_bar` a value of its own is not affected.
 - A parameter that gives a stock its opening value cannot be changed by a scenario, because a stock opens
   before anything acts on it.
 - With `check_units: true`, Minsky complains about plain numbers here. Leave it off, or use parameters.
@@ -625,7 +625,7 @@ It returns one dict per expectation:
 | Key | Holds |
 |---|---|
 | `number`, `says`, `scenario`, `what`, `wanted` | Which expectation it is, counted from 1 in the order of `expect`, and what it asks for |
-| `held`, `broken`, `untested`, `unsolved` | How many cases went each way. `untested` cases were too short to tell a behavior, and `unsolved` ones had no solution or no value. Both count for neither side |
+| `held`, `broken`, `untested`, `unsolved` | How many cases went each way. `untested` cases were too short to tell a behavior, and `unsolved` ones had no solution or no value that settles it. Both count for neither side |
 | `closest` | The broken case closest to the model's own values, or `None` |
 | `separates` | `{setting: {apart, broken, held}}`, the setting that best tells broken cases from the others first. `apart` is 1 if a single limit on it separates them completely and near 0 if it makes no difference. `broken` and `held` give the lowest, middle and highest value in each group. Empty unless there are both |
 | `tips` | `{setting: {held, broken}}`: two values close together, one where the expectation holds and one where it breaks, with everything else at the model's own values. It is worked out for the three settings that separate best. A setting that does not tip it alone is left out. Empty unless some cases held and some broke |
@@ -633,8 +633,9 @@ It returns one dict per expectation:
 
 - **Choose which to test** with `only=[2, 5]`. An expectation of a `steady` baseline, or of an exact number, breaks as soon as the settings
   move, because it is about this calibration. Those that give a direction or a limit are the ones worth testing.
-- **What an expectation sets itself stays as it is,** and so does what its scenario changes. A parameter that scenarios change is
-  varied as `name_base`.
+- **What an expectation sets itself stays as it is,** and so does what its scenario changes.
+- **A run that grows without limit counts where it settles the matter.** A peak that already passed `above: 3` holds, and `last b_Y, below: 2`
+  is broken once `b_Y` has run away. Where it does not, as for another variable's last value, the case has no result.
 - `set={'rule': 1}` keeps another setting fixed. To compare versions of a model behind a `Switch`, run `stress` once for each.
 - `until` applies to expectations that give none of their own.
 - **To find where one behavior turns into another,** claim one of the two shapes and vary the settings that could decide it. `tips` then gives
@@ -860,6 +861,7 @@ sector richer or poorer, the compiler stops and says by how much.
 
 **Opening net worth is worked out:** opening assets less opening liabilities. Give an `initial` to the other columns in
 `state_variables`, and leave it out for net worth. Any other column without one opens at 0. `verify` lists what it worked out.
+A run that sets another opening stock works it out again, so `mky.run(spec, {'Dep': 120})` needs nothing else.
 
 A table can lack assets or liabilities. A government that only owes has liabilities and a negative net worth.
 A sector whose net worth never changes, such as a bank that pays out all its profit, can do without an `equity_column`.
@@ -1064,6 +1066,7 @@ canvas:
   start_here:            # things to try, added to the Start here panel; false leaves it out
     - Set g_slump to 0.12, the same as g_boom, then Reset and Play. Output keeps growing.
   controls: [g_slump, r_L]    # the settings that matter most, beside the panel
+  # opens_with: rate rise     # in a model with scenarios: the one the file opens on, the first if left out
   sections:
     - title: Credit
       note: Lending drives firms' deposits and so output.
@@ -2039,13 +2042,15 @@ compile again: some mistakes, such as an algebraic loop, can only be looked for 
 | `an edit cannot change the name Minsky shows` | `edit` leaves the names in the file as they are. Give each `minsky_name` as `read` returned it, or `build` a new file. |
 | `is also the hover text of` | Minsky deletes a bookmark that has the same name as the hover text of an item. Change the title, or the `short_description`, `description` or `hover` it comes from. |
 | `markers names ...` | List parameters or variables under `markers`. For a fixed time, make it a parameter. |
+| `lie on top of each other` | One line of that plot hides another, because one follows from the other in a straight line. Draw only one of them, or set it against something that moves differently. |
+| `canvas section ... is not drawn` | Loops carry all its equations to other sections. Leave the section out, or list most of a loop's equations in it, which puts the loop there. |
 | `Minsky 3.3 has room for 4 on a side` | A plot has more than four lines under `y_left` or `y_right`. Split it into two plots. |
 | `result does not come from a run of this model` | Give `render` the result of `run` on the same spec or `.mky` text. |
 | `works out every case of a switch` | A case that is not chosen divides by zero or takes the log of zero. See section 5. |
 | `canvas.ratio is ...` | Give width over height as a number, or as `"16:9"` in quotes. |
 | `needs smooth formulas` | `Diff` or `implicit: true` reached a switch, a comparison, `floor`, `frac` or data. Write the rate of change yourself, or drop `implicit`. |
 | `render does not cover` | The drawing has something `render` cannot draw. The file itself may be fine; look at it in Minsky. |
-| `is chosen by the scenarios` | Set the baseline instead: the same name ending in `_base`. |
+| `are the same setting` | You set both `r_bar` and `r_bar_base`. Keep `r_bar`. |
 | `there is no scenario ...` | Use one of the names listed, or its number. |
 | `can only use parameters and t` | A scenario's value depends on something the model calculates. Put a parameter in that equation and let the scenario set it. |
 | `which sets the opening value of` | Use one parameter for the opening value and another for the scenarios. |
@@ -2161,6 +2166,7 @@ rows = mky.sweep(spec, [{'g_slump': 0.02, 'r_L': 0.03}, {'g_slump': 0.06, 'r_L':
 |---|---|
 | `first Y`, `last Y` | Value at the start or end |
 | `min Y`, `max Y`, `mean Y` | Lowest, highest or average value over the run |
+| `swing Y` | Distance from the lowest to the highest value |
 | `when_min Y`, `when_max Y` | Time of the lowest or highest value |
 | `change Y`, `growth Y` | End minus start; end over start, minus 1 |
 | `at 30 Y` | Value at t = 30 |

@@ -285,6 +285,7 @@ minsky_plots:
 chain_config: {default: balanced}
 
 canvas:
+  opens_with: gradual response
   controls: [push, tau_M, m_min, adapt, down, pass_E]
   loops:
     - {title: Dearer purchases raise spending, through: [Plan_1, Spend_1, sales_2, aim_2, infl_2, pe_1],

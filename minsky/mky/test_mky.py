@@ -497,7 +497,7 @@ class Layouts(unittest.TestCase):
 
     def test_scenarios_are_short_and_can_open_on_another(self):
         spec = kept('velocity')
-        other = changed(spec, lambda s: s['canvas'].update(opens_with='gradual response'))
+        other, spec = spec, changed(spec, lambda s: s['canvas'].pop('opens_with'))
         one, two = (mky.parse_xml(mky.build(s)) for s in (spec, other))
         opens = lambda root: {i.findtext('init') for i in root.iterfind('items/Item') if i.findtext('name') == 'scenario'}
         self.assertEqual((opens(one), opens(two)), ({'0'}, {'2'}))
@@ -951,8 +951,14 @@ class Scenarios(unittest.TestCase):
         self.assertEqual(list(mky.compare(spec, 'rate rise', {'phi': 1}, 10)), ['rate rise'])
         rows = mky.sweep(spec, {'scenario': ['credit crunch', 3], 'phi': [0.6]}, 'min Y')
         self.assertLess(rows[0]['min Y'], rows[1]['min Y'])
+        self.assertEqual(mky.run(spec, {'r_bar': 0.04}, 5), mky.run(spec, {'r_bar_base': 0.04}, 5))
+        with_set = lambda n: {**spec, 'expect': [{'set': {n: 0.04}, 'measure': 'last Y', 'above': 0}], 'stress': {n: [0.02, 0.05]}}
+        a, b = (with_set(n) for n in ('r_bar', 'r_bar_base'))
+        self.assertEqual(mky.verify(a)['expect'], mky.verify(b)['expect'])
+        a, b = (mky.stress({**x, 'expect': [{'measure': 'last Y', 'below': 100}]}, cases=4, until=5)[0]['cases'] for x in (a, b))
+        self.assertEqual([x.get('value') for x in a], [x.get('value') for x in b])
         cases = {"there is no scenario 'boom'": lambda: mky.run(spec, {'scenario': 'boom'}), 'there is no scenario 9': lambda: mky.sweep(spec, {'scenario': [9]}),
-                 'set r_bar_base': lambda: mky.run(spec, {'r_bar': 0.1}), 'names no scenarios': lambda: mky.compare(BANK),
+                 'r_bar and r_bar_base are the same setting': lambda: mky.run(spec, {'r_bar': 0.1, 'r_bar_base': 0.1}), 'names no scenarios': lambda: mky.compare(BANK),
                  'sets the scenario itself': lambda: mky.compare(spec, set={'scenario': 1})}
         for message, f in cases.items():
             with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
@@ -1264,6 +1270,46 @@ class Checking(unittest.TestCase):
         for c in mky.stress(cases, {'omega': (0.5, 0.7)}, cases=3)[0]['cases']:
             a, b = (mky.run(cases, {**c['settings'], 'scenario': s})['Y'][-1] for s in ('dear', 'baseline'))
             self.assertEqual(c['value'], a - b)
+
+    def test_blow_ups_settle_what_they_can(self):
+        # x' = x^2 from x = 1 grows without limit at t = 1, and y falls with it
+        spec = {**small('x ^ 2', {'y': '5 - x', 'z': '2'}), 'simulation': {'t0': 0, 'tmax': 3, 'time_unit': 'year'}}
+        for what, want in (({'measure': 'max x', 'above': 50}, True), ({'measure': 'max x', 'below': 50}, False), ({'measure': 'last x', 'below': 2}, False), ({'measure': 'last x', 'between': [0, 9]}, False),
+                           ({'measure': 'min y', 'below': 0}, True), ({'measure': 'growth x', 'above': 3}, True), ({'measure': 'swing x', 'above': 3}, True), ({'measure': 'at 0.5 x', 'between': [1.9, 2.1]}, True),
+                           ({'measure': 'first x', 'above': 2}, False), ({'steady': ['z', 'x']}, False), ({'measure': 'last z', 'above': 1}, None), ({'measure': 'at 2 x', 'above': 1}, None),
+                           ({'measure': 'min x', 'above': 0}, None), ({'steady': 'z'}, None)):
+            with self.subTest(what):
+                found = mky.verify({**spec, 'expect': [what]})
+                row, case = found['expect'][0], mky.stress({**spec, 'expect': [what]}, {'u': (0, 1)} if 'u' in spec['parameters'] else {'x': (1, 1.1)}, cases=1)[0]
+                self.assertFalse(found['ok'])                               # the run still stops, which is an error of its own
+                self.assertEqual(('error' in row, row['holds']), (want is None, bool(want)), row)
+                self.assertEqual((case['held'], case['broken'], case['unsolved']), {True: (1, 0, 0), False: (0, 1, 0), None: (0, 0, 1)}[want])
+
+    def test_lines_that_hide_each_other(self):
+        plot = lambda left, right=(), **x: {'widgets': [{'title': 'P', 'ports': {'y_left': [{'variable': v} for v in left], 'y_right': [{'variable': v} for v in right], **x}}]}
+        base = small('-a * x', {'y': '3 + 2 * x', 'z': 'x ^ 3', 'k': '4'}, a=0.5)
+        said = lambda p: [w for w in mky.verify({**base, 'minsky_plots': p})['warnings'] if 'on top of each other' in w]
+        self.assertRegex(' '.join(said(plot(['x'], ['y']))), "plot 'P': x and y lie on top of each other")
+        for p in (plot(['x', 'y']), plot(['x'], ['z']), plot(['x', 'k']), plot(['z'], ['y'], x='x')):
+            self.assertEqual(said(p), [])
+
+    def test_a_section_that_loops_empty(self):
+        spec = changed(BANK, lambda s: s.setdefault('canvas', {}).pop('sections', None))
+        loop = max((x for x, _ in mky.Model(spec).loops), key=len)
+        moving = [n for n in loop if n in mky.Model(spec).nodes]
+        spec['canvas']['sections'] = [{'title': 'Most', 'equations': moving[1:]}, {'title': 'One', 'equations': moving[:1]}]
+        self.assertEqual(len([w for w in mky.check(spec) if "section 'One' is not drawn" in w and "'Most'" in w]), 1)
+
+    def test_net_worth_follows_an_opening_stock(self):
+        spec = Scenarios.DEMO
+        m = mky.Model(spec)
+        n = next(iter(m.worked_out))
+        table = next(t for t in m.tables if n in dict(t['cols']))
+        stock = next(c for c, _ in table['cols'] if c != n and m.start()[c])
+        out = mky.run(spec, {stock: m.start()[stock] + 10}, 1)
+        self.assertAlmostEqual(abs(out[n][0] - m.start()[n]), 10)
+        for t in m.tables:
+            self.assertAlmostEqual(sum(mky.SIDE[k] * out[c][0] for c, k in t['cols']), 0)
 
     def test_stress_ranges_in_the_model(self):
         spec = {**small('a * x', {'y': 'b'}, a=-0.5, b=1), 'expect': [{'measure': 'last x', 'below': 1}]}
@@ -1973,7 +2019,7 @@ class Running(unittest.TestCase):
 
     def test_messages(self):
         cases = {'did you mean g_slump': lambda: mky.run(BANK, {'g_slum': 1}), 'is calculated by the model': lambda: mky.run(BANK, {'Y': 1}),
-                 'is not a number': lambda: mky.run(BANK, {'r_L': 'high'}), 'opening balances of table Bank': lambda: mky.run(BANK, {'Loans': 1}),
+                 'is not a number': lambda: mky.run(BANK, {'r_L': 'high'}), 'opening balances of table Bank': lambda: mky.run(BANK, {'Loans': 1, next(iter(mky.Model(BANK).worked_out)): 5}),
                  'say when to stop': lambda: mky.run({**GOODWIN, 'simulation': {}}), 'cannot measure': lambda: mky.sweep(BANK, {'r_L': [0]}, 'peak Y'),
                  'the time must be': lambda: mky.sweep(BANK, {'r_L': [0]}, 'at 99 Y'), 'leaves out parts': lambda: mky.run({**BANK, 'unsupported': ['x']}),
                  'y cannot be calculated at t = 0': lambda: mky.run(small('y', {'y': '1 / x'}, x=0)),
