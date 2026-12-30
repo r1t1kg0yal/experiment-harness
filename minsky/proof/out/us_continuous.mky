@@ -2874,11 +2874,11 @@
   <Item>
    <id>15</id>
    <type>GodleyIcon</type>
-   <x>295</x>
+   <x>263</x>
    <y>1083.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>490</width>
+   <width>426</width>
    <height>252</height>
    <ports></ports>
    <bookmark>false</bookmark>
@@ -2892,9 +2892,9 @@
     </vector>
     <vector>
      <string>Initial&#0032;Conditions</string>
-     <string>B_{open}</string>
+     <string>B_0</string>
      <string>-33.713</string>
-     <string>V_{open}</string>
+     <string>V_0</string>
     </vector>
     <vector>
      <string>Government&#0032;purchases</string>
@@ -2940,11 +2940,11 @@
   <Item>
    <id>16</id>
    <type>GodleyIcon</type>
-   <x>867</x>
+   <x>759</x>
    <y>1044.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>434</width>
+   <width>346</width>
    <height>174</height>
    <ports></ports>
    <bookmark>false</bookmark>
@@ -2957,8 +2957,8 @@
     </vector>
     <vector>
      <string>Initial&#0032;Conditions</string>
-     <string>B_{open}</string>
-     <string>E_{g\_open}</string>
+     <string>B_0</string>
+     <string>Eg_0</string>
     </vector>
     <vector>
      <string>Government&#0032;purchases</string>
@@ -2983,7 +2983,7 @@
   <Item>
    <id>17</id>
    <type>GodleyIcon</type>
-   <x>1379</x>
+   <x>1227</x>
    <y>1057.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -3654,7 +3654,7 @@
    </ports>
    <bookmark>false</bookmark>
    <name>V</name>
-   <init>V_{open}</init>
+   <init>V_0</init>
   </Item>
   <Item>
    <id>139</id>
@@ -11877,7 +11877,7 @@
   <Item>
    <id>2118</id>
    <type>Variable:parameter</type>
-   <x>4745.1</x>
+   <x>4731.6</x>
    <y>2521.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -11887,7 +11887,7 @@
     <int>2119</int>
    </ports>
    <bookmark>false</bookmark>
-   <name>B_{open}</name>
+   <name>B_0</name>
    <init>2245.171</init>
    <slider>
     <stepRel>false</stepRel>
@@ -11902,7 +11902,7 @@
   <Item>
    <id>2120</id>
    <type>Variable:parameter</type>
-   <x>4749.6</x>
+   <x>4736.1</x>
    <y>2595.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -11912,7 +11912,7 @@
     <int>2121</int>
    </ports>
    <bookmark>false</bookmark>
-   <name>E_{g\_open}</name>
+   <name>Eg_0</name>
    <init>-2245.171</init>
    <slider>
     <stepRel>false</stepRel>
@@ -11927,7 +11927,7 @@
   <Item>
    <id>2122</id>
    <type>Variable:parameter</type>
-   <x>4263.1</x>
+   <x>4249.6</x>
    <y>2601.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -11937,7 +11937,7 @@
     <int>2123</int>
    </ports>
    <bookmark>false</bookmark>
-   <name>V_{open}</name>
+   <name>V_0</name>
    <init>2211.458</init>
    <slider>
     <stepRel>false</stepRel>

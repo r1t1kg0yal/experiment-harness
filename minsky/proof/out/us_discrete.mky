@@ -13150,11 +13150,11 @@
   <Item>
    <id>15</id>
    <type>GodleyIcon</type>
-   <x>295</x>
+   <x>255</x>
    <y>1063.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>490</width>
+   <width>410</width>
    <height>252</height>
    <ports>
     <int>11434</int>
@@ -13170,9 +13170,9 @@
     </vector>
     <vector>
      <string>Initial&#0032;Conditions</string>
-     <string>B_{open}</string>
+     <string>B_0</string>
      <string>-74.438</string>
-     <string>V_{open}</string>
+     <string>V_0</string>
     </vector>
     <vector>
      <string>Government&#0032;purchases</string>
@@ -13218,11 +13218,11 @@
   <Item>
    <id>16</id>
    <type>GodleyIcon</type>
-   <x>867</x>
+   <x>739</x>
    <y>1024.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>434</width>
+   <width>338</width>
    <height>174</height>
    <ports>
     <int>11436</int>
@@ -13237,8 +13237,8 @@
     </vector>
     <vector>
      <string>Initial&#0032;Conditions</string>
-     <string>B_{open}</string>
-     <string>E_{g\_open}</string>
+     <string>B_0</string>
+     <string>Eg_0</string>
     </vector>
     <vector>
      <string>Government&#0032;purchases</string>
@@ -13263,7 +13263,7 @@
   <Item>
    <id>17</id>
    <type>GodleyIcon</type>
-   <x>1379</x>
+   <x>1203</x>
    <y>1037.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -14442,7 +14442,7 @@
    </ports>
    <bookmark>false</bookmark>
    <name>V</name>
-   <init>V_{open}</init>
+   <init>V_0</init>
    <detailedText>Private&#0032;net&#0032;financial&#0032;wealth</detailedText>
    <tooltip>Private&#0032;net&#0032;financial&#0032;wealth</tooltip>
   </Item>
@@ -15295,7 +15295,7 @@
    </ports>
    <bookmark>false</bookmark>
    <name>B</name>
-   <init>B_{open}</init>
+   <init>B_0</init>
    <detailedText>Government&#0032;net&#0032;debt</detailedText>
    <tooltip>Government&#0032;net&#0032;debt</tooltip>
   </Item>
@@ -45529,7 +45529,7 @@
    </ports>
    <bookmark>false</bookmark>
    <name>V</name>
-   <init>V_{open}</init>
+   <init>V_0</init>
   </Item>
   <Item>
    <id>7992</id>
@@ -47113,7 +47113,7 @@
    </ports>
    <bookmark>false</bookmark>
    <name>V</name>
-   <init>V_{open}</init>
+   <init>V_0</init>
   </Item>
   <Item>
    <id>8403</id>
@@ -48923,7 +48923,7 @@
    </ports>
    <bookmark>false</bookmark>
    <name>V</name>
-   <init>V_{open}</init>
+   <init>V_0</init>
   </Item>
   <Item>
    <id>8875</id>
@@ -50504,7 +50504,7 @@
    </ports>
    <bookmark>false</bookmark>
    <name>V</name>
-   <init>V_{open}</init>
+   <init>V_0</init>
   </Item>
   <Item>
    <id>9286</id>
@@ -52311,7 +52311,7 @@
    </ports>
    <bookmark>false</bookmark>
    <name>V</name>
-   <init>V_{open}</init>
+   <init>V_0</init>
   </Item>
   <Item>
    <id>9758</id>
@@ -53892,7 +53892,7 @@
    </ports>
    <bookmark>false</bookmark>
    <name>V</name>
-   <init>V_{open}</init>
+   <init>V_0</init>
   </Item>
   <Item>
    <id>10169</id>
@@ -55699,7 +55699,7 @@
    </ports>
    <bookmark>false</bookmark>
    <name>V</name>
-   <init>V_{open}</init>
+   <init>V_0</init>
   </Item>
   <Item>
    <id>10641</id>
@@ -57280,7 +57280,7 @@
    </ports>
    <bookmark>false</bookmark>
    <name>V</name>
-   <init>V_{open}</init>
+   <init>V_0</init>
   </Item>
   <Item>
    <id>11052</id>
@@ -58479,7 +58479,7 @@
   <Item>
    <id>11369</id>
    <type>Variable:parameter</type>
-   <x>10277.5</x>
+   <x>10264</x>
    <y>4059.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -58489,7 +58489,7 @@
     <int>11370</int>
    </ports>
    <bookmark>false</bookmark>
-   <name>B_{open}</name>
+   <name>B_0</name>
    <init>2400.92375</init>
    <slider>
     <stepRel>false</stepRel>
@@ -58504,7 +58504,7 @@
   <Item>
    <id>11371</id>
    <type>Variable:parameter</type>
-   <x>10282</x>
+   <x>10268.5</x>
    <y>4133.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -58514,7 +58514,7 @@
     <int>11372</int>
    </ports>
    <bookmark>false</bookmark>
-   <name>E_{g\_open}</name>
+   <name>Eg_0</name>
    <init>-2400.92375</init>
    <slider>
     <stepRel>false</stepRel>
@@ -58529,7 +58529,7 @@
   <Item>
    <id>11373</id>
    <type>Variable:parameter</type>
-   <x>10277.5</x>
+   <x>10264</x>
    <y>4207.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -58539,7 +58539,7 @@
     <int>11374</int>
    </ports>
    <bookmark>false</bookmark>
-   <name>V_{open}</name>
+   <name>V_0</name>
    <init>2326.48575</init>
    <slider>
     <stepRel>false</stepRel>
@@ -58854,7 +58854,7 @@
   <Item>
    <id>11433</id>
    <type>Variable:stock</type>
-   <x>295</x>
+   <x>255</x>
    <y>1063.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -58872,7 +58872,7 @@
   <Item>
    <id>11435</id>
    <type>Variable:stock</type>
-   <x>867</x>
+   <x>739</x>
    <y>1024.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -58883,14 +58883,14 @@
    </ports>
    <bookmark>false</bookmark>
    <name>E_g</name>
-   <init>E_{g\_open}</init>
+   <init>Eg_0</init>
    <detailedText>Government&#0032;net&#0032;worth</detailedText>
    <tooltip>Government&#0032;net&#0032;worth</tooltip>
   </Item>
   <Item>
    <id>11437</id>
    <type>Variable:stock</type>
-   <x>1379</x>
+   <x>1203</x>
    <y>1037.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
