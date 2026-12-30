@@ -155,7 +155,7 @@ def integrate(spec, until, steps=20000):
     return env(until, y)
 
 
-DOOM = kept('doom_loop')
+DOOM = changed(kept('doom_loop'), lambda s: s['canvas'].pop('boxes'))      # its boxes have tests of their own
 
 def with_loops(spec):
     return {**spec, 'canvas': {**(spec.get('canvas') or {}), 'loops': True}}

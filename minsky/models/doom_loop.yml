@@ -55,4 +55,8 @@ canvas:
        says: "Higher yields lower the value of the bonds banks hold. Weaker banks charge more for loans, output falls, and debt looks heavier still."}
     - {title: Cuts contain the deficit, through: [B, b_Y, r_B, Int, Cuts, G, Def],
        says: "Spending cuts offset part of the interest bill."}
+  boxes:
+    - r_B
+    - {title: Weak banks lend dearly, equations: [Cap, r_L]}
+    - {title: Austerity, equations: [Cuts, G]}
 simulation: {t0: 0, tmax: 20, time_unit: year}
