@@ -121,6 +121,7 @@ Models that name a CSV file are built from the folder it is in:
 | 2026-12-29 | Coefficients that move: `forget` or `window` estimates an equation again every period on the data up to the one before. They match statsmodels, and Minsky and `run` agree. On US consumption they forecast slightly better than fixed ones over short horizons before 2020 and clearly worse from 2022 |
 | 2026-12-29 | `stress` in a `model.yml` keeps the range each setting is tried over, so `stress model.yml` needs no other input. Fixed: some models read back from a `.mky` could not be built again, because a second path was joined to an equation drawn on another loop |
 | 2026-12-30 | Five fresh agents, one for each question in `qa/questions.yml`, answered from the guide alone. All five models balance and pass `verify`; none used groups or loop strength. Fixed, all found through them: a loop listed under `canvas.loops` could be missing from the canvas without a message, a run that blew up right after a timed change stopped a whole `sweep` or `stress`, long opening balances stood in tables as `E_{F\_open}` and now as `EF_0`, and `qa.py score` failed when one side had no answers |
+| 2026-12-30 | The models tracked went from 17 to 13, all in `models/` with each `.mky` beside its `.yml`. Gone: the guide's Population model, whose place Goodwin takes, a second SIM, a second copy of the credit crunch, and the two-country model, whose check is now a test. No kept model changed |
 
 ## Using the compiler
 
