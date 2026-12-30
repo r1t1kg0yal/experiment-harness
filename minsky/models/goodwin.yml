@@ -1,0 +1,32 @@
+name: Goodwin cycle
+type: continuous
+
+parameters:
+  v:       {default: 3, range: [1, 6], description: Capital to output ratio}
+  delta:   {default: 0.05, range: [0, 0.2], description: Depreciation}
+  alpha:   {default: 0.02, range: [0, 0.1], description: Productivity growth}
+  beta:    {default: 0.01, range: [0, 0.1], description: Population growth}
+  slope:   {default: 0.5, range: [0, 2], description: Wage response to employment}
+  target:  {default: 0.9, range: [0.5, 1], description: Employment rate with steady wages}
+
+state_variables:
+  omega:  {initial: 0.75, description: Wage share}
+  lambda: {initial: 0.88, description: Employment rate}
+
+equations:
+  pi_s:   {formula: 1 - omega, description: Profit share}
+  g:      {formula: pi_s / v - delta, description: Growth of capital and output}
+  g_wage: {formula: alpha + slope * (lambda - target), description: Real wage growth}
+
+derivatives:
+  - {state_for: omega,  formula: omega * (g_wage - alpha)}
+  - {state_for: lambda, formula: lambda * (g - alpha - beta)}
+
+minsky_plots:
+  widgets:
+    - title: Wage share and employment
+      ports: {y_left: [{variable: omega, label: Wage share}, {variable: lambda, label: Employment}]}
+    - title: The cycle
+      ports: {y_left: [{variable: omega, label: Wage share}], x: lambda}
+
+simulation: {tmax: 100}

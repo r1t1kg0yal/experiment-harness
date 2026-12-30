@@ -1,0 +1,89 @@
+name: Credit economy
+type: continuous
+description: Lending creates deposits; a credit slowdown at year 20 cuts output.
+author: Macro research
+version: "1.0"
+category: Stock-flow consistent
+metadata: {calibration: "Stylised, annual rates"}
+
+parameters:
+  r_L:       {default: 0.05, range: [0, 0.2], unit: 1/year, description: Interest rate on loans}
+  g_boom:    {default: 0.12, range: [0, 0.3], description: New lending before the slowdown per unit of loans}
+  g_slump:   {default: 0.06, range: [0, 0.3], description: New lending after the slowdown per unit of loans}
+  t_slump:   {default: 20, range: [0, 60], description: Year of the slowdown}
+  tau_repay: {default: 10, range: [1, 30], unit: year, description: Years to repay a loan}
+  velocity:  {default: 1, range: [0.1, 5], description: Output per unit of firms' deposits}
+  omega:     {default: 0.6, range: [0, 1], description: Wage share of output}
+  tau_H:     {default: 1, range: [0.1, 5], description: Years for households to spend their deposits}
+  tau_B:     {default: 1, range: [0.1, 5], description: Years for banks to spend their equity}
+
+state_variables:
+  Loans: {initial: 100, description: Bank loans to firms}
+  Dep_F: {initial: 60, description: Firms' deposits}
+  Dep_H: {initial: 35, description: Households' deposits}
+  E_B:   {description: Bank equity}
+  E_F:   {description: Firm equity}
+  E_H:   {description: Household equity}
+
+equations:
+  Y:       {formula: velocity * Dep_F, description: Output}
+  Wages:   {formula: omega * Y}
+  Cons:    {formula: Dep_H / tau_H, description: Household spending}
+  Int_L:   {formula: r_L * Loans, description: Interest on loans}
+  Spend_B: {formula: E_B / tau_B, description: Bank spending}
+  g_L:     {formula: "Piecewise((g_boom, t < t_slump), (g_slump, True))"}
+  Lend:    {formula: g_L * Loans, description: New loans}
+  Repay:   {formula: Loans / tau_repay, description: Loan repayments}
+  debt_ratio: {formula: Loans / Y, description: Debt to output}
+
+godley_tables:
+  tables:
+    - name: Bank
+      display_name: Private Banks
+      asset_columns:     [Loans]
+      liability_columns: [Dep_F, Dep_H]
+      equity_column:     E_B
+    - name: Firms
+      account: Dep_F
+      asset_columns:     [Dep_F]
+      liability_columns: [Loans]
+      equity_column:     E_F
+    - name: Households
+      account: Dep_H
+      asset_columns: [Dep_H]
+      equity_column: E_H
+
+payments:
+  - {label: Lending,       from: Bank,       to: Firms,      amount: Lend,  for: Loans}
+  - {label: Repayment,     from: Firms,      to: Bank,       amount: Repay, for: Loans}
+  - {label: Interest,      from: Firms,      to: Bank,       amount: Int_L}
+  - {label: Wages,         from: Firms,      to: Households, amount: Wages}
+  - {label: Consumption,   from: Households, to: Firms,      amount: Cons}
+  - {label: Bank spending, from: Bank,       to: Firms,      amount: Spend_B}
+
+expect:
+  - {measure: when_max Y, between: [19, 21], says: Output turns when lending slows}
+  - {measure: last Y, below: 30, says: Output ends at less than half of where it started}
+  - {set: {g_slump: 0.12}, measure: change Y, above: 0, says: Without the slowdown output keeps growing}
+minsky_plots:
+  widgets:
+    - title: Loans and output
+      ports:
+        y_left: [{variable: Loans, label: Loans}, {variable: Y, label: Output}]
+    - title: Debt to output
+      ports:
+        y_left: [{variable: debt_ratio, label: Debt / output}]
+
+chain_config: {default: balanced}
+
+canvas:
+  sections:
+    - title: Balance sheets
+      tables: [Bank, Firms, Households]
+    - title: Credit
+      note: Loans create firms' deposits; the slowdown at t_slump works through here.
+      equations: [g_L, Lend, Repay, Int_L, Spend_B]
+    - title: Output and spending
+      equations: [Y, Wages, Cons, debt_ratio]
+
+simulation: {t0: 0, tmax: 60, time_unit: year}

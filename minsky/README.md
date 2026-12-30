@@ -14,16 +14,16 @@ minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      all the agent reads: how to choose a model's parts, model.yml, every function and command, what each returns
-│   ├── test_mky.py   161 tests, run in real Minsky
-│   └── demo/         a four-sector rate-hike model, written from the guide alone, a small one with four scenarios,
-│                     and three that are mostly loops: debt boom, doom loop and housing; each states what it shows
-├── cases/            questions worked through with the compiler
-│   └── velocity/     can prices keep rising with no new money? model.yml, model.mky and the random searches
+│   └── test_mky.py   164 tests, run in real Minsky
+├── models/           the 13 models we keep, each a .yml with its .mky beside it
+│   └── data/         the CSV files that three US models and one euro model read
 ├── qa/               what a change does to the models
 │   ├── qa.py         before and after pictures and numbers: quick, full, two versions of a model, answers of fresh agents
-│   └── questions.yml five questions to put to an agent that has only the two files
+│   ├── questions.yml five questions to put to an agent that has only the two files
+│   ├── loops.py      how strong each loop is, measured in other ways
+│   └── velocity_search.py   random searches for cases that break the claims of the velocity model
 ├── worktree.py       several sessions at once, each in its own folder and branch: new, prepare, land, remove
-├── proof/            empirical and discrete-time models, checked against numpy and statsmodels
+├── proof/            proof.py: the empirical and discrete-time models, checked against numpy and statsmodels
 ├── reference/        a survey of ways to verify financial models
 ├── engine-3.3.1/     how to build the engine of Minsky 3.3.1 for the tests
 └── test-engine/      Minsky's own engines, for our tests only; not in the repo, and the agent never needs them
@@ -61,6 +61,32 @@ An agent with `mky.py`, `GUIDE.md` and Python can do all of this without Minsky:
 and an agent in its own sandbox, given only `mky.py` and `GUIDE.md`, wrote a model, built
 it, ran it, swept it and drew its canvas. The five experiments below, which test whether an
 agent does useful work with it, have not been run.
+
+## The models
+
+| Model | What it is | Also |
+|---|---|---|
+| `doom_loop` | A government and its banks: when a rise in bond yields runs away | Core |
+| `debt_boom` | A boom financed by debt that ends in a bust by itself | Core |
+| `housing` | House prices that swing because building takes years | Core |
+| `credit_crunch` | A rate rise, a credit crunch and the central bank, as four scenarios | Core; printed in the guide |
+| `rate_hike` | A rate rise in a four-sector economy; written by an agent from the guide alone | Core |
+| `velocity` | Can prices keep rising with no new money? | |
+| `goodwin` | Employment and the wage share chase each other, without balance sheets | Printed in the guide |
+| `credit_economy` | Banks, firms and households with loans and deposits | Printed in the guide |
+| `sim` | Godley and Lavoie's SIM, in discrete time | Printed in the guide; in the proof |
+| `us_annual` | US consumption and taxes, estimated on annual data | Printed in the guide |
+| `us_quarterly` | Four US equations estimated and simulated, in discrete time | In the proof |
+| `us_continuous` | US data and estimates in continuous time | In the proof |
+| `euro_panel` | One set of equations for four euro countries | In the proof |
+
+`qa.py quick` compares the core models, `qa.py full` all of them. A model added to `models/` is picked up by itself. The
+tests check that every `.mky` is up to date and that what the guide prints is the same as the file here.
+
+Models that name a CSV file are built from the folder it is in:
+
+    cd models/data
+    python ../../mky/mky.py build ../us_annual.yml -o ../us_annual.mky
 
 ## Log
 
@@ -165,7 +191,7 @@ that `run` accepts, every variable matched Minsky after three units of time.
 
 ## What can a model prove? The velocity case
 
-The question: can prices keep rising when no new money is created? `cases/velocity` has three versions of what people
+The question: can prices keep rising when no new money is created? `models/velocity.yml` has three versions of what people
 do when their balance gets thin. Money is constant, and 600 random cases of each were run for 60 years.
 
 | When balances get thin | Inflation goes on | Prices settle | Neither, after 60 years | No solution |
@@ -184,8 +210,8 @@ has to assume.
 | Random settings with `stress` | No counterexample among the cases tried. Not a proof |
 | Data | Which version describes the world. The model cannot say |
 
-    python cases/velocity/search.py                              # menu
-    python cases/velocity/search.py --task search
+    python qa/velocity_search.py                                 # menu
+    python qa/velocity_search.py --task search
 
 ## Is the picture right?
 
@@ -195,10 +221,10 @@ same files, in its default font.
 | Compared | Result |
 |---|---|
 | Ports in 63 of the 170 files below, 10,357 of them | None more than 0.01 units off |
-| Ports in every model in the guide and the demo, with and without loops | None more than 0.02 units off; checked by the tests |
+| Ports in every model in the guide and in `rate_hike`, with and without loops | None more than 0.02 units off; checked by the tests |
 | Every kind of icon, turned eight ways and resized | The same |
 | 11 pictures, pixel by pixel | At least 99.5% of the ink in each lies within 1.5 pixels of the other's |
-| 5 pictures after a run: the demo and every model in the guide with a plot | At least 96.9% of the ink in each lies within 2 pixels of the other's; the curves look the same |
+| 5 pictures after a run: `rate_hike` and every model in the guide with a plot | At least 96.9% of the ink in each lies within 2 pixels of the other's; the curves look the same |
 
 The other 107 files are refused with a reason, mostly for groups, sheets, tables shown as icons
 or age. The blank margin can differ by up to 2 pixels, and letters look slightly lighter.
@@ -251,20 +277,19 @@ way to express.
 
 ## Proof: empirical and discrete-time models in unmodified Minsky
 
-`proof/` uses `mky.py` to compile a `model.yml` to an ordinary `.mky` that holds the
+`proof/proof.py` uses `mky.py` to compile models from `models/` to an ordinary `.mky` that holds the
 data, the estimation and the model. Minsky does all the arithmetic. Each file is saved by
 Minsky, reopened and run, then compared with a separate calculation in numpy,
 statsmodels and scipy.
 
 | Model | What it shows | Largest difference from the referee |
 |---|---|---|
-| `sim.yml` | Discrete time; Godley and Lavoie's SIM, 101 periods | 2e-16 |
-| `us_discrete.yml` | 4 equations estimated and simulated, US data, 145 quarters | 3e-13 coefficients, 4e-14 paths |
+| `sim` | Discrete time; Godley and Lavoie's SIM, 101 periods | 2e-16 |
+| `us_quarterly` | 4 equations estimated and simulated, US data, 145 quarters | 3e-13 coefficients, 4e-14 paths |
 | the same, residuals added back | Reproduces the published data | 6e-12 |
 | the same, last 12 quarters blanked | Follows the data, then forecasts from the equations | 6e-12 |
-| `us_continuous.yml` | Continuous time, data and estimates, 1990 to 2020 | 4e-7, the solver's own step error |
-| `euro_panel.yml` | One set of equations written out for 4 countries | 3e-12 |
-| `two_country.yml` | Two incomes that depend on each other in the same period | 9e-16 |
+| `us_continuous` | Continuous time, data and estimates, 1990 to 2020 | 4e-7, the solver's own step error |
+| `euro_panel` | One set of equations written out for 4 countries | 3e-12 |
 
 The results are identical in Minsky 3.34.2 and in the installed Ravel app's engine,
 3.18.0. The files were run through the engine from Python, not by hand in the app.

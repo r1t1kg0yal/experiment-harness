@@ -1,0 +1,44 @@
+name: Model SIM
+type: discrete
+description: Government spending of 20 starts in period 2 and works through income and wealth.
+reference: Godley and Lavoie (2007), Monetary Economics, chapter 3
+
+parameters:
+  alpha_1: {default: 0.6, range: [0, 1], description: Propensity to consume out of income}
+  alpha_2: {default: 0.4, range: [0, 1], description: Propensity to consume out of wealth}
+  theta:   {default: 0.2, range: [0, 1], description: Tax rate}
+  G_0:     {default: 20, range: [0, 40], description: Government spending from period 2}
+
+state_variables:
+  H:   {initial: 0, description: Money held by households}
+  V_h: {initial: 0, description: Household net worth}
+  V_g: {initial: 0, description: Government net worth}
+
+equations:
+  G:  {formula: "Piecewise((0, t < 2), (G_0, True))", description: Government spending}
+  Y:  {formula: C + G, description: Output}
+  T:  {formula: theta * Y, description: Taxes}
+  YD: {formula: Y - T, description: Disposable income}
+  C:  {formula: alpha_1 * YD + alpha_2 * H(-1), description: Consumption}
+
+godley_tables:
+  tables:
+    - name: Households
+      asset_columns: [{name: H}]
+      equity_column: {name: V_h}
+      flows:
+        - {label: Government spending, entries: {H: G, V_h: G}}
+        - {label: Taxes, entries: {H: -T, V_h: -T}}
+    - name: Government
+      liability_columns: [{name: H}]
+      equity_column: {name: V_g}
+      flows:
+        - {label: Government spending, entries: {H: G, V_g: -G}}
+        - {label: Taxes, entries: {H: -T, V_g: T}}
+
+minsky_plots:
+  widgets:
+    - title: Output and consumption
+      ports: {y_left: [{variable: Y, label: Output}, {variable: C, label: Consumption}]}
+
+simulation: {t0: 1, tmax: 60, time_unit: period}

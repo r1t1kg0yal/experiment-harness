@@ -10,7 +10,7 @@ Weighs the feedback loops of a model and compares the measures. Run without argu
     loops.py doubt                      how much the answers depend on the link cut, the result chosen, the length of the run
                                         and the value a cut link is held at, and whether a stronger loop does what is predicted
 
-Each takes --models: names of demos or paths of model.yml files. Pictures go to out/loops.
+Each takes --models: names from models/ or paths of model.yml files. Pictures go to out/loops.
 """
 import argparse
 import math
@@ -34,7 +34,7 @@ COLOURS = ('#c0392b', '#1f5fa8', '#2e8b57', '#b8860b', '#7d3c98', '#d35400', '#1
 
 
 def load(name):
-    path = HERE.parent / f'mky/demo/{name}.yml'
+    path = HERE.parent / f'models/{name}.yml'
     return yaml.safe_load((path if path.exists() else Path(name)).read_text(encoding='utf-8'))
 
 

@@ -23,7 +23,7 @@ model.yml ──> build() ──> model.mky ──> opens and runs in Minsky
     │
     ├──────> render() ──> a picture of the canvas, without Minsky (section 9)
     │
-    └──────> run(), sweep(), compare() ──> results as numbers, without Minsky (section 17)
+    └──────> run(), sweep(), compare() ──> results as numbers, without Minsky (section 16)
 ```
 
 ## 1. Compiling
@@ -62,7 +62,7 @@ make a PNG.
 
 From a terminal: `python mky.py build model.yml -o model.mky`. With no arguments
 it opens a menu. `python mky.py verify model.yml` is the check to run before handing a model over.
-Section 17 lists every command. Each does the same as the function of that name, so you never need a terminal.
+Section 16 lists every command. Each does the same as the function of that name, so you never need a terminal.
 
 ### Every function
 
@@ -70,18 +70,18 @@ Section 17 lists every command. Each does the same as the function of that name,
 
 | Call | Returns | Section |
 |---|---|---|
-| `check(spec)` | A list of warnings. Quicker than `verify`, because it runs nothing | 15 |
+| `check(spec)` | A list of warnings. Quicker than `verify`, because it runs nothing | 14 |
 | `verify(spec)` | `{errors, warnings, net_worth, expect, untested, ok}`, described below | 3 |
 | `build(spec, chains=None)` | The `.mky`, as text | 8 |
 | `read(mky_text)` | A spec | 1 |
 | `edit(mky_text, spec)` | The changed `.mky`, as text | 1 |
 | `lower(spec)` | A spec with lags, data, estimates and scenarios written out as plain equations | 1 |
-| `run(spec, set=None, until=None, every=None)` | `{'t': [...], 'Y': [...], ...}`: the times, then every parameter, stock and equation | 17 |
-| `sweep(spec, vary, measures=None, until=None, every=None)` | A list with one dict per case: its settings, then its measures, or `error` | 17 |
+| `run(spec, set=None, until=None, every=None)` | `{'t': [...], 'Y': [...], ...}`: the times, then every parameter, stock and equation | 16 |
+| `sweep(spec, vary, measures=None, until=None, every=None)` | A list with one dict per case: its settings, then its measures, or `error` | 16 |
 | `stress(spec, vary=None, cases=300, only=None, set=None, seed=1, until=None)` | A list with one dict per expectation: how often it held and broke, and where | 3 |
-| `baseline(spec, steady, free, targets=None, set=None)` | `{values, drift, spec}`: the settings at which a model starts at rest | 16 |
-| `compare(spec, scenarios=None, set=None, until=None, every=None)` | `{scenario: what run returns}` | 17 |
-| `measure(result, 'min Y')` | One number from what `run` returned | 17 |
+| `baseline(spec, steady, free, targets=None, set=None)` | `{values, drift, spec}`: the settings at which a model starts at rest | 15 |
+| `compare(spec, scenarios=None, set=None, until=None, every=None)` | `{scenario: what run returns}` | 16 |
+| `measure(result, 'min Y')` | One number from what `run` returned | 16 |
 | `estimates(spec)` | `{name: {observations, R2, DW, coefficients: {b_1: {value, se, t}}}}` | 10 |
 | `loops(spec, strength=False)` | A list of `{loop, kind, drawn}`; with `strength`, also how much each drawn loop matters | 9 |
 | `off_loops(spec)` | `{equation: why it is on no loop}` | 9 |
@@ -137,25 +137,42 @@ names `as_drawn`, and tabs that differ from the usual Dashboard, but not the oth
 Tables come back with rows written by hand (section 6), `equity_columns` as a list, and `other_columns` for columns that
 the file marks as neither asset, liability nor equity.
 
-## 2. The smallest model
+## 2. A small model
+
+The Goodwin cycle: employment pushes up the wage share, which squeezes profit and
+investment. It has no balance sheets; section 11 has a model with them.
 
 ```yaml
-name: Population
+name: Goodwin cycle
 type: continuous
 
 parameters:
-  birth_rate: {default: 0.03}
-  death_rate: {default: 0.01}
+  v:       {default: 3, range: [1, 6], description: Capital to output ratio}
+  delta:   {default: 0.05, range: [0, 0.2], description: Depreciation}
+  alpha:   {default: 0.02, range: [0, 0.1], description: Productivity growth}
+  beta:    {default: 0.01, range: [0, 0.1], description: Population growth}
+  slope:   {default: 0.5, range: [0, 2], description: Wage response to employment}
+  target:  {default: 0.9, range: [0.5, 1], description: Employment rate with steady wages}
 
 state_variables:
-  Pop: {initial: 100}
+  omega:  {initial: 0.75, description: Wage share}
+  lambda: {initial: 0.88, description: Employment rate}
 
 equations:
-  Births: {formula: birth_rate * Pop}
-  Deaths: {formula: death_rate * Pop}
+  pi_s:   {formula: 1 - omega, description: Profit share}
+  g:      {formula: pi_s / v - delta, description: Growth of capital and output}
+  g_wage: {formula: alpha + slope * (lambda - target), description: Real wage growth}
 
 derivatives:
-  - {state_for: Pop, formula: Births - Deaths}
+  - {state_for: omega,  formula: omega * (g_wage - alpha)}
+  - {state_for: lambda, formula: lambda * (g - alpha - beta)}
+
+minsky_plots:
+  widgets:
+    - title: Wage share and employment
+      ports: {y_left: [{variable: omega, label: Wage share}, {variable: lambda, label: Employment}]}
+    - title: The cycle
+      ports: {y_left: [{variable: omega, label: Wage share}], x: lambda}
 
 simulation: {tmax: 100}
 ```
@@ -498,7 +515,7 @@ scenario ─┬─→ scenario_from ──┬─→ scenario_now ──┬──
 - With `check_units: true`, Minsky complains about plain numbers here. Leave it off, or use parameters.
 - The names `scenario`, `scenario_now`, `scenario_from` and `scenario_until` are taken, and so are `from`, `until` and `description`.
 
-Section 17 shows how to run scenarios side by side and draw them in one picture.
+Section 16 shows how to run scenarios side by side and draw them in one picture.
 Section 11 ends with a complete model that has four.
 
 ### expect
@@ -523,7 +540,7 @@ FAILS  credit crunch: min Y is 96.1, wanted between 93 and 95  (Output falls abo
 
 | Key | Meaning |
 |---|---|
-| `measure` | One number from the run, such as `min Y` or `at 30 Loans`; the list is in section 17 |
+| `measure` | One number from the run, such as `min Y` or `at 30 Loans`; the list is in section 16 |
 | `above`, `below`, `between` | What it must be. Use one |
 | `minus` | A scenario whose value of the same measure is taken off: `max Y, minus: boom` is how much higher or lower the peak is than in the boom. `set` applies to both runs, unless both are the same scenario: then the difference is what the settings do |
 | `steady` | In place of `measure`: variables that must stay where they open |
@@ -931,7 +948,7 @@ clearest picture of a loop. The line is the path the model takes, and its shape 
 - Keep a plot against time beside it, because a path does not show how long a turn takes.
 - One or two lines are enough. Leave `plotType` at `line`: with `scatter` the order of the points is lost.
 - The path starts where the model starts. If it sets off from an odd place and then settles, the opening values are not
-  those of the steady state (section 16).
+  those of the steady state (section 15).
 
 ## 8. Connecting equations
 
@@ -1903,47 +1920,7 @@ canvas:
 simulation: {t0: 0, tmax: 40, time_unit: year}
 ```
 
-## 12. A model without tables
-
-The Goodwin cycle: employment pushes up the wage share, which squeezes profit and
-investment.
-
-```yaml
-name: Goodwin cycle
-type: continuous
-
-parameters:
-  v:       {default: 3, range: [1, 6], description: Capital to output ratio}
-  delta:   {default: 0.05, range: [0, 0.2], description: Depreciation}
-  alpha:   {default: 0.02, range: [0, 0.1], description: Productivity growth}
-  beta:    {default: 0.01, range: [0, 0.1], description: Population growth}
-  slope:   {default: 0.5, range: [0, 2], description: Wage response to employment}
-  target:  {default: 0.9, range: [0.5, 1], description: Employment rate with steady wages}
-
-state_variables:
-  omega:  {initial: 0.75, description: Wage share}
-  lambda: {initial: 0.88, description: Employment rate}
-
-equations:
-  pi_s:   {formula: 1 - omega, description: Profit share}
-  g:      {formula: pi_s / v - delta, description: Growth of capital and output}
-  g_wage: {formula: alpha + slope * (lambda - target), description: Real wage growth}
-
-derivatives:
-  - {state_for: omega,  formula: omega * (g_wage - alpha)}
-  - {state_for: lambda, formula: lambda * (g - alpha - beta)}
-
-minsky_plots:
-  widgets:
-    - title: Wage share and employment
-      ports: {y_left: [{variable: omega, label: Wage share}, {variable: lambda, label: Employment}]}
-    - title: The cycle
-      ports: {y_left: [{variable: omega, label: Wage share}], x: lambda}
-
-simulation: {tmax: 100}
-```
-
-## 13. Common patterns
+## 12. Common patterns
 
 | Want | Write |
 |---|---|
@@ -1960,7 +1937,7 @@ simulation: {tmax: 100}
 | A constant used in a table | Name it in `equations`: `G: {formula: G_0}` |
 | Protection from dividing by zero | `"a / Max(b, 0.0001)"` |
 
-## 14. What does not compile
+## 13. What does not compile
 
 - **Lags in continuous time.** `H(-1)` has no meaning there. Use `type: discrete`,
   or rewrite `H = H(-1) + S` as a stock with derivative `S`.
@@ -1970,7 +1947,7 @@ simulation: {tmax: 100}
 - **Array models**, such as agent populations. A fixed list of countries or
   sectors is fine: see `for_each` in section 10.
 
-## 15. Messages
+## 14. Messages
 
 The compiler reports every error it finds in one message, and `MkyError.problems` holds them as a list. Fix them all, then
 compile again: some mistakes, such as an algebraic loop, can only be looked for once the names are right.
@@ -1978,7 +1955,7 @@ compile again: some mistakes, such as an algebraic loop, can only be looked for 
 | Message | Meaning and fix |
 |---|---|
 | `uses X, which is not defined` | A misspelled or missing name. Capitals matter. |
-| `algebraic loop: A -> B -> A` | See section 14. Break it at the variable that is slowest in reality. |
+| `algebraic loop: A -> B -> A` | See section 13. Break it at the variable that is slowest in reality. |
 | `is a lag` | Lags need `type: discrete`. |
 | `takes a starting value` | Equations that are not linear depend on each other. Set `initial` on the one named. |
 | `no single answer exists` | Equations only restate each other, such as `A: B` and `B: A`. One of them needs other content. |
@@ -2001,8 +1978,8 @@ compile again: some mistakes, such as an algebraic loop, can only be looked for 
 | `write one of measure, ... steady, ... and behavior` | One entry tests one kind of thing. Split it. |
 | `is not a shape` | `behavior` takes the names listed in section 3, spelled exactly so. |
 | `was NOT TESTED` | The run is too short to show that behavior. Put the `until` it names in the entry. Until then nothing supports the claim. |
-| `the solution cannot be followed past about t = N` | The run stopped. The message names the variable that ran away first, the loop that drives it, and settings close to yours for which the run gets to its end. See section 17. |
-| `no baseline found` | What is under `steady` and `targets` cannot all be true with only those settings free, or your own values are too far away to start from. The message says what is furthest off. See section 16. |
+| `the solution cannot be followed past about t = N` | The run stopped. The message names the variable that ran away first, the loop that drives it, and settings close to yours for which the run gets to its end. See section 16. |
+| `no baseline found` | What is under `steady` and `targets` cannot all be true with only those settings free, or your own values are too far away to start from. The message says what is furthest off. See section 15. |
 | `many baselines fit` | Two of the free settings can offset each other. Take one out of `free`, or give a target that tells them apart. |
 | `expectations do not hold` | The model compiles but does not show what you said it would. Find out why before changing either. |
 | `is a column of Godley table ..., so it must be a state variable` | A column is also an equation or parameter. Move it to `state_variables`. |
@@ -2064,7 +2041,7 @@ Warnings do not stop it, but each one means something is probably wrong:
 | `is shown one step late` | A formula puts a whole series in a variable of its own. Write that part directly where it is used. |
 | `could not confirm that every definition of X agrees` | X appears twice in a form that cannot be compared. Check it by eye. |
 
-## 16. Starting close to steady state
+## 15. Starting close to steady state
 
 A shock is easiest to read when nothing else is moving.
 
@@ -2104,7 +2081,7 @@ found['drift']         # {'debt_ratio': 4e-10, ...}: the largest move over the w
 If it cannot be done, the message is `no baseline found`, when what you ask cannot all be true or lies too far from your own values to be reached, or
 `many baselines fit`, when some of the free settings do not matter for it or can offset each other.
 
-## 17. Running and experimenting
+## 16. Running and experimenting
 
 `run` solves the model in Python. Minsky is not needed.
 
@@ -2208,7 +2185,7 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
 
 ### Designing an experiment
 
-1. **Start from a steady baseline** (section 16), so that whatever moves is the
+1. **Start from a steady baseline** (section 15), so that whatever moves is the
    effect of the shock.
 2. **Compare with the baseline, not with the starting value.** Report the gap
    between the two runs at the same time.
@@ -2244,7 +2221,7 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
   smallest changes found, one at a time, that get the run to its end. They do not make the model settle: a run can end just
   before it would have blown up. In `sweep` and `stress` the message leaves them out, because looking for them takes a few seconds.
 
-## 18. Before you finish
+## 17. Before you finish
 
 `python mky.py verify model.yml`, or `mky.verify(spec)`, checks names, books, opening balances, units and unused parameters, runs
 every scenario and tests what you expect. It should end with no errors, no warnings, nothing under `untested` and every expectation holding. What is left

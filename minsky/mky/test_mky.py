@@ -33,7 +33,15 @@ import mky  # noqa: E402
 TEXT = (HERE / 'GUIDE.md').read_text(encoding='utf-8')
 BLOCKS = [yaml.safe_load(b) for b in re.findall(r'```yaml\n(.*?)```', TEXT, re.S)]
 MODELS = {b['name']: b for b in BLOCKS if 'name' in b and 'type' in b}
-FILES = {'us_annual.csv': re.search(r'```csv\n(.*?)```', TEXT, re.S)[1]}
+KEPT = HERE.parent / 'models'               # every model we keep; those in CORE state what they show
+CORE = ('credit_crunch', 'debt_boom', 'doom_loop', 'housing', 'rate_hike')
+FILES = {p.name: p.read_text(encoding='utf-8') for p in (KEPT / 'data').glob('*.csv')}
+
+
+def kept(name):
+    return yaml.safe_load((KEPT / f'{name}.yml').read_text(encoding='utf-8'))
+
+
 SIM, US = MODELS['Model SIM'], MODELS['US national income, annual']
 BANK = MODELS['Credit economy']
 GOODWIN = MODELS['Goodwin cycle']
@@ -139,7 +147,7 @@ def integrate(spec, until, steps=20000):
     return env(until, y)
 
 
-DOOM = yaml.safe_load((HERE / 'demo/doom_loop.yml').read_text(encoding='utf-8'))
+DOOM = kept('doom_loop')
 
 def with_loops(spec):
     return {**spec, 'canvas': {**(spec.get('canvas') or {}), 'loops': True}}
@@ -159,7 +167,7 @@ def essence(m):
 
 class Guide(unittest.TestCase):
     def test_models_compile_without_warnings(self):
-        self.assertEqual(len(MODELS), 6)
+        self.assertEqual(len(MODELS), 5)
         for name, spec in MODELS.items():
             with self.subTest(name):
                 self.assertEqual(mky.check(spec, FILES), [])
@@ -239,14 +247,27 @@ class Guide(unittest.TestCase):
             with self.subTest(message):
                 self.assertTrue(any(message in w for w in mky.check(changed(BANK, f))))
 
-    def test_demos_show_what_they_claim(self):
-        for path in sorted((HERE / 'demo').glob('*.yml')):
-            with self.subTest(path.name):
-                spec = yaml.safe_load(path.read_text(encoding='utf-8'))
-                report = mky.verify(spec)
-                self.assertTrue(spec['expect'])
+    def test_core_models_show_what_they_claim(self):
+        for name in CORE:
+            with self.subTest(name):
+                report = mky.verify(kept(name))
+                self.assertTrue(report['expect'])
                 self.assertEqual((report['ok'], report['errors'], report['warnings']), (True, [], []))
-                self.assertEqual(path.with_suffix('.mky').read_text(encoding='utf-8'), mky.build(spec))
+
+    def test_every_mky_beside_a_model_is_up_to_date(self):
+        self.assertEqual({p.stem for p in KEPT.glob('*.yml')}, {p.stem for p in KEPT.glob('*.mky')})
+        for path in KEPT.glob('*.yml'):
+            with self.subTest(path.stem):
+                self.assertEqual(path.with_suffix('.mky').read_text(encoding='utf-8'), mky.build(kept(path.stem), FILES))
+
+    def test_models_printed_in_the_guide_are_the_ones_we_keep(self):
+        files = {kept(p.stem)['name']: p.read_text(encoding='utf-8') for p in KEPT.glob('*.yml')}
+        for text in re.findall(r'```yaml\n(.*?)```', TEXT, re.S):
+            name = (yaml.safe_load(text) or {}).get('name')
+            if name in MODELS and yaml.safe_load(text) == MODELS[name]:
+                with self.subTest(name):
+                    self.assertEqual(text, files[name])
+        self.assertEqual(re.search(r'```csv\n(.*?)```', TEXT, re.S)[1], FILES['us_annual.csv'])
 
     # The agent reads GUIDE.md and never mky.py, so whatever mky.py accepts or returns has to be in the guide.
 
@@ -289,8 +310,7 @@ class Guide(unittest.TestCase):
             self.assertIn(f'| `{name} model.', commands)
 
     def test_the_guide_stands_alone(self):
-        self.assertEqual(re.findall(r'\S*(?:demo/|README|test_mky|proof/)\S*', TEXT), [])
-        self.assertEqual(MODELS[Scenarios.DEMO['name']], Scenarios.DEMO)
+        self.assertEqual(re.findall(r'\S*(?:models/|README|test_mky|proof/)\S*', TEXT), [])
         for name, spec in MODELS.items():
             with self.subTest(name):
                 report = mky.verify(spec, FILES)
@@ -392,7 +412,7 @@ class Layouts(unittest.TestCase):
                 self.assertEqual({k: round(v, 6) for k, v in got.items()}, {k: round(v, 6) for k, v in want.items()})
 
     def test_groups_do_not_change_results(self):
-        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        demo = kept('rate_hike')
         numbers = lambda got: {k: v for k, v in got.items() if not k.startswith('constant:')}        # constants are numbered as they are drawn
         for version in ('3.34.2', '3.3.1'):
             t, want = in_minsky(mky.build(demo), 25, version)
@@ -405,7 +425,7 @@ class Layouts(unittest.TestCase):
                         self.assertLess(max(abs(got[k] - v) / max(1, abs(v)) for k, v in numbers(want).items()), 1e-12)
 
     def test_a_grouped_file_can_be_edited(self):
-        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        demo = kept('rate_hike')
         for by in ('sectors', 'sections'):
             with self.subTest(by):
                 text = mky.build(changed(demo, lambda s: s['canvas'].update(groups=by)))
@@ -418,7 +438,7 @@ class Layouts(unittest.TestCase):
                 self.assertLess(max(abs(got[k] - want[k]) / max(1, abs(want[k])) for k in (':Y', ':Inv', ':Loans')), 1e-9)
 
     def test_groups_are_drawn_as_in_minsky(self):
-        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        demo = kept('rate_hike')
         for by in ('sectors', 'sections'):
             with self.subTest(by):
                 text = mky.build(changed(demo, lambda s: s['canvas'].update(groups=by)))
@@ -429,7 +449,7 @@ class Layouts(unittest.TestCase):
                 self.assertLess(max(abs(a - b) for n in ('Y', 'Loans', 'emp') for a, b in zip(plain_[n], folded[n])), 1e-9)
 
     def test_loops(self):
-        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        demo = kept('rate_hike')
         for name, spec in {**MODELS, 'demo': demo}.items():
             with self.subTest(name):
                 text = mky.build(with_loops(spec), FILES)
@@ -471,7 +491,7 @@ class Layouts(unittest.TestCase):
         self.assertRegex(' '.join(mky.check({**BANK, 'canvas': {'loops': [through, through]}})), 'Repay. is left out, because all equations on it are already drawn on loop 1: drop it')
 
     def test_a_chosen_loop_that_is_not_drawn_is_reported(self):
-        demo = yaml.safe_load((HERE / 'demo/scenarios.yml').read_text(encoding='utf-8'))
+        demo = kept('credit_crunch')
         own, apart = demo['canvas']['loops'], {'join_loops': False}
         shared = {'title': 'Lost pay', 'through': ['Dep', 'Cons', 'Y', 'Wages'], 'says': 'Spending is income.'}             # nothing of its own
         partly = {'title': 'Lost profit', 'through': ['Dep', 'Cons', 'Y', 'Prof'], 'says': 'Spending is profit.'}           # Prof is on no other
@@ -492,8 +512,8 @@ class Layouts(unittest.TestCase):
         self.assertEqual(len(drawn), len({*drawn}))
         self.assertEqual([m.loop_kind(x) for x, _ in m.loops], ['reinforcing', 'reinforcing', 'balancing'])
 
-    def test_every_demo_plays_to_its_end(self):
-        for p in sorted((HERE / 'demo').glob('*.yml')):
+    def test_every_core_model_plays_to_its_end(self):
+        for p in (KEPT / f'{n}.yml' for n in CORE):
             with self.subTest(p.stem):
                 spec = yaml.safe_load(p.read_text(encoding='utf-8'))
                 end, values = in_minsky(p.with_suffix('.mky').read_text(encoding='utf-8'), spec['simulation']['tmax'])
@@ -510,7 +530,7 @@ class Layouts(unittest.TestCase):
         self.assertEqual([w for w in mky.check({**DOOM, 'canvas': {}}) if 'has no says' in w], [])      # loops the compiler chose
 
     def test_loops_can_be_drawn_apart(self):
-        for name, spec in {'doom loop': DOOM, **{n: yaml.safe_load((HERE / f'demo/{n}.yml').read_text(encoding='utf-8')) for n in ('model', 'scenarios')}}.items():
+        for name, spec in {'doom loop': DOOM, **{n: kept(n) for n in ('rate_hike', 'credit_crunch')}}.items():
             with self.subTest(name):
                 apart = {**spec, 'canvas': {**spec['canvas'], 'join_loops': False}}
                 m = mky.Model(apart)
@@ -529,8 +549,8 @@ class Layouts(unittest.TestCase):
             mky.build({**DOOM, 'canvas': {'join_loops': 'no'}})
 
     def test_loops_and_their_words_touch_nothing(self):
-        demos = {p.stem: yaml.safe_load(p.read_text(encoding='utf-8')) for p in (HERE / 'demo').glob('*.yml')}
-        for name, spec in {**MODELS, **demos, 'chosen by itself': with_loops(demos['model']),
+        demos = {n: kept(n) for n in CORE}
+        for name, spec in {**MODELS, **demos, 'chosen by itself': with_loops(demos['rate_hike']),
                            **{f'{n}, apart': {**s, 'canvas': {**s['canvas'], 'join_loops': False}} for n, s in demos.items()}}.items():
             drawn, finish = [], mky.finish
             with mock.patch.object(mky, 'finish', lambda d, figure, *rest: drawn.append(figure) or finish(d, figure, *rest)):
@@ -565,7 +585,7 @@ class Layouts(unittest.TestCase):
         self.assertRegex(' '.join(mky.check({**DOOM, 'canvas': {'loops': [{**loops[0], 'say': 'x'}]}})), "'say' is not used")
 
     def test_what_is_not_on_a_loop(self):
-        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        demo = kept('rate_hike')
         apart = mky.off_loops(demo)
         self.assertLess(len(apart), 12)
         self.assertRegex(apart['r_P'], 'nothing it affects comes back')
@@ -573,8 +593,8 @@ class Layouts(unittest.TestCase):
         self.assertEqual(mky.off_loops(GOODWIN), {})
 
     def test_the_canvas_suits_a_screen(self):
-        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
-        for spec in (*(m for m in MODELS.values() if m['name'] != 'Population'), demo):
+        demo = kept('rate_hike')
+        for spec in (*MODELS.values(), demo):
             for loops in (True, False):
                 with self.subTest(spec['name'], loops=loops):
                     m = mky.Model({**spec, 'canvas': {**(spec.get('canvas') or {}), 'loops': loops}}, FILES)
@@ -585,7 +605,7 @@ class Layouts(unittest.TestCase):
                     self.assertEqual([1 for a, b in itertools.combinations(boxes, 2) if mky.touch(a, b, 0)], [])
 
     def test_the_canvas_takes_a_chosen_shape(self):
-        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        demo = kept('rate_hike')
         for ratio, want in ((0.6, 0.6), (1, 1), ('4:3', 4 / 3), ('16:9', 16 / 9), (2.4, 2.4), (3.5, 3.5)):
             with self.subTest(ratio):
                 m = mky.Model({**demo, 'canvas': {**demo['canvas'], 'ratio': ratio}})
@@ -596,7 +616,7 @@ class Layouts(unittest.TestCase):
                 mky.build({**demo, 'canvas': canvas})
 
     def test_nothing_touches_on_a_loop(self):
-        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        demo = kept('rate_hike')
         for name, spec in {**MODELS, 'demo': demo}.items():
             m = mky.Model(with_loops(spec), FILES)
             d = mky.Drawer(m)
@@ -607,7 +627,7 @@ class Layouts(unittest.TestCase):
                     self.assertEqual(mky.clashes(*mky.loop_icons(d, mky.racetrack(d, mky.stops(d, loop, new, where))[0])), 0)
 
     def test_loop_wires_start_and_end_at_minskys_ports(self):
-        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        demo = kept('rate_hike')
         for spec, least in ((demo, 250), (REGIME, 40)):
             with self.subTest(spec['name']), tempfile.TemporaryDirectory() as folder:
                 source = Path(folder) / 'model.mky'
@@ -770,7 +790,7 @@ class Switches(unittest.TestCase):
 
 class Scenarios(unittest.TestCase):
     """A scenarios section does in Minsky what it does in run, and what writing the change by hand would do."""
-    DEMO = yaml.safe_load((HERE / 'demo/scenarios.yml').read_text(encoding='utf-8'))
+    DEMO = kept('credit_crunch')
 
     def chosen(self, spec, k, until, version='3.34.2'):
         """What Minsky shows at the end with the setting moved to k."""
@@ -1009,7 +1029,7 @@ class Payments(unittest.TestCase):
 
 
 class Checking(unittest.TestCase):
-    DEMOS = [yaml.safe_load((HERE / f'demo/{n}.yml').read_text(encoding='utf-8')) for n in ('scenarios', 'model')]
+    DEMOS = [kept(n) for n in ('credit_crunch', 'rate_hike')]
 
     def test_every_mistake_at_once(self):
         def spoil(s):
@@ -1236,8 +1256,8 @@ class Behavior(unittest.TestCase):
                 row = self.judged(spec, {n: want})['expect'][0]
                 self.assertEqual((row['holds'], row['value'], row['verdict']), (True, want, 'supported'), row)
 
-    def test_demos_keep_their_shape_when_run_longer(self):
-        for path in sorted((HERE / 'demo').glob('*.yml')):
+    def test_core_models_keep_their_shape_when_run_longer(self):
+        for path in (KEPT / f'{n}.yml' for n in CORE):
             spec = yaml.safe_load(path.read_text(encoding='utf-8'))
             claims = [x for x in spec['expect'] if 'behavior' in x]
             self.assertTrue(claims, path.name)
@@ -1247,7 +1267,7 @@ class Behavior(unittest.TestCase):
                     self.assertIs(row['holds'], True, row)
 
     def test_verdicts(self):
-        swings = yaml.safe_load((HERE / 'demo/debt_boom.yml').read_text(encoding='utf-8'))
+        swings = kept('debt_boom')
         wrong = self.judged(swings, {'emp': 'settles'})
         self.assertEqual((wrong['ok'], wrong['untested'], wrong['expect'][0]['verdict'], wrong['expect'][0]['value']), (False, [], 'contradicted', 'growing swings'))
         short = self.judged(swings, {'emp': 'growing swings'}, until=15)
@@ -1357,7 +1377,7 @@ def tabs_in_minsky(text, version='3.34.2', drag=(), until=0):
 class ViewsAndTabs(unittest.TestCase):
     """Bookmarks, the Dashboard and other tabs, and the lines that mark when a scenario starts and ends."""
     DEMO = Scenarios.DEMO
-    BIG = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+    BIG = kept('rate_hike')
     OWN = changed(DEMO, lambda s: s['canvas'].update(
         views=[{'title': 'Credit story', 'show': ['inv_target', 'Loans', 'Debt of firms to output']}],
         tabs=[{'title': 'Credit', 'plots': ['Output', 'Policy rate'], 'controls': ['scenario', 'crunch'], 'tables': ['Banks'], 'notes': ['Who pays for the crunch?']},
@@ -1747,7 +1767,7 @@ def small(rate, equations=None, x=1, **parameters):
 
 class Running(unittest.TestCase):
     def test_run_matches_minsky(self):
-        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        demo = kept('rate_hike')
         for name, spec in {**MODELS, 'demo': demo, 'scenarios': Scenarios.DEMO}.items():
             with self.subTest(name):
                 text = mky.build(spec, FILES)
@@ -1843,7 +1863,7 @@ class Running(unittest.TestCase):
                 f()
 
     def test_guide_examples(self):
-        text = (HERE / 'GUIDE.md').read_text(encoding='utf-8').split('## 17. ')[1]
+        text = (HERE / 'GUIDE.md').read_text(encoding='utf-8').split('## 16. ')[1]
         names = {'mky': mky, 'spec': BANK, 'print': lambda *x: None}
         for block in re.findall(r'```python\n(.*?)```', text, re.S):
             exec(block, names)
@@ -1858,8 +1878,8 @@ class Running(unittest.TestCase):
 
 
 class Baseline(unittest.TestCase):
-    HIKE = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
-    BOOM = yaml.safe_load((HERE / 'demo/debt_boom.yml').read_text(encoding='utf-8'))
+    HIKE = kept('rate_hike')
+    BOOM = kept('debt_boom')
 
     def test_a_growing_economy_worked_out_by_hand(self):
         # at rest K grows with labour and productivity, 3%: investment is (delta + 0.03) v = 0.24 of output, so the profit share is normal, and employment is emp_n
@@ -1908,6 +1928,35 @@ class Baseline(unittest.TestCase):
             self.assertIn(typed.stdout.replace('a.yml', 'b.yml'), menu.stdout)
             made = yaml.safe_load((Path(d) / 'b.yml').read_text())
             self.assertAlmostEqual(mky.run(made)['d_Y'][-1], 1, 6)
+
+
+TWO_COUNTRIES = '''
+name: Two countries under one currency
+type: discrete
+for_each: {c: [N, S]}
+parameters: {mu_N: 0.18, mu_S: 0.25, G_0_N: 20, G_0_S: 25}
+state_variables:
+  "H_{c}": {initial: 60}
+equations:
+  "G_{c}": "G_0_{c}"
+  "Y_{c}": "C_{c} + G_{c} + X_{c} - M_{c}"
+  "T_{c}": "0.2 * Y_{c}"
+  "C_{c}": "0.7 * (Y_{c} - T_{c}) + 0.3 * H_{c}(-1)"
+  "M_{c}": "mu_{c} * Y_{c}"
+  X_N: M_S
+  X_S: M_N
+godley_tables:
+  tables:
+    - name: "Households {c}"
+      asset_columns: [{name: "H_{c}"}]
+      equity_column: {name: "V_{c}"}
+      flows:
+        - {label: Spending, entries: {"H_{c}": "G_{c}", "V_{c}": "G_{c}"}}
+        - {label: Taxes, entries: {"H_{c}": "-T_{c}", "V_{c}": "-T_{c}"}}
+        - {label: Exports, entries: {"H_{c}": "X_{c}", "V_{c}": "X_{c}"}}
+        - {label: Imports, entries: {"H_{c}": "-M_{c}", "V_{c}": "-M_{c}"}}
+simulation: {tmax: 60}
+'''
 
 
 class Discrete(unittest.TestCase):
@@ -2013,6 +2062,25 @@ class Discrete(unittest.TestCase):
         for n in ('b_1', 'b_1_se', 'b_1_t', 'cons_R2', 'cons_DW', 'cons_n', 'cons_residual', 'Y_gap'):
             self.assertIn(n, made['equations'])
         self.assertEqual((made['type'], made['parameters']['use_residuals']['default']), ('stepped', 0))
+
+    def test_two_countries_whose_incomes_depend_on_each_other(self):
+        """Imports of one are exports of the other, so both incomes are found together. Set against the two equations solved by hand."""
+        spec = yaml.safe_load(TWO_COUNTRIES)
+        self.assertEqual([c['exact'] for c in mky.Model(spec).solved], [True])
+        got, (end, played) = mky.run(spec), in_minsky(mky.build(spec), 60)
+        H, G, mu = [60.0, 60.0], (20, 25), (0.18, 0.25)
+        a, b = (1 - 0.7 * 0.8 + m for m in mu)
+        for t in range(61):
+            x, y = (g + 0.3 * h for g, h in zip(G, H))
+            Y = (b * x + mu[1] * y) / (a * b - mu[0] * mu[1]), (a * y + mu[0] * x) / (a * b - mu[0] * mu[1])
+            for n, want in zip(('Y_N', 'Y_S', 'H_N', 'H_S'), (*Y, *H)):
+                self.assertAlmostEqual(got[n][t], want, 9, f'{n} in period {t}')
+            if t < 60:
+                H = [H[k] + G[k] - 0.2 * Y[k] + mu[1 - k] * Y[1 - k] - mu[k] * Y[k] for k in (0, 1)]
+        self.assertEqual(end, 60)
+        shown = {plain(k): v for k, v in played.items()}
+        for n, want in zip(('Y_N', 'Y_S', 'H_N', 'H_S'), (*Y, *H)):
+            self.assertAlmostEqual(shown[plain(n)], want, 9, n)
 
     def test_link_into_a_circle_is_left_out(self):
         spec = changed(SIM, lambda s: s.update(chain_config={'default': 'x', 'named_configurations': {'x': {'chains': [['T', 'YD', 'C', 'Y']]}}}))
@@ -2175,7 +2243,7 @@ class Explained(unittest.TestCase):
                 self.assertEqual(mky.written(mky.parse(formula), label), want)
 
     def test_editing_with_the_original_model_moves_nothing(self):
-        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        demo = kept('rate_hike')
         for spec in (*MODELS.values(), demo):
             with self.subTest(spec['name']):
                 text = mky.build(spec, FILES)
@@ -2407,7 +2475,7 @@ class Drawing(unittest.TestCase):
         self.assertLessEqual(max(abs(right - left - size[0]), abs(bottom - top - size[1])), 3)        # the outermost letters differ slightly
 
     def test_models_are_laid_out_as_in_minsky(self):
-        demo = yaml.safe_load((HERE / 'demo/model.yml').read_text(encoding='utf-8'))
+        demo = kept('rate_hike')
         texts = [mky.build(s, FILES) for m in [*MODELS.values(), demo, Scenarios.DEMO] for s in (m, with_loops(m))]
         with ThreadPoolExecutor(6) as pool:
             for k, failed in enumerate(pool.map(lambda t: self.trial(t), texts)):

@@ -7,7 +7,7 @@ Before and after pictures and numbers for every change to mky.py, GUIDE.md or a 
     qa.py quick                            the core models, last commit against the files as they are now
     qa.py quick --before 9db4ed4           the same against an older commit
     qa.py quick --before 2130ed0 --same-models --draw-with after     today's models through an old compiler
-    qa.py full                             also the cases, the guide's and proof models, every page, the tests and the proof
+    qa.py full                             every model in models/, every page, the tests and the proof
     qa.py pair old.yml new.yml             two versions of one model, both with mky.py as it is now
     qa.py ask doom_loop --before 9db4ed4   folders in which fresh agents answer a question with the old and the new guide
     qa.py score runs/1228-1600-doom_loop   their answers side by side
@@ -36,9 +36,12 @@ sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent                                      # the minsky folder
 OUT, RUNS = HERE / 'out', HERE / 'runs'
-CORE = {'doom_loop': 'mky/demo/doom_loop.yml', 'debt_boom': 'mky/demo/debt_boom.yml', 'housing': 'mky/demo/housing.yml',
-        'credit_crunch': 'mky/demo/scenarios.yml', 'rate_hike': 'mky/demo/model.yml'}
-MORE = {'velocity': 'cases/velocity/model.yml', **{f'proof_{n}': f'proof/models/{n}.yml' for n in ('sim', 'us_discrete', 'us_continuous', 'euro_panel', 'two_country')}}
+CORE = ('doom_loop', 'debt_boom', 'housing', 'credit_crunch', 'rate_hike')
+MODELS = (*CORE, *sorted({p.stem for p in (ROOT / 'models').glob('*.yml')} - {*CORE}))
+# Where each model was in commits from before models/ existed: a file, or the name of a model printed in GUIDE.md
+WAS = {**{n: f'mky/demo/{n}.yml' for n in ('doom_loop', 'debt_boom', 'housing')}, 'credit_crunch': 'mky/demo/scenarios.yml', 'rate_hike': 'mky/demo/model.yml',
+       'velocity': 'cases/velocity/model.yml', 'us_quarterly': 'proof/models/us_discrete.yml', 'us_continuous': 'proof/models/us_continuous.yml',
+       'euro_panel': 'proof/models/euro_panel.yml', 'us_annual': 'US national income, annual', 'sim': 'Model SIM', 'goodwin': 'Goodwin cycle', 'credit_economy': 'Credit economy'}
 NOW = 'now'
 WIDE = 1600                                             # pixels across in a picture for the chat
 GREY, GREEN, RED = (110, 110, 110), (20, 120, 60), (214, 60, 40)
@@ -60,6 +63,21 @@ def content(ref, path):
     if ref == NOW:
         return (ROOT / path).read_text(encoding='utf-8') if (ROOT / path).exists() else None
     return git('show', f'{ref}:./{path}')
+
+
+def model_at(ref, name):
+    """The model.yml of a model at a commit, or as it is now; None if it was not there."""
+    if ref == NOW or git('ls-tree', ref, './models/'):
+        return content(ref, f'models/{name}.yml')
+    if name not in WAS:
+        return None
+    return content(ref, WAS[name]) if WAS[name].endswith('.yml') else printed(content(ref, 'mky/GUIDE.md')).get(WAS[name])
+
+
+def printed(guide):
+    """{name: text} of every complete model printed in the guide."""
+    texts = re.findall(r'```yaml\n(.*?)```', guide or '', re.S)
+    return {spec['name']: t for t in texts if isinstance(spec := yaml.safe_load(t), dict) and 'name' in spec and 'type' in spec}
 
 
 def named(ref):
@@ -367,46 +385,33 @@ def compare(kind, models, codes, files, labels, draw_with, every, extra=()):
     return 1 if bad else 0
 
 
-def both(path, refs):
-    return tuple(content(r, path) for r in refs)
-
-
 def versions(before, after):
-    codes = both('mky/mky.py', (before, after))
+    codes = tuple(content(r, 'mky/mky.py') for r in (before, after))
     if None in codes:
         stop(f'there is no mky.py in {(before, after)[codes.index(None)]}')
     return codes, [named(before), named(after)]
 
 
 def quick(before='HEAD', after=NOW, models=None, draw_with='own', same_models=False):
-    unknown = [m for m in models or [] if m not in {**CORE, **MORE}]
+    unknown = [m for m in models or [] if m not in MODELS]
     if unknown:
-        stop(f"no model called {', '.join(unknown)}; there are {', '.join({**CORE, **MORE})}")
+        stop(f"no model called {', '.join(unknown)}; there are {', '.join(MODELS)}")
     codes, labels = versions(before, after)
-    chosen = {n: both({**CORE, **MORE}[n], (after, after) if same_models else (before, after)) for n in models or CORE}
+    chosen = {n: tuple(model_at(r, n) for r in ((after, after) if same_models else (before, after))) for n in models or CORE}
     return compare('quick', chosen, codes, series(), labels, draw_with, False)
 
 
 def series():
-    return {p.name: p.read_text(encoding='utf-8') for p in (ROOT / 'proof/data').glob('*.csv')}
-
-
-def guide_models(text):
-    found = [yaml.safe_load(b) for b in re.findall(r'```yaml\n(.*?)```', text or '', re.S)]
-    return {'guide_' + re.sub(r'\W+', '_', b['name'].lower()): yaml.safe_dump(b, sort_keys=False, allow_unicode=True) for b in found if isinstance(b, dict) and 'name' in b and 'type' in b}
+    return {p.name: p.read_text(encoding='utf-8') for p in (ROOT / 'models/data').glob('*.csv')}
 
 
 def full(before='HEAD', after=NOW, draw_with='own'):
     codes, labels = versions(before, after)
-    guides = both('mky/GUIDE.md', (before, after))
-    old, new = map(guide_models, guides)
-    models = {n: both(p, (before, after)) for n, p in {**CORE, **MORE}.items()}
-    models.update({n: (old.get(n), new.get(n)) for n in {**old, **new}})
-    files = {**series(), 'us_annual.csv': re.search(r'```csv\n(.*?)```', guides[1], re.S)[1]}
+    models = {n: (model_at(before, n), model_at(after, n)) for n in MODELS}
     uv = ['uv', 'run', '--python', '/opt/homebrew/bin/python3', '--with']
     extra = [('tests', [*uv, 'scipy,pyyaml,numpy', 'python', '-m', 'unittest', 'discover', 'mky'], ROOT),
              ('proof', ['uv', 'run', '--with', 'numpy,scipy,statsmodels,pandas,pyyaml', 'python', 'proof.py', 'all'], ROOT / 'proof')] if after == NOW else []
-    return compare('full', models, codes, files, labels, draw_with, True, extra)
+    return compare('full', models, codes, series(), labels, draw_with, True, extra)
 
 
 def pair(before, after):
@@ -540,7 +545,7 @@ def interactive():
             if pick in ('1', '2'):
                 more = {'before': line('Commit to compare with', 'HEAD'), 'after': line('Commit after, or now', NOW), 'draw_with': line('Draw each version with its own render, or both with after: own or after', 'own')}
                 if pick == '1':
-                    quick(models=line(f"Models, from {', '.join({**CORE, **MORE})}", ' '.join(CORE)).replace(',', ' ').split(),
+                    quick(models=line(f"Models, from {', '.join(MODELS)}", ' '.join(CORE)).replace(',', ' ').split(),
                           same_models=line('Give both compilers the later model.yml, y or n', 'n') == 'y', **more)
                 else:
                     full(**more)

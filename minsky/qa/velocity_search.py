@@ -1,4 +1,4 @@
-"""Random search for counterexamples to both claims, using model.yml.
+"""Random search for counterexamples to both claims of models/velocity.yml.
 
 Money is constant in every case (g_M = 0). Each case draws every setting below at random, gives person 1
 a push of extra spending, runs T years, and tests both claims on the same run.
@@ -12,10 +12,10 @@ a push of extra spending, runs T years, and tests both claims on the same run.
 A run that fits neither is called fading (inflation above 0 but still falling), falling prices, or swings.
 
 Without arguments a menu opens. Without the menu:
-  search.py --task search [--cases 600] [--years 60] [--seed 1] [--versions 0 1 2]
-  search.py --task habit           version 1: how fast must people get used to thin balances for claim A to hold
-  search.py --task settle          does it end in a run four times as long, and does the condition for calm hold
-  search.py --task robust          run length, and the delays that are there for technical reasons
+  velocity_search.py --task search [--cases 600] [--years 60] [--seed 1] [--versions 0 1 2]
+  velocity_search.py --task habit           version 1: how fast must people get used to thin balances for claim A to hold
+  velocity_search.py --task settle          does it end in a run four times as long, and does the condition for calm hold
+  velocity_search.py --task robust          run length, and the delays that are there for technical reasons
 """
 import argparse
 import math
@@ -28,10 +28,10 @@ import time
 import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', '..', 'mky'))
+sys.path.insert(0, os.path.join(HERE, '..', 'mky'))
 import mky  # noqa: E402
 
-SPEC = yaml.safe_load(open(os.path.join(HERE, 'model.yml')))
+SPEC = yaml.safe_load(open(os.path.join(HERE, '..', 'models', 'velocity.yml')))
 CHANGED = {name for case in SPEC['scenarios'].values() for name in case} - {'from', 'until', 'description'}
 VERSIONS = {0: 'no response', 1: 'gradual response', 2: 'hard minimum'}
 
@@ -207,7 +207,7 @@ def settle(cases, years, seed):
 
 
 def robust():
-    print('Run length and delays. The push is 0.2 for one year; everything else as in model.yml.')
+    print('Run length and delays. The push is 0.2 for one year; everything else as in velocity.yml.')
     print(f'{"version":>18} {"changed":>14} {"years":>6} {"inflation":>10} {"peak":>7} {"prices":>10} {"output":>7} {"velocity":>9}')
     for version, label in VERSIONS.items():
         cases = [({}, 60), ({}, 120), ({}, 240)]

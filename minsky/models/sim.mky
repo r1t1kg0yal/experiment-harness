@@ -3,7 +3,7 @@
  <minskyVersion>3.4.0</minskyVersion>
  <author></author>
  <title>Model&#0032;SIM</title>
- <description>The&#0032;simplest&#0032;model&#0032;in&#0032;Godley&#0032;and&#0032;Lavoie.&#0032;Government&#0032;spending&#0032;of&#0032;20&#0032;starts&#0032;in&#0032;period&#0032;2.&#0010;reference:&#0032;Godley&#0032;and&#0032;Lavoie&#0032;(2007),&#0032;Monetary&#0032;Economics,&#0032;chapter&#0032;3&#0010;time_unit:&#0032;period</description>
+ <description>Government&#0032;spending&#0032;of&#0032;20&#0032;starts&#0032;in&#0032;period&#0032;2&#0032;and&#0032;works&#0032;through&#0032;income&#0032;and&#0032;wealth.&#0010;reference:&#0032;Godley&#0032;and&#0032;Lavoie&#0032;(2007),&#0032;Monetary&#0032;Economics,&#0032;chapter&#0032;3&#0010;time_unit:&#0032;period</description>
  <wires>
   <Wire>
    <id>82</id>
@@ -185,15 +185,15 @@
    <from>75</from>
    <to>73</to>
    <coords>
-    <float>1467.27</float>
+    <float>1460.57</float>
     <float>943.4</float>
-    <float>1452.31</float>
+    <float>1445.61</float>
     <float>937.62</float>
-    <float>1445.27</float>
+    <float>1438.57</float>
     <float>924.9</float>
-    <float>1438.23</float>
+    <float>1431.53</float>
     <float>912.18</float>
-    <float>1423.27</float>
+    <float>1416.57</float>
     <float>906.4</float>
    </coords>
   </Wire>
@@ -202,13 +202,13 @@
    <from>80</from>
    <to>20</to>
    <coords>
-    <float>980.35</float>
+    <float>983.69</float>
     <float>897.4</float>
-    <float>937.82</float>
+    <float>941.11</float>
     <float>879.43</float>
-    <float>924.74</float>
+    <float>927.67</float>
     <float>839.9</float>
-    <float>942.1</float>
+    <float>944.03</float>
     <float>800.37</float>
     <float>990.88</float>
     <float>782.4</float>
@@ -273,13 +273,13 @@
    <coords>
     <float>1514.96</float>
     <float>773.4</float>
-    <float>1560.8</float>
+    <float>1560.75</float>
     <float>792.77</float>
-    <float>1574.8</float>
+    <float>1574.38</float>
     <float>835.4</float>
-    <float>1555.79</float>
+    <float>1554.37</float>
     <float>878.02</float>
-    <float>1502.61</float>
+    <float>1499.27</float>
     <float>897.4</float>
    </coords>
   </Wire>
@@ -288,15 +288,15 @@
    <from>68</from>
    <to>72</to>
    <coords>
-    <float>1471.61</float>
+    <float>1468.27</float>
     <float>897.4</float>
-    <float>1457.14</float>
+    <float>1452.81</float>
     <float>895.99</float>
-    <float>1447.44</float>
+    <float>1442.42</float>
     <float>892.9</float>
-    <float>1437.74</float>
+    <float>1432.03</float>
     <float>889.81</float>
-    <float>1423.27</float>
+    <float>1416.57</float>
     <float>888.4</float>
    </coords>
   </Wire>
@@ -456,7 +456,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Model&#0032;SIM</detailedText>
-   <tooltip>The&#0032;simplest&#0032;model&#0032;in&#0032;Godley&#0032;and&#0032;Lavoie.&#0032;Government&#0032;spending&#0032;&#0010;of&#0032;20&#0032;starts&#0032;in&#0032;period&#0032;2.</tooltip>
+   <tooltip>Government&#0032;spending&#0032;of&#0032;20&#0032;starts&#0032;in&#0032;period&#0032;2&#0032;and&#0032;works&#0032;&#0010;through&#0032;income&#0032;and&#0032;wealth.</tooltip>
   </Item>
   <Item>
    <id>1</id>
@@ -476,35 +476,35 @@
    <id>2</id>
    <type>Item</type>
    <x>204</x>
-   <y>182</y>
+   <y>172</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>308</width>
-   <height>60</height>
+   <height>40</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>The&#0032;simplest&#0032;model&#0032;in&#0032;Godley&#0032;and&#0032;Lavoie.&#0010;Government&#0032;spending&#0032;of&#0032;20&#0032;starts&#0032;in&#0032;period&#0010;2.</detailedText>
+   <detailedText>Government&#0032;spending&#0032;of&#0032;20&#0032;starts&#0032;in&#0032;period&#0010;2&#0032;and&#0032;works&#0032;through&#0032;income&#0032;and&#0032;wealth.</detailedText>
    <tooltip>What&#0032;this&#0032;model&#0032;is&#0032;about</tooltip>
   </Item>
   <Item>
    <id>3</id>
    <type>Item</type>
-   <x>189.5</x>
-   <y>250</y>
+   <x>189</x>
+   <y>230</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>279</width>
+   <width>278</width>
    <height>60</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>1.&#0032;Press&#0032;Play&#0032;in&#0032;the&#0032;toolbar.&#0032;The&#0032;model&#0010;runs&#0032;from&#0032;period&#0032;1&#0032;to&#0032;101,&#0032;and&#0032;the&#0032;plots&#0010;fill&#0032;in&#0032;as&#0032;it&#0032;goes.</detailedText>
+   <detailedText>1.&#0032;Press&#0032;Play&#0032;in&#0032;the&#0032;toolbar.&#0032;The&#0032;model&#0010;runs&#0032;from&#0032;period&#0032;1&#0032;to&#0032;60,&#0032;and&#0032;the&#0032;plots&#0010;fill&#0032;in&#0032;as&#0032;it&#0032;goes.</detailedText>
    <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
    <id>4</id>
    <type>Item</type>
    <x>207</x>
-   <y>318</y>
+   <y>298</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>314</width>
@@ -518,7 +518,7 @@
    <id>5</id>
    <type>Item</type>
    <x>200</x>
-   <y>376</y>
+   <y>356</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>300</width>
@@ -532,7 +532,7 @@
    <id>6</id>
    <type>Item</type>
    <x>201.5</x>
-   <y>434</y>
+   <y>414</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>303</width>
@@ -546,7 +546,7 @@
    <id>7</id>
    <type>Item</type>
    <x>185.5</x>
-   <y>502</y>
+   <y>482</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>271</width>
@@ -560,7 +560,7 @@
    <id>8</id>
    <type>Item</type>
    <x>202.5</x>
-   <y>570</y>
+   <y>550</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>305</width>
@@ -574,7 +574,7 @@
    <id>9</id>
    <type>Item</type>
    <x>203.5</x>
-   <y>628</y>
+   <y>608</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>307</width>
@@ -588,7 +588,7 @@
    <id>10</id>
    <type>Item</type>
    <x>156.7</x>
-   <y>687</y>
+   <y>667</y>
    <scaleFactor>1.3</scaleFactor>
    <rotation>0</rotation>
    <width>213.3</width>
@@ -601,22 +601,22 @@
   <Item>
    <id>11</id>
    <type>Item</type>
-   <x>144.5</x>
-   <y>718</y>
+   <x>141</x>
+   <y>698</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>189</width>
+   <width>182</width>
    <height>20</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>1&#0032;&#0032;H_h&#0032;and&#0032;C_{at0}&#0032;(balancing)</detailedText>
+   <detailedText>1&#0032;&#0032;H&#0032;and&#0032;C_{at0}&#0032;(balancing)</detailedText>
    <tooltip>Feedback&#0032;loop</tooltip>
   </Item>
   <Item>
    <id>12</id>
    <type>Item</type>
    <x>207</x>
-   <y>766</y>
+   <y>746</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>314</width>
@@ -657,19 +657,21 @@
   <Item>
    <id>15</id>
    <type>GodleyIcon</type>
-   <x>1067</x>
+   <x>1063</x>
    <y>183.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>322</width>
+   <width>314</width>
    <height>174</height>
-   <ports></ports>
+   <ports>
+    <int>278</int>
+   </ports>
    <bookmark>false</bookmark>
    <name>Households</name>
    <data>
     <vector>
      <string>Flows&#0032;/&#0032;Stock&#0032;Vars</string>
-     <string>H_h</string>
+     <string>H</string>
      <string>V_h</string>
     </vector>
     <vector>
@@ -700,19 +702,21 @@
   <Item>
    <id>16</id>
    <type>GodleyIcon</type>
-   <x>1067</x>
+   <x>1063</x>
    <y>411.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>322</width>
+   <width>314</width>
    <height>174</height>
-   <ports></ports>
+   <ports>
+    <int>280</int>
+   </ports>
    <bookmark>false</bookmark>
    <name>Government</name>
    <data>
     <vector>
      <string>Flows&#0032;/&#0032;Stock&#0032;Vars</string>
-     <string>H_h</string>
+     <string>H</string>
      <string>V_g</string>
     </vector>
     <vector>
@@ -775,8 +779,8 @@
     <stepRel>false</stepRel>
     <visible>true</visible>
     <min>0</min>
-    <max>0.8</max>
-    <step>0.008</step>
+    <max>1</max>
+    <step>0.01</step>
    </slider>
    <detailedText>Propensity&#0032;to&#0032;consume&#0032;out&#0032;of&#0032;wealth</detailedText>
    <tooltip>Propensity&#0032;to&#0032;consume&#0032;out&#0032;of&#0032;wealth</tooltip>
@@ -1024,7 +1028,7 @@
   <Item>
    <id>67</id>
    <type>Variable:flow</type>
-   <x>1488.1</x>
+   <x>1484.8</x>
    <y>897.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
@@ -1042,7 +1046,7 @@
   <Item>
    <id>70</id>
    <type>Operation:multiply</type>
-   <x>1415.3</x>
+   <x>1408.6</x>
    <y>897.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
@@ -1058,7 +1062,7 @@
   <Item>
    <id>74</id>
    <type>Variable:parameter</type>
-   <x>1483.8</x>
+   <x>1477.1</x>
    <y>943.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
@@ -1074,8 +1078,8 @@
     <stepRel>false</stepRel>
     <visible>true</visible>
     <min>0</min>
-    <max>0.4</max>
-    <step>0.004</step>
+    <max>1</max>
+    <step>0.01</step>
    </slider>
    <detailedText>Tax&#0032;rate</detailedText>
    <tooltip>Tax&#0032;rate</tooltip>
@@ -1083,7 +1087,7 @@
   <Item>
    <id>76</id>
    <type>Variable:flow</type>
-   <x>1338.4</x>
+   <x>1328.4</x>
    <y>897.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
@@ -1101,7 +1105,7 @@
   <Item>
    <id>79</id>
    <type>Variable:stock</type>
-   <x>1001.8</x>
+   <x>1001.7</x>
    <y>897.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
@@ -1111,29 +1115,29 @@
     <int>80</int>
    </ports>
    <bookmark>false</bookmark>
-   <name>H_h</name>
+   <name>H</name>
    <init>0</init>
-   <detailedText>Household&#0032;money</detailedText>
-   <tooltip>Household&#0032;money</tooltip>
+   <detailedText>Money&#0032;held&#0032;by&#0032;households</detailedText>
+   <tooltip>Money&#0032;held&#0032;by&#0032;households</tooltip>
   </Item>
   <Item>
    <id>81</id>
    <type>Item</type>
-   <x>1172.6</x>
+   <x>1165.8</x>
    <y>897.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>206</width>
+   <width>192.79999999999998</width>
    <height>20</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>&lt;&#0032;-&#0032;-&#0032;-&#0032;&#0032;takes&#0032;from&#0032;H_h&#0032;&#0032;-&#0032;-&#0032;-</detailedText>
+   <detailedText>&lt;&#0032;-&#0032;-&#0032;-&#0032;&#0032;takes&#0032;from&#0032;H&#0032;&#0032;-&#0032;-&#0032;-</detailedText>
    <tooltip>Feedback&#0032;loop:&#0032;how&#0032;the&#0032;change&#0032;is&#0032;passed&#0032;on</tooltip>
   </Item>
   <Item>
    <id>102</id>
    <type>Item</type>
-   <x>1067.3</x>
+   <x>1094.3</x>
    <y>812.4</y>
    <scaleFactor>1.3</scaleFactor>
    <rotation>0</rotation>
@@ -1142,12 +1146,12 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Loop&#0032;1</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;H\_h&#0032;→&#0032;C\_{at0}&#0032;→&#0032;Y\_{at0}&#0032;→&#0032;Y&#0032;→&#0032;T&#0032;→&#0032;H\_h</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;H&#0032;→&#0032;C\_{at0}&#0032;→&#0032;Y\_{at0}&#0032;→&#0032;Y&#0032;→&#0032;T&#0032;→&#0032;H</tooltip>
   </Item>
   <Item>
    <id>103</id>
    <type>Item</type>
-   <x>1163.9</x>
+   <x>1190.9</x>
    <y>838.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1156,21 +1160,21 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Balancing:&#0032;a&#0032;change&#0032;is&#0032;pushed&#0032;back</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;H\_h&#0032;→&#0032;C\_{at0}&#0032;→&#0032;Y\_{at0}&#0032;→&#0032;Y&#0032;→&#0032;T&#0032;→&#0032;H\_h</tooltip>
+   <tooltip>Feedback&#0032;loop:&#0032;H&#0032;→&#0032;C\_{at0}&#0032;→&#0032;Y\_{at0}&#0032;→&#0032;Y&#0032;→&#0032;T&#0032;→&#0032;H</tooltip>
   </Item>
   <Item>
    <id>104</id>
    <type>Item</type>
-   <x>1190.9</x>
+   <x>1210.9</x>
    <y>861.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>315</width>
+   <width>301</width>
    <height>20</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>H_h&#0032;up,&#0032;C_{at0}&#0032;up,&#0032;Y_{at0}&#0032;up,&#0032;Y&#0032;up,&#0032;T&#0032;up,&#0032;H_h&#0032;down</detailedText>
-   <tooltip>Feedback&#0032;loop:&#0032;H\_h&#0032;→&#0032;C\_{at0}&#0032;→&#0032;Y\_{at0}&#0032;→&#0032;Y&#0032;→&#0032;T&#0032;→&#0032;H\_h</tooltip>
+   <detailedText>H&#0032;up,&#0032;C_{at0}&#0032;up,&#0032;Y_{at0}&#0032;up,&#0032;Y&#0032;up,&#0032;T&#0032;up,&#0032;H&#0032;down</detailedText>
+   <tooltip>Feedback&#0032;loop:&#0032;H&#0032;→&#0032;C\_{at0}&#0032;→&#0032;Y\_{at0}&#0032;→&#0032;Y&#0032;→&#0032;T&#0032;→&#0032;H</tooltip>
   </Item>
   <Item>
    <id>105</id>
@@ -1203,7 +1207,7 @@
   <Item>
    <id>107</id>
    <type>Item</type>
-   <x>1488.1</x>
+   <x>1484.8</x>
    <y>874.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1217,7 +1221,7 @@
   <Item>
    <id>108</id>
    <type>Item</type>
-   <x>1338.4</x>
+   <x>1328.4</x>
    <y>920.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1231,7 +1235,7 @@
   <Item>
    <id>109</id>
    <type>Item</type>
-   <x>1001.8</x>
+   <x>1001.7</x>
    <y>874.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1367,15 +1371,15 @@
   <Item>
    <id>130</id>
    <type>Item</type>
-   <x>1301</x>
+   <x>1297.5</x>
    <y>1115.6</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>184</width>
+   <width>177</width>
    <height>40</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>C&#0032;=&#0032;\alpha_1&#0032;×&#0032;YD&#0032;+&#0032;\alpha_2&#0032;×&#0032;H_h(-1)&#0010;Consumption</detailedText>
+   <detailedText>C&#0032;=&#0032;\alpha_1&#0032;×&#0032;YD&#0032;+&#0032;\alpha_2&#0032;×&#0032;H(-1)&#0010;Consumption</detailedText>
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;C</tooltip>
   </Item>
   <Item>
@@ -1397,8 +1401,8 @@
     <stepRel>false</stepRel>
     <visible>true</visible>
     <min>0</min>
-    <max>1.2</max>
-    <step>0.012</step>
+    <max>1</max>
+    <step>0.01</step>
    </slider>
    <detailedText>Propensity&#0032;to&#0032;consume&#0032;out&#0032;of&#0032;income</detailedText>
    <tooltip>Propensity&#0032;to&#0032;consume&#0032;out&#0032;of&#0032;income</tooltip>
@@ -1454,14 +1458,14 @@
     <stepRel>false</stepRel>
     <visible>true</visible>
     <min>0</min>
-    <max>0.8</max>
-    <step>0.008</step>
+    <max>1</max>
+    <step>0.01</step>
    </slider>
   </Item>
   <Item>
    <id>144</id>
    <type>Variable:stock</type>
-   <x>1231</x>
+   <x>1235.5</x>
    <y>1283.6</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1471,7 +1475,7 @@
     <int>145</int>
    </ports>
    <bookmark>false</bookmark>
-   <name>H_h</name>
+   <name>H</name>
    <init>0</init>
   </Item>
   <Item>
@@ -1527,7 +1531,7 @@
   <Item>
    <id>162</id>
    <type>Item</type>
-   <x>1742.4</x>
+   <x>1742</x>
    <y>63</y>
    <scaleFactor>1.3</scaleFactor>
    <rotation>0</rotation>
@@ -1541,7 +1545,7 @@
   <Item>
    <id>163</id>
    <type>Item</type>
-   <x>1921.4</x>
+   <x>1921</x>
    <y>92.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1555,7 +1559,7 @@
   <Item>
    <id>164</id>
    <type>VarConstant</type>
-   <x>1727.4</x>
+   <x>1727</x>
    <y>143.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1570,7 +1574,7 @@
   <Item>
    <id>166</id>
    <type>Variable:integral</type>
-   <x>1867.9</x>
+   <x>1867.5</x>
    <y>143.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1587,7 +1591,7 @@
   <Item>
    <id>171</id>
    <type>IntOp</type>
-   <x>1812.4</x>
+   <x>1812</x>
    <y>143.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1605,7 +1609,7 @@
   <Item>
    <id>173</id>
    <type>Item</type>
-   <x>1741.8</x>
+   <x>1741.4</x>
    <y>251</y>
    <scaleFactor>1.3</scaleFactor>
    <rotation>0</rotation>
@@ -1619,7 +1623,7 @@
   <Item>
    <id>174</id>
    <type>Item</type>
-   <x>2018.9</x>
+   <x>2018.5</x>
    <y>280.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1633,7 +1637,7 @@
   <Item>
    <id>175</id>
    <type>Variable:parameter</type>
-   <x>1727.4</x>
+   <x>1727</x>
    <y>331.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1649,14 +1653,14 @@
     <stepRel>false</stepRel>
     <visible>true</visible>
     <min>0</min>
-    <max>0.4</max>
-    <step>0.004</step>
+    <max>1</max>
+    <step>0.01</step>
    </slider>
   </Item>
   <Item>
    <id>177</id>
    <type>Variable:flow</type>
-   <x>1825.4</x>
+   <x>1825</x>
    <y>331.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1674,7 +1678,7 @@
   <Item>
    <id>181</id>
    <type>VarConstant</type>
-   <x>2004.4</x>
+   <x>2004</x>
    <y>331.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1689,7 +1693,7 @@
   <Item>
    <id>183</id>
    <type>Variable:flow</type>
-   <x>1986.4</x>
+   <x>1986</x>
    <y>371.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1705,7 +1709,7 @@
   <Item>
    <id>186</id>
    <type>Operation:subtract</type>
-   <x>2088.9</x>
+   <x>2088.5</x>
    <y>351.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1721,7 +1725,7 @@
   <Item>
    <id>192</id>
    <type>Variable:flow</type>
-   <x>2195.9</x>
+   <x>2195.5</x>
    <y>351.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1739,7 +1743,7 @@
   <Item>
    <id>196</id>
    <type>Variable:parameter</type>
-   <x>1767.9</x>
+   <x>1767.5</x>
    <y>445.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1755,14 +1759,14 @@
     <stepRel>false</stepRel>
     <visible>true</visible>
     <min>0</min>
-    <max>1.2</max>
-    <step>0.012</step>
+    <max>1</max>
+    <step>0.01</step>
    </slider>
   </Item>
   <Item>
    <id>198</id>
    <type>Variable:flow</type>
-   <x>1749.9</x>
+   <x>1749.5</x>
    <y>485.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1778,7 +1782,7 @@
   <Item>
    <id>201</id>
    <type>Operation:multiply</type>
-   <x>1856.9</x>
+   <x>1856.5</x>
    <y>465.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1794,7 +1798,7 @@
   <Item>
    <id>207</id>
    <type>Variable:flow</type>
-   <x>1959.4</x>
+   <x>1959</x>
    <y>465.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1812,7 +1816,7 @@
   <Item>
    <id>211</id>
    <type>VarConstant</type>
-   <x>2138.4</x>
+   <x>2138</x>
    <y>445.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1827,7 +1831,7 @@
   <Item>
    <id>213</id>
    <type>Variable:flow</type>
-   <x>2120.4</x>
+   <x>2120</x>
    <y>485.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1843,7 +1847,7 @@
   <Item>
    <id>216</id>
    <type>Operation:subtract</type>
-   <x>2222.9</x>
+   <x>2222.5</x>
    <y>465.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1859,7 +1863,7 @@
   <Item>
    <id>222</id>
    <type>Variable:flow</type>
-   <x>2334.4</x>
+   <x>2334</x>
    <y>465.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1877,7 +1881,7 @@
   <Item>
    <id>226</id>
    <type>Variable:flow</type>
-   <x>1727.4</x>
+   <x>1727</x>
    <y>559.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1893,7 +1897,7 @@
   <Item>
    <id>229</id>
    <type>Variable:flow</type>
-   <x>1727.4</x>
+   <x>1727</x>
    <y>599.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1909,7 +1913,7 @@
   <Item>
    <id>232</id>
    <type>Variable:flow</type>
-   <x>1727.4</x>
+   <x>1727</x>
    <y>639.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1925,7 +1929,7 @@
   <Item>
    <id>235</id>
    <type>Operation:subtract</type>
-   <x>1811.9</x>
+   <x>1811.5</x>
    <y>599.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1941,7 +1945,7 @@
   <Item>
    <id>242</id>
    <type>Variable:flow</type>
-   <x>1909.9</x>
+   <x>1909.5</x>
    <y>599.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -2114,6 +2118,42 @@
    <bookmark>false</bookmark>
    <name>C</name>
   </Item>
+  <Item>
+   <id>277</id>
+   <type>Variable:stock</type>
+   <x>1063</x>
+   <y>183.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>278</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>V_h</name>
+   <init>0</init>
+   <detailedText>Household&#0032;net&#0032;worth</detailedText>
+   <tooltip>Household&#0032;net&#0032;worth</tooltip>
+  </Item>
+  <Item>
+   <id>279</id>
+   <type>Variable:stock</type>
+   <x>1063</x>
+   <y>411.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>280</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>V_g</name>
+   <init>0</init>
+   <detailedText>Government&#0032;net&#0032;worth</detailedText>
+   <tooltip>Government&#0032;net&#0032;worth</tooltip>
+  </Item>
  </items>
  <groups></groups>
  <lockGroups></lockGroups>
@@ -2126,7 +2166,7 @@
   <order>1</order>
   <implicit>false</implicit>
   <timeUnit></timeUnit>
-  <tmax>101</tmax>
+  <tmax>60</tmax>
   <t0>1</t0>
  </rungeKutta>
  <zoomFactor>1</zoomFactor>
@@ -2135,7 +2175,7 @@
    <name>00&#0032;Whole&#0032;model</name>
    <x>-11.7</x>
    <y>-11.7</y>
-   <zoom>0.586</zoom>
+   <zoom>0.5861</zoom>
   </Bookmark>
   <Bookmark>
    <name>01&#0032;Dashboard</name>
@@ -2151,13 +2191,13 @@
   </Bookmark>
   <Bookmark>
    <name>03&#0032;Timing</name>
-   <x>-1679.9</x>
+   <x>-1679.5</x>
    <y>-20</y>
    <zoom>1</zoom>
   </Bookmark>
   <Bookmark>
    <name>04&#0032;Solver</name>
-   <x>-1679.9</x>
+   <x>-1679.5</x>
    <y>-208</y>
    <zoom>1</zoom>
   </Bookmark>
@@ -2166,7 +2206,7 @@
  <conversions></conversions>
  <publicationItems>
   <Item>
-   <id>277</id>
+   <id>281</id>
    <type>Item</type>
    <x>92.8</x>
    <y>46</y>
@@ -2180,17 +2220,17 @@
    <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;it&#0032;shows</tooltip>
   </Item>
   <Item>
-   <id>278</id>
+   <id>282</id>
    <type>Item</type>
-   <x>226.5</x>
+   <x>229</x>
    <y>104</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>393</width>
+   <width>398</width>
    <height>40</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>The&#0032;simplest&#0032;model&#0032;in&#0032;Godley&#0032;and&#0032;Lavoie.&#0032;Government&#0010;spending&#0032;of&#0032;20&#0032;starts&#0032;in&#0032;period&#0032;2.</detailedText>
+   <detailedText>Government&#0032;spending&#0032;of&#0032;20&#0032;starts&#0032;in&#0032;period&#0032;2&#0032;and&#0032;works&#0010;through&#0032;income&#0032;and&#0032;wealth.</detailedText>
    <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;the&#0032;model&#0032;is&#0032;about</tooltip>
   </Item>
  </publicationItems>
@@ -2200,7 +2240,7 @@
    <items>
     <PublicationItem>
      <item>246</item>
-     <x>763</x>
+     <x>768</x>
      <y>357.2</y>
      <zoomX>2</zoomX>
      <zoomY>2</zoomY>
@@ -2208,7 +2248,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>277</item>
+     <item>281</item>
      <x>92.8</x>
      <y>46</y>
      <zoomX>1</zoomX>
@@ -2217,8 +2257,8 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>278</item>
-     <x>226.5</x>
+     <item>282</item>
+     <x>229</x>
      <y>104</y>
      <zoomX>1</zoomX>
      <zoomY>1</zoomY>

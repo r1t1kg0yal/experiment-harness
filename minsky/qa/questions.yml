@@ -15,7 +15,7 @@ doom_loop:
     - It finds the tipping point and says where it is, instead of showing one path that explodes
     - Cuts lower the deficit but also lower output, and it says when each effect is the larger
     - A path that explodes is reported as a finding, not tuned away or left as an error
-  compare_with: ../mky/demo/doom_loop.yml
+  compare_with: ../models/doom_loop.yml
 
 debt_boom:
   ask: >-
@@ -28,7 +28,7 @@ debt_boom:
     - A plot of one variable against another shows the cycle, with labels on both axes
     - It says whether the swings shrink, repeat or grow, and which setting decides that
     - Employment and shares of income stay within what is possible, or the answer says where they do not
-  compare_with: ../mky/demo/debt_boom.yml
+  compare_with: ../models/debt_boom.yml
 
 housing:
   ask: >-
@@ -42,7 +42,7 @@ housing:
     - Each policy is a scenario or a setting, tried on the same model and measured in the same way
     - The answer to which calms prices more comes with the settings for which it flips
     - Prices stay above zero, also in the bad cases
-  compare_with: ../mky/demo/housing.yml
+  compare_with: ../models/housing.yml
 
 money_and_prices:
   ask: >-
@@ -56,7 +56,7 @@ money_and_prices:
     - The answer is conditional, saying what people must do for prices to go on or to stop
     - Prices, output and the turnover of money are all worked out, so the model shows which of them gives way
     - It does not claim that books that balance settle the matter
-  compare_with: ../cases/velocity/model.yml
+  compare_with: ../models/velocity.yml
 
 rate_hike:
   ask: >-
@@ -70,4 +70,4 @@ rate_hike:
     - The delay between the rate rise and the fall in output comes from loans repricing, and the answer gives its length
     - It says who gains, such as those who earn the interest, and not only who loses
     - The canvas has titled sections that can be read one at a time
-  compare_with: ../mky/demo/model.yml
+  compare_with: ../models/rate_hike.yml

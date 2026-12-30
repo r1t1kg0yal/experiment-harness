@@ -1,0 +1,66 @@
+name: US national income, annual
+type: discrete
+description: Consumption and taxes estimated on US data; spending, investment and the current account are given.
+reference: BEA national accounts and US Treasury, through FRED
+
+data: {file: us_annual.csv}          # every column after the first
+sample: {start: 1992}                # the first year simulated
+
+estimates:
+  cons:
+    y: dlog(C)
+    x: {b_0: 1, b_1: dlog(YD), b_2: log(YD(-1) / C(-1))}
+    to: 2019
+  tax:
+    y: tax_rate
+    x: {t_0: 1, t_1: tax_rate(-1), t_2: dlog(Y)}
+    to: 2019
+
+state_variables:
+  B:   {initial: data, description: Government debt held by the private sector}
+  N:   {initial: data, description: Net claims on the rest of the world}
+  V:   {initial: B + N, description: Private net financial wealth}
+  E_g: {initial: -B, description: Government net worth}
+  E_r: {initial: -N, description: Rest of the world net worth}
+
+equations:
+  I:  {formula: observed(I), description: Private investment}
+  G:  {formula: observed(G), description: Government purchases}
+  CA: {formula: observed(CA), description: Current account}
+  Y:  {formula: C + I + G + CA, description: National income}
+  C:  {formula: C(-1) * exp(fitted(cons)), description: Consumption}
+  tax_rate: {formula: T / Y, description: Taxes net of transfers per unit of income}
+  T:  {formula: Y * fitted(tax), description: Taxes net of transfers}
+  YD: {formula: Y - T, description: Private disposable income}
+  Y_actual: {formula: observed(Y), description: National income in the data}
+  debt_ratio: {formula: B / Y, description: Closing debt to income}
+
+godley_tables:
+  tables:
+    - name: Private
+      asset_columns: [{name: B}, {name: N}]
+      equity_column: {name: V}
+      flows:
+        - {label: Government purchases, entries: {B: G, V: G}}
+        - {label: Net taxes, entries: {B: -T, V: -T}}
+        - {label: Current account, entries: {N: CA, V: CA}}
+    - name: Government
+      liability_columns: [{name: B}]
+      equity_column: {name: E_g}
+      flows:
+        - {label: Government purchases, entries: {B: G, E_g: -G}}
+        - {label: Net taxes, entries: {B: -T, E_g: T}}
+    - name: Rest of the world
+      liability_columns: [{name: N}]
+      equity_column: {name: E_r}
+      flows:
+        - {label: Current account, entries: {N: CA, E_r: -CA}}
+
+minsky_plots:
+  widgets:
+    - title: National income
+      ports: {y_left: [{variable: Y, label: Model}, {variable: Y_actual, label: Data}]}
+    - title: Debt to income
+      ports: {y_left: [{variable: debt_ratio, label: Debt / income}]}
+
+simulation: {time_unit: year}

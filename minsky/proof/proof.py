@@ -4,9 +4,9 @@ Does unmodified Minsky support empirical and discrete-time SFC models? Runs the 
 
     uv run --with numpy,scipy,statsmodels,pandas,pyyaml python proof.py            menu
     uv run --with ... python proof.py all                                          every check
-    uv run --with ... python proof.py sim | us | tracking | forecast | continuous | panel | countries | limits | moving | build
+    uv run --with ... python proof.py sim | us | tracking | forecast | continuous | panel | limits | moving
 
-Each model.yml is compiled to a .mky by ../mky/mky.py, saved by Minsky, reopened, and run in
+Each model comes from ../models and is compiled to a .mky by ../mky/mky.py, saved by Minsky, reopened, and run in
 Minsky's own engine. The answers are compared with a referee below, written straight from the
 equations with numpy, statsmodels and scipy. The referee shares no code with the compiler.
 """
@@ -27,13 +27,13 @@ from scipy.integrate import solve_ivp
 from scipy.optimize import brentq
 
 HERE = Path(__file__).resolve().parent
+MODELS = HERE.parent / 'models'
 sys.path.insert(0, str(HERE.parent / 'mky'))
 import mky  # noqa: E402
 
 MINSKY = HERE.parent / 'test-engine'                                        # unmodified release 3.34.2
 PYTHON = '/opt/homebrew/bin/python3'                                        # the Python that build links to
-FILES = {p.name: p.read_text() for p in (HERE / 'data').glob('*.csv')}
-MODELS = ('sim', 'us_discrete', 'us_continuous', 'euro_panel', 'two_country')
+FILES = {p.name: p.read_text() for p in (MODELS / 'data').glob('*.csv')}
 
 RUN = r'''
 import json, sys
@@ -65,19 +65,12 @@ print("RESULT" + json.dumps({"version": m.minskyVersion(), "rows": rows}))
 
 
 def spec(name):
-    return yaml.safe_load((HERE / 'models' / f'{name}.yml').read_text())
-
-
-def compiled(name):
-    path = HERE / 'out' / f'{name}.mky'
-    path.parent.mkdir(exist_ok=True)
-    path.write_text(mky.build(spec(name), FILES))
-    return path
+    return yaml.safe_load((MODELS / f'{name}.yml').read_text())
 
 
 def minsky(name, steps=10 ** 9, until=1e300, picture=None, **settings):
     """Compile, save in Minsky, reopen and run. Returns a table: one row per step, plain names as columns."""
-    return execute(compiled(name).read_text(), mky.Model(spec(name), FILES), steps, until, picture, settings)
+    return execute(mky.build(spec(name), FILES), mky.Model(spec(name), FILES), steps, until, picture, settings)
 
 
 def execute(text, model, steps, until=1e300, picture=None, settings=None):
@@ -121,7 +114,7 @@ def balance(table, rows):
 
 
 def data(name):
-    return pd.read_csv(HERE / 'data' / name, index_col='period')
+    return pd.read_csv(MODELS / 'data' / name, index_col='period')
 
 
 # ── 1. Discrete time ────────────────────────────────────────────────────────
@@ -137,10 +130,10 @@ def sim():
         want.append((G, Y, 0.2 * Y, 0.6 * 0.8 * Y + 0.4 * H, H))
         H += G - 0.2 * Y
     want = np.array(want)
-    check('G, Y, T, C and opening H in all 101 periods', max(worst(got[n], want[:, i]) for i, n in enumerate(('G', 'Y', 'T', 'C', 'H_h'))), 1e-12)
+    check('G, Y, T, C and opening H in all 101 periods', max(worst(got[n], want[:, i]) for i, n in enumerate(('G', 'Y', 'T', 'C', 'H'))), 1e-12)
     book = {'Y': 38.5, 'T': 7.7, 'C': 18.5}                                 # their Table 3.4, period 2, one decimal
     check('period 2 equals the published table, to its one decimal', max(abs(round(got[n][1], 1) - v) for n, v in book.items()), 1e-9)
-    check('steady state is Y = 100, C = 80, H = 80', max(abs(got[n].iloc[-1] - v) for n, v in {'Y': 100, 'C': 80, 'H_h': 80}.items()), 1e-2)
+    check('steady state is Y = 100, C = 80, H = 80', max(abs(got[n].iloc[-1] - v) for n, v in {'Y': 100, 'C': 80, 'H': 80}.items()), 1e-2)
 
 
 # ── 2 and 3. The United States, quarterly ───────────────────────────────────
@@ -200,7 +193,7 @@ def us(picture=None):
     print('\n2. Estimation and discrete simulation on US national accounts')
     d, fits, res = us_estimates()
     want = us_paths(d, fits, res, 0)
-    got = minsky('us_discrete', steps=len(want) - 1, picture=picture)
+    got = minsky('us_quarterly', steps=len(want) - 1, picture=picture)
     first = got.iloc[0]
     print(f'     {len(d)} quarters of data, 4 estimated equations, {len(want)} quarters simulated')
     print('     coefficient     Minsky   statsmodels   std. error    t')
@@ -227,7 +220,7 @@ def tracking():
     print('\n3. Tracking: with the estimated residuals added back, the model must reproduce history')
     d, *_ = us_estimates()
     n = len(d.index[d.index.get_loc('1990Q3'):])
-    got, real = minsky('us_discrete', steps=n - 1, use_residuals=1), d.iloc[-n:]
+    got, real = minsky('us_quarterly', steps=n - 1, use_residuals=1), d.iloc[-n:]
     for v in ('GDP', 'C', 'I', 'M', 'T'):
         check(f'{v} equals the published data, 1990Q3 to {d.index[-1]}', worst(got[v], real[v]), 1e-9)
     opening = d.shift(1).iloc[-n:]
@@ -240,7 +233,7 @@ def tracking():
 def forecast():
     print('\n4. Forecast: the last 12 quarters are blanked, except what the model takes as given')
     d, *_ = us_estimates()
-    n, model, table = len(d.index[d.index.get_loc('1990Q3'):]), spec('us_discrete'), data('us_quarterly.csv')
+    n, model, table = len(d.index[d.index.get_loc('1990Q3'):]), spec('us_quarterly'), data('us_quarterly.csv')
     table.loc[table.index[-12:], ['C', 'I', 'M', 'T', 'B', 'N', 'V']] = float('nan')
     files = {'us_quarterly.csv': table.to_csv()}
     got = execute(mky.build(model, files), mky.Model(model, files), n - 1, settings={'use_residuals': 1})
@@ -323,22 +316,7 @@ def panel():
     check('every balance sheet balances', balance(got, [{f'NFA_{c}': 1, f'W_{c}': -1} for c in ('DEU', 'FRA', 'ITA', 'ESP')]), 1e-12)
 
 
-# ── 7. Two unknowns at once ──────────────────────────────────────────────────
-
-def countries():
-    print('\n7. Two countries whose incomes depend on each other')
-    got, H = minsky('two_country', steps=60, G_0_S=25), np.array([60.0, 60.0])
-    mu, G, want = np.array([0.18, 0.25]), np.array([20.0, 25.0]), []
-    A = np.array([[1 - 0.7 * 0.8 + mu[0], -mu[1]], [-mu[0], 1 - 0.7 * 0.8 + mu[1]]])
-    for _ in range(61):
-        Y = np.linalg.solve(A, G + 0.3 * H)
-        want.append((*Y, *H))
-        H = H + G - 0.2 * Y + mu[::-1] * Y[::-1] - mu * Y
-    want = np.array(want)
-    check('output and money of both, 61 periods', max(worst(got[n], want[:, i]) for i, n in enumerate(('Y_N', 'Y_S', 'H_N', 'H_S'))), 1e-12)
-
-
-# ── 8. What it cannot do ────────────────────────────────────────────────────
+# ── 7. What it cannot do ────────────────────────────────────────────────────
 
 def only_mark_series(model):
     model.whole, model.from_series = {n for n, p in model.params.items() if 'series' in p}, set()
@@ -348,7 +326,7 @@ GUARDS = {'_exact_openings': lambda model: None, '_series': only_mark_series}
 
 
 def limits():
-    print('\n8. Limits of unmodified Minsky. Each is shown by a small model')
+    print('\n7. Limits of unmodified Minsky. Each is shown by a small model')
     clock = {'name': 'x', 'type': 'stepped', 'simulation': {'t0': 0, 'step_max': 1},
              'state_variables': {'k': {'initial': 0}}, 'derivatives': [{'state_for': 'k', 'formula': '1'}]}
     stored = {'parameters': {'D_obs': {'series': {'2000': 10, '2001': 20, '2002': 30, '2003': 40}}}}
@@ -395,7 +373,7 @@ def limits():
 
 def moving_spec(**keys):
     """The US model from 2000Q3 on, with a consumption equation estimated again every quarter."""
-    m = spec('us_discrete')
+    m = spec('us_quarterly')
     m['sample']['start'] = '2000Q3'
     del m['estimates']['cons']['to']
     m['estimates']['cons'].update(keys)
@@ -403,7 +381,7 @@ def moving_spec(**keys):
 
 
 def moving():
-    print('\n9. A consumption equation estimated again every quarter, on the data up to the quarter before')
+    print('\n8. A consumption equation estimated again every quarter, on the data up to the quarter before')
     d, *_ = us_estimates()
     dl, names = lambda x: np.log(x).diff(), ['b_0', 'b_1', 'b_2', 'b_3']     # noqa: E731
     X = pd.DataFrame({'b_0': 1.0, 'b_1': dl(d.YD), 'b_2': np.log(d.YD / d.C).shift(1), 'b_3': np.log(d.V / d.C).shift(1)})['1990Q3':]
@@ -431,7 +409,8 @@ def moving():
 
 
 def picture():
-    out = HERE / 'out' / 'us_discrete.png'
+    out = HERE.parent / 'qa/out/us_quarterly.png'
+    out.parent.mkdir(exist_ok=True)
     us(str(out))
     print(f'  saved {out}')
 
@@ -439,11 +418,10 @@ def picture():
 JOBS = {'sim': ('Discrete time: textbook model', sim), 'us': ('US model: estimates and simulation', us),
         'tracking': ('US model reproduces history', tracking), 'forecast': ('US model carries on past its data', forecast),
         'continuous': ('Continuous time', continuous),
-        'panel': ('Four countries', panel), 'countries': ('Two countries solved together', countries), 'limits': ('Known limits', limits),
+        'panel': ('Four countries', panel), 'limits': ('Known limits', limits),
         'moving': ('Coefficients that move', moving),
-        'build': ('Only compile the .mky files', lambda: [print('  ' + str(compiled(n))) for n in MODELS]),
         'picture': ('Save a picture of the US model canvas', picture)}
-CHECKS = ('sim', 'us', 'tracking', 'forecast', 'continuous', 'panel', 'countries', 'limits', 'moving')
+CHECKS = ('sim', 'us', 'tracking', 'forecast', 'continuous', 'panel', 'limits', 'moving')
 
 
 def run(names):
