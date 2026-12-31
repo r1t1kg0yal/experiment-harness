@@ -42,14 +42,19 @@ import difflib
 import io
 import itertools
 import math
+import pickle
+import queue
 import random
 import re
 import shlex
 import statistics
 import struct
+import subprocess
 import sys
 import textwrap
+import threading
 import time
+import traceback
 import warnings
 import xml.etree.ElementTree as ET
 import zlib
@@ -7677,45 +7682,146 @@ def _apart(a, b):
     return max(abs(bisect.bisect_right(a, v) / len(a) - bisect.bisect_right(b, v) / len(b)) for v in a + b)
 
 
-TRIES = 21
-
-
-def _longer(runner, x, given, until):
+def _longer(runner, x, seen, given, until):
     """One expectation with these settings, run longer and longer, up to seven times, while it is too short to tell."""
     for _ in range(8):
-        row = _judge(runner, x, {}, given, until)
+        row = _judge(runner, x, seen, given, until)
         if row['holds'] is not None or not row.get('run_to'):
             break
         x = {**x, 'until': row['run_to'], **({'when': {**x['when'], 'until': row['run_to']}} if (x.get('when') or {}).get('until') is not None else {})}
     return row
 
 
-def _tips(judged, low, high, own, tried):
-    """The closest two values of a setting between which a result tips from holding to breaking, nearest to the model's own value."""
-    def holds(v):
-        tried()
-        got = judged(v)
-        return None if 'error' in got else got['holds']
-    at = [low + (high - low) * k / 8 for k in range(9)]
-    seen = [(v, h) for v, h in ((v, holds(v)) for v in at) if h is not None]
-    flips = [(a, b) if x else (b, a) for (a, x), (b, y) in zip(seen, seen[1:]) if x != y]
-    if not flips:
-        for _ in range(TRIES - len(at)):
-            tried()
-        return None
-    good, bad = min(flips, key=lambda f: abs(sum(f) / 2 - own))
-    lost = None                                         # a value between them at which the run is too short to tell
-    for k in range(TRIES - len(at)):
-        side = k % 2 if lost else 0
-        v = (good + bad) / 2 if lost is None else (good + lost[0]) / 2 if side == 0 else (bad + lost[1]) / 2
-        h = holds(v)
-        if h is None:
-            lost = [v, v] if lost is None else [v, lost[1]] if side == 0 else [lost[0], v]
-        elif h:
-            good = v
-        else:
-            bad = v
-    return {'held': good, 'broken': bad}
+class _Trials:
+    """The work of stress in pieces that do not depend on each other, so that several processes can share them."""
+
+    def __init__(self, spec, files, picked, fixed, until):
+        self.runner, self.fixed, self.until = Runner(spec, files), fixed, until
+        self.claims = [self.runner.m.expected[k - 1] for k in picked]
+
+    def case(self, tick, given):
+        """Every claim with one set of random settings."""
+        seen, rows = {}, []
+        for x in self.claims:
+            row = _judge(self.runner, x, seen, {**self.fixed, **given}, self.until)
+            if 'error' not in row and row['value'] != row['value']:
+                row['error'] = 'no value at some times'
+            rows.append({'settings': given, 'error': row['error']} if 'error' in row else
+                        {'settings': given, 'value': row['value'], 'holds': row['holds'], **({'why': row['why']} if row['holds'] is None else {})})
+            tick()
+        return rows
+
+    def holds(self, k, n, v, seen):
+        row = _longer(self.runner, self.claims[k], seen, {**self.fixed, n: v}, self.until)
+        return None if 'error' in row else row['holds']
+
+    def at(self, tick, n, v, claims):
+        """Whether each of these claims holds with one setting at v, and the rest at the model's own values."""
+        seen, out = {}, {}
+        for k in claims:
+            out[k] = self.holds(k, n, v, seen)
+            tick()
+        return out
+
+    def between(self, tick, k, n, good, bad):
+        """The closest two values of a setting between which a claim tips from holding to breaking."""
+        lost = None                                     # the values between them at which it counts for neither side
+        for i in range(HALVINGS):
+            side = i % 2 if lost else 0
+            v = (good + bad) / 2 if lost is None else (good + lost[0]) / 2 if side == 0 else (bad + lost[1]) / 2
+            h = self.holds(k, n, v, {})
+            if h is None:
+                lost = [v, v] if lost is None else [v, lost[1]] if side == 0 else [lost[0], v]
+            elif h:
+                good = v
+            else:
+                bad = v
+            tick()
+        return {'held': good, 'broken': bad}
+
+
+GRID, HALVINGS = 9, 12
+
+
+class _Workers:
+    """Does the pieces of _Trials in order, here or in processes of their own. The numbers are the same either way."""
+
+    def __init__(self, count, setup, tick):
+        self.tick, self.children, self.here = tick, [], None
+        if count == 1:
+            self.here = _Trials(*setup)
+            return
+        start = f'import sys; sys.path.insert(0, {str(Path(__file__).resolve().parent)!r}); import {Path(__file__).stem} as m; m._work()'
+        for _ in range(count):
+            child = subprocess.Popen([sys.executable, '-c', start], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+            self.children.append(child)
+            pickle.dump(setup, child.stdin)
+            child.stdin.flush()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        for child in self.children:
+            child.kill()
+            child.wait()
+            for pipe in (child.stdin, child.stdout):
+                try:
+                    pipe.close()
+                except OSError:                         # what was still to be sent to a child that has gone
+                    pass
+
+    def do(self, pieces):
+        """The result of each piece, (method, *arguments), in the order given."""
+        if self.here:
+            return [getattr(self.here, how)(self.tick, *rest) for how, *rest in pieces]
+        todo, told, out = queue.SimpleQueue(), queue.SimpleQueue(), [None] * len(pieces)
+        for piece in enumerate(pieces):
+            todo.put(piece)
+
+        def serve(child):
+            try:
+                while True:
+                    i, piece = todo.get_nowait()
+                    pickle.dump(piece, child.stdin)
+                    child.stdin.flush()
+                    while (said := pickle.load(child.stdout))[0] == 'tick':
+                        told.put(('tick', None, None))
+                    told.put((said[0], i, said[1]))
+            except queue.Empty:
+                pass
+            except (EOFError, OSError, pickle.UnpicklingError):
+                told.put(('failed', None, 'one of the processes that share the work stopped before it was done; the reason is printed above, if it gave one'))
+        for child in self.children:
+            threading.Thread(target=serve, args=(child,), daemon=True).start()
+        left = len(pieces)
+        while left:
+            kind, i, what = told.get()
+            if kind == 'tick':
+                self.tick()
+            elif kind == 'failed':
+                raise MkyError(what)
+            else:
+                out[i], left = what, left - 1
+        return out
+
+
+def _work():
+    """What each process of _Workers runs: it reads pieces of work and writes back what they give, until it is stopped."""
+    read, write, sys.stdout = sys.stdin.buffer, sys.stdout.buffer, sys.stderr
+
+    def say(*what):
+        pickle.dump(what, write)
+        write.flush()
+    try:
+        trials = _Trials(*pickle.load(read))
+        while True:
+            how, *rest = pickle.load(read)
+            say('done', getattr(trials, how)(lambda: say('tick'), *rest))
+    except (EOFError, BrokenPipeError, KeyboardInterrupt):      # the one who asked has gone
+        pass
+    except Exception:
+        say('failed', traceback.format_exc())
 
 
 def _ends(n, ends):
@@ -7725,7 +7831,7 @@ def _ends(n, ends):
     return float(ends[0]), float(ends[1])
 
 
-def stress(spec, vary=None, cases=300, only=None, set=None, seed=1, until=None, files=None, progress=None):
+def stress(spec, vary=None, cases=300, only=None, set=None, seed=1, until=None, files=None, progress=None, workers=1):
     """
     Try to break what the spec expects. vary is {name: (low, high)}, or the
     stress section of the spec if left out; each case draws every one of them at random, evenly
@@ -7733,7 +7839,7 @@ def stress(spec, vary=None, cases=300, only=None, set=None, seed=1, until=None, 
     settings fixed. Returns one dict per expectation: how many cases held, broke or count for neither side, the lowest, middle and
     highest value, the broken case closest to the model's own values, the settings that separate the two groups, the values at which
     three of them tip it with the others at the model's own, and every case. No broken case is evidence, not proof. progress(done, total)
-    is called after each test.
+    is called after each test. workers is how many processes share the work; the numbers are the same with any.
     """
     runner, fixed = Runner(spec, files), dict(set or {})
     m = runner.m
@@ -7755,48 +7861,58 @@ def stress(spec, vary=None, cases=300, only=None, set=None, seed=1, until=None, 
         raise MkyError('each expectation names its own scenario, so the scenario cannot be varied or set')
     if not isinstance(cases, int) or cases < 1:
         raise MkyError(f'cases is {cases!r}; write a whole number of 1 or more')
+    if not isinstance(workers, int) or workers < 1:
+        raise MkyError(f'workers is {workers!r}; write how many processes share the work, such as 4')
     draw = random.Random(seed)
     drawn = [{n: draw.uniform(*e) for n, e in ends.items()} for _ in range(cases)]
     runner.opening({**fixed, **drawn[0]})               # a wrong name stops it before it starts
-    own, tests = m.start(), [[] for _ in expected]
+    own = m.start()
     own.update({n: own[b] for n, b in m.bases.items()})
-    names = [None] * len(tests)
-    for i, c in enumerate(drawn):
-        seen = {}
-        for k, x in enumerate(expected):
-            row = _judge(runner, x, seen, {**fixed, **c}, until)
-            if 'error' not in row:
-                names[k] = row['what'], row['wanted']
-                if row['value'] != row['value']:
-                    row['error'] = 'no value at some times'
-            tests[k].append({'settings': c, 'error': row['error']} if 'error' in row else {'settings': c, 'value': row['value'], 'holds': row['holds'], **({'why': row['why']} if row['holds'] is None else {})})
-            if progress:
-                progress(i * len(tests) + k + 1, cases * len(tests))
-    out, done, more = [], cases * len(tests), min(3, len(ends)) * TRIES
-    due = done + more * sum(len({r.get('holds') for r in rows} & {True, False}) == 2 for rows in tests)
+    done, due = 0, cases * len(expected)
 
-    def tried():
+    def tick(count=1):
         nonlocal done
-        done += 1
-        if progress:
-            progress(done, due)
-    for number, x, name, rows in zip(picked, expected, names, tests):
+        for _ in range(count):
+            done += 1
+            if progress:
+                progress(done, due)
+    with _Workers(min(workers, cases), (spec, files, picked, fixed, until), tick) as crew:
+        tests = [*zip(*crew.do([('case', c) for c in drawn]))]
+        groups = [{n: [[r['settings'][n] for r in rows if r.get('holds') is y] for y in (False, True)] for n in ends} for rows in tests]
+        apart = [{n: _apart(*g) for n, g in by.items() if all(g)} for by in groups]
+        ranked = [sorted(far, key=far.get, reverse=True) for far in apart]
+        due += sum(len(order[:3]) for order in ranked) * (GRID + HALVINGS)
+        # one piece for each value of a setting, so that claims about the same scenario share its run
+        grid = [(n, low + (high - low) * i / (GRID - 1), [k for k, order in enumerate(ranked) if n in order[:3]]) for n, (low, high) in ends.items() for i in range(GRID)]
+        grid = [piece for piece in grid if piece[2]]
+        found, near = {}, {}
+        for (n, v, _), got in zip(grid, crew.do([('at', *piece) for piece in grid])):
+            for k, h in got.items():
+                if h is not None:
+                    found.setdefault((k, n), []).append((v, h))
+        for k, order in enumerate(ranked):
+            for n in order[:3]:
+                at = found.get((k, n), [])
+                flips = [(a, b) if x else (b, a) for (a, x), (b, y) in zip(at, at[1:]) if x != y]
+                if flips:                               # the one nearest to the model's own value
+                    near[k, n] = min(flips, key=lambda f: abs(sum(f) / 2 - float(fixed.get(n, own[n]))))
+                else:
+                    tick(HALVINGS)
+        tips = dict(zip(near, crew.do([('between', *key, *pair) for key, pair in near.items()])))
+    out = []
+    for k, (number, x, rows) in enumerate(zip(picked, expected, tests)):
         held, broken = ([r for r in rows if r.get('holds') is y] for y in (True, False))
-        neither = {k: sum(r.get('why') == why for r in rows) for k, why in (('untested', 'too short to tell'), ('close', 'about the same'), ('aside', 'condition not met'))}
+        neither = {key: sum(r.get('why') == why for r in rows) for key, why in (('untested', 'too short to tell'), ('close', 'about the same'), ('aside', 'condition not met'))}
         values = [r['value'] for r in rows if 'value' in r and not isinstance(r['value'], str)]
-        groups = {n: [[r['settings'][n] for r in g] for g in (broken, held)] for n in ends}
-        apart = {n: _apart(*g) for n, g in groups.items()} if held and broken else {}
-        what, wanted = name or (x.get('measure') or 'steady', 'a result')
+        what, wanted = _asked(runner, x)
         out.append({
             'number': number, 'says': str(x.get('says') or ''), 'scenario': x.get('scenario') or (m.menu[0] if m.menu else ''), 'what': what, 'wanted': wanted,
             'held': len(held), 'broken': len(broken), **neither, 'unsolved': sum('error' in r for r in rows),
             'spread': (min(values), statistics.median(values), max(values)) if values else None,
             'closest': min(broken, key=lambda r: sum(((r['settings'][n] - own[n]) / (b - a)) ** 2 for n, (a, b) in ends.items()), default=None),
-            'separates': {n: {'apart': apart[n], **{k: (min(g), statistics.median(g), max(g)) for k, g in zip(('broken', 'held'), groups[n])}}
-                          for n in sorted(apart, key=apart.get, reverse=True)},
-            'tips': {n: found for n in sorted(apart, key=apart.get, reverse=True)[:3]
-                     if (found := _tips(lambda v, n=n: _longer(runner, x, {**fixed, n: v}, until), *ends[n], float(fixed.get(n, own[n])), tried))},
-            'cases': rows})
+            'separates': {n: {'apart': apart[k][n], **{y: (min(g), statistics.median(g), max(g)) for y, g in zip(('broken', 'held'), groups[k][n])}} for n in ranked[k]},
+            'tips': {n: tips[k, n] for n in ranked[k][:3] if (k, n) in tips},
+            'cases': [*rows]})
     return out
 
 
@@ -10075,7 +10191,7 @@ def save_csv(names, rows, path):
 
 
 def act(command, source, changes=None, out=None, chains=None, every=None, set=None, until=None, show=None, vary=None, measure=None, steady=None, free=None, target=None,
-        scale=1.0, area=None, values=True, filled=False, only=None, tab=None, view=None, group=None, cases=300, seed=1):
+        scale=1.0, area=None, values=True, filled=False, only=None, tab=None, view=None, group=None, cases=300, seed=1, workers=1):
     source, last = str(source), [time.monotonic()]
 
     def counted(done, of):
@@ -10208,7 +10324,7 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
             save_csv(names, [[row.get(n, '') for n in names] for row in rows], out)
     elif command == 'stress':
         spec, files = load(source)
-        found = stress(spec, ranges(vary) or None, cases, [int(k) for k in only] if only else None, settings(set), seed, until, files, counted)
+        found = stress(spec, ranges(vary) or None, cases, [int(k) for k in only] if only else None, settings(set), seed, until, files, counted, workers)
         claim = [f"{x['scenario'] + ': ' if x['scenario'] else ''}{x['what']} {x['wanted']}" + (f"  ({x['says']})" if x['says'] else '') for x in found]
         shown = [('held', 'held'), ('broken', 'broken'), *((k, name) for k, name in (('untested', 'too short'), ('close', 'too close'), ('aside', 'set aside'), ('unsolved', 'no result')) if any(x[k] for x in found))]
         print(f'{cases} random cases, seed {seed}\n\n{"":>3}' + ''.join(f'{name:>{len(name) + 3}}' for _, name in shown) + f"{'lowest':>11}{'middle':>11}{'highest':>11}")
@@ -10306,10 +10422,11 @@ def interactive():
                 print('Those must be numbers.')
                 continue
             count, seed, until = input('Cases (Enter for 300): ').strip(), input('Seed (Enter for 1): ').strip(), input('Stop at (Enter for the model\'s own): ').strip()
-            if any(x and not x.isdecimal() for x in (count, seed)) or until and not _is_number(until):
+            workers = input('Processes to share the work (Enter for 1): ').strip()
+            if any(x and not x.isdecimal() for x in (count, seed, workers)) or until and not _is_number(until):
                 print('Those must be numbers.')
                 continue
-            more.update(cases=int(count or 300), seed=int(seed or 1), until=float(until) if until else None)
+            more.update(cases=int(count or 300), seed=int(seed or 1), until=float(until) if until else None, workers=int(workers or 1))
         if command == 'baseline':
             more['steady'] = shlex.split(input('What must hold still, such as emp "Loans / Y": '))
             more['free'] = input('Parameters and opening stocks that may change: ').replace(',', ' ').split()
@@ -10389,6 +10506,7 @@ def main():
             p.add_argument('--cases', type=int, default=300, help='how many to draw; 300 if left out')
             p.add_argument('--seed', type=int, default=1, help='another seed draws other cases')
             p.add_argument('--until', type=float, help='stop time for expectations that give none; the model\'s own if left out')
+            p.add_argument('--workers', type=int, default=1, help='how many processes share the work; 1 if left out, and the numbers are the same with any')
         if name == 'baseline':
             p.add_argument('--steady', nargs='+', required=True, metavar='NAME', help='what must hold still, such as emp "Loans / Y"; ratios and rates if the economy grows')
             p.add_argument('--free', nargs='+', required=True, metavar='NAME', help='parameters and opening stocks that may change')

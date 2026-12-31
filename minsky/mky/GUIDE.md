@@ -78,7 +78,7 @@ Section 16 lists every command. Each does the same as the function of that name,
 | `lower(spec)` | A spec with lags, data, estimates and scenarios written out as plain equations | 1 |
 | `run(spec, set=None, until=None, every=None)` | `{'t': [...], 'Y': [...], ...}`: the times, then every parameter, stock and equation | 16 |
 | `sweep(spec, vary, measures=None, until=None, every=None)` | A list with one dict per case: its settings, then its measures, or `error` | 16 |
-| `stress(spec, vary=None, cases=300, only=None, set=None, seed=1, until=None)` | A list with one dict per expectation: how often it held and broke, and where | 3 |
+| `stress(spec, vary=None, cases=300, only=None, set=None, seed=1, until=None, workers=1)` | A list with one dict per expectation: how often it held and broke, and where | 3 |
 | `baseline(spec, steady, free, targets=None, set=None)` | `{values, drift, spec}`: the settings at which a model starts at rest | 15 |
 | `compare(spec, scenarios=None, set=None, until=None, every=None)` | `{scenario: what run returns}` | 16 |
 | `measure(result, 'min Y')` | One number from what `run` returned | 16 |
@@ -575,12 +575,12 @@ Many claims are about a part of the cases only: a rescue works **where there is 
 ```yaml
 expect:
   - scenario: rescue
-    measure: last b_Y
+    measure: max r_avg
     minus: long scare
     below: 0
-    margin: 0.05
-    when: {scenario: long scare, behavior: {b_Y: runs away}}
-    says: Where the scare alone makes debt run away, the rescue leaves less of it
+    margin: 0.005
+    when: {scenario: long scare, measure: max r_avg, above: 0.1}
+    says: Where the scare ends in a crisis, the rescue keeps the interest rate lower
 ```
 
 - `scenario`, `set` and `until` are those of the claim if `when` does not give its own.
@@ -588,6 +588,8 @@ expect:
   values, `verify` says `NOT TESTED`: `stress` is then what tests the claim, or give it settings under `set` at which the condition holds.
 - **To compare two policies, name one as `scenario` and the other in `minus`.** Both then run with the same settings in each case. A `margin` keeps
   cases in which they do about as well as each other from counting as a win for either.
+- **Measure the variable that runs away,** and its `max` rather than its `last`. In a debt crisis that can be the interest rate, while the run stops before
+  the debt ratio has moved much. Then `last b_Y` has no result in just the cases the claim is about.
 - Choose the condition from the argument, before you see which cases break. One that is added to remove the broken cases proves nothing.
 
 ### How a variable behaves
@@ -660,7 +662,7 @@ It returns one dict per expectation:
 | `spread` | The lowest, middle and highest value of the measure over all cases where the claim was judged, those within the margin too. `inf` or `-inf` is a run that grew without limit. `None` for a `behavior` |
 | `closest` | The broken case closest to the model's own values, or `None` |
 | `separates` | `{setting: {apart, broken, held}}`, the setting that best tells broken cases from the others first. `apart` is 1 if a single limit on it separates them completely and near 0 if it makes no difference. `broken` and `held` give the lowest, middle and highest value in each group. Empty unless there are both |
-| `tips` | `{setting: {held, broken}}`: two values close together, one where the expectation holds and one where it breaks, with everything else at the model's own values. It is worked out for the three settings that separate best. A setting that does not tip it alone is left out. Empty unless some cases held and some broke |
+| `tips` | `{setting: {held, broken}}`: two values close together, one where the expectation holds and one where it breaks, with everything else at the model's own values. With a `margin` they lie on either side of it. It is worked out for the three settings that separate best. A setting that does not tip it alone is left out. Empty unless some cases held and some broke |
 | `cases` | Every case: its `settings`, then its `value` and whether it `holds`, with `why` if that is `None`, or an `error` |
 
 - **Choose which to test** with `only=[2, 5]`. An expectation of a `steady` baseline, or of an exact number, breaks as soon as the settings
@@ -677,6 +679,8 @@ It returns one dict per expectation:
 - Near a tipping point everything is slow, so those cases are the ones most often too short to tell.
 - With few broken or few held cases, a setting can look `apart` by chance. Draw more cases, or use another `seed`, before relying on it.
 - It runs the model once per case for each scenario and set of settings the expectations use, so 300 cases can take minutes. Start with 50.
+- **`workers=8` shares the work among eight processes,** and `--workers 8` does so on the command line. The numbers are the same with any number of them. Give as many as
+  the machine has cores to spare; with few cases on a fast model, starting them takes longer than they save.
 
 ## 4. Names
 
@@ -2270,7 +2274,7 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
 | `verify model.yml` | | |
 | `run model.yml` | `--set`, `--show`, `--until`, `--every` | A CSV of every variable, with `-o` |
 | `sweep model.yml` | `--vary`, `--measure`, `--until`, `--every` | A CSV of the cases, with `-o` |
-| `stress model.yml` | `--vary NAME=LOW:HIGH`, the ranges under `stress` if left out, `--only` for some expectations by number, `--cases`, `--seed`, `--set`, `--until` | A CSV of every case, with `-o` |
+| `stress model.yml` | `--vary NAME=LOW:HIGH`, the ranges under `stress` if left out, `--only` for some expectations by number, `--cases`, `--seed`, `--set`, `--until`, `--workers` | A CSV of every case, with `-o` |
 | `compare model.yml` | `--only` for some scenarios, `--set`, `--show`, `--measure`, `--until`, `--every` | A CSV of every variable, with `-o` |
 | `baseline model.yml` | `--steady`, `--free`, `--target`, `--set` | The changed `model.yml`, with `-o` |
 | `estimates model.yml` | | A CSV of the coefficients, with `-o` |

@@ -1343,6 +1343,32 @@ class Checking(unittest.TestCase):
             a, b = (mky.run(cases, {**c['settings'], 'scenario': s})['Y'][-1] for s in ('dear', 'baseline'))
             self.assertEqual(c['value'], a - b)
 
+    def test_stress_in_several_processes(self):
+        spec = {**small('a * x', {'y': 'b'}, a=-0.5, b=1), 'expect': [{'measure': 'last x', 'below': 1}, {'measure': 'last y', 'above': 1.5, 'margin': 0.1}, {'behavior': {'x': 'settles'}}, {'measure': 'at 999 x', 'above': 0}]}
+        vary, all_ticks, found = {'a': (-1, 1), 'b': (1, 2)}, [], []
+        for workers in (1, 3):
+            ticks = []
+            found.append(mky.stress(spec, vary, cases=20, workers=workers, progress=lambda *x: ticks.append(x)))
+            all_ticks.append(ticks)
+        self.assertEqual(repr(found[0]), repr(found[1]))
+        self.assertTrue(found[0][0]['tips'] and found[0][1]['tips'])
+        self.assertEqual(all_ticks[0], all_ticks[1])
+        self.assertEqual(all_ticks[0][-1], (len(all_ticks[0]),) * 2)
+        for wrong in (0, 2.5, 'all'):
+            with self.assertRaisesRegex(mky.MkyError, 'workers is .*write how many processes'):
+                mky.stress(spec, vary, cases=2, workers=wrong)
+        # a caller that is not a file, a process that fails and one that is gone
+        script = f'import sys, yaml; sys.path.insert(0, {str(HERE)!r}); import mky\nprint(mky.stress(yaml.safe_load({yaml.safe_dump(spec)!r}), {vary!r}, cases=4, only=1, workers=2)[0]["held"])'
+        done = subprocess.run([sys.executable, '-'], input=script, capture_output=True, text=True)
+        self.assertEqual((done.stdout.strip().isdecimal(), done.stderr), (True, ''))
+        setup = (spec, None, [1], {}, None)
+        with mky._Workers(2, setup, lambda: None) as crew, self.assertRaisesRegex(mky.MkyError, 'Traceback(?s:.*)no_such_piece'):
+            crew.do([('no_such_piece',)])
+        with mky._Workers(2, setup, lambda: None) as crew, self.assertRaisesRegex(mky.MkyError, 'stopped before it was done'):
+            crew.children[0].kill()
+            crew.children[1].kill()
+            crew.do([('case', {'a': 0.1})] * 4)
+
     def test_blow_ups_settle_what_they_can(self):
         # x' = x^2 from x = 1 grows without limit at t = 1, and y falls with it
         spec = {**small('x ^ 2', {'y': '5 - x', 'z': '2'}), 'simulation': {'t0': 0, 'tmax': 3, 'time_unit': 'year'}}
@@ -1501,7 +1527,7 @@ class Checking(unittest.TestCase):
             self.assertRegex(typed.stdout, r'(?s)20 random cases, seed 3.*last x below 1  .x shrinks.*Broken closest.*with a=0\.0.*not a proof')
             rows = (Path(d) / 'c.csv').read_text().splitlines()
             self.assertEqual((rows[0], len(rows)), ('expectation,says,a,value,outcome', 21))
-            menu = run(input='13\nm.yml\na=-0.1:0.1\nb=2\n1\n20\n3\n4\nc2.csv\nq\n')
+            menu = run(input='13\nm.yml\na=-0.1:0.1\nb=2\n1\n20\n3\n4\n2\nc2.csv\nq\n')
             self.assertIn(typed.stdout.replace('c.csv', 'c2.csv'), menu.stdout)
             self.assertEqual((Path(d) / 'c2.csv').read_text().splitlines(), rows)
             self.assertIn('write name=lowest:highest', run('stress', 'm.yml', '--vary', 'a=1,2').stderr)
