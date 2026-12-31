@@ -2730,6 +2730,10 @@ class Drawing(unittest.TestCase):
             for ends in ((1.1 - 1e-15, 1.1 + 2e-15), (99999.6, 100000.4)):
                 self.assertLess(len(mky.axis(*mky.around(*ends, is_x))[0]), 102)
         self.assertEqual(mky.around(1.1 - 1e-15, 1.1 + 2e-15, True)[0], 1)
+        for is_x in (True, False):                      # at rest but for rounding, and a small move far from 0: Minsky starts the axis lower
+            for ends in ((1.1 - 1e-15, 1.1 + 2e-15), (99999.6, 100000.4)):
+                self.assertLess(len(mky.axis(*mky.around(*ends, is_x))[0]), 102)
+        self.assertEqual(mky.around(1.1 - 1e-15, 1.1 + 2e-15, True)[0], 1)
 
     def test_a_tables_hidden_variables_are_not_drawn(self):
         root = mky.parse_xml(mky.build(BANK))

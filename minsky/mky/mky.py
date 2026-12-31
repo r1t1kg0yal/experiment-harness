@@ -9369,7 +9369,8 @@ def around(lo, hi, is_x):
         lo, hi = lo - .1 * gap, hi + .1 * gap
     else:
         lo, hi = (2 * lo, 0.0) if hi < 0 else (0.0, 2 * hi)
-    return lo, hi
+    step, first = spacing(lo, hi)
+    return (first if hi - first > 100 * step else lo), hi                   # or a line at rest but for rounding would get marks without end
 
 
 def axis(lo, hi, percent=False):
@@ -9385,16 +9386,21 @@ def axis(lo, hi, percent=False):
     return [(t, str(math.floor(t / unit + .5))) for t in at], plain(f'×{unit:g}') if abs(power) == 3 else times_ten(power)
 
 
-def ticks(lo, hi, most=10):
-    """Where Minsky marks an axis."""
+def spacing(lo, hi, most=10):
+    """How far apart Minsky's marks on an axis are, and where they begin."""
     gap = hi - lo
     scale = 10.0 ** max(int(math.log10(gap)), int(.25 * math.log10(max(abs(lo), abs(hi)))))
     step = scale
     while gap < 3 * step:
         step *= .1
     step *= 10 if gap > 5 * most * step else 5 if gap > 2 * most * step else 2 if gap > most * step else 1
-    first = scale * int(lo / scale)
-    out, t = [], first
+    return step, scale * int(lo / scale)
+
+
+def ticks(lo, hi):
+    """Where Minsky marks an axis."""
+    step, t = spacing(lo, hi)
+    out = []
     while t < hi:
         out.append(step * math.floor(t / step + .5))
         t += step
