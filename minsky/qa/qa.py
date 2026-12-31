@@ -424,7 +424,7 @@ def pair(before, after):
 # ── Asking fresh agents ─────────────────────────────────────────────────────
 
 PROMPT = '''Work only in the folder {folder}
-Do not open, list or search anything outside it, and do not open mky.py: GUIDE.md is all you need to read, from start to end.
+Do not open, list or search anything outside it, and do not open mky.py: GUIDE.md is all you need to read. Its start says which sections you can skip.
 
 Answer the question in question.md by building a model with mky.py.
 

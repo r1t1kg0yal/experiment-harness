@@ -2250,7 +2250,7 @@ class Running(unittest.TestCase):
                 f()
 
     def test_guide_examples(self):
-        text = (HERE / 'GUIDE.md').read_text(encoding='utf-8').split('## 16. ')[1]
+        text = (HERE / 'GUIDE.md').read_text(encoding='utf-8').split('## 15. ')[1].split('## 16. ')[0]
         names = {'mky': mky, 'spec': BANK, 'print': lambda *x: None}
         for block in re.findall(r'```python\n(.*?)```', text, re.S):
             exec(block, names)

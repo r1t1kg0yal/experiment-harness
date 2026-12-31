@@ -129,6 +129,7 @@ Models that name a CSV file are built from the folder it is in:
 | 2026-12-30 | Three things on the canvas that puzzled the fresh agents. The last cell of a table's opening row can show names where 0 is expected, because Minsky adds up names and not their values; Start here says so in models where it happens, two of ours among them. The title of a box no longer covers the curve of its plot in Minsky 3.34.2, and the box is wide enough for it. `loops` says why a drawn loop is a ring of its own instead of part of a joined figure, and the guide gives the rules. Results are the same |
 | 2026-12-30 | Names in any text on the canvas are shown as on the boxes. Minsky read `h_min` in a description as h with a small m, and then in, and lost the space after a Greek letter, so `raise eta to 0.4` ran together. `read` gives back the names as they were written. Two kept models had such a name; results are the same |
 | 2026-12-31 | Claims under `expect` can have a condition (`when`), so that a rescue is judged only where there is a crisis, and a `margin` within which two runs count as about the same. A difference between two scenarios counts even if one of them grows without limit. On one agent's debt crisis, whether spending cuts keep the interest rate lower had no result in 151 of 200 random cases when asked of the debt ratio, and in 27 when asked of the peak interest rate, which is what runs away. `stress` also gives the lowest, middle and highest value of each claim, and `workers=8` shares its work among eight processes: 272 seconds became 56 on that model and 186 became 31 on the housing one, with every number the same. No kept model changed |
+| 2026-12-31 | `GUIDE.md` is shorter: what an agent has to read for a model without data went from 139,000 characters to 107,000. Discrete time, data and estimation moved to the end, as section 17, marked as one to skip. The table of messages keeps only those that do not already say what to do. Every example, key, function and option is still there. Not yet tried by fresh agents. `mky.py` and all models unchanged |
 
 ## Using the compiler
 
@@ -279,7 +280,7 @@ An agent is assumed to have one way to run code: a Python script in a sandbox.
 | `../../minsky-web/engine`: our Rust engine | No, it has its own JSON format | Yes, also from the command line | Only if compiled for the sandbox's system |
 
 Minsky itself runs discrete-time and empirical models, as the next section shows,
-and `mky.py` writes them from a `model.yml`; its `GUIDE.md` section 10 explains how.
+and `mky.py` writes them from a `model.yml`; its `GUIDE.md` section 17 explains how.
 Minsky Web handles discrete time too, and agent-based models, which Minsky has no
 way to express.
 
