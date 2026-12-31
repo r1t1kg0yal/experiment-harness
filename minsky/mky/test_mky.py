@@ -2570,6 +2570,30 @@ class Explained(unittest.TestCase):
         self.assertNotIn('notes', mky.read(text) if 'notes' not in BANK else {})
         self.assertEqual(self.notes(mky.build({**BANK, 'canvas': {'start_here': False}}), mky.START).keys(), {mky.PLOTS})
 
+    def test_names_in_texts_are_shown_as_in_minsky(self):
+        """Minsky reads h_min as h with a small m, and then in, and drops the space after \\eta. What read gives back is what was written."""
+        text = 'With h_min at 0.02 and eta at 1, growth of jobs (h_min / 2) and x_other stay.'
+        shown = 'With h_{min} at 0.02 and {\\eta} at 1, growth of jobs (h_{min} / 2) and x_other stay.'
+        spec = {'name': 'Words', 'type': 'continuous', 'description': text, 'notes': [text], 'parameters': {'h_min': {'default': 0.02, 'description': text}, 'eta': {'default': 1}},
+                'state_variables': {'jobs': {'initial': 1}}, 'derivatives': [{'state_for': 'jobs', 'formula': '-pay'}],
+                'equations': {'pay': {'formula': 'h_min * eta * jobs', 'description': text}, 'half': 'pay / 2'},
+                'minsky_plots': {'widgets': [{'title': 'Jobs', 'description': text, 'ports': {'y_left': ['jobs']}}]},
+                'canvas': {'start_here': [text], 'controls': ['h_min'], 'sections': [{'title': 'One', 'note': text, 'equations': ['pay']}, {'title': 'Two', 'equations': ['half']}],
+                           'loops': [{'through': ['jobs', 'pay'], 'title': 'Decay', 'says': text}], 'tabs': [{'title': 'Page', 'plots': ['Jobs'], 'notes': [text]}]}}
+        file = mky.build(spec)
+        root = mky.parse_xml(file)
+        said = [' '.join(x.split()) for x in (i.findtext('detailedText') or '' for i in root.iter('Item') if i.findtext('type') == 'Item') if 'x_other' in x]
+        self.assertGreaterEqual(len(said), 9)                           # about, step, setting, equation, plot, section, loop, note, tab
+        for x in said:
+            self.assertIn(shown, x)
+        self.assertEqual(''.join(run[0] for run in mky.latex(shown)), 'With hmin at 0.02 and η at 1, growth of jobs (hmin / 2) and xother stay.')
+        again = mky.read(file)
+        self.assertEqual((again['notes'], again['canvas']['start_here'], again['canvas']['sections'][0]['note'], again['canvas']['tabs'][0]['notes'], again['minsky_plots']['widgets'][0]['description']),
+                         ([text], [text], text, [text], text))
+        self.assertEqual(mky.edit(file, again), file)
+        renamed = mky.edit(file, changed(again, lambda s: s['equations']['pay'].update(description='Falls with h_min each year')))
+        self.assertIn('h_{min}&#0032;each', renamed)
+
     def test_start_here_explains_the_last_cell_of_a_table(self):
         def step(*opening):
             stocks = dict(zip(('L', 'B', 'D', 'G'), opening))

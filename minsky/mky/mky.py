@@ -3760,15 +3760,31 @@ def wrapped(text, width):
     return '\n'.join('\n'.join(textwrap.wrap(x, width, break_long_words=False, break_on_hyphens=False)) for x in text.split('\n')).replace('\xa0', ' ')
 
 
+def in_text(label):
+    """A name inside a text. Minsky drops a space that follows a command such as \\omega, unless braces end it."""
+    return re.sub(r'^(\\[A-Za-z]+)$', r'{\1}', label)
+
+
+def with_symbols(m, text, every=False):
+    """
+    A text with the names of variables as Minsky shows them, or h_min would read as h with a small m, and then in. Unless every, only
+    names with a _ in them and Greek letters, since a name such as jobs can be just a word.
+    """
+    def symbol(w):
+        n = w[0]
+        label = m.info[n]['label'] if n in m.info else n
+        return in_text(label) if every or '_' in n or label.startswith('\\') else n
+    return re.sub(r'(?<![\\{\w])[^\W\d]\w*', symbol, text)
+
+
 def equation(m, n, label):
     """The equation for n, written out; '' if its value comes from data or a table."""
     a = (m.source or {}).get(n) or m.eqs.get(n) or (None if n in m.stocks else m.derivs.get(n))
     if a is None or a[0] == 'data':
         return ''
-    name = re.sub(r'^(\\[A-Za-z]+)$', r'{\1}', label(n))
+    name = in_text(label(n))
     left = name if n in m.eqs else f'Change in {name} each period' if m.stepped else f'd {name} / dt'
-    # Minsky drops a space that follows a command such as \\omega, unless braces end it
-    shown = lambda x: re.sub(r'^(\\[A-Za-z]+)$', r'{\1}', label(x)) if x in m.info else x
+    shown = lambda x: in_text(label(x)) if x in m.info else x
     return f'{left} = {written(a, shown)}'
 
 
@@ -4173,6 +4189,7 @@ class Drawer:
         return self.captioned(block, [OF_PLOT + p['title']], 8)
 
     def note(self, text, tip='', scale=1):
+        text = with_symbols(self.m, text)
         lines = text.split('\n')
         w, h = max(note_width(x, scale) for x in lines), 20 * scale * len(lines)
 
@@ -4198,10 +4215,6 @@ class Drawer:
         root = self.defined(n)
         return self.captioned(self.block(root), [CAPTION + self.label(x) for x in made(root)])
 
-    def named(self, text):
-        """A text with the names of variables as Minsky shows them."""
-        return re.sub(r'(?<![\\\w])[^\W\d]\w*', lambda w: self.label(w[0]) if w[0] in self.m.info else w[0], text)
-
     def start_here(self):
         """What the model is, how to read and run it, and what its author suggests trying."""
         m, c, sim = self.m, self.m.canvas, self.m.sim
@@ -4221,7 +4234,7 @@ class Drawer:
                          + (f" The main ones are {'above' if m.dashboard else 'beside'} this note." if c['controls'] else ''))
         if m.menu:
             steps.append(f"The setting {SCENARIO} picks what happens: {m.info[SCENARIO]['about']}. {f'It starts on {m.opens_on}, and' if m.opens_on else 'It'} can {'' if m.opens_on else 'also '}be changed while the model runs.")
-        named = [self.named(x) for x in c['steps']]
+        own = [with_symbols(m, x, every=True) for x in c['steps']]
         steps.append('A red box is calculated. A name that appears in several places is the same variable everywhere.')
         if m.tables:
             opening = [row_sum(godley_cells(m, t, self.label), ['noAssetClass'] + [k for _, k in t['cols']], 1) for t in m.tables]
@@ -4235,7 +4248,7 @@ class Drawer:
             steps.append('A box with a plot on it holds one step of a loop: what it takes on one edge, what it gives on the other. Zoom in on it to see how it is worked out.')
         about = [self.note(wrapped(' '.join(m.description.split()), wide), ABOUT_MODEL)] if m.description else []
         return stack([self.note('Start here', START, 1.4), *about]
-                     + [self.note(wrapped(f'{k}. {x}', wide), STEP if k <= len(steps) else OWN_STEP) for k, x in enumerate(steps + named, 1)], 8)
+                     + [self.note(wrapped(f'{k}. {x}', wide), STEP if k <= len(steps) else OWN_STEP) for k, x in enumerate(steps + own, 1)], 8)
 
     def controls(self):
         """The parameters worth changing, each with its slider and what it does."""
@@ -5443,7 +5456,7 @@ def tab_page(d, tab, found):
         part('What each scenario does', [note('scenario', ' '.join(x.split())) for x in re.split(r'\n(?=\d+ [^:\n]+: )', told)], 6)
     steps = m.canvas['steps'] if tab['usual'] else []
     if steps:
-        part('Things to try', [note('to try', d.named(x)) for x in steps], 6)
+        part('Things to try', [note('to try', with_symbols(m, x, every=True)) for x in steps], 6)
     for x in tab['notes']:
         part('', [note(TAB_NOTE[len(ON_TAB):], x)], 0)
 
@@ -5949,7 +5962,7 @@ class Reader:
             n = self.var(i)
             if (i.findtext('tensorData') or i.findtext('url')) and 'series' not in params.get(n, {}):
                 self.note(f'{n} holds array data')
-        notes = [(i.findtext('detailedText'), i.findtext('tooltip') or '') for i in self.items
+        notes = [(self.by_names(i.findtext('detailedText')), i.findtext('tooltip') or '') for i in self.items
                  if i.findtext('type') == 'Item' and i.findtext('detailedText')]
         ours = {tip: ' '.join(text.split()) for text, tip in notes}
         notes = [n for n in notes if n[1] not in ('About this model', 'Section', 'Section note', START)
@@ -5996,7 +6009,7 @@ class Reader:
             out['simulation'] = sim
         if chains:
             out['chain_config'] = {'default': 'as_drawn', 'named_configurations': {'as_drawn': {'chains': chains}}}
-        steps = [re.sub(r'^\d+\. ', '', ' '.join(i.findtext('detailedText').split())) for i in self.items if i.findtext('tooltip') == OWN_STEP]
+        steps = [re.sub(r'^\d+\. ', '', ' '.join(self.by_names(i.findtext('detailedText')).split())) for i in self.items if i.findtext('tooltip') == OWN_STEP]
         controls = [self.ids[None, tip[len(SETTING):]] for tip in ours if tip.startswith(SETTING) and (None, tip[len(SETTING):]) in self.ids]
         beside = bool(plots) and bool({START, 'Section'} & {*ours}) and PLOTS not in ours            # one of ours with its plots in the sections
         layout = {**({'plots': 'right'} if beside else {}), **({'start_here': steps} if steps else {}), **({'controls': controls} if controls else {}), **self._sections(tables, [] if PLOTS in ours else plots)}
@@ -6044,6 +6057,12 @@ class Reader:
             out.setdefault('unit', unit)
         return out
 
+    def by_names(self, text):
+        """The reverse of with_symbols: a text with the names a formula would use."""
+        shown = {in_text(label): n for (scope, label), n in self.ids.items() if scope is None and re.search(r'[\\_]', label)}
+        any_of = '|'.join(re.escape(x) for x in sorted(shown, key=len, reverse=True))
+        return re.sub(rf'(?<![\\{{\w])(?:{any_of})(?!\w)', lambda w: shown[w[0]], text) if shown else text
+
     def _tabs(self, tables, params):
         """What each tab shows, of the things that canvas.tabs can ask for. A plot with nothing wired to it is left out."""
         icons = [i.findtext('id') for i in self.items if i.findtext('type') == 'GodleyIcon']
@@ -6054,7 +6073,8 @@ class Reader:
                 i = own[k] if k in own else self.by_id.get(k)
                 tip = i.findtext('tooltip') or '' if i is not None else ''
                 if k in own and i.findtext('detailedText') and (tip == TAB_NOTE or not tip.startswith(ON_TAB)):
-                    tab['notes'].append(' '.join(i.findtext('detailedText').split()) if tip else i.findtext('detailedText'))
+                    text = self.by_names(i.findtext('detailedText'))
+                    tab['notes'].append(' '.join(text.split()) if tip else text)
                 elif k in self.plot_ids:
                     tab['plots'].append(i.findtext('name') or '')
                 elif k in icons:
@@ -6078,7 +6098,7 @@ class Reader:
             return {}
         starts = [(at(i)[0] - float(i.findtext('width') or 0) / 2, at(i)[1]) for i in heads]
         lefts, tops = {round(x) for x, _ in starts}, {round(y) for _, y in starts}
-        out = [{'title': i.findtext('detailedText')} for i in heads]
+        out = [{'title': self.by_names(i.findtext('detailedText'))} for i in heads]
 
         def home(i):
             """The lowest heading above it in the column it is in. An icon's own left edge can lie a little outside the column."""
@@ -6088,7 +6108,7 @@ class Reader:
             return out[max(inside, key=lambda k: starts[k][1])] if inside else {}
         for i in texts:
             if i.findtext('tooltip') == 'Section note':
-                home(i)['note'] = i.findtext('detailedText')
+                home(i)['note'] = self.by_names(i.findtext('detailedText'))
         icons = [i for i in self.items if i.findtext('type') == 'GodleyIcon']
         for kind, things in (('tables', [(t['name'], i) for t, i in zip(tables, icons)]), ('equations', self.defining.items()),
                              ('plots', [(w['title'], self.by_id[k]) for w, k in zip(plots, self.plot_ids)])):
@@ -6397,7 +6417,7 @@ def edit(text, spec, files=None):
         if tip in redrawn or tip not in now:
             r.items.remove(i)
         elif was.get(tip) != words.get(tip):
-            replace(i, 'detailedText', wrapped(now[tip], max(48, *map(len, i.findtext('detailedText').split('\n')))))
+            replace(i, 'detailedText', wrapped(with_symbols(new, now[tip]), max(48, *map(len, i.findtext('detailedText').split('\n')))))
     if not any(tip.startswith((CAPTION, OF_TABLE, OF_PLOT)) for tip in ours):
         d.says = {}
     for n in changed + gone:

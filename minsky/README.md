@@ -14,7 +14,7 @@ minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      all the agent reads: how to choose a model's parts, model.yml, every function and command, what each returns
-│   └── test_mky.py   182 tests, run in real Minsky
+│   └── test_mky.py   183 tests, run in real Minsky
 ├── models/           the 13 models we keep, each a .yml with its .mky beside it
 │   └── data/         the CSV files that three US models and one euro model read
 ├── qa/               what a change does to the models
@@ -127,6 +127,7 @@ Models that name a CSV file are built from the folder it is in:
 | 2026-12-30 | Six fresh agents answered from the guide alone, five on the same questions as in the morning and one asked for boxes. All models balance and pass `verify`, in fewer versions than before on four of the five; only the one asked for boxes drew any, four of them, each on a loop. Fixed, all found through them: a missing unit could keep `check` busy for ever, a line at rest but for rounding filled memory when its plot was drawn, and an opening value written as a formula kept its old number when `run`, `sweep`, `expect` or `stress` changed a setting in it. A slider under `controls` that cannot move such a value in Minsky now gives a warning. No kept model changed |
 | 2026-12-30 | A measure can look at part of a run, such as `swing gap from 60` or `max Y from 10 to t_slump`, in `expect`, `stress`, `sweep`, `compare` and `canvas.loop_strength`. Asked for by both agents that answered the housing question: over the whole run, the slump a policy causes hides how calm prices are afterwards. No kept model changed |
 | 2026-12-30 | Three things on the canvas that puzzled the fresh agents. The last cell of a table's opening row can show names where 0 is expected, because Minsky adds up names and not their values; Start here says so in models where it happens, two of ours among them. The title of a box no longer covers the curve of its plot in Minsky 3.34.2, and the box is wide enough for it. `loops` says why a drawn loop is a ring of its own instead of part of a joined figure, and the guide gives the rules. Results are the same |
+| 2026-12-30 | Names in any text on the canvas are shown as on the boxes. Minsky read `h_min` in a description as h with a small m, and then in, and lost the space after a Greek letter, so `raise eta to 0.4` ran together. `read` gives back the names as they were written. Two kept models had such a name; results are the same |
 
 ## Using the compiler
 

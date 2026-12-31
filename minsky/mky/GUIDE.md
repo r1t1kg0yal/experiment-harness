@@ -1125,6 +1125,9 @@ Someone who opens the file has not read your `model.yml`. Four things explain it
 
   Write the second line for every equation: what it means, not the formula again. `edit` keeps captions in step with both.
 
+In any of these texts, write a name as in a formula, `h_min` or `eta`, and the canvas shows it as it is on the boxes. A name without `_`, such as
+`jobs`, is taken for a word, except under `start_here`.
+
 ### Bookmarks and tabs
 
 A large model does not fit on a screen. The file opens with two ways around that, and you can add to both:
