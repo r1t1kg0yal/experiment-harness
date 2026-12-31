@@ -13,6 +13,7 @@ import json
 import math
 import re
 import shlex
+import string
 import struct
 import subprocess
 import sys
@@ -597,6 +598,33 @@ class Layouts(unittest.TestCase):
         with self.assertRaisesRegex(mky.MkyError, 'canvas.loops'):
             mky.build({**GOODWIN, 'canvas': {'loops': 'yes'}})
 
+    def test_why_a_loop_is_not_joined(self):
+        """Three loops through a, b and c: the first two are a pair, and the third has a reason for as long as it is a ring of its own."""
+        def third(path, join=True):
+            uses = {n: [] for n in string.ascii_lowercase}
+            loops_ = ['abcdefpqrs', 'abcghituvw', path]
+            for loop in loops_:
+                for x, y in zip(loop, loop[1:] + loop[:1]):
+                    uses[y] += [x] * (x not in uses[y])
+            stocks = {n: uses.pop(n) for n in 'ak'}                     # each loop needs one
+            spec = {'name': 'Rings', 'type': 'continuous', 'state_variables': {n: {'initial': 1} for n in stocks}, 'derivatives': [{'state_for': n, 'formula': f"0.01 * ({' + '.join(u) or 0})"} for n, u in stocks.items()],
+                    'equations': {n: ' + '.join(f'0.1 * {x}' for x in u) for n, u in uses.items() if u}, 'simulation': {'tmax': 5},
+                    'canvas': {'loops': [{'through': [*x], 'title': x, 'says': 'Round it goes.'} for x in loops_], 'join_loops': join}}
+            m = mky.Model(spec)
+            return next(x['apart'] for x in mky.loops(spec) if {*x['loop']} == {*path}), [f['numbers'] for f in m.figures]
+        pair = 'loops 1 and 2 are a pair already. A third can join only as a short way round part of one of them, and this one '
+        self.assertEqual(third('abcdklefpqrs'), (None, [[1, 2, 3]]))
+        self.assertEqual(third('abcdklmnoefpqrs'), (pair + 'has 5 equations of its own, where 4 fit', [[1, 2]]))
+        self.assertEqual(third('dkl'), (pair + 'leaves and comes back at the same place, d', [[1, 2]]))
+        self.assertEqual(third('abcdklhituvw'), (pair + 'leaves at d and comes back at h, on another part of the figure', [[1, 2]]))
+        self.assertEqual(third('abcdklefpqrs', join=False), ('canvas.join_loops is false', []))
+        for name, spec in {**MODELS, 'rate_hike': kept('rate_hike'), 'doom_loop': kept('doom_loop'), 'housing': kept('housing')}.items():
+            with self.subTest(name):
+                m = mky.Model(with_loops(spec), FILES)
+                joined = {k for f in m.figures for k in f['numbers']}
+                for x in mky.loops(with_loops(spec), FILES):
+                    self.assertEqual(x['apart'] is None, x['drawn'] is None or x['drawn'] in joined)
+
     def test_chosen_loops(self):
         through = ['Loans', 'Repay']
         spec = {**BANK, 'canvas': {**BANK['canvas'], 'loops': [{'title': 'Paying back', 'through': through}]}}
@@ -872,7 +900,7 @@ class LoopStrength(unittest.TestCase):
         self.assertGreater(pair['extra'], 0)
 
     def test_only_on_request(self):
-        self.assertEqual({k for x in mky.loops(DOOM) for k in x}, {'loop', 'kind', 'drawn'})
+        self.assertEqual({k for x in mky.loops(DOOM) for k in x}, {'loop', 'kind', 'drawn', 'apart'})
         plain, weighed = (mky.build({**DOOM, 'canvas': {**DOOM['canvas'], **more}}) for more in ({}, {'loop_strength': True}))
         self.assertEqual(plain, mky.build(DOOM))
         self.assertEqual([x.count('stronger,') for x in (plain, weighed)], [0, 3])

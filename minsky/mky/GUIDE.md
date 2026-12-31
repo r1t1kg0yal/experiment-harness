@@ -83,7 +83,7 @@ Section 16 lists every command. Each does the same as the function of that name,
 | `compare(spec, scenarios=None, set=None, until=None, every=None)` | `{scenario: what run returns}` | 16 |
 | `measure(result, 'min Y')` | One number from what `run` returned | 16 |
 | `estimates(spec)` | `{name: {observations, R2, DW, coefficients: {b_1: {value, se, t}}}}` | 10 |
-| `loops(spec, strength=False)` | A list of `{loop, kind, drawn}`; with `strength`, also how much each drawn loop matters | 9 |
+| `loops(spec, strength=False)` | A list of `{loop, kind, drawn, apart}`; with `strength`, also how much each drawn loop matters | 9 |
 | `off_loops(spec)` | `{equation: why it is on no loop}` | 9 |
 | `choices(spec)` | `{equation: [the equations it can be joined into]}` | 8 |
 | `layouts(spec, every=False)` | A list of `{name, trees, longest, chains}` | 8 |
@@ -1209,6 +1209,15 @@ stretch, the later one shows it as a dashed arrow such as `- - - see loop 1 - - 
 
 It applies to the whole canvas. `render` both if you are unsure.
 
+A loop that cannot be joined is a ring of its own, which is no mistake. `mky.loops(spec)` says why under `apart`. The rules are:
+
+- **Two loops** join if they have one unbroken stretch of equations in common, and each comes to it and leaves it by an equation of its own.
+  A balance that a table works out does not count as shared: there is no wire to draw through it.
+- The two with most equations are joined first, and a loop is in one figure only. **A third** joins two others only as a second path. It
+  leaves a lane at one variable and comes back at a later one on the same lane, through one to four equations not drawn elsewhere, and no table balance.
+  Each figure has room for one.
+- To see a certain pair joined, list only those two and the loops that share nothing with them. Do not add equations to the model for the sake of the drawing.
+
 **`boxes` draws a step of a loop as one box, wired into the loop.** On its left edge is what it takes, on its right edge what it
 gives, and on its face a plot of one against the other. Zoom in on it, or pick it in the Bookmarks menu, and it opens to show the equation and its
 settings. Leave boxes out unless the user asks for them: written out, every step can be read and every slider reached at once.
@@ -1265,9 +1274,9 @@ a loop a `short_description` of two to four words, such as `Loan rate`.
 - After changing a formula, or what a loop `says`, `build` again. `edit` gives the right results but draws
   the new equation below, which leaves a gap in the loop.
 
-`mky.loops(spec)` lists the loops found, as `{loop, kind, drawn}`, whether or not they
+`mky.loops(spec)` lists the loops found, as `{loop, kind, drawn, apart}`, whether or not they
 are drawn. `loop` is the names in order, `kind` is `reinforcing`, `balancing` or `no effect at the start`, and `drawn` is
-its number on the canvas, or `None`. It is a quick way to explain what drives a model. It holds the shortest loop
+its number on the canvas, or `None`. `apart` says why a drawn loop is a ring of its own, and is `None` for one that is joined. It is a quick way to explain what drives a model. It holds the shortest loop
 through each link between two variables, not every possible one. `mky.off_loops(spec)` gives
 the equations that are neither on nor beside a drawn loop, as `{name: why}`. From a terminal,
 `python mky.py loops model.yml` prints both.

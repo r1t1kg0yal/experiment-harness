@@ -1746,13 +1746,82 @@ class Model:
                             break
                         run.append(n)
                     rank = len(run)
-                    if (run and n in names and n in here and n not in self.stocks and names.index(n) > names.index(u) and len(run) <= 4
+                    if (run and n in names and n in here and n not in self.stocks and names.index(n) > names.index(u) and len(run) <= SECOND_PATH
                             and names[names.index(n) - 1] != run[-1] and self.keeps_boxes(run, {*run}) and self.outside(u) == u and (best is None or rank > best['rank'])):
                         best = {'names': run, 'lane': lane, 'start': u, 'end': n, 'rank': rank}
         if best:                                                        # the loop it closes: along the lanes, but by the second path
             whole = f['lanes']['middle'] + f['lanes']['bottom' if best['lane'] == 'bottom' else 'top']
             best['loop'] = whole[:whole.index(best['start']) + 1] + best['names'] + whole[whole.index(best['end']):]
         return best
+
+    def apart(self, drawn, k):
+        """Why loop k of those drawn is a ring of its own, or None if it is part of a joined figure."""
+        (loop, new), others = drawn[k - 1], [(j, x, y) for j, (x, y) in enumerate(drawn, 1) if j != k]
+        if any(k in f['numbers'] for f in self.figures):
+            return None
+        if not others:
+            return 'it is the only loop drawn'
+        if not self.canvas['join_loops']:
+            return 'canvas.join_loops is false'
+        numbers = lambda js: listed([str(j) for j in js])
+        for f in self.figures:
+            why = self.no_second_path(loop, f, drawn)
+            if why:
+                pair = f['numbers'][:2]
+                return f'loops {numbers(pair)} are a pair already. A third can join only as a short way round part of one of them, and this one {why}'
+        for j, x, y in others:
+            both = [n for n in loop if n in x and n not in self.stocks]
+            if both:
+                cut = shared(loop, x, new | y, self.stocks)
+                return f'it shares {listed(both)} with loop {j}, but ' + (
+                    'a box on them is not passed from end to end' if cut else
+                    'has no other equation' if {*loop} - {*x} <= self.stocks else
+                    f'loop {j} has no other equation' if {*x} - {*loop} <= self.stocks else
+                    'not as one stretch that each comes to and leaves by an equation of its own')
+        meets = {n: j for j, x, _ in others for n in loop if n in x}
+        return 'it shares no equation with another drawn loop' + (f', only {balances([*meets])}' if meets else '')
+
+    def no_second_path(self, loop, f, drawn):
+        """What keeps a loop from being the second path of a figure, by the rules of second_path, or None if they share no equation."""
+        lanes = f['lanes']
+        on = {n for names in lanes.values() for n in names}
+        if not any(n in on and n not in self.stocks for n in loop):
+            return None
+        k = next(i for i, n in enumerate(loop) if n in on and loop[(i + 1) % len(loop)] not in on) if any(n not in on for n in loop) else None
+        if k is None:
+            return 'has no equation that they do not draw'
+        turned, runs = loop[k + 1:] + loop[:k + 1], []                  # what is off the lanes, each with where it leaves and comes back
+        for n, before in zip(turned, turned[-1:] + turned[:-1]):
+            if n not in on:
+                if before in on:
+                    runs.append([before, [], None])
+                runs[-1][1].append(n)
+            elif before not in on:
+                runs[-1][2] = n
+        if len(runs) > 1:
+            return f'leaves them {len(runs)} times, at {listed([u for u, _, _ in runs])}'
+        (u, run, n), = runs
+        held = [x for x in (u, *run, n) if x in self.stocks]
+        elsewhere = {x: j for j, (_, new) in enumerate(drawn, 1) if j not in f['numbers'] for x in run if x in new and drawn[j - 1][0] != loop}
+        if n not in {x for _, new in f['loops'] for x in new} and n not in self.stocks:
+            return f'comes back at {n}, which is drawn on another loop'
+        if held:
+            return f'passes {balances(held)}'
+        if elsewhere:
+            x, j = next(iter(elsewhere.items()))
+            return f'needs {x}, which is drawn on loop {j}'
+        if len(run) > SECOND_PATH:
+            return f'has {len(run)} equations of its own, where {SECOND_PATH} fit'
+        same = [names for names in lanes.values() if u in names and n in names]
+        if not same:
+            return f'leaves at {u} and comes back at {n}, on another part of the figure'
+        if u == n:
+            return f'leaves and comes back at the same place, {u}'
+        if all(names.index(n) <= names.index(u) for names in same):
+            return f'comes back at {n}, which is before {u}, where it leaves'
+        if f['side']:
+            return f"finds that place taken by loop {f['numbers'][2]}"
+        return 'does not pass a box on its way from end to end'
 
     def effect(self, a, b):
         """Whether a rise in a raises (1), lowers (-1) or does not move (0) b, at the opening values."""
@@ -1831,6 +1900,17 @@ class Model:
         """The section a loop is drawn in: the one that lists most of its equations."""
         homes = [self.section_of[n] for n in new]
         return min(set(homes), key=lambda k: (-homes.count(k), k))
+
+
+def listed(names):
+    return ' and '.join([', '.join(names[:-1])] * (len(names) > 1) + names[-1:])
+
+
+def balances(stocks):
+    return f"the balance{'s' * (len(stocks) > 1)} {listed(stocks)}, which {'a table works' if len(stocks) == 1 else 'tables work'} out"
+
+
+SECOND_PATH = 4                                         # the most equations on a second path beside a lane
 
 
 def shared(a, b, new, stocks):
@@ -5510,15 +5590,17 @@ def layouts(spec, files=None, every=False):
 
 def loops(spec, files=None, strength=False):
     """
-    A model's feedback loops, as [{loop, kind, drawn}]. kind is reinforcing or balancing, judged at the opening
-    values. drawn is its number on the canvas, or None. The drawn ones come first. With strength, true or a result such as
+    A model's feedback loops, as [{loop, kind, drawn, apart}]. kind is reinforcing or balancing, judged at the opening
+    values. drawn is its number on the canvas, or None. apart is why a drawn one is a ring of its own, or None if it is joined to
+    others. The drawn ones come first. With strength, true or a result such as
     'swing Y', the drawn ones also say how much they matter: see weigh.
     """
     m = Model(spec, files)
     found = m.all_loops()
-    shown = [loop for loop, _ in m.drawn_loops(found)]
-    out = [{'loop': x, 'kind': m.loop_kind(x), 'drawn': shown.index(x) + 1 if x in shown else None}
-           for x in shown + [x for x in found if x not in shown]]
+    drawn = m.drawn_loops(found)
+    shown = [loop for loop, _ in drawn]
+    out = [{'loop': x, 'kind': m.loop_kind(x), 'drawn': k, 'apart': m.apart(drawn, k)} for k, x in enumerate(shown, 1)]
+    out += [{'loop': x, 'kind': m.loop_kind(x), 'drawn': None, 'apart': None} for x in found if x not in shown]
     if strength:
         got = weigh(spec, files, None if strength is True else strength)
         for k, (x, y) in enumerate(zip(out, got['loops'])):
@@ -9934,6 +10016,8 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
         found = loops(*load(source))
         for x in found:
             print(f"{x['drawn'] or '-':>3}  {x['kind']:24}{' -> '.join(x['loop'] + x['loop'][:1])}")
+            if x['apart'] and len(found) > 1:
+                print(f"{'':5}a ring of its own: {x['apart']}")
         print(f'{len(found)} loops. A number means it is drawn.' if found else 'no feedback loops')
         apart = off_loops(*load(source))
         print(f'\n{len(apart)} equations are not on or beside a drawn loop:' if apart else '\nEvery equation is on or beside a drawn loop.')
