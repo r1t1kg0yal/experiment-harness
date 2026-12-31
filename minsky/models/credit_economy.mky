@@ -880,15 +880,15 @@
   <Item>
    <id>20</id>
    <type>Item</type>
-   <x>2106</x>
+   <x>2102.5</x>
    <y>92.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>518</width>
+   <width>511</width>
    <height>20</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>Loans&#0032;create&#0032;firms&#0039;&#0032;deposits;&#0032;the&#0032;slowdown&#0032;at&#0032;t_slump&#0032;works&#0032;through&#0032;here.</detailedText>
+   <detailedText>Loans&#0032;create&#0032;firms&#0039;&#0032;deposits;&#0032;the&#0032;slowdown&#0032;at&#0032;t_{slump}&#0032;works&#0032;through&#0032;here.</detailedText>
    <tooltip>What&#0032;this&#0032;part&#0032;of&#0032;the&#0032;model&#0032;does</tooltip>
   </Item>
   <Item>

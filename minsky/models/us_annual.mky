@@ -6895,7 +6895,7 @@
    <height>40</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>Tax_rate,&#0032;1&#0032;period&#0032;earlier&#0032;up,&#0032;taxes&#0032;net&#0032;of&#0032;transfers&#0010;up,&#0032;tax_{rate}&#0032;up,&#0032;tax_rate,&#0032;1&#0032;period&#0032;earlier&#0032;up&#0032;again</detailedText>
+   <detailedText>Tax_rate,&#0032;1&#0032;period&#0032;earlier&#0032;up,&#0032;taxes&#0032;net&#0032;of&#0032;transfers&#0010;up,&#0032;tax_{rate}&#0032;up,&#0032;tax_{rate},&#0032;1&#0032;period&#0032;earlier&#0032;up&#0032;again</detailedText>
    <tooltip>Feedback&#0032;loop:&#0032;tax\_rate,&#0032;1&#0032;period&#0032;earlier&#0032;→&#0032;taxes&#0032;net&#0032;of&#0032;&#0010;transfers&#0032;→&#0032;tax\_{rate}&#0032;→&#0032;tax\_rate,&#0032;1&#0032;period&#0032;earlier</tooltip>
   </Item>
   <Item>
