@@ -4140,7 +4140,11 @@ class Drawer:
         named = [self.named(x) for x in c['steps']]
         steps.append('A red box is calculated. A name that appears in several places is the same variable everywhere.')
         if m.tables:
-            steps.append('In a table, each column is a balance and each row is something that changes it. A row balances when its last cell is 0.')
+            opening = [row_sum(godley_cells(m, t, self.label), ['noAssetClass'] + [k for _, k in t['cols']], 1) for t in m.tables]
+            tiny = [x for x in opening if x != '0' and re.fullmatch(r'-?[\d.]+(e[-+]?\d+)?', x)]
+            steps.append('In a table, each column is a balance and each row is something that changes it. A row balances when its last cell is 0.'
+                         + (' In the first row, Initial Conditions, that cell can show names instead: what they are worth adds up to 0.' if any(x != '0' and x not in tiny for x in opening) else '')
+                         + (f' {tiny[0]} is 0 with a rounding error.' if tiny else ''))
         if m.loops:
             steps.append('A reinforcing loop makes a change grow. A balancing loop works against it.')
         if m.boxes:
@@ -4216,6 +4220,30 @@ def godley_cells(m, t, label):
     rows = [[f'{name} ({label(flow)})'.strip() if len(flows[name]) > 1 else name or label(flow)] + [cell(row.get(c), flow) for c in cols]
             for (name, flow), row in t['rows'].items()]
     return [['Flows / Stock Vars'] + [label(c) for c in cols], ['Initial Conditions'] + [opening(m.states[c]) for c in cols]] + rows
+
+
+def row_sum(cells, kinds, r):
+    """
+    What Minsky puts in the last cell of a row of a table: assets less liabilities and equity. It adds up names, not what they are worth,
+    so the opening row shows names wherever a balance opens at one.
+    """
+    signs, sums = [-1 if k in ('liability', 'equity') else 1 for k in kinds], {}
+    for cell, s in zip(cells[r][1:], signs[1:]):
+        m = re.match(r'\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?|[-+])?\s*(.*)', cell, re.S)
+        coef, name = m.group(1), m.group(2).strip()
+        if not cell.strip():
+            coef = 0.0
+        else:
+            coef = {'-': -1.0, '+': 1.0, None: 1.0}.get(coef) if coef in ('-', '+', None) else float(coef)
+        if name or is_opening(cells[r][0]):
+            sums[name] = sums.get(name, 0) + s * coef
+    out = ''
+    for name, k in sorted(sums.items(), key=lambda p: p[0].encode()):
+        if k:
+            out += '+' if out and k > 0 else ''
+            out += '-' if k == -1 else '' if k == 1 else f'{k:g}'
+            out += name
+    return out or '0'
 
 
 def fill_godley(e, data, t):
@@ -9031,23 +9059,7 @@ class Picture:
             terms = [s * (self.values and self.values(n.strip()) or 0) for n, s in zip(cells[0][1:], signs[1:]) if n.strip()]
             total_ = sum(terms)
             return f'{0 if total_ < 1e-4 * sum(map(abs, terms)) else total_:g}'
-        sums = {}
-        for cell, s in zip(cells[r][1:], signs[1:]):
-            m = re.match(r'\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?|[-+])?\s*(.*)', cell, re.S)
-            coef, name = m.group(1), m.group(2).strip()
-            if not cell.strip():
-                coef = 0.0
-            else:
-                coef = {'-': -1.0, '+': 1.0, None: 1.0}.get(coef) if coef in ('-', '+', None) else float(coef)
-            if name or is_opening(cells[r][0]):
-                sums[name] = sums.get(name, 0) + s * coef
-        out = ''
-        for name, k in sorted(sums.items(), key=lambda p: p[0].encode()):
-            if k:
-                out += '+' if out and k > 0 else ''
-                out += '-' if k == -1 else '' if k == 1 else f'{k:g}'
-                out += name
-        return out or '0'
+        return row_sum(cells, kinds, r)
 
     # plots ----------------------------------------------------------------
     def plot(self, i):

@@ -2529,6 +2529,19 @@ class Explained(unittest.TestCase):
         self.assertNotIn('notes', mky.read(text) if 'notes' not in BANK else {})
         self.assertEqual(self.notes(mky.build({**BANK, 'canvas': {'start_here': False}}), mky.START).keys(), {mky.PLOTS})
 
+    def test_start_here_explains_the_last_cell_of_a_table(self):
+        def step(*opening):
+            stocks = dict(zip(('L', 'B', 'D', 'G'), opening))
+            spec = {'name': 'Bank', 'type': 'continuous', 'parameters': {'L_0': {'default': 90}}, 'equations': {'new': '0.1 * L'},
+                    'state_variables': {n: {'initial': v} for n, v in stocks.items()},
+                    'godley_tables': {'tables': [{'name': 'Bank', 'asset_columns': ['L', 'B'], 'liability_columns': ['D', 'G'], 'equity_column': 'E',
+                                                  'flows': [{'label': 'Loans', 'entries': {'L': 'new', 'D': 'new'}}]}]}}
+            return next(i.findtext('detailedText') for i in mky.parse_xml(mky.build(spec)).iterfind('items/Item') if 'last cell is 0' in ' '.join((i.findtext('detailedText') or '').split()))
+        said = lambda *opening: ' '.join(step(*opening).split()).split('last cell is 0.')[1].strip()
+        self.assertEqual(said(90, 33, 108, 5), '')
+        self.assertEqual(said('L_0', 33, 108, 5), 'In the first row, Initial Conditions, that cell can show names instead: what they are worth adds up to 0.')
+        self.assertEqual(said(90, 33, 108.16, 5), '3.55271e-15 is 0 with a rounding error.')
+
     def test_tables_and_plots_keep_their_descriptions(self):
         def describe(s):
             s['godley_tables']['tables'][0]['description'] = 'Who lends'

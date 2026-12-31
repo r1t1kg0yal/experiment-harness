@@ -869,6 +869,11 @@ sector richer or poorer, the compiler stops and says by how much.
 `state_variables`, and leave it out for net worth. Any other column without one opens at 0. `verify` lists what it worked out.
 A run that sets another opening stock works it out again, so `mky.run(spec, {'Dep': 120})` needs nothing else.
 
+Minsky ends each row of a table with a check, which is 0 when the row balances. It adds up names, not what they are worth. A stock that
+opens at a parameter, `initial: Debt_0`, therefore leaves a formula such as `60-Debt_0` at the end of Initial Conditions. That is no
+mistake, and Start here says so. Write the number instead, `initial: 60`, unless the opening stock is something to vary: the check
+then shows 0. In Minsky, moving the slider of `Debt_0` leaves net worth where it was, so compare opening stocks with `run` or `sweep`.
+
 A table can lack assets or liabilities. A government that only owes has liabilities and a negative net worth.
 A sector whose net worth never changes, such as a bank that pays out all its profit, can do without an `equity_column`.
 
