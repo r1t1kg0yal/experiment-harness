@@ -1605,49 +1605,63 @@ class Model:
         for k, x in enumerate(given, 1):
             where = f"expect, {x.get('says') or x.get('measure') or k}"
             with self.bad:
-                for key in ('scenario', 'minus'):
-                    if x.get(key) is not None and x[key] not in self.menu:
-                        raise MkyError(f"{where}: {key} is {x[key]!r}, which is not one of the scenarios{near(x[key], self.menu)}")
-                for n in x.get('set') or {}:
-                    if n not in self.params and n not in self.states and n not in self.bases:
-                        raise MkyError(f'{where}: sets {n}, which is not a parameter or stock{near(n, [*self.params, *self.states])}')
-                if sum(x.get(kind) is not None for kind in ('measure', 'steady', 'behavior')) != 1:
-                    raise MkyError(f'{where}: write one of measure, such as min Y, steady, such as [Y, debt_ratio], and behavior, such as {{Y: growing swings}}')
-                if x.get('from') is not None and x.get('measure') is not None:
-                    raise MkyError(f"{where}: from goes into the measure itself: '{x['measure']} from {x['from']}'")
-                if x.get('from') is not None and (x.get('behavior') is None or not _is_number(x['from']) and x['from'] not in self.params):
-                    raise MkyError(f"{where}: from is {x['from']!r}; with behavior, it is the time to judge from, as a number or the name of a parameter")
-                if x.get('behavior') is not None:
-                    names = x['behavior']
-                    if not isinstance(names, dict) or not names:
-                        raise MkyError(f'{where}: behavior gives each variable a shape, such as {{Y: growing swings}}')
-                    if {'above', 'below', 'between', 'minus', 'within'} & {*x}:
-                        raise MkyError(f'{where}: behavior takes no number to compare with; put measure in an entry of its own')
-                    for n, kind in names.items():
-                        if kind not in SHAPES:
-                            raise MkyError(f"{where}: {kind!r} is not a shape{near(kind, SHAPES)}; use {', '.join(SHAPES)}")
-                elif x.get('steady') is not None:
-                    names = x['steady'] if isinstance(x['steady'], list) else [x['steady']]
-                    if {'above', 'below', 'between', 'minus'} & {*x}:
-                        raise MkyError(f'{where}: steady takes only within, the largest share by which a variable may leave its opening value')
-                    if not _is_number(x.get('within', 0.001)):
-                        raise MkyError(f"{where}: within is {x['within']!r}; write a number, such as 0.001")
-                else:
-                    try:
-                        names = [measured(x['measure'], known, self.dates())[1]]
-                    except MkyError as e:
-                        raise MkyError(f'{where}: {e}') from None
-                    ends = [k2 for k2 in ('above', 'below', 'between') if x.get(k2) is not None]
-                    if len(ends) != 1:
-                        raise MkyError(f'{where}: write one of above, below and between')
-                    v = x[ends[0]]
-                    v = v if ends[0] == 'between' and isinstance(v, list) else [v]
-                    if len(v) != (2 if ends[0] == 'between' else 1) or not all(isinstance(y, (int, float)) for y in v):
-                        raise MkyError(f"{where}: {ends[0]} is {x[ends[0]]!r}; write {'two numbers, such as [93, 95]' if ends[0] == 'between' else 'a number'}")
-                for n in names:
-                    if n not in known:
-                        raise MkyError(f'{where}: {n} is not in the model{near(n, known)}')
+                self._claim(x, where, known)
+                if x.get('when') is not None:
+                    if not isinstance(x['when'], dict):
+                        raise MkyError(f'{where}: when is a condition, such as {{scenario: baseline, measure: max debt_ratio, above: 2}}')
+                    if {'when', 'margin', 'says'} & {*x['when']}:
+                        raise MkyError(f'{where}: when takes the keys of a claim, except says, margin and when')
+                    self._claim(_condition(x), f'{where}, when', known)
                 self.expected.append(x)
+
+    def _claim(self, x, where, known):
+        """Checks one claim about a run, or the condition for one."""
+        for key in ('scenario', 'minus'):
+            if x.get(key) is not None and x[key] not in self.menu:
+                raise MkyError(f"{where}: {key} is {x[key]!r}, which is not one of the scenarios{near(x[key], self.menu)}")
+        for n in x.get('set') or {}:
+            if n not in self.params and n not in self.states and n not in self.bases:
+                raise MkyError(f'{where}: sets {n}, which is not a parameter or stock{near(n, [*self.params, *self.states])}')
+        if sum(x.get(kind) is not None for kind in ('measure', 'steady', 'behavior')) != 1:
+            raise MkyError(f'{where}: write one of measure, such as min Y, steady, such as [Y, debt_ratio], and behavior, such as {{Y: growing swings}}')
+        if x.get('from') is not None and x.get('measure') is not None:
+            raise MkyError(f"{where}: from goes into the measure itself: '{x['measure']} from {x['from']}'")
+        if x.get('from') is not None and (x.get('behavior') is None or not _is_number(x['from']) and x['from'] not in self.params):
+            raise MkyError(f"{where}: from is {x['from']!r}; with behavior, it is the time to judge from, as a number or the name of a parameter")
+        if x.get('behavior') is not None:
+            names = x['behavior']
+            if not isinstance(names, dict) or not names:
+                raise MkyError(f'{where}: behavior gives each variable a shape, such as {{Y: growing swings}}')
+            if {'above', 'below', 'between', 'minus', 'within'} & {*x}:
+                raise MkyError(f'{where}: behavior takes no number to compare with; put measure in an entry of its own')
+            for n, kind in names.items():
+                if kind not in SHAPES:
+                    raise MkyError(f"{where}: {kind!r} is not a shape{near(kind, SHAPES)}; use {', '.join(SHAPES)}")
+        elif x.get('steady') is not None:
+            names = x['steady'] if isinstance(x['steady'], list) else [x['steady']]
+            if {'above', 'below', 'between', 'minus'} & {*x}:
+                raise MkyError(f'{where}: steady takes only within, the largest share by which a variable may leave its opening value')
+            if not _is_number(x.get('within', 0.001)):
+                raise MkyError(f"{where}: within is {x['within']!r}; write a number, such as 0.001")
+        else:
+            try:
+                names = [measured(x['measure'], known, self.dates())[1]]
+            except MkyError as e:
+                raise MkyError(f'{where}: {e}') from None
+            ends = [k2 for k2 in ('above', 'below', 'between') if x.get(k2) is not None]
+            if len(ends) != 1:
+                raise MkyError(f'{where}: write one of above, below and between')
+            v = x[ends[0]]
+            v = v if ends[0] == 'between' and isinstance(v, list) else [v]
+            if len(v) != (2 if ends[0] == 'between' else 1) or not all(isinstance(y, (int, float)) for y in v):
+                raise MkyError(f"{where}: {ends[0]} is {x[ends[0]]!r}; write {'two numbers, such as [93, 95]' if ends[0] == 'between' else 'a number'}")
+        for n in names:
+            if n not in known:
+                raise MkyError(f'{where}: {n} is not in the model{near(n, known)}')
+        if x.get('margin') is not None and x.get('measure') is None:
+            raise MkyError(f'{where}: margin goes with measure only, as how near to its limit counts for neither side')
+        if x.get('margin') is not None and (not _is_number(x['margin']) or not float(x['margin']) > 0):
+            raise MkyError(f"{where}: margin is {x['margin']!r}; write a number above 0, how near to the limit counts for neither side")
 
     def dates(self):
         """Names that a measure can give as a time: parameters, and when the chosen scenario starts and ends."""
@@ -3459,7 +3473,8 @@ KEYS = {k: {*v.split()} for k, v in {
     'derivatives': 'state_for formula',
     'data_sources': 'name target ' + _DOC,
     'payment': 'label from to amount using for changes',
-    'expect': 'says scenario set until measure minus above below between steady within behavior from',
+    'expect': 'says scenario set until measure minus above below between margin steady within behavior from when',
+    'when': 'scenario set until measure minus above below between steady within behavior from',
     'godley_tables': 'tables',
     'godley table': 'name display_name account flows asset_columns liability_columns equity_column equity_columns other_columns description hover',
     'godley flow': 'label entries',
@@ -3519,6 +3534,8 @@ def unused_keys(spec):
     for key, kind in (('payments', 'payment'), ('expect', 'expect')):
         for k, d in enumerate(spec.get(key) if isinstance(spec.get(key), list) else [], 1):
             look(f"{key}, {d.get('label') or d.get('says') or k}: " if isinstance(d, dict) else '', kind, d)
+            if kind == 'expect' and isinstance(d, dict):
+                look(f"expect, {d.get('says') or k}, when: ", 'when', d.get('when'))
     for d in spec.get('derivatives') or []:
         look(f"derivative of {d.get('state_for')}: ", 'derivatives', d)
     look('minsky_plots: ', 'minsky_plots', spec.get('minsky_plots'))
@@ -7388,9 +7405,10 @@ def verify(spec, files=None, progress=None):
     """
     Everything that can be checked about a model before it is handed over: {errors, warnings, net_worth, expect, untested, ok}.
     net_worth holds the opening values worked out from the tables. expect has one entry for each expectation in the spec:
-    what it says, the value found, what was wanted and whether it holds. holds is None for a behavior that the run is too short
-    to show: ok can still be true then, so untested lists every one of them. Every scenario is run, and an account that opens
-    at 0 or more and goes below it is a warning. progress(done, total) is called after each scenario and expectation.
+    what it says, the value found, what was wanted and whether it holds. holds is None if the run is too short to show a behavior,
+    if the condition under when is not met or if the value is within its margin. ok can still be true then, so untested lists every
+    one of them. Every scenario is run, and an account that opens at 0 or more and goes below it is a warning. progress(done, total)
+    is called after each scenario and expectation.
     """
     out = {'errors': [], 'warnings': [], 'net_worth': {}, 'expect': [], 'untested': [], 'ok': False}
     try:
@@ -7427,7 +7445,7 @@ def verify(spec, files=None, progress=None):
         row.setdefault('verdict', 'no result' if 'error' in row else 'supported' if row['holds'] else 'contradicted')
         out['expect'].append(row)
         if row['holds'] is None:
-            out['untested'].append(f"expectation {i}{f' ({said})' if (said := row['says']) else ''} was NOT TESTED, although it does not count as a failure: {row['evidence']}")
+            out['untested'].append(f"expectation {i}{f' ({said})' if (said := row['says']) else ''} {'is TOO CLOSE to call' if row['why'] == 'about the same' else 'was NOT TESTED'}, although it does not count as a failure: {row['evidence']}")
         if row['holds'] and row.get('stopped') and not x.get('set') and (x.get('scenario') or cases[0]) in stopped:
             out['warnings'].append(f"{row['scenario'] + ': ' if row['scenario'] else ''}the run stops, as expectation {i} says it does: {stopped.pop(x.get('scenario') or cases[0])}")
         if progress:
@@ -7480,76 +7498,133 @@ def _case(runner, x, scenario, seen, given=None, until=None, plain=False, every=
     return seen[key]
 
 
-def _judge(runner, x, seen, given=None, until=None):
-    """Whether one expectation holds, with the settings given."""
-    what, case, menu = x.get('measure'), x.get('scenario'), runner.m.menu
-    row = {'says': str(x.get('says') or ''), 'scenario': case or (menu[0] if menu else ''), 'value': math.nan}
+def _condition(x):
+    """The condition of an expectation, which looks at the same run where it does not name another."""
+    return {**{k: x[k] for k in ('scenario', 'set', 'until') if x.get(k) is not None}, **x['when']}
+
+
+def _asked(runner, x):
+    """What an expectation looks at, and what it wants of it."""
     if x.get('behavior') is not None:
-        return {**row, **_behaves(runner, x, seen, given, until)}
-    try:
-        r = _case(runner, x, case, seen, given, until)
-        if what is None:
-            names, most = x['steady'] if isinstance(x['steady'], list) else [x['steady']], float(x.get('within', 0.001))
-            far = {n: max(abs(v - r[n][0]) for v in r[n]) / (abs(r[n][0]) or 1) if all(v == v for v in r[n]) else math.nan for n in names}
-            worst = max(names, key=lambda n: math.inf if far[n] != far[n] else far[n])
-            row.update(what=f"steady {', '.join(names)}", wanted=f'within {most:g}', value=far[worst], holds=far[worst] <= most, worst=worst)
-        else:
-            less, told = x.get('minus'), what
-            if less is None:
-                v = measure(r, what)
-            else:
-                alone = less == row['scenario'] and bool(x.get('set'))          # the same scenario: what the settings do to it
-                v = measure(r, what) - measure(_case(runner, x, less, seen, given, until, alone), what)
-                told = f"{what} less that of {less}{' without the settings' * alone}"
-            how = next(k for k in ('above', 'below', 'between') if x.get(k) is not None)
-            a = x[how]
-            row.update(what=told, value=v,
-                       wanted=f'between {a[0]:g} and {a[1]:g}' if how == 'between' else f'{how} {a:g}',
-                       holds=v > a if how == 'above' else v < a if how == 'below' else min(a) <= v <= max(a))
-    except Unbounded as e:
-        row.update(_despite(x, e) or {'what': what or 'steady', 'wanted': 'a result', 'holds': False, 'error': str(e)})
-    except MkyError as e:
-        row.update(what=what or 'steady', wanted='a result', holds=False, error=str(e))
-    return row
-
-
-def _despite(x, e):
-    """What a run that grew without limit already settles: a peak above a limit stays above it, whatever would have come next. None if it settles nothing."""
-    t, r = e.path['t'], {n: [v for v in e.path[n] if math.isfinite(v)] for n in e.path}
-    if x.get('minus') is not None:
-        return None
+        return f"behavior of {', '.join(x['behavior'])}", ', '.join(dict.fromkeys(x['behavior'].values()))
     if x.get('steady') is not None:
-        names, most = x['steady'] if isinstance(x['steady'], list) else [x['steady']], float(x.get('within', 0.001))
-        far = {n: max(abs(v - r[n][0]) for v in r[n]) / (abs(r[n][0]) or 1) for n in names if r[n]}
-        worst = max(far, key=far.get, default=None)
-        if worst is None or far[worst] <= most:
-            return None
-        return {'what': f"steady {', '.join(names)}", 'wanted': f'within {most:g}', 'value': far[worst], 'holds': False, 'worst': worst, 'evidence': str(e)}
+        return f"steady {', '.join(x['steady'] if isinstance(x['steady'], list) else [x['steady']])}", f"within {float(x.get('within', 0.001)):g}"
+    what, less = x['measure'], x.get('minus')
+    if less is not None:
+        what = f"{what} less that of {less}{' without the settings' * _alone(runner, x)}"
+    how = next(k for k in ('above', 'below', 'between') if x.get(k) is not None)
+    wanted = f'between {x[how][0]:g} and {x[how][1]:g}' if how == 'between' else f'{how} {x[how]:g}'
+    return what, wanted + (f" by more than {x['margin']:g}" if x.get('margin') is not None else '')
+
+
+def _alone(runner, x):
+    """Whether minus names the scenario of the claim itself, so that the difference is what its settings do."""
+    menu = runner.m.menu
+    return bool(x.get('set')) and x['minus'] == (x.get('scenario') or (menu[0] if menu else ''))
+
+
+def _judge(runner, x, seen, given=None, until=None):
+    """
+    Whether one expectation holds, with the settings given. holds is None where it counts for neither side, and why says which it is:
+    too short to tell, about the same or condition not met.
+    """
+    menu = runner.m.menu
+    row = {'says': str(x.get('says') or ''), 'scenario': x.get('scenario') or (menu[0] if menu else ''), 'value': math.nan}
+    if x.get('when') is None:
+        return {**row, **_judged(runner, x, seen, given, until)}
+    first = _judged(runner, _condition(x), seen, given, until)
+    if first['holds'] and 'error' not in first:
+        return {**row, **_judged(runner, x, seen, given, until)}
+    what, wanted = _asked(runner, x)
+    row.update(what=what, wanted=wanted, value='not judged', holds=None)
+    if 'error' in first:
+        return {**row, 'value': math.nan, 'holds': False, 'error': f"its condition has no result: {first['error']}"}
+    if first['holds'] is None:
+        return {**row, 'why': first['why'], 'verdict': first['why'], 'run_to': first['run_to'], 'evidence': f"its condition is {first['evidence']}"}
+    found = first['value'] if isinstance(first['value'], str) else f"{first['value']:.6g}"
+    return {**row, 'why': 'condition not met', 'verdict': 'condition not met', 'evidence': f"its condition does not hold here: {first['what']} is {found}, wanted {first['wanted']}"}
+
+
+def _judged(runner, x, seen, given, until):
+    """The verdict on a claim, or on the condition for one."""
+    if x.get('behavior') is not None:
+        return _behaves(runner, x, seen, given, until)
+    what, wanted = _asked(runner, x)
+    try:
+        if x.get('steady') is not None:
+            names, most = x['steady'] if isinstance(x['steady'], list) else [x['steady']], float(x.get('within', 0.001))
+            try:
+                r, stop = _case(runner, x, x.get('scenario'), seen, given, until), None
+                far = {n: max(abs(v - r[n][0]) for v in r[n]) / (abs(r[n][0]) or 1) if all(v == v for v in r[n]) else math.nan for n in names}
+            except Unbounded as e:                      # one that left its place before the run stopped has left it
+                r, stop = {n: [v for v in e.path[n] if math.isfinite(v)] for n in names}, e
+                far = {n: max(abs(v - r[n][0]) for v in r[n]) / (abs(r[n][0]) or 1) for n in names if r[n]}
+                if not far or max(far.values()) <= most:
+                    raise
+            worst = max(far, key=lambda n: math.inf if far[n] != far[n] else far[n])
+            return {'what': what, 'wanted': wanted, 'value': far[worst], 'holds': far[worst] <= most, 'worst': worst, **({'evidence': str(stop)} if stop else {})}
+        low, high, stop = _reach(runner, x, x.get('scenario'), seen, given, until)
+        if x.get('minus') is not None:
+            least, most, other = _reach(runner, x, x['minus'], seen, given, until, _alone(runner, x))
+            stop = stop or other
+            low, high = low - most, high - least
+            if stop:
+                low, high = -math.inf if low != low else low, math.inf if high != high else high
+        holds = _verdict(x, low, high)
+        if holds is None:
+            raise stop
+        row = {'what': what, 'wanted': wanted, 'value': low if math.isfinite(low) or not math.isfinite(high) else high, 'holds': holds, **({'evidence': str(stop)} if stop else {})}
+        if holds == 'close':
+            row.update(holds=None, why='about the same', verdict='about the same', evidence=f"within {x['margin']:g} of the limit, so it counts for neither side")
+        return row
+    except MkyError as e:
+        return {'what': x.get('measure') or 'steady', 'wanted': 'a result', 'holds': False, 'error': str(e)}
+
+
+def _verdict(x, low, high):
+    """Whether a value from low to high is what x wants: True, False, 'close' for one within the margin, or None if it can be either."""
+    how, margin = next(k for k in ('above', 'below', 'between') if x.get(k) is not None), float(x.get('margin') or 0)
+    a, b = {'above': (x[how], math.inf), 'below': (-math.inf, x[how])}.get(how) or sorted(x[how])
+    if not low < high:                                  # one value
+        if margin and min(abs(low - a), abs(low - b)) <= margin:
+            return 'close'
+        return low > a if how == 'above' else low < b if how == 'below' else a <= low <= b
+    if low > a + margin if how == 'above' else high < b - margin if how == 'below' else a + margin <= low and high <= b - margin:
+        return True
+    if high < a - margin or low > b + margin or not margin and (how == 'above' and high <= a or how == 'below' and low >= b):
+        return False
+    return None
+
+
+def _reach(runner, x, scenario, seen, given, until, plain=False):
+    """
+    The least and the most that the measure of x can be in a scenario, and the stop if it grew without limit. A run that did
+    already settles some: a peak above a limit stays above it, whatever would have come next.
+    """
+    try:
+        v = measure(_case(runner, x, scenario, seen, given, until, plain), x['measure'])
+        return v, v, None
+    except Unbounded as stop:
+        e = stop
+    t = e.path['t']
     kind, n, a, b = measured(x['measure'])
     a, b = (e.path[y][0] if isinstance(y, str) else y for y in (a, b))
     v = [y for s, y in zip(t, e.path[n]) if math.isfinite(y) and (a is None or s >= a)]
     if not v:
-        return None
+        return -math.inf, math.inf, e
     away = math.copysign(math.inf, v[-1])
     low, high = {'first': (v[0], v[0]), 'max': (max(v), math.inf), 'min': (-math.inf, min(v)), 'swing': (max(v) - min(v), math.inf)}.get(kind, (-math.inf, math.inf))
-    if (kind == 'first' if b is None and a is not None else b is not None and b <= t[-1]) and len(r[n]) == len(t):       # over before the run stopped
+    if (kind == 'first' if b is None and a is not None else b is not None and b <= t[-1]) and all(map(math.isfinite, e.path[n])):       # over before the run stopped
         low = high = measure(e.path, x['measure'])
     elif n == e.source and kind in ('last', 'change', 'growth', 'swing') or n == e.source and kind == ('max' if away > 0 else 'min'):
         low = high = math.inf if kind == 'swing' else away * (-1 if kind == 'growth' and v[0] < 0 else 1)
-    how = next(k for k in ('above', 'below', 'between') if x.get(k) is not None)
-    a, b = {'above': (x[how], math.inf), 'below': (-math.inf, x[how])}.get(how) or sorted(x[how])
-    inside = low > a if how == 'above' else high < b if how == 'below' else a <= low and high <= b
-    outside = high <= a if how == 'above' else low >= b if how == 'below' else low > b or high < a
-    if not inside and not outside:
-        return None
-    return {'what': x['measure'], 'wanted': f'between {a:g} and {b:g}' if how == 'between' else f'{how} {x[how]:g}', 'value': low if math.isfinite(low) or not math.isfinite(high) else high,
-            'holds': inside, 'evidence': str(e)}
+    return low, high, e
 
 
 def _behaves(runner, x, seen, given, until):
     """Whether variables take the shapes claimed: holds is None if the run is too short to tell."""
     claims, smooth, rows = x['behavior'], not runner.m.stepped, []
-    row = {'what': f"behavior of {', '.join(claims)}", 'wanted': ', '.join(dict.fromkeys(claims.values()))}
+    row = dict(zip(('what', 'wanted'), _asked(runner, x)))
     for n, claim in claims.items():
         every = None
         while True:
@@ -7584,7 +7659,7 @@ def _behaves(runner, x, seen, given, until):
         rows.append({'holds': holds, 'value': name, 'worst': n, 'evidence': why, 'run_to': got['until'] if holds is None else None, 'stopped': bool(stop)})
     worst = min(rows, key=lambda y: {False: 0, None: 1, True: 2}[y['holds']])
     late = [y['run_to'] for y in rows if y['run_to']]
-    return {**row, **worst, 'run_to': max(late) if worst['holds'] is None else None, 'evidence': '; '.join(y['evidence'] for y in rows if y['holds'] is worst['holds']),
+    return {**row, **worst, **({'why': 'too short to tell'} if worst['holds'] is None else {}), 'run_to': max(late) if worst['holds'] is None else None, 'evidence': '; '.join(y['evidence'] for y in rows if y['holds'] is worst['holds']),
             'verdict': {True: 'supported', False: 'contradicted', None: 'too short to tell'}[worst['holds']], 'stopped': any(y['stopped'] for y in rows)}
 
 
@@ -7609,9 +7684,9 @@ def _longer(runner, x, given, until):
     """One expectation with these settings, run longer and longer, up to seven times, while it is too short to tell."""
     for _ in range(8):
         row = _judge(runner, x, {}, given, until)
-        if row['holds'] is not None:
+        if row['holds'] is not None or not row.get('run_to'):
             break
-        x = {**x, 'until': row['run_to']}
+        x = {**x, 'until': row['run_to'], **({'when': {**x['when'], 'until': row['run_to']}} if (x.get('when') or {}).get('until') is not None else {})}
     return row
 
 
@@ -7655,9 +7730,10 @@ def stress(spec, vary=None, cases=300, only=None, set=None, seed=1, until=None, 
     Try to break what the spec expects. vary is {name: (low, high)}, or the
     stress section of the spec if left out; each case draws every one of them at random, evenly
     between its ends, and tests each expectation, or those whose numbers are in only, counted from 1. set holds other
-    settings fixed. Returns one dict per expectation: how many cases held, broke, had no result or were too short to test a behavior, the
-    broken case closest to the model's own values, the settings that separate the two groups, the values at which three of them tip it
-    with the others at the model's own, and every case. No broken case is evidence, not proof. progress(done, total) is called after each test.
+    settings fixed. Returns one dict per expectation: how many cases held, broke or count for neither side, the lowest, middle and
+    highest value, the broken case closest to the model's own values, the settings that separate the two groups, the values at which
+    three of them tip it with the others at the model's own, and every case. No broken case is evidence, not proof. progress(done, total)
+    is called after each test.
     """
     runner, fixed = Runner(spec, files), dict(set or {})
     m = runner.m
@@ -7693,7 +7769,7 @@ def stress(spec, vary=None, cases=300, only=None, set=None, seed=1, until=None, 
                 names[k] = row['what'], row['wanted']
                 if row['value'] != row['value']:
                     row['error'] = 'no value at some times'
-            tests[k].append({'settings': c, 'error': row['error']} if 'error' in row else {'settings': c, 'value': row['value'], 'holds': row['holds']})
+            tests[k].append({'settings': c, 'error': row['error']} if 'error' in row else {'settings': c, 'value': row['value'], 'holds': row['holds'], **({'why': row['why']} if row['holds'] is None else {})})
             if progress:
                 progress(i * len(tests) + k + 1, cases * len(tests))
     out, done, more = [], cases * len(tests), min(3, len(ends)) * TRIES
@@ -7706,13 +7782,15 @@ def stress(spec, vary=None, cases=300, only=None, set=None, seed=1, until=None, 
             progress(done, due)
     for number, x, name, rows in zip(picked, expected, names, tests):
         held, broken = ([r for r in rows if r.get('holds') is y] for y in (True, False))
-        untested = sum('holds' in r and r['holds'] is None for r in rows)
+        neither = {k: sum(r.get('why') == why for r in rows) for k, why in (('untested', 'too short to tell'), ('close', 'about the same'), ('aside', 'condition not met'))}
+        values = [r['value'] for r in rows if 'value' in r and not isinstance(r['value'], str)]
         groups = {n: [[r['settings'][n] for r in g] for g in (broken, held)] for n in ends}
         apart = {n: _apart(*g) for n, g in groups.items()} if held and broken else {}
         what, wanted = name or (x.get('measure') or 'steady', 'a result')
         out.append({
             'number': number, 'says': str(x.get('says') or ''), 'scenario': x.get('scenario') or (m.menu[0] if m.menu else ''), 'what': what, 'wanted': wanted,
-            'held': len(held), 'broken': len(broken), 'untested': untested, 'unsolved': cases - len(held) - len(broken) - untested,
+            'held': len(held), 'broken': len(broken), **neither, 'unsolved': sum('error' in r for r in rows),
+            'spread': (min(values), statistics.median(values), max(values)) if values else None,
             'closest': min(broken, key=lambda r: sum(((r['settings'][n] - own[n]) / (b - a)) ** 2 for n, (a, b) in ends.items()), default=None),
             'separates': {n: {'apart': apart[n], **{k: (min(g), statistics.median(g), max(g)) for k, g in zip(('broken', 'held'), groups[n])}}
                           for n in sorted(apart, key=apart.get, reverse=True)},
@@ -10057,7 +10135,7 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
             print('opening net worth: ' + ', '.join(f'{n} {v:.6g}' for n, v in found['net_worth'].items()))
         for x in found['expect']:
             if 'evidence' in x:
-                print(f"{ {True: 'holds ', False: 'FAILS ', None: 'NOT TESTED'}[x['holds']]} {x['scenario'] + ': ' if x['scenario'] else ''}{x['what']} is {x['value'] if isinstance(x['value'], str) else f"{x['value']:.6g}"}, wanted {x['wanted']}"
+                print(f"{ {True: 'holds ', False: 'FAILS ', None: 'TOO CLOSE' if x.get('why') == 'about the same' else 'NOT TESTED'}[x['holds']]} {x['scenario'] + ': ' if x['scenario'] else ''}{x['what']} is {x['value'] if isinstance(x['value'], str) else f"{x['value']:.6g}"}, wanted {x['wanted']}"
                       + (f"  ({x['says']})" if x['says'] else '') + f"\n         {x['evidence']}")
                 continue
             print(f"{'holds ' if x['holds'] else 'FAILS '} {x['scenario'] + ': ' if x['scenario'] else ''}{x['what']} is {x['value']:.6g}"
@@ -10069,7 +10147,10 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
             raise MkyError(f"{sum(x['holds'] is False for x in found['expect'])} of {len(found['expect'])} expectations do not hold"
                            + f", and {len(found['untested'])} could not be tested" * bool(found['untested']))
         if found['untested']:
-            print(f"\nNOT TESTED: {len(found['untested'])} of {len(found['expect'])} expectations. Nothing failed, but the runs are too short to show whether these hold. Make them longer, as said above.")
+            why = [x['why'] for x in found['expect'] if x['holds'] is None]
+            print(f"\nNOT TESTED: {len(why)} of {len(found['expect'])} expectations. Nothing failed, but these were not shown to hold."
+                  + ' Make the runs that are too short longer, as said above.' * ('too short to tell' in why)
+                  + " A claim whose condition is not met at the model's own values needs stress, or settings of its own under set." * ('condition not met' in why))
     elif command == 'estimates':
         spec, files = load(source)
         found = estimates(spec, files)
@@ -10129,9 +10210,10 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
         spec, files = load(source)
         found = stress(spec, ranges(vary) or None, cases, [int(k) for k in only] if only else None, settings(set), seed, until, files, counted)
         claim = [f"{x['scenario'] + ': ' if x['scenario'] else ''}{x['what']} {x['wanted']}" + (f"  ({x['says']})" if x['says'] else '') for x in found]
-        print(f'{cases} random cases, seed {seed}\n\n{"":>3}{"held":>7}{"broken":>8}{"too short":>11}{"no result":>11}')
+        shown = [('held', 'held'), ('broken', 'broken'), *((k, name) for k, name in (('untested', 'too short'), ('close', 'too close'), ('aside', 'set aside'), ('unsolved', 'no result')) if any(x[k] for x in found))]
+        print(f'{cases} random cases, seed {seed}\n\n{"":>3}' + ''.join(f'{name:>{len(name) + 3}}' for _, name in shown) + f"{'lowest':>11}{'middle':>11}{'highest':>11}")
         for x, words in zip(found, claim):
-            print(f"{x['number']:>3}{x['held']:>7}{x['broken']:>8}{x['untested']:>11}{x['unsolved']:>11}  {words}")
+            print(f"{x['number']:>3}" + ''.join(f'{x[k]:>{len(name) + 3}}' for k, name in shown) + ''.join(f'{v:>11.4g}' if x['spread'] else f"{'':>11}" for v in x['spread'] or range(3)) + f'  {words}')
         for x, words in zip(found, claim):
             if x['broken']:
                 near = x['closest']
@@ -10147,7 +10229,7 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
         if out:
             names = list(found[0]['cases'][0]['settings'])
             save_csv(['expectation', 'says', *names, 'value', 'outcome'], [[x['number'], x['says'], *(c['settings'][n] for n in names), c.get('value', ''),
-                     c.get('error') or {True: 'held', False: 'broken', None: 'too short to tell'}[c['holds']]] for x in found for c in x['cases']], out)
+                     c.get('error') or {True: 'held', False: 'broken', None: c.get('why')}[c['holds']]] for x in found for c in x['cases']], out)
     elif command == 'baseline':
         spec, files = load(source)
         found = baseline(spec, steady, free, settings(target), settings(set), files)

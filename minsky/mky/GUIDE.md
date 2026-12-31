@@ -42,7 +42,7 @@ report = mky.verify(spec)                            # checks it, runs every sce
 for problem in report['errors'] + report['warnings']:
     print(problem)
 for x in report['expect']:
-    print({True: 'holds', False: 'FAILS', None: 'NOT TESTED'}[x['holds']], x['what'], x['value'], x['wanted'], x['says'], x.get('error', ''))
+    print({True: 'holds', False: 'FAILS', None: 'NOT TESTED'}[x['holds']], x['what'], x['value'], x['wanted'], x['says'], x.get('why') or x.get('error', ''))
 
 if report['ok']:
     Path('model.mky').write_text(mky.build(spec), encoding='utf-8')       # build returns the whole file as text
@@ -51,7 +51,7 @@ if report['ok']:
 
 **`verify` does not raise an error when the model is wrong.** It puts the reasons in `report['errors']`, so always
 look. Books that do not balance are among them. `ok` is true when there are no errors and no expectation fails; there can still be warnings, so read those too.
-**`ok` can be true for a claim about behavior that was never tested,** because the run was too short to tell. `report['untested']` lists those. It must be empty
+**`ok` can be true for a claim that was never tested,** such as one about behavior in a run too short to tell. `report['untested']` lists those. It must be empty
 before you say that the model shows what it claims.
 All other functions raise `mky.MkyError`, whose text gives every reason.
 
@@ -102,7 +102,7 @@ What `verify` returns:
 | `warnings` | What looks wrong, one text each |
 | `net_worth` | The opening net worth it worked out, as `{E_B: 5.0}` |
 | `expect` | One dict per expectation: `says`, `scenario`, `what` was measured, its `value`, what was `wanted`, and whether it `holds`. `verdict` says the same in words: `supported`, `contradicted`, `too short to tell` or `no result`. If the run failed, `error` says why, `value` is `nan` and `wanted` is `a result`. `worst` names the variable that moved most under `steady`. For `behavior`, `value` is the shape found, `holds` is `None` if the run is too short to tell, `run_to` is then the time to run to, `evidence` gives the numbers behind the verdict, `worst` names the variable it is about, and `stopped` is true if the run ended because something grew without limit |
-| `untested` | One text for each expectation that the run is too short to test, with how long to run. They are among the `warnings` too |
+| `untested` | One text for each expectation that was not tested and why: the run is too short, its condition is not met, or it is too close to call. They are among the `warnings` too |
 | `ok` | True if there are no errors and no expectation fails. Those in `untested` do not make it false |
 
 ### Changing an existing .mky
@@ -552,6 +552,8 @@ FAILS  credit crunch: min Y is 96.1, wanted between 93 and 95  (Output falls abo
 | `steady` | In place of `measure`: variables that must stay where they open |
 | `behavior` | In place of `measure`: variables and the shape each of them takes, described below |
 | `from` | With `behavior`: the time to judge from, a number or a parameter. For a `measure` it goes into the text: `max Y from 60` |
+| `margin` | With `measure`: how near to the limit counts as about the same. `below: 0, margin: 0.5` holds under -0.5, fails over 0.5, and in between it is too close to call |
+| `when` | A condition: the claim is judged only where it holds. It takes `measure`, `steady` or `behavior` with the keys that go with them, described below |
 | `within` | With `steady`: the largest move allowed, as a share of the opening value; 0.001 if left out |
 | `scenario`, `set`, `until` | The run to look at: a scenario, settings to change and a stop time. The first scenario and the model's own `tmax` if left out |
 | `says` | The claim in words. Write the one your description or `start_here` makes |
@@ -565,6 +567,28 @@ FAILS  credit crunch: min Y is 96.1, wanted between 93 and 95  (Output falls abo
 - `verify` also runs every scenario and warns about each account that opens at 0 or more and falls below it, such as
   deposits that run out.
 - `build` and `check` read `expect` for mistakes but do not run it. It is not stored in the `.mky`.
+
+### Claims with a condition
+
+Many claims are about a part of the cases only: a rescue works **where there is something to rescue**. Write that part under `when`:
+
+```yaml
+expect:
+  - scenario: rescue
+    measure: last b_Y
+    minus: long scare
+    below: 0
+    margin: 0.05
+    when: {scenario: long scare, behavior: {b_Y: runs away}}
+    says: Where the scare alone makes debt run away, the rescue leaves less of it
+```
+
+- `scenario`, `set` and `until` are those of the claim if `when` does not give its own.
+- **Where the condition is not met, the claim counts for neither side.** `stress` counts those cases as `aside`. If it is not met at the model's own
+  values, `verify` says `NOT TESTED`: `stress` is then what tests the claim, or give it settings under `set` at which the condition holds.
+- **To compare two policies, name one as `scenario` and the other in `minus`.** Both then run with the same settings in each case. A `margin` keeps
+  cases in which they do about as well as each other from counting as a win for either.
+- Choose the condition from the argument, before you see which cases break. One that is added to remove the broken cases proves nothing.
 
 ### How a variable behaves
 
@@ -631,17 +655,20 @@ It returns one dict per expectation:
 | Key | Holds |
 |---|---|
 | `number`, `says`, `scenario`, `what`, `wanted` | Which expectation it is, counted from 1 in the order of `expect`, and what it asks for |
-| `held`, `broken`, `untested`, `unsolved` | How many cases went each way. `untested` cases were too short to tell a behavior, and `unsolved` ones had no solution or no value that settles it. Both count for neither side |
+| `held`, `broken` | How many cases went each way |
+| `untested`, `close`, `aside`, `unsolved` | How many count for neither side: too short to tell a behavior, within the `margin`, `when` not met, and no solution or no value that settles it |
+| `spread` | The lowest, middle and highest value of the measure over all cases where the claim was judged, those within the margin too. `inf` or `-inf` is a run that grew without limit. `None` for a `behavior` |
 | `closest` | The broken case closest to the model's own values, or `None` |
 | `separates` | `{setting: {apart, broken, held}}`, the setting that best tells broken cases from the others first. `apart` is 1 if a single limit on it separates them completely and near 0 if it makes no difference. `broken` and `held` give the lowest, middle and highest value in each group. Empty unless there are both |
 | `tips` | `{setting: {held, broken}}`: two values close together, one where the expectation holds and one where it breaks, with everything else at the model's own values. It is worked out for the three settings that separate best. A setting that does not tip it alone is left out. Empty unless some cases held and some broke |
-| `cases` | Every case: its `settings`, then its `value` and whether it `holds`, or an `error` |
+| `cases` | Every case: its `settings`, then its `value` and whether it `holds`, with `why` if that is `None`, or an `error` |
 
 - **Choose which to test** with `only=[2, 5]`. An expectation of a `steady` baseline, or of an exact number, breaks as soon as the settings
   move, because it is about this calibration. Those that give a direction or a limit are the ones worth testing.
 - **What an expectation sets itself stays as it is,** and so does what its scenario changes.
 - **A run that grows without limit counts where it settles the matter.** A peak that already passed `above: 3` holds, and `last b_Y, below: 2`
-  is broken once `b_Y` has run away. Where it does not, as for another variable's last value, the case has no result.
+  is broken once `b_Y` has run away. With `minus` it is the same: `last b_Y, minus: no rescue, below: 0` holds if only the run without the rescue does so.
+  Where it does not settle the matter, as for another variable's last value or if both runs do so, the case has no result.
 - `set={'rule': 1}` keeps another setting fixed. To compare versions of a model behind a `Switch`, run `stress` once for each.
 - `until` applies to expectations that give none of their own.
 - **To find where one behavior turns into another,** claim one of the two shapes and vary the settings that could decide it. `tips` then gives
@@ -2045,7 +2072,8 @@ compile again: some mistakes, such as an algebraic loop, can only be looked for 
 | `expect, ...` | An expectation names something that does not exist, or lacks one of `above`, `below` and `between`. See section 3. |
 | `write one of measure, ... steady, ... and behavior` | One entry tests one kind of thing. Split it. |
 | `is not a shape` | `behavior` takes the names listed in section 3, spelled exactly so. |
-| `was NOT TESTED` | The run is too short to show that behavior. Put the `until` it names in the entry. Until then nothing supports the claim. |
+| `was NOT TESTED` | The run is too short to show that behavior: put the `until` it names in the entry. Or its `when` is not met at the model's own values: test it with `stress`, or under `set`. Until then nothing supports the claim. |
+| `is TOO CLOSE to call` | The value is within the `margin` of the limit. Say so in your answer, or claim something the model shows more clearly. |
 | `the solution cannot be followed past about t = N` | The run stopped. The message names the variable that ran away first, the loop that drives it, and settings close to yours for which the run gets to its end. See section 16. |
 | `no baseline found` | What is under `steady` and `targets` cannot all be true with only those settings free, or your own values are too far away to start from. The message says what is furthest off. See section 15. |
 | `many baselines fit` | Two of the free settings can offset each other. Take one out of `free`, or give a target that tells them apart. |

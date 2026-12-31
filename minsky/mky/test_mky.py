@@ -1303,7 +1303,9 @@ class Checking(unittest.TestCase):
         cases = {'write one of above, below and between': {'measure': 'last Y'}, 'cannot measure': {'measure': 'final Y', 'above': 1}, 'Yy is not in the model .did you mean': {'measure': 'last Yy', 'above': 1},
                  'write two numbers': {'measure': 'last Y', 'between': 3}, 'above is .*write a number': {'measure': 'last Y', 'above': 'high'}, 'not one of the scenarios': {'scenario': 'boom', 'measure': 'last Y', 'above': 1},
                  'write one of measure': {'above': 1}, 'is not a shape.*did you mean growing swings': {'behavior': {'Y': 'growing swing'}}, 'gives each variable a shape': {'behavior': ['Y']},
-                 'takes no number to compare': {'behavior': {'Y': 'settles'}, 'above': 1}, 'the time to judge from': {'behavior': {'Y': 'settles'}, 'from': 'soon'}, 'write one of .*steady': {'behavior': {'Y': 'settles'}, 'steady': 'Y'}, 'steady takes only within': {'steady': ['Y'], 'above': 1}, 'sets hike, which is not a parameter': {'set': {'hike': 1}, 'measure': 'last Y', 'above': 1}}
+                 'takes no number to compare': {'behavior': {'Y': 'settles'}, 'above': 1}, 'the time to judge from': {'behavior': {'Y': 'settles'}, 'from': 'soon'}, 'write one of .*steady': {'behavior': {'Y': 'settles'}, 'steady': 'Y'}, 'steady takes only within': {'steady': ['Y'], 'above': 1}, 'sets hike, which is not a parameter': {'set': {'hike': 1}, 'measure': 'last Y', 'above': 1},
+                 'margin is -1; write a number above 0': {'measure': 'last Y', 'above': 1, 'margin': -1}, 'margin goes with': {'steady': ['Y'], 'margin': 1}, 'when.*write one of measure': {'measure': 'last Y', 'above': 1, 'when': {'above': 1}},
+                 'when: .*Yy is not in the model': {'measure': 'last Y', 'above': 1, 'when': {'measure': 'last Yy', 'above': 1}}, 'when.*says': {'measure': 'last Y', 'above': 1, 'when': {'measure': 'last Y', 'above': 1, 'says': 'x'}}}
         for message, x in cases.items():
             with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
                 mky.check({**BANK, 'expect': [x]})
@@ -1354,6 +1356,56 @@ class Checking(unittest.TestCase):
                 row, case = found['expect'][0], mky.stress({**spec, 'expect': [what]}, {'u': (0, 1)} if 'u' in spec['parameters'] else {'x': (1, 1.1)}, cases=1)[0]
                 self.assertFalse(found['ok'])                               # the run still stops, which is an error of its own
                 self.assertEqual(('error' in row, row['holds']), (want is None, bool(want)), row)
+                self.assertEqual((case['held'], case['broken'], case['unsolved']), {True: (1, 0, 0), False: (0, 1, 0), None: (0, 0, 1)}[want])
+
+    def test_a_claim_with_a_condition(self):
+        # x' = a x from x = 1: with a below 0 there is nothing to stop, and b takes a down to a - b
+        spec = {**small('(a - b * cure) * x', a=0.4, b=1, cure=0), 'scenarios': {'alone': {}, 'cured': {'cure': 1}}}
+        spec['simulation'] = {**spec['simulation'], 'tmax': 5}
+        claim = {'scenario': 'cured', 'measure': 'last x', 'below': 1, 'when': {'scenario': 'alone', 'measure': 'last x', 'above': 1}, 'says': 'The cure works where x grows'}
+        one = {**spec, 'expect': [claim]}
+        self.assertIs(mky.verify(one)['expect'][0]['holds'], True)
+        found = mky.stress(one, {'a': (-1, 2), 'b': (0.5, 1.5)}, cases=60)[0]
+        for c in found['cases']:
+            a, b = c['settings'].values()
+            self.assertEqual((c['holds'], c.get('why')), (None, 'condition not met') if a < 0 else (a < b, None))
+        self.assertEqual(found['aside'], sum(c['settings']['a'] < 0 for c in found['cases']))
+        self.assertEqual(found['held'] + found['broken'] + found['aside'], 60)
+        self.assertGreater(min(found['held'], found['broken'], found['aside']), 0)
+        self.assertAlmostEqual(found['tips']['a']['held'], 1, 2)                  # not 0, where the condition stops holding
+        off = mky.verify(changed(one, lambda s: s['parameters']['a'].update(default=-0.4)))
+        self.assertEqual((off['ok'], off['expect'][0]['holds'], off['expect'][0]['verdict'], len(off['untested'])), (True, None, 'condition not met', 1))
+        self.assertRegex(off['untested'][0], 'NOT TESTED.*condition does not hold here: last x is 0.135335, wanted above 1')
+        same = {**spec, 'expect': [{'scenario': 'cured', 'set': {'a': 3}, 'measure': 'last x', 'above': 5, 'when': {'measure': 'max x', 'above': 2}}]}
+        self.assertIs(mky.verify(same)['expect'][0]['holds'], True)           # left out, the scenario and set are those of the claim
+        short = {**spec, 'expect': [{**claim, 'set': {'a': -0.4}, 'when': {'scenario': 'alone', 'behavior': {'x': 'settles'}}, 'until': 1}]}
+        self.assertRegex(mky.verify(short)['untested'][0], 'NOT TESTED.*its condition is too short to tell')
+
+    def test_a_margin_counts_for_neither_side(self):
+        spec = {**small('0 * x', {'y': 'a'}, a=0.4), 'expect': [{'measure': 'last y', 'below': 0, 'margin': 0.5}, {'measure': 'last y', 'between': [-0.6, 0.6], 'margin': 0.1}]}
+        found = mky.verify(spec)
+        self.assertEqual([(x['holds'], x['wanted']) for x in found['expect']], [(None, 'below 0 by more than 0.5'), (True, 'between -0.6 and 0.6 by more than 0.1')])
+        self.assertRegex(found['untested'][0], 'TOO CLOSE to call.*within 0.5 of the limit')
+        below, inside = mky.stress(spec, {'a': (-1, 1)}, cases=60)
+        side = lambda v, out: None if out else v
+        for c, d in zip(below['cases'], inside['cases']):
+            a = c['settings']['a']
+            self.assertIs(c['holds'], side(a < 0, abs(a) <= 0.5))
+            self.assertIs(d['holds'], side(abs(a) < 0.6, 0.5 <= abs(a) <= 0.7))
+        self.assertEqual(below['held'] + below['broken'] + below['close'], 60)
+        values = sorted(c['settings']['a'] for c in below['cases'])
+        self.assertEqual(below['spread'], (values[0], (values[29] + values[30]) / 2, values[-1]))
+        self.assertTrue(-0.52 < below['tips']['a']['held'] <= -0.5 and 0.5 <= below['tips']['a']['broken'] < 0.52, below['tips'])
+
+    def test_a_difference_from_a_run_that_blows_up(self):
+        # x grows without limit at t = 1 unless tamed; y falls with it, and z never moves
+        spec = {**small('(1 - tame) * x ^ 2', {'y': '5 - x', 'z': '2'}, tame=0), 'scenarios': {'wild': {}, 'tamed': {'tame': 1}}, 'simulation': {'t0': 0, 'tmax': 3}}
+        for claim, want in (({'scenario': 'tamed', 'measure': 'max x', 'minus': 'wild', 'below': 0}, True), ({'scenario': 'tamed', 'measure': 'last x', 'minus': 'wild', 'below': -5}, True),
+                            ({'scenario': 'tamed', 'measure': 'last x', 'minus': 'wild', 'above': 0}, False), ({'scenario': 'wild', 'measure': 'max x', 'minus': 'tamed', 'above': 9, 'margin': 2}, True),
+                            ({'scenario': 'tamed', 'measure': 'min y', 'minus': 'wild', 'above': 3}, True), ({'scenario': 'tamed', 'measure': 'last z', 'minus': 'wild', 'below': 1}, None),
+                            ({'scenario': 'wild', 'set': {'x': 1.1}, 'measure': 'max x', 'minus': 'wild', 'above': 0}, None), ({'scenario': 'tamed', 'measure': 'at 0.5 x', 'minus': 'wild', 'between': [-1.1, -0.9]}, True)):
+            with self.subTest(claim):
+                case = mky.stress({**spec, 'expect': [claim]}, {'y_0' if 'y_0' in spec['parameters'] else 'x': (0.99, 1.01)} if 'x' not in claim.get('set', {}) else {'tame': (0, 0.01)}, cases=1)[0]
                 self.assertEqual((case['held'], case['broken'], case['unsolved']), {True: (1, 0, 0), False: (0, 1, 0), None: (0, 0, 1)}[want])
 
     def test_lines_that_hide_each_other(self):
@@ -1453,6 +1505,18 @@ class Checking(unittest.TestCase):
             self.assertIn(typed.stdout.replace('c.csv', 'c2.csv'), menu.stdout)
             self.assertEqual((Path(d) / 'c2.csv').read_text().splitlines(), rows)
             self.assertIn('write name=lowest:highest', run('stress', 'm.yml', '--vary', 'a=1,2').stderr)
+
+    def test_conditions_and_margins_from_a_terminal(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'm.yml').write_text(yaml.safe_dump({**small('0 * x', {'y': 'a'}, a=-0.5), 'expect': [
+                {'measure': 'last y', 'below': 0, 'margin': 0.6}, {'measure': 'last y', 'above': 0, 'when': {'measure': 'last y', 'above': 0.2}}]}), encoding='utf-8')
+            run = lambda *a: subprocess.run([sys.executable, str(HERE / 'mky.py'), *a], cwd=d, capture_output=True, text=True)
+            typed = run('verify', 'm.yml')
+            self.assertEqual(typed.returncode, 0, typed.stderr)
+            self.assertRegex(typed.stdout, r'(?s)TOO CLOSE last y is -0.5, wanted below 0 by more than 0.6.*NOT TESTED last y is not judged.*2 of 2 expectations.*needs stress')
+            typed = run('stress', 'm.yml', '--vary', 'a=-1:1', '--cases', '30', '-o', 'c.csv')
+            self.assertRegex(typed.stdout, r'(?s)held +broken +too close +set aside +lowest +middle +highest\n')
+            self.assertEqual({r.rsplit(',', 1)[1] for r in (Path(d) / 'c.csv').read_text().splitlines()[1:]}, {'held', 'broken', 'about the same', 'condition not met'})
 
     def test_verify_from_a_terminal(self):
         with tempfile.TemporaryDirectory() as d:
