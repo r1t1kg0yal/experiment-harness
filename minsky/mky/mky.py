@@ -3507,7 +3507,7 @@ def write_xml(root):
             out.append(f'{pad}</{e.tag}>')
         else:
             text = e.text or ''
-            out.append(f"{pad}<{e.tag}{attrs}>{esc(text) if text.strip() or e.tag == 'string' else ''}</{e.tag}>")
+            out.append(f"{pad}<{e.tag}{attrs}>{esc(text) if text.strip() or e.tag in ('string', 'name') else ''}</{e.tag}>")
     walk(root, 0)
     return '\n'.join(out) + '\n'
 
@@ -3877,7 +3877,8 @@ class Drawer:
         takes, gives = [size(n) for n in b['takes']], size(b['gives'])[0]
         rows, reach = edge_rows([h for _, h in takes])
         left = max([10, *(2 * w + 5 for w, _ in takes)])
-        w = max(left + 2 * gives + 5 + FACE[0], Text(latex(b['title'], 'regular')).width + 12)
+        right = 2 * gives + 5
+        w = max(left + right + FACE[0], 2 * max(left, right) + Text(latex(b['title'], 'regular')).width + 6)       # the title is in the middle of the box, and fits in the plot
         return math.ceil(w), math.ceil(max(FACE[1], 2 * reach + 8)), left, [(half, y) for (half, _), y in zip(takes, rows)], gives
 
     def box(self, b, x, y, way):
@@ -3890,7 +3891,11 @@ class Drawer:
         uses = lambda n: names_in(m.eqs[n] if n in m.eqs else m.derivs[n])
         self.links = {n: u for i, n in enumerate(names) if (u := next((u for u in names[i + 1:] if n in uses(u)), None))}
         blocks = [self.block(self.defined(n)) for n in names if n not in self.links]
-        face = b['face'] is not False and self.plot({'title': '', 'about': '', 'hover': '', 'markers': [], 'left': [(b['gives'], '', ())], 'right': [],
+        w, h, left, takes, half = self.shape(b)
+        # Minsky writes the title of a box across the top of its plot, so the plot has a blank title of its own to keep that much room
+        title, line = Text(latex(b['title'], 'regular')).height, Text(plain(' '), .05 * h).height
+        room = '\n'.join(' ' * math.ceil((1.5 * title - 9) / line)) if b['title'] else ''
+        face = b['face'] is not False and self.plot({'title': room, 'about': '', 'hover': '', 'markers': [], 'left': [(b['gives'], '', ())], 'right': [],
                                                      'x': None if b['face'] == 'time' else b['face'], 'options': {'legend': False}, 'size': (300, 200)})
         stack(blocks, 40).draw(0, 0)
         gives = next(i for i in self.items[::-1] if i.findtext('type').startswith('Variable:') and i.findtext('name') == self.label(b['gives']))
@@ -3898,7 +3903,6 @@ class Drawer:
             gives = self.variable(b['gives'], 0, 0)[0]
         if face:
             face.draw(0, sum(k.height + 40 for k in blocks))
-        w, h, left, takes, half = self.shape(b)
         edges = [self.variable(n, 0, 0)[0] for n in b['takes']]
         inner = [i for i in self.items if i is not gives and i not in edges]
         l, t, r, u = around_all(inner)
@@ -9142,9 +9146,11 @@ class Picture:
         cv, grid, percent = self.cv, self.word(i, 'grid') == 'true', self.word(i, 'ypercent') == 'true'
         n = (len(self.port_ids(i)) - 6) // 4
         if names['name']:
-            text = Text(latex(names['name']), .05 * h)
-            cv.text(text, (w - text.width) / 2, 0)
-            used = min(text.height, h / 2)
+            rows, used = [Text(latex(x) or plain(' '), .05 * h) for x in names['name'].split('\n')], 0
+            for text in rows:
+                cv.text(text, (w - max(t.width for t in rows)) / 2, used)
+                used += text.height
+            used = min(used, h / 2)
             cv.translate(0, used)
             h -= used
         limits = self.limits(i, pens)

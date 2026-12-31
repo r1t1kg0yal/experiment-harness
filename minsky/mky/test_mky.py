@@ -479,6 +479,19 @@ class Layouts(unittest.TestCase):
             for b in mky.Model(spec).boxes:
                 self.assertTrue(mky.render(text, 'svg', group=b['title']))
 
+    def test_the_title_of_a_box_has_room_above_its_plot(self):
+        """Minsky writes the title over the top of the plot, which starts below a title of its own: blank lines, a twentieth of the height each."""
+        for name, plain_, spec in self.boxed():
+            root = mky.parse_xml(mky.build(spec))
+            items = {i.findtext('id'): i for i in root.iterfind('items/Item')}
+            for g in root.iterfind('groups/Group'):
+                title, (w, h) = mky.Text(mky.latex(g.findtext('name'), 'regular')), (float(g.findtext(k)) for k in ('width', 'height'))
+                blank = items[g.findtext('displayPlot')].findtext('name').split('\n')
+                self.assertEqual({*blank}, {' '})
+                self.assertGreater(sum(mky.Text(mky.plain(x), .05 * h).height for x in blank), title.height - 3)       # its last 3 are for the tails of letters
+                sides = [max(2 * mky.Text(mky.latex(items[e.text].findtext('name').lstrip(':'))).width / 2 + 5 for e in g.iterfind(f'{side}/int')) for side in ('inVariables', 'outVariables')]
+                self.assertLess(title.width / 2, w / 2 - max(sides))
+
     def test_every_wire_of_a_box_can_be_seen(self):
         """Minsky draws a wire only if one of its ends is outside every closed box."""
         two = changed(kept('doom_loop'), lambda s: s['canvas'].update(boxes=['r_B', 'Int', {'title': 'Banks', 'equations': ['Cap', 'r_L']}, 'Y_d', {'title': 'Cuts', 'equations': ['Cuts', 'G']}, 'Def']))
