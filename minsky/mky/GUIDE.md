@@ -546,12 +546,12 @@ FAILS  credit crunch: min Y is 96.1, wanted between 93 and 95  (Output falls abo
 
 | Key | Meaning |
 |---|---|
-| `measure` | One number from the run, such as `min Y` or `at 30 Loans`; the list is in section 16 |
+| `measure` | One number from the run, such as `min Y` or `at 30 Loans`, or from part of it: `swing Y from 60`. The list is in section 16 |
 | `above`, `below`, `between` | What it must be. Use one |
 | `minus` | A scenario whose value of the same measure is taken off: `max Y, minus: boom` is how much higher or lower the peak is than in the boom. `set` applies to both runs, unless both are the same scenario: then the difference is what the settings do |
 | `steady` | In place of `measure`: variables that must stay where they open |
 | `behavior` | In place of `measure`: variables and the shape each of them takes, described below |
-| `from` | With `behavior`: the time to judge from, a number or a parameter |
+| `from` | With `behavior`: the time to judge from, a number or a parameter. For a `measure` it goes into the text: `max Y from 60` |
 | `within` | With `steady`: the largest move allowed, as a share of the opening value; 0.001 if left out |
 | `scenario`, `set`, `until` | The run to look at: a scenario, settings to change and a stop time. The first scenario and the model's own `tmax` if left out |
 | `says` | The claim in words. Write the one your description or `start_here` makes |
@@ -560,6 +560,8 @@ FAILS  credit crunch: min Y is 96.1, wanted between 93 and 95  (Output falls abo
   model can be recalibrated, and an expectation that fails means the story has changed.
 - With `minus`, `min Y` compares the two lowest points, whenever they come. If the baseline grows, measure a ratio
   such as `Y / Y_trend`, or a fixed date such as `at 25 Y`.
+- **A policy often causes a slump before it calms anything.** Claim the two apart: `min gap` for the slump, and `swing gap from 60, minus: baseline`
+  for how calm things are later.
 - `verify` also runs every scenario and warns about each account that opens at 0 or more and falls below it, such as
   deposits that run out.
 - `build` and `check` read `expect` for mistakes but do not run it. It is not stored in the `.mky`.
@@ -2177,6 +2179,10 @@ rows = mky.sweep(spec, [{'g_slump': 0.02, 'r_L': 0.03}, {'g_slump': 0.06, 'r_L':
 | `when_min Y`, `when_max Y` | Time of the lowest or highest value |
 | `change Y`, `growth Y` | End minus start; end over start, minus 1 |
 | `at 30 Y` | Value at t = 30 |
+| `swing Y from 60`, `max Y from 10 to 20`, `mean Y to 40` | Any of the above except `at`, for that part of the run only |
+
+A time is a number or the name of a parameter, such as `min Y from t_slump`. With dated scenarios it can also be `scenario_from` or
+`scenario_until`, when the chosen one starts or ends. Look at a cycle over two rounds or more: one that is cut off halfway looks smaller.
 
 Without measures you get the last value of each plotted variable. For anything
 else, call `run` in a loop and calculate it from the lists. A case with no

@@ -1613,6 +1613,8 @@ class Model:
                         raise MkyError(f'{where}: sets {n}, which is not a parameter or stock{near(n, [*self.params, *self.states])}')
                 if sum(x.get(kind) is not None for kind in ('measure', 'steady', 'behavior')) != 1:
                     raise MkyError(f'{where}: write one of measure, such as min Y, steady, such as [Y, debt_ratio], and behavior, such as {{Y: growing swings}}')
+                if x.get('from') is not None and x.get('measure') is not None:
+                    raise MkyError(f"{where}: from goes into the measure itself: '{x['measure']} from {x['from']}'")
                 if x.get('from') is not None and (x.get('behavior') is None or not _is_number(x['from']) and x['from'] not in self.params):
                     raise MkyError(f"{where}: from is {x['from']!r}; with behavior, it is the time to judge from, as a number or the name of a parameter")
                 if x.get('behavior') is not None:
@@ -1631,10 +1633,11 @@ class Model:
                     if not _is_number(x.get('within', 0.001)):
                         raise MkyError(f"{where}: within is {x['within']!r}; write a number, such as 0.001")
                 else:
-                    words = str(x['measure']).split()
-                    if len(words) != (3 if words[:1] == ['at'] else 2) or words[0] not in ('at', *MEASURES) or (words[0] == 'at' and not _is_number(words[1])):
-                        raise MkyError(f"{where}: cannot measure {x['measure']!r}; write one of {', '.join(MEASURES)} and a variable, or 'at 10 Y'")
-                    names, ends = words[-1:], [k2 for k2 in ('above', 'below', 'between') if x.get(k2) is not None]
+                    try:
+                        names = [measured(x['measure'], known, self.dates())[1]]
+                    except MkyError as e:
+                        raise MkyError(f'{where}: {e}') from None
+                    ends = [k2 for k2 in ('above', 'below', 'between') if x.get(k2) is not None]
                     if len(ends) != 1:
                         raise MkyError(f'{where}: write one of above, below and between')
                     v = x[ends[0]]
@@ -1645,6 +1648,10 @@ class Model:
                     if n not in known:
                         raise MkyError(f'{where}: {n} is not in the model{near(n, known)}')
                 self.expected.append(x)
+
+    def dates(self):
+        """Names that a measure can give as a time: parameters, and when the chosen scenario starts and ends."""
+        return [*self.params, *(n for n in (STARTS, ENDS) if n in self.eqs)]
 
     def _stress(self, spec):
         """The settings stress moves when it is given none, each with its lowest and highest value."""
@@ -7384,15 +7391,16 @@ def _despite(x, e):
         if worst is None or far[worst] <= most:
             return None
         return {'what': f"steady {', '.join(names)}", 'wanted': f'within {most:g}', 'value': far[worst], 'holds': False, 'worst': worst, 'evidence': str(e)}
-    words, n = x['measure'].split(), x['measure'].split()[-1]
-    v, kind = r[n], words[0]
+    kind, n, a, b = measured(x['measure'])
+    a, b = (e.path[y][0] if isinstance(y, str) else y for y in (a, b))
+    v = [y for s, y in zip(t, e.path[n]) if math.isfinite(y) and (a is None or s >= a)]
     if not v:
         return None
     away = math.copysign(math.inf, v[-1])
     low, high = {'first': (v[0], v[0]), 'max': (max(v), math.inf), 'min': (-math.inf, min(v)), 'swing': (max(v) - min(v), math.inf)}.get(kind, (-math.inf, math.inf))
-    if kind == 'at' and float(words[1]) <= t[-1] and len(v) == len(t):
+    if (kind == 'first' if b is None and a is not None else b is not None and b <= t[-1]) and len(r[n]) == len(t):       # over before the run stopped
         low = high = measure(e.path, x['measure'])
-    if n == e.source and kind in ('last', 'change', 'growth', 'swing') or n == e.source and kind == ('max' if away > 0 else 'min'):
+    elif n == e.source and kind in ('last', 'change', 'growth', 'swing') or n == e.source and kind == ('max' if away > 0 else 'min'):
         low = high = math.inf if kind == 'swing' else away * (-1 if kind == 'growth' and v[0] < 0 else 1)
     how = next(k for k in ('above', 'below', 'between') if x.get(k) is not None)
     a, b = {'above': (x[how], math.inf), 'below': (-math.inf, x[how])}.get(how) or sorted(x[how])
@@ -7658,23 +7666,55 @@ MEASURES = {
     'swing': lambda t, x: max(x) - min(x), 'when_min': lambda t, x: t[x.index(min(x))], 'when_max': lambda t, x: t[x.index(max(x))]}
 
 
+def measured(what, known=None, params=(), start=-math.inf, end=math.inf):
+    """
+    A measure taken apart: 'swing Y from 60 to 80' is swing, Y, 60 and 80, and 'at 10 Y' is at, Y, 10 and 10. A time is a number or
+    the name of a parameter. What is known in advance is checked: the variables, the parameters, and when the run starts and ends.
+    """
+    found = re.fullmatch(r'(?:at\s+(\S+)|(\w+))\s+(\w+)(?:\s+from\s+(\S+))?(?:\s+to\s+(\S+))?', str(what).strip())
+    if not found or not found[1] and found[2] not in MEASURES or found[1] and (found[4] or found[5]):
+        raise MkyError(f"cannot measure {what!r}; write one of {', '.join(MEASURES)} and a variable, or 'at 10 Y'. For part of a run, add its times: 'swing Y from 60 to 80'")
+    at, kind, of, a, b = found.groups()
+    if known is not None and of not in known:
+        raise MkyError(f'measure {what!r}: {of} is not in the model{near(of, known)}')
+    times = [at, at] if at else [a, b]
+    for i, x in enumerate(times):
+        if x is not None and _is_number(x):
+            times[i] = x = float(x)
+            if not start <= x <= end:
+                raise MkyError(f'measure {what!r}: the run covers t = {start:g} to {end:g}')
+        elif x is not None and x not in params:
+            raise MkyError(f'measure {what!r}: {x} is not a time; write a number or the name of a parameter{near(x, params)}')
+    if not at and all(isinstance(x, float) for x in times) and times[0] >= times[1]:
+        raise MkyError(f'measure {what!r} ends before it starts')
+    return 'at' if at else kind, of, *times
+
+
+def value_at(t, x, when):
+    """The value at a time, on the straight line between the two reported times round it."""
+    i = next(i for i, v in enumerate(t) if v >= when)
+    return x[i] if t[i] == when else x[i - 1] + (x[i] - x[i - 1]) * (when - t[i - 1]) / (t[i] - t[i - 1])
+
+
 def measure(result, what):
-    """One number from a run: 'min emp', 'last Y', 'when_max debt', or 'at 10 Y' for the value at t = 10."""
-    words = str(what).split()
-    if len(words) == 3 and words[0] == 'at' and _is_number(words[1]) and words[2] in result:
-        t, x, at = result['t'], result[words[2]], float(words[1])
-        if not t[0] <= at <= t[-1]:
-            raise MkyError(f'measure {what!r}: the run covers t = {t[0]:g} to {t[-1]:g}')
-        i = max(1, next(i for i, v in enumerate(t) if v >= at))
-        return x[i - 1] + (x[i] - x[i - 1]) * (at - t[i - 1]) / (t[i] - t[i - 1])
-    if len(words) != 2 or words[0] not in MEASURES or words[1] not in result:
-        raise MkyError(f"cannot measure {what!r}; write one of {', '.join(MEASURES)} and a variable, or 'at 10 Y'")
-    if any(v != v for v in result[words[1]]) and words[0] not in ('first', 'last'):
+    """One number from a run: 'min emp', 'last Y', 'when_max debt', 'at 10 Y' for the value at t = 10, or 'swing Y from 60' for what comes after t = 60."""
+    t = result['t']
+    kind, of, *times = measured(what, result, result)
+    a, b = (end if x is None else x if isinstance(x, float) else result[x][0] for x, end in zip(times, (t[0], t[-1])))
+    if not t[0] <= a <= b <= t[-1] or a == b and kind != 'at' and times != [None, None]:
+        raise MkyError(f'measure {what!r}: it looks at t = {a:g} to {b:g}, and the run covers t = {t[0]:g} to {t[-1]:g}')
+    x = result[of]
+    if kind == 'at':
+        return value_at(t, x, a)
+    if times != [None, None]:
+        inside = [i for i, v in enumerate(t) if a < v < b]
+        t, x = [a, *(t[i] for i in inside), b], [value_at(t, x, a), *(x[i] for i in inside), value_at(t, x, b)]
+    if any(v != v for v in x) and kind not in ('first', 'last'):
         return math.nan
     try:
-        return MEASURES[words[0]](result['t'], result[words[1]])
+        return MEASURES[kind](t, x)
     except ZeroDivisionError:
-        raise MkyError(f'measure {what!r}: {words[1]} starts at 0') from None
+        raise MkyError(f'measure {what!r}: {of} starts at 0') from None
 
 
 # ── How a variable behaves ──────────────────────────────────────────────────
@@ -7923,12 +7963,7 @@ def sweep(spec, vary, measures=None, until=None, every=None, files=None, progres
         measures = [f'last {n}' for n in plotted or m.states]
     measures = [measures] if isinstance(measures, str) else list(measures)
     for w in measures:                                  # a misspelled measure stops the sweep before it starts
-        words = str(w).split()
-        if len(words) not in (2, 3) or words[-1] not in ('t', *m.info) or words[0] not in ('at', *MEASURES):
-            measure({'t': []}, w)
-        end = m.sim['tmax'] if until is None else until
-        if words[0] == 'at' and not (_is_number(words[1]) and m.sim['t0'] <= float(words[1]) <= end):
-            raise MkyError(f"measure {w!r}: the time must be a number from {m.sim['t0']:g} to {end:g}")
+        measured(w, ['t', *m.info], m.dates(), m.sim['t0'], m.sim['tmax'] if until is None else until)
     out = []
     for i, c in enumerate(cases, 1):
         try:
@@ -8007,7 +8042,7 @@ class Weigher:
             x = next((x for x in m.expected if x.get('measure')), None)
             if x is None:
                 raise MkyError("say which result the loops are weighed by, such as 'swing Y'")
-            result = 'swing ' + str(x['measure']).split()[-1]
+            result = 'swing ' + measured(x['measure'])[1]
         self.result = result
 
     def size(self, run):
@@ -8183,7 +8218,8 @@ class Weigher:
 
     def role(self, out, x):
         """What a loop does, in a sentence for the canvas."""
-        what, n, more = out['result'].split()[0], called(self.m, out['result'].split()[-1]), x['nudge']
+        what, of = measured(out['result'])[:2]
+        n, more = called(self.m, of), x['nudge']
         moves, up, down, as_ = ('moves', 'further', 'less', 'far') if what == 'swing' else ('ends', 'higher', 'lower', 'high')
         said = '' if more != more else '10% stronger, and ' + ('nothing holds the model back' if more > 20 else f'{n} {moves} about as {as_}' if abs(more) < 0.02 else f'{n} {moves} {abs(more):.0%} {up if more > 0 else down}') + '. '
         every = out['loops']

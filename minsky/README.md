@@ -14,7 +14,7 @@ minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      all the agent reads: how to choose a model's parts, model.yml, every function and command, what each returns
-│   └── test_mky.py   178 tests, run in real Minsky
+│   └── test_mky.py   179 tests, run in real Minsky
 ├── models/           the 13 models we keep, each a .yml with its .mky beside it
 │   └── data/         the CSV files that three US models and one euro model read
 ├── qa/               what a change does to the models
@@ -51,7 +51,7 @@ An agent with `mky.py`, `GUIDE.md` and Python can do all of this without Minsky:
 |---|---|---|
 | Models | SFC with Godley tables, filled in from a list of payments written once each, system dynamics; continuous or discrete time; conditions, switches between versions of a model, and named scenarios with a start and an end | Agent-based models, arrays |
 | Data | CSV series inside the model, history then forecast, scenarios, one set of equations for several countries | Fetching data |
-| Checking | Every mistake in one message; books, opening balances, units, unused parameters, accounts that run out; results the model must show, listed under `expect`, tested at one set of values or at hundreds drawn at random; how a variable behaves, such as settling, swinging or running away, and the setting that divides two behaviors; a baseline at rest worked out from what must hold still | Whether the economics is right |
+| Checking | Every mistake in one message; books, opening balances, units, unused parameters, accounts that run out; results the model must show, listed under `expect` for all or part of a run, tested at one set of values or at hundreds drawn at random; how a variable behaves, such as settling, swinging or running away, and the setting that divides two behaviors; a baseline at rest worked out from what must hold still | Whether the economics is right |
 | Estimation | Ordinary least squares, once or again every period with `forget` or `window` | Instruments, systems, Bayesian methods |
 | Drawing | Positions, sections, plots, joined equations, feedback loops and how strong each is, equations of a loop in one box with a plot on it, functions written once and used many times, a Start here panel, main settings, each equation written out beside its wiring, a canvas shaped like a screen or to any ratio; bookmarks for each section and for views you name; tabs, with every plot, the settings and the scenarios on one Dashboard | Changing the layout of an existing file |
 | Pictures | The canvas, a tab or a bookmark as Minsky shows it before or after a run, with the plots filled in, as PNG or SVG; several runs or scenarios in the same plots | Bar plots after a run; log axes, groups inside groups, sheets, ravels, tables shown as icons |
@@ -125,6 +125,7 @@ Models that name a CSV file are built from the folder it is in:
 | 2026-12-30 | A run takes 15 to 27 ms on most models in place of 40 to 121, with every number the same to the last digit; models with data series are as before. `stress` counts a run that grows without limit where it settles the question: in the doom loop 47 of 200 cases that had no result now break the claim that debt stays below twice output. `verify` names two lines of a plot that hide each other, which was so in `doom_loop` and `rate_hike` until their plots were changed. A setting that scenarios change is set by its own name, without `_base` |
 | 2026-12-30 | The models tracked went from 17 to 13, all in `models/` with each `.mky` beside its `.yml`. Gone: the guide's Population model, whose place Goodwin takes, a second SIM, a second copy of the credit crunch, and the two-country model, whose check is now a test. No kept model changed |
 | 2026-12-30 | Six fresh agents answered from the guide alone, five on the same questions as in the morning and one asked for boxes. All models balance and pass `verify`, in fewer versions than before on four of the five; only the one asked for boxes drew any, four of them, each on a loop. Fixed, all found through them: a missing unit could keep `check` busy for ever, a line at rest but for rounding filled memory when its plot was drawn, and an opening value written as a formula kept its old number when `run`, `sweep`, `expect` or `stress` changed a setting in it. A slider under `controls` that cannot move such a value in Minsky now gives a warning. No kept model changed |
+| 2026-12-30 | A measure can look at part of a run, such as `swing gap from 60` or `max Y from 10 to t_slump`, in `expect`, `stress`, `sweep`, `compare` and `canvas.loop_strength`. Asked for by both agents that answered the housing question: over the whole run, the slump a policy causes hides how calm prices are afterwards. No kept model changed |
 
 ## Using the compiler
 

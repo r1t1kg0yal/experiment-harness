@@ -1305,6 +1305,7 @@ class Checking(unittest.TestCase):
         spec = {**small('x ^ 2', {'y': '5 - x', 'z': '2'}), 'simulation': {'t0': 0, 'tmax': 3, 'time_unit': 'year'}}
         for what, want in (({'measure': 'max x', 'above': 50}, True), ({'measure': 'max x', 'below': 50}, False), ({'measure': 'last x', 'below': 2}, False), ({'measure': 'last x', 'between': [0, 9]}, False),
                            ({'measure': 'min y', 'below': 0}, True), ({'measure': 'growth x', 'above': 3}, True), ({'measure': 'swing x', 'above': 3}, True), ({'measure': 'at 0.5 x', 'between': [1.9, 2.1]}, True),
+                           ({'measure': 'max x from 0.2 to 0.5', 'between': [1.9, 2.1]}, True), ({'measure': 'first x from 0.5', 'below': 1.9}, False), ({'measure': 'max x from 0.5', 'above': 50}, True), ({'measure': 'max z from 2', 'above': 1}, None),
                            ({'measure': 'first x', 'above': 2}, False), ({'steady': ['z', 'x']}, False), ({'measure': 'last z', 'above': 1}, None), ({'measure': 'at 2 x', 'above': 1}, None),
                            ({'measure': 'min x', 'above': 0}, None), ({'steady': 'z'}, None)):
             with self.subTest(what):
@@ -2032,6 +2033,36 @@ class Running(unittest.TestCase):
         want = {'first': 2, 'last': 1, 'min': 1, 'max': 4, 'change': -1, 'growth': -0.5, 'mean': 8 / 3, 'when_min': 3, 'when_max': 1, 'at 2': 2.5}
         self.assertEqual({k: mky.measure(r, f'{k} y') for k in want}, want)
 
+    def test_measures_of_part_of_a_run(self):
+        r = {'t': [0, 1, 3, 4], 'y': [2, 4, 1, 1], 'late': [2, 2, 2, 2], 'gap': [math.nan, 0, 1, 2]}
+        want = {'first y from 2': 2.5, 'max y from 2': 2.5, 'swing y from 2': 1.5, 'swing y from late': 1.5, 'min y to 2': 2, 'last y to 2': 2.5, 'max y from 0.5 to 1': 4, 'mean y from 3': 1, 'change y from 1 to 3': -3,
+                'when_max y from 2': 2, 'when_min y from 2': 3, 'growth y from 1': -0.75, 'swing gap from 1': 2, 'swing y from 0 to 4': 3}
+        self.assertEqual({k: mky.measure(r, k) for k in want}, want)
+        self.assertTrue(math.isnan(mky.measure(r, 'swing gap')))
+        for what, message in {'swing y from 3 to 2': 'ends before it starts', 'swing y from 9': 'looks at t = 9 to 4, and the run covers t = 0 to 4', 'swing y from soon': 'soon is not a time', 'at 1 y from 2': 'cannot measure', 'swing z from 1': 'z is not in the model'}.items():
+            with self.subTest(what), self.assertRaisesRegex(mky.MkyError, message):
+                mky.measure(r, what)
+        fading = {**small('v', {'late': 'dates * 2'}, dates=10), 'state_variables': {'x': {'initial': 1}, 'v': {'initial': 0}}}
+        fading['derivatives'].append({'state_for': 'v', 'formula': '-x - 0.4 * v'})
+        spec = {**fading, 'parameters': {'dates': {'default': 10}}, 'expect': [{'measure': 'swing x', 'above': 1}, {'measure': 'swing x from dates', 'below': 0.3}, {'measure': 'swing x from 10', 'below': 0.3}, {'measure': 'max x to 5', 'above': 0.9}]}
+        self.assertEqual([x['holds'] for x in mky.verify(spec)['expect']], [True] * 4)
+        a, b = (mky.verify(spec)['expect'][k]['value'] for k in (1, 2))
+        self.assertEqual(a, b)
+        self.assertEqual([x['held'] for x in mky.stress(spec, {'dates': (8, 12)}, cases=3)], [3] * 4)
+        row = mky.sweep(spec, {'dates': [10, 15]}, ['swing x from dates', 'swing x from 10'])
+        self.assertEqual(row[0]['swing x from dates'], row[0]['swing x from 10'])
+        self.assertLess(row[1]['swing x from dates'], row[0]['swing x from dates'])
+        for what, message in {'swing x from 99': 'the run covers t = 0 to 20', 'swing x from late': 'late is not a time'}.items():
+            with self.subTest(what), self.assertRaisesRegex(mky.MkyError, message):
+                mky.sweep(spec, {'dates': [1]}, what)
+        with self.assertRaisesRegex(mky.MkyError, "from goes into the measure itself: 'swing x from 10'"):
+            mky.check({**spec, 'expect': [{'measure': 'swing x', 'from': 10, 'below': 1}]})
+        dated = {**spec, 'scenarios': {'baseline': {}, 'push': {'dates': 12, 'from': 2, 'until': 6}}}
+        dated = {**dated, 'expect': [{'scenario': 'push', 'measure': f'swing x from {n}', 'below': 9} for n in ('scenario_until', 6)]}
+        self.assertEqual(*(x['value'] for x in mky.verify(dated)['expect']))
+        text = mky.build({**GOODWIN, 'canvas': {**(GOODWIN.get('canvas') or {}), 'loop_strength': f"swing {[*mky.Model(GOODWIN).states][0]} from 20"}})
+        self.assertIn('10% stronger', text.replace('&#0032;', ' '))
+
     def test_a_case_with_no_solution_does_not_stop_a_sweep(self):
         good, bad = mky.sweep(small('a * x * x', a=1), {'a': [-1, 1]}, 'last x')
         self.assertAlmostEqual(good['last x'], 1 / 21)
@@ -2080,7 +2111,7 @@ class Running(unittest.TestCase):
         cases = {'did you mean g_slump': lambda: mky.run(BANK, {'g_slum': 1}), 'is calculated by the model': lambda: mky.run(BANK, {'Y': 1}),
                  'is not a number': lambda: mky.run(BANK, {'r_L': 'high'}), 'opening balances of table Bank': lambda: mky.run(BANK, {'Loans': 1, next(iter(mky.Model(BANK).worked_out)): 5}),
                  'say when to stop': lambda: mky.run({**GOODWIN, 'simulation': {}}), 'cannot measure': lambda: mky.sweep(BANK, {'r_L': [0]}, 'peak Y'),
-                 'the time must be': lambda: mky.sweep(BANK, {'r_L': [0]}, 'at 99 Y'), 'leaves out parts': lambda: mky.run({**BANK, 'unsupported': ['x']}),
+                 'the run covers t = 0 to 60': lambda: mky.sweep(BANK, {'r_L': [0]}, 'at 99 Y'), 'leaves out parts': lambda: mky.run({**BANK, 'unsupported': ['x']}),
                  'y cannot be calculated at t = 0': lambda: mky.run(small('y', {'y': '1 / x'}, x=0)),
                  'derivatives is a list': lambda: mky.run({**GOODWIN, 'derivatives': {'omega': {'formula': 'omega'}}})}
         for message, f in cases.items():
