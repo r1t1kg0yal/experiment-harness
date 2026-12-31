@@ -42,19 +42,14 @@ import difflib
 import io
 import itertools
 import math
-import pickle
-import queue
 import random
 import re
 import shlex
 import statistics
 import struct
-import subprocess
 import sys
 import textwrap
-import threading
 import time
-import traceback
 import warnings
 import xml.etree.ElementTree as ET
 import zlib
@@ -7744,13 +7739,18 @@ GRID, HALVINGS = 9, 12
 
 
 class _Workers:
-    """Does the pieces of _Trials in order, here or in processes of their own. The numbers are the same either way."""
+    """
+    Does the pieces of _Trials in order, here or in processes of their own. The numbers are the same either way.
+    What only the processes need is imported where they are used, because a sandbox may refuse it.
+    """
 
     def __init__(self, count, setup, tick):
         self.tick, self.children, self.here = tick, [], None
         if count == 1:
             self.here = _Trials(*setup)
             return
+        import pickle
+        import subprocess
         start = f'import sys; sys.path.insert(0, {str(Path(__file__).resolve().parent)!r}); import {Path(__file__).stem} as m; m._work()'
         for _ in range(count):
             child = subprocess.Popen([sys.executable, '-c', start], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
@@ -7775,6 +7775,9 @@ class _Workers:
         """The result of each piece, (method, *arguments), in the order given."""
         if self.here:
             return [getattr(self.here, how)(self.tick, *rest) for how, *rest in pieces]
+        import pickle
+        import queue
+        import threading
         todo, told, out = queue.SimpleQueue(), queue.SimpleQueue(), [None] * len(pieces)
         for piece in enumerate(pieces):
             todo.put(piece)
@@ -7808,6 +7811,8 @@ class _Workers:
 
 def _work():
     """What each process of _Workers runs: it reads pieces of work and writes back what they give, until it is stopped."""
+    import pickle
+    import traceback
     read, write, sys.stdout = sys.stdin.buffer, sys.stdout.buffer, sys.stderr
 
     def say(*what):

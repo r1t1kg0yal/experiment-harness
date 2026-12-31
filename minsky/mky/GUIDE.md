@@ -610,7 +610,8 @@ It returns one dict per expectation:
   that divides them. Near it everything is slow, so give a longer `until` if many cases are `untested`.
 - With few broken or few held cases, a setting can look `apart` by chance. Draw more, or use another `seed`.
 - **It can take minutes,** most of all with a long `until`: start with 50 cases. `workers=8` shares the work among eight processes, with the
-  same numbers. Give as many as the machine has cores to spare.
+  same numbers. Give as many as the machine has cores to spare, and leave it out in
+  a sandbox that does not let a script start processes.
 
 ## 4. Names
 

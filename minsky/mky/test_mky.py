@@ -1369,6 +1369,29 @@ class Checking(unittest.TestCase):
             crew.children[1].kill()
             crew.do([('case', {'a': 0.1})] * 4)
 
+    def test_a_sandbox_may_refuse_what_only_workers_need(self):
+        spec = {**small('a * x', a=-0.5), 'expect': [{'measure': 'last x', 'below': 1}]}
+        script = f"""
+import builtins, sys, yaml
+real = builtins.__import__
+def guarded(name, scope=None, *rest):
+    if (scope or {{}}).get('__name__') == 'mky' and name in ('multiprocessing', 'pickle', 'queue', 'subprocess', 'threading'):
+        raise ImportError(name + ' refused')
+    return real(name, scope, *rest)
+builtins.__import__ = guarded
+sys.path.insert(0, {str(HERE)!r})
+import mky
+spec = yaml.safe_load({yaml.safe_dump(spec)!r})
+mky.build(spec), mky.verify(spec), mky.run(spec), mky.render(spec)
+print(mky.stress(spec, {{'a': (-1, -0.1)}}, cases=4)[0]['held'])
+try:
+    mky.stress(spec, {{'a': (-1, -0.1)}}, cases=4, workers=2)
+except ImportError as e:
+    print(e)
+"""
+        done = subprocess.run([sys.executable, '-'], input=script, capture_output=True, text=True)
+        self.assertEqual((done.stdout.split('\n')[1:], done.stderr), (['pickle refused', ''], ''))
+
     def test_blow_ups_settle_what_they_can(self):
         # x' = x^2 from x = 1 grows without limit at t = 1, and y falls with it
         spec = {**small('x ^ 2', {'y': '5 - x', 'z': '2'}), 'simulation': {'t0': 0, 'tmax': 3, 'time_unit': 'year'}}

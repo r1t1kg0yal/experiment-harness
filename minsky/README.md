@@ -14,7 +14,7 @@ minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      all the agent reads: how to choose a model's parts, model.yml, every function and command, what each returns
-│   └── test_mky.py   188 tests, run in real Minsky
+│   └── test_mky.py   189 tests, run in real Minsky
 ├── models/           the 13 models we keep, each a .yml with its .mky beside it
 │   └── data/         the CSV files that three US models and one euro model read
 ├── qa/               what a change does to the models
@@ -63,7 +63,7 @@ As of 2026-12-31 the tool works end to end, and the work on it is about making i
 
 | Question | Answer so far |
 |---|---|
-| Are the results right? | Yes, for what it covers: 188 tests against three versions of Minsky, and 59 checks of the discrete-time and estimated models against numpy and statsmodels |
+| Are the results right? | Yes, for what it covers: 189 tests against three versions of Minsky, and 59 checks of the discrete-time and estimated models against numpy and statsmodels |
 | Can an agent use it from the guide alone? | Yes: fresh agents answered five questions, and later the same five and a sixth. All eleven models balance and pass `verify`, after two to nine versions |
 | Do an agent's claims survive other settings? | Partly: in the later six models, claims held in 36% to 79% of the tests when every setting moved by up to a quarter |
 | Can a person read the canvas? | It is built around the feedback loops, with a dashboard, captions and hover texts. Large models are still wide |
@@ -148,6 +148,7 @@ Models that name a CSV file are built from the folder it is in:
 | 2026-12-30 | Names in any text on the canvas are shown as on the boxes. Minsky read `h_min` in a description as h with a small m, and then in, and lost the space after a Greek letter, so `raise eta to 0.4` ran together. `read` gives back the names as they were written. Two kept models had such a name; results are the same |
 | 2026-12-31 | Claims under `expect` can have a condition (`when`), so that a rescue is judged only where there is a crisis, and a `margin` within which two runs count as about the same. A difference between two scenarios counts even if one of them grows without limit. On one agent's debt crisis, whether spending cuts keep the interest rate lower had no result in 151 of 200 random cases when asked of the debt ratio, and in 27 when asked of the peak interest rate, which is what runs away. `stress` also gives the lowest, middle and highest value of each claim, and `workers=8` shares its work among eight processes: 272 seconds became 56 on that model and 186 became 31 on the housing one, with every number the same. No kept model changed |
 | 2026-12-31 | `GUIDE.md` is shorter: what an agent has to read for a model without data went from 139,000 characters to 106,000. Discrete time, data and estimation moved to the end, as section 17, marked as one to skip. The table of messages keeps only those that do not already say what to do. Every example, key, function and option is still there. Not yet tried by fresh agents. `mky.py` and all models unchanged |
+| 2026-12-31 | `mky.py` loads what it needs to start processes only when `stress` is given `workers`. Before, a sandbox that refuses `subprocess`, `threading`, `queue` or `pickle` could not load the file at all. A test refuses them and builds, verifies, runs, draws and stresses a model. No model changed |
 
 ## Using the compiler
 
