@@ -14,7 +14,7 @@ minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      all the agent reads: how to choose a model's parts, model.yml, every function and command, what each returns
-│   └── test_mky.py   164 tests, run in real Minsky
+│   └── test_mky.py   178 tests, run in real Minsky
 ├── models/           the 13 models we keep, each a .yml with its .mky beside it
 │   └── data/         the CSV files that three US models and one euro model read
 ├── qa/               what a change does to the models
@@ -124,6 +124,7 @@ Models that name a CSV file are built from the folder it is in:
 | 2026-12-30 | The canvas puts loops first. When `canvas.loops` lists loops, only those are drawn. A box now holds equations of a loop and stands in it, wired in on both sides with a plot on its face; the boxes for whole sectors and sections, which stood apart from the loops, are gone. Every core demo was drawn with boxes and gives the same results in Minsky 3.34.2 and 3.3.1; `doom_loop` ships with three, the others without. In the app the boxes draw their curves; the first version lacked a wire there, because Minsky hides one that runs from box to box, so an arrow now stands between two boxes. `functions` are written once and called with different inputs, and `opens_with` chooses the scenario a file opens on. Text in tables has one size, tabs fit the window and neighboring scenarios share the box of a value |
 | 2026-12-30 | A run takes 15 to 27 ms on most models in place of 40 to 121, with every number the same to the last digit; models with data series are as before. `stress` counts a run that grows without limit where it settles the question: in the doom loop 47 of 200 cases that had no result now break the claim that debt stays below twice output. `verify` names two lines of a plot that hide each other, which was so in `doom_loop` and `rate_hike` until their plots were changed. A setting that scenarios change is set by its own name, without `_base` |
 | 2026-12-30 | The models tracked went from 17 to 13, all in `models/` with each `.mky` beside its `.yml`. Gone: the guide's Population model, whose place Goodwin takes, a second SIM, a second copy of the credit crunch, and the two-country model, whose check is now a test. No kept model changed |
+| 2026-12-30 | Six fresh agents answered from the guide alone, five on the same questions as in the morning and one asked for boxes. All models balance and pass `verify`, in fewer versions than before on four of the five; only the one asked for boxes drew any, four of them, each on a loop. Fixed, all found through them: a missing unit could keep `check` busy for ever, a line at rest but for rounding filled memory when its plot was drawn, and an opening value written as a formula kept its old number when `run`, `sweep`, `expect` or `stress` changed a setting in it. A slider under `controls` that cannot move such a value in Minsky now gives a warning. No kept model changed |
 
 ## Using the compiler
 

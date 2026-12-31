@@ -360,10 +360,14 @@ state_variables:
 
 `initial` is a number, the name of one parameter, or `data` for the last observed
 value before the start (section 10). It can also be a formula of parameters and
-of other stocks' initial values, such as `-B`; that is worked out when compiling,
-so the stock no longer moves with a parameter's slider. If `initial` is left out the
+of other stocks' initial values, such as `L_0 + B_0` or `-B`. If `initial` is left out the
 stock starts at 0, except for the net worth of a Godley table, which is worked out from
 the rest of the table (section 6). Leave it out there.
+
+Use a formula for stocks that must open together, such as deposits that match loans. Then `run`, `sweep`, `expect`,
+`stress` and `baseline` can change `L_0` alone, and the others follow; one that you set yourself keeps your value. Minsky
+cannot open a stock at a formula, so the file holds the number: moving the slider of `L_0` there moves only stocks whose
+`initial` is `L_0` itself. If such a parameter is under `controls`, `check` warns of it.
 
 `unit`, `category`, `source`, `short_description` and `description` work on every
 parameter, stock and equation, and are kept in its help text.
@@ -2081,6 +2085,7 @@ Warnings do not stop it, but each one means something is probably wrong:
 | `... falls below 0 at t = N` | Deposits, loans or another account ran out in that scenario. Usually something keeps spending what it does not have. |
 | `chain ... left out, because ...` | That link is impossible for the reason given. Everything else is still joined. |
 | `... is the end of a text cut off at a comma` | Put the whole text in quotes. See section 5. |
+| `the slider of ... does not move the opening value of ...` | A stock opens at a formula of it (section 3). Take it off `controls`, or say in its description that Minsky keeps the old opening value. |
 | `is almost never true` | `==` on something that moves without a break. Use `<` or `>`. |
 | `chooses between cases 0 to N, but is ...` | The setting is not one of the cases, so it is rounded or held at the last. |
 | `... is not used` | A key that is misspelled or does not exist. It has no effect until corrected. `presets` and `experiments` have none either: write `scenarios`. |
@@ -2143,8 +2148,8 @@ The result holds a list of times under `t`, and a list of the same length for
 every parameter, stock and equation. The spec itself is not changed.
 
 - Settings can be parameters or opening stocks. To change a calculated variable,
-  change a parameter it depends on. Changing a stock in a table usually means
-  changing that table's equity too, so that it still balances.
+  change a parameter it depends on. Net worth and opening values written as formulas follow what you set (section 3).
+  If a table then no longer balances, the message says by how much: set another of its stocks too.
 - `until=40` stops at t = 40. It is required if the model has no `tmax`.
 - `every=0.25` sets the time between results; the default is a 200th of the run.
   It does not affect accuracy, but a peak between two reported times is missed.

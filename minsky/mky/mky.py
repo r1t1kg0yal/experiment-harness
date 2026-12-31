@@ -798,6 +798,7 @@ class Model:
             self.bad.stop()
         self.source = {**low.rates, **low.eqs} if low else None         # the formulas before lower() rewrote them
         spec, self.solved, self.fits = self.spec, low.solved if low else [], low.fits if low else {}
+        self.openings = low.openings if low else {}                     # stocks that open at a formula, which Minsky gets as a number
         self.added = {n for names in low.sections.values() for n in names} if low else set()        # what lower() wrote for itself
         self.stepped = spec.get('type') == 'stepped'                    # Minsky adds each flow once per step
         self.name, self.description = str(spec.get('name') or ''), str(spec.get('description') or '').strip()
@@ -852,6 +853,12 @@ class Model:
                                      + ('move it up the list, ' * (len(loop - {*self.stocks}) > 1) + 'set join_loops: false, ' * bool(own) + 'or drop it').removeprefix('or '))
             elif loop in drawn and not str(x.get('says') or '').strip():
                 self.warnings.append(f"canvas.loops {title!r} has no says: write in a sentence or two why a change comes back round")
+        shown = dict.fromkeys([*self.canvas['controls'], *(n for t in self.canvas['tabs'] for n in t['controls'])])
+        for n in shown:
+            late = [x for x, a in self.openings.items() if n in names_in(a) and x not in self.added]
+            if late:
+                self.warnings.append(f"canvas.controls: the slider of {n} does not move the opening value of {' and '.join(late)} in Minsky, which keeps the number worked out here. "
+                                     'run, sweep, stress and verify do work it out again. Leave it off the canvas, or say so in its description')
         self.warnings += unused_parameters(written, self.info) + Units(before).problems()
 
     def _variables(self):
@@ -3031,6 +3038,8 @@ class Lowering:
             before = self.lag(n, k - 1) if k > 1 else V(n)
             rates[name] = total((before,), (V(name),))
             self.states[name] = {'initial': self.opening(n, k), 'description': f'{n}, {k} period{"s" * (k > 1)} earlier'}
+            if n in self.openings:
+                self.openings[name] = self.openings[n]
             self.sections['Timing'].append(name)
         for n in self.guessed:
             if not self.states[self.closed.get(n) or n + '_lag1']['initial']:
@@ -3062,7 +3071,7 @@ class Lowering:
 
     def open_stocks(self):
         known = {n: float(d.get('default') or 0) for n, d in self.params.items() if 'series' not in d}
-        busy = []
+        busy, self.openings = [], {}                    # each formula, after those it uses
 
         def settle(n):
             if n in known:
@@ -3081,7 +3090,7 @@ class Lowering:
                     if k or m not in known and m not in self.states:
                         raise MkyError(f'initial value of {n} is {v!r}, but {m} is not a parameter or a stock')
                     settle(m)
-                v = value(a, known)
+                v, self.openings[n] = value(a, known), a
             d['initial'] = v
             known[n] = known[v] if isinstance(v, str) and v in known else float(v or 0)
             busy.pop()
@@ -6874,15 +6883,30 @@ class Runner:
         for n, v in self.m.states.items():
             env[n] = float(settings[n]) if n in settings else env[v] if isinstance(v, str) else v
         env[None] = float(self.m.sim['t0'])
-        self.net_worth(env, settings)
+        self.follow(env, settings)
         before = self.m.opening_gaps(self.m.start())
         for name, gap in self.m.opening_gaps(env).items():
             if name not in before:
                 raise MkyError(f'these settings leave the opening balances of table {name} out by {gap:g}; set another of its stocks too')
         return env
 
-    def net_worth(self, env, settings=()):
-        """Work out again each net worth that follows from its table, where another column of it opens at a different value and it is not set itself."""
+    def follow(self, env, settings):
+        """Work out again every opening value that depends on others and is not set itself: net worths, and formulas under initial."""
+        start = self.m.start()
+        for _ in range(len(self.m.openings) + 1):       # a formula can use a net worth, and a net worth a formula
+            self.net_worth(env, settings)
+            for n, a in self.m.openings.items():
+                v = self.m.states[n]                    # a name only if its number was too long for a table
+                if n not in settings and v not in settings and any(env[x] != start[x] for x in names_in(a)):
+                    try:
+                        env[n] = value(a, env)
+                    except (ArithmeticError, ValueError, TypeError) as e:
+                        raise MkyError(f'the opening value of {n} cannot be calculated with these settings ({e}): {brief(a)}') from None
+                    if isinstance(v, str):
+                        env[v] = env[n]
+
+    def net_worth(self, env, settings):
+        """Each net worth that follows from its table, where another column of it opens at a different value and it is not set itself."""
         start = self.m.start()
         for n in self.m.worked_out:
             t = next(t for t in self.m.tables if n in dict(t['cols']))
@@ -7593,8 +7617,9 @@ def baseline(spec, steady, free, targets=None, set=None, files=None):
 
     def opened(values):
         env = {**begin, **dict(zip(inside.values(), map(float, values)))}
-        env.update({n: env[v] for n, v in m.states.items() if isinstance(v, str) and n not in inside.values() and n not in (set or {})})
-        runner.net_worth(env)
+        fixed = {*inside.values(), *(set or {})}
+        env.update({n: env[v] for n, v in m.states.items() if isinstance(v, str) and n not in fixed})
+        runner.follow(env, fixed)
         return runner._fill(runner._fill(env, runner.constant, runner.idle), runner.varying, runner.idle)
 
     def gaps(values):

@@ -1340,6 +1340,36 @@ class Checking(unittest.TestCase):
         for t in m.tables:
             self.assertAlmostEqual(sum(mky.SIDE[k] * out[c][0] for c, k in t['cols']), 0)
 
+    def test_opening_formulas_follow_the_settings(self):
+        spec = {'name': 'Bank', 'type': 'continuous', 'parameters': {'L_0': {'default': 120}, 'B_0': {'default': 80}, 'cap': {'default': 0.12}, 'r': {'default': 0.03, 'range': [0, 0.1]}},
+                'state_variables': {'L': {'initial': 'L_0'}, 'B': {'initial': 'B_0'}, 'D': {'initial': 'L_0 + B_0 - cap * L_0'}, 'seen': {'initial': '2 * E'}, 'odd': {'initial': 'L_0 / 7'}, 'inv': {'initial': '1 / cap'}},
+                'godley_tables': {'tables': [{'name': 'Bank', 'asset_columns': ['L', 'B'], 'liability_columns': ['D'], 'equity_column': 'E', 'flows': [{'label': 'Loans', 'entries': {'L': 'new', 'D': 'new'}}]}]},
+                'equations': {'new': {'formula': 'r * L'}}, 'derivatives': [{'state_for': n, 'formula': '0'} for n in ('seen', 'odd', 'inv')], 'simulation': {'tmax': 5}}
+        first = lambda **s: {n: v[0] for n, v in mky.run(spec, s).items()}
+        self.assertEqual([round(first()[n], 9) for n in ('L', 'D', 'E')], [120, 185.6, 14.4])
+        more = first(L_0=200)
+        for n, want in {'L': 200, 'D': 256, 'E': 24, 'seen': 48, 'odd': 200 / 7}.items():
+            self.assertAlmostEqual(more[n], want, msg=n)
+        by_hand = changed(spec, lambda s: s['parameters']['L_0'].update(default=200))
+        for n, v in mky.run(by_hand).items():           # as if the file had been written with that number
+            self.assertAlmostEqual(more[n], v[0], msg=n)
+        own = first(L_0=200, D=250)                     # what is set itself stays, and net worth takes the rest
+        self.assertAlmostEqual(own['D'], 250)
+        self.assertAlmostEqual(own['E'], 30)
+        self.assertAlmostEqual(first(L=200)['D'], 185.6)
+        self.assertAlmostEqual(mky.sweep(spec, {'L_0': [200]}, ['first D'])[0]['first D'], 256)
+        held = {**spec, 'expect': [{'set': {'L_0': 200}, 'measure': 'first D', 'above': 255}, {'measure': 'first E', 'above': 5}]}
+        self.assertTrue(mky.verify(held)['ok'])
+        self.assertEqual([x['held'] for x in mky.stress(held, {'B_0': (50, 100), 'cap': (.1, .2)}, only=[2], cases=5)], [5])
+        with self.assertRaisesRegex(mky.MkyError, 'the opening value of inv cannot be calculated with these settings'):
+            first(cap=0)
+        self.assertEqual(mky.check(spec), [])
+        warned = mky.check({**spec, 'canvas': {'controls': ['r', 'cap', 'B_0']}})
+        self.assertEqual([re.search(r'slider of (\w+) does not move the opening value of (.*) in Minsky', w).groups() for w in warned], [('cap', 'D and inv'), ('B_0', 'D')])
+        lagged = {'name': 'Lag', 'type': 'discrete', 'parameters': {'a': {'default': 5}}, 'state_variables': {'S': {'initial': '2 * a'}},
+                  'equations': {'was': {'formula': 'S(-1)'}}, 'derivatives': [{'state_for': 'S', 'formula': '1'}], 'simulation': {'tmax': 3}}
+        self.assertEqual({n: v[0] for n, v in mky.run(lagged, {'a': 8}).items()}, {n: v[0] for n, v in mky.run(changed(lagged, lambda s: s['parameters']['a'].update(default=8))).items()})
+
     def test_stress_ranges_in_the_model(self):
         spec = {**small('a * x', {'y': 'b'}, a=-0.5, b=1), 'expect': [{'measure': 'last x', 'below': 1}]}
         kept = {**spec, 'stress': {'a': [-1, 1], 'b': [1, 2]}}
