@@ -19,7 +19,7 @@ minsky/
 │   └── data/         the CSV files that three US models and one euro model read
 ├── qa/               what a change does to the models
 │   ├── qa.py         before and after pictures and numbers: quick, full, two versions of a model, answers of fresh agents
-│   ├── questions.yml five questions to put to an agent that has only the two files
+│   ├── questions.yml six questions to put to an agent that has only the two files
 │   ├── loops.py      how strong each loop is, measured in other ways
 │   └── velocity_search.py   random searches for cases that break the claims of the velocity model
 ├── worktree.py       several sessions at once, each in its own folder and branch: new, prepare, land, remove
@@ -51,16 +51,34 @@ An agent with `mky.py`, `GUIDE.md` and Python can do all of this without Minsky:
 |---|---|---|
 | Models | SFC with Godley tables, filled in from a list of payments written once each, system dynamics; continuous or discrete time; conditions, switches between versions of a model, and named scenarios with a start and an end | Agent-based models, arrays |
 | Data | CSV series inside the model, history then forecast, scenarios, one set of equations for several countries | Fetching data |
-| Checking | Every mistake in one message; books, opening balances, units, unused parameters, accounts that run out; results the model must show, listed under `expect` for all or part of a run, tested at one set of values or at hundreds drawn at random; how a variable behaves, such as settling, swinging or running away, and the setting that divides two behaviors; a baseline at rest worked out from what must hold still | Whether the economics is right |
+| Checking | Every mistake in one message; books, opening balances, units, unused parameters, accounts that run out; results the model must show, listed under `expect` for all or part of a run, tested at one set of values or at hundreds drawn at random, only where a condition holds if the claim has one; how a variable behaves, such as settling, swinging or running away, and the setting that divides two behaviors; a baseline at rest worked out from what must hold still | Whether the economics is right |
 | Estimation | Ordinary least squares, once or again every period with `forget` or `window` | Instruments, systems, Bayesian methods |
 | Drawing | Positions, sections, plots, joined equations, feedback loops and how strong each is, equations of a loop in one box with a plot on it, functions written once and used many times, a Start here panel, main settings, each equation written out beside its wiring, a canvas shaped like a screen or to any ratio; bookmarks for each section and for views you name; tabs, with every plot, the settings and the scenarios on one Dashboard | Changing the layout of an existing file |
 | Pictures | The canvas, a tab or a bookmark as Minsky shows it before or after a run, with the plots filled in, as PNG or SVG; several runs or scenarios in the same plots | Bar plots after a run; log axes, groups inside groups, sheets, ravels, tables shown as icons |
 | Existing `.mky` files | 146 of 170 gave the same results after `edit` with no changes; the rest were refused with a reason | Files older than Minsky 2.19 |
 
-**Where it stands:** the tool works end to end. The compiler is checked against real Minsky,
-and an agent in its own sandbox, given only `mky.py` and `GUIDE.md`, wrote a model, built
-it, ran it, swept it and drew its canvas. The five experiments below, which test whether an
-agent does useful work with it, have not been run.
+## Where it stands
+
+As of 2026-12-31 the tool works end to end, and the work on it is about making it easier to use and harder to misread.
+
+| Question | Answer so far |
+|---|---|
+| Are the results right? | Yes, for what it covers: 188 tests against three versions of Minsky, and 59 checks of the discrete-time and estimated models against numpy and statsmodels |
+| Can an agent use it from the guide alone? | Yes: fresh agents answered five questions, and later the same five and a sixth. All eleven models balance and pass `verify`, after two to nine versions |
+| Do an agent's claims survive other settings? | Partly: in the later six models, claims held in 36% to 79% of the tests when every setting moved by up to a quarter |
+| Can a person read the canvas? | It is built around the feedback loops, with a dashboard, captions and hover texts. Large models are still wide |
+| Does an agent do useful work with it? | Not tested: the five experiments at the end of this file have not been run |
+
+Still open:
+
+| Area | What |
+|---|---|
+| Speed | A model that rests exactly where a formula bends makes the solver take tiny steps. Near a tipping value some runs give up only after about 5 seconds, which makes `stress` slow. Seen in one of five models checked |
+| Canvas | `rate_hike` and `velocity` have wide gaps. A section is left nearly bare when loops take most of its equations. A payment reaches its stock by a dashed arrow, not a wire |
+| Guide | The shorter version has not been tried by a fresh agent. It has no patterns for exchange rates and foreign debt |
+| Checking | `growing swings` can depend on where the run stops. About 1 in 20 runs cut short gets a wrong shape. Of the core models only `doom_loop` has ranges for `stress` |
+| Models | No sums over a class, such as households by wealth, though `for_each` repeats equations. `baseline` and loop strength work in continuous time only |
+| Not yet tried by hand in the Minsky app | Zooming into a box, the bookmarks and tabs, and the latest drawing of loop 2 in `doom_loop` |
 
 ## The models
 
@@ -129,7 +147,7 @@ Models that name a CSV file are built from the folder it is in:
 | 2026-12-30 | Three things on the canvas that puzzled the fresh agents. The last cell of a table's opening row can show names where 0 is expected, because Minsky adds up names and not their values; Start here says so in models where it happens, two of ours among them. The title of a box no longer covers the curve of its plot in Minsky 3.34.2, and the box is wide enough for it. `loops` says why a drawn loop is a ring of its own instead of part of a joined figure, and the guide gives the rules. Results are the same |
 | 2026-12-30 | Names in any text on the canvas are shown as on the boxes. Minsky read `h_min` in a description as h with a small m, and then in, and lost the space after a Greek letter, so `raise eta to 0.4` ran together. `read` gives back the names as they were written. Two kept models had such a name; results are the same |
 | 2026-12-31 | Claims under `expect` can have a condition (`when`), so that a rescue is judged only where there is a crisis, and a `margin` within which two runs count as about the same. A difference between two scenarios counts even if one of them grows without limit. On one agent's debt crisis, whether spending cuts keep the interest rate lower had no result in 151 of 200 random cases when asked of the debt ratio, and in 27 when asked of the peak interest rate, which is what runs away. `stress` also gives the lowest, middle and highest value of each claim, and `workers=8` shares its work among eight processes: 272 seconds became 56 on that model and 186 became 31 on the housing one, with every number the same. No kept model changed |
-| 2026-12-31 | `GUIDE.md` is shorter: what an agent has to read for a model without data went from 139,000 characters to 107,000. Discrete time, data and estimation moved to the end, as section 17, marked as one to skip. The table of messages keeps only those that do not already say what to do. Every example, key, function and option is still there. Not yet tried by fresh agents. `mky.py` and all models unchanged |
+| 2026-12-31 | `GUIDE.md` is shorter: what an agent has to read for a model without data went from 139,000 characters to 106,000. Discrete time, data and estimation moved to the end, as section 17, marked as one to skip. The table of messages keeps only those that do not already say what to do. Every example, key, function and option is still there. Not yet tried by fresh agents. `mky.py` and all models unchanged |
 
 ## Using the compiler
 
@@ -137,6 +155,8 @@ Models that name a CSV file are built from the folder it is in:
     python mky/mky.py build model.yml -o model.mky
     python mky/mky.py verify model.yml                           # is it right, and does it show what it should?
     python mky/mky.py stress model.yml                           # do those results survive random settings?
+    python mky/mky.py stress model.yml --workers 8               # the same, shared among eight processes
+    python mky/mky.py baseline model.yml --steady debt_ratio --free alpha -o steady.yml    # settings at which it starts at rest
     python mky/mky.py run model.yml --set hike=0.05
     python mky/mky.py sweep model.yml --vary hike=0:0.05:6
     python mky/mky.py compare model.yml --measure "min Y"          # its scenarios side by side
