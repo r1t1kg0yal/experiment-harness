@@ -6578,7 +6578,7 @@ class Units:
         return out
 
     def _solve(self, base):
-        solved, count, time = {}, itertools.count(), base == 'time'
+        solved, count, time = {}, itertools.count(1), base == 'time'
 
         def reduced(x):
             c, terms = x

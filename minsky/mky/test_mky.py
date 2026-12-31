@@ -1217,6 +1217,15 @@ class Checking(unittest.TestCase):
                            'USD/quarter': {'$': 1, 'time': -1}, 'constant 2015 prices': None, '': None}.items():
             self.assertEqual(mky.dimensions(text), want, text)
 
+    def test_units_end_when_one_is_missing(self):
+        spec = {'name': 'Homes', 'type': 'continuous', 'simulation': {'tmax': 10, 'time_unit': 'year'},
+                'parameters': {'begun': {'default': .02, 'unit': '1/year'}, 'move': {'default': 10, 'unit': 'year'}, **{n: {'default': v} for n, v in {'build': 2, 'wear': .02, 'eps': 1, 'dear': 1, 'done': 2}.items()}},
+                'state_variables': {'H': {'initial': 100}, 'U': {'initial': 4}},
+                'equations': {'starts': {'formula': 'begun * H * dear ^ eps'}, 'sales': {'formula': 'H / move + done'}},
+                'derivatives': [{'state_for': 'H', 'formula': 'done - wear * H'}, {'state_for': 'U', 'formula': 'starts - 3 * U / build'}]}
+        p = subprocess.run([sys.executable, '-c', 'import json, mky, sys; print(mky.check(json.load(sys.stdin)))'], cwd=HERE, input=json.dumps(spec), capture_output=True, text=True, timeout=30)
+        self.assertEqual((p.stdout.strip(), p.stderr), ('[]', ''))
+
     def test_unused_parameters(self):
         spare = changed(BANK, lambda s: s['parameters'].update(spare={'default': 1}))
         self.assertEqual(mky.check(spare), ['parameter spare is not used by anything'])
@@ -2717,6 +2726,10 @@ class Drawing(unittest.TestCase):
         self.assertEqual(mky.axis(0, 1, True)[0][1][1], '10%')
         self.assertEqual(mky.axis(0, 9000)[1], mky.plain('×1000'))
         self.assertEqual(mky.axis(0, 9000)[0][2][1], '2')
+        for is_x in (True, False):                      # at rest but for rounding, and a small move far from 0: Minsky starts the axis lower
+            for ends in ((1.1 - 1e-15, 1.1 + 2e-15), (99999.6, 100000.4)):
+                self.assertLess(len(mky.axis(*mky.around(*ends, is_x))[0]), 102)
+        self.assertEqual(mky.around(1.1 - 1e-15, 1.1 + 2e-15, True)[0], 1)
 
     def test_a_tables_hidden_variables_are_not_drawn(self):
         root = mky.parse_xml(mky.build(BANK))
