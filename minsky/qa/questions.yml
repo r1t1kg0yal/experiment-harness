@@ -71,3 +71,16 @@ rate_hike:
     - It says who gains, such as those who earn the interest, and not only who loses
     - The canvas has titled sections that can be read one at a time
   compare_with: ../models/rate_hike.yml
+
+currency_boxes:
+  ask: >-
+    Firms in a small country have borrowed abroad in dollars, while they earn in their own currency. The currency starts to fall. When does
+    this correct itself through higher exports, and when does it become a crisis? I want to follow the whole mechanism in one picture, so
+    put its main steps into boxes that show how each one responds, and make it visible how they feed back on each other.
+  tests: Boxes that were asked for, and whether they stay part of the feedback
+  look_for:
+    - Two to four boxes, each a response with a readable curve on it, and none round something that only keeps growing
+    - Every box stands on a loop, and the loops can be followed from box to box
+    - The dollar debt is worth more in the country's own currency when that falls, and somebody's net worth takes the loss
+    - Exports work against the crisis and the debt works for it, and it says at which settings the one overtakes the other
+    - What the argument turns on is written out or can be changed without opening a box
