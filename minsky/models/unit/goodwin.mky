@@ -474,7 +474,7 @@
    <height>60</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>1.&#0032;Press&#0032;Play&#0032;in&#0032;the&#0032;toolbar.&#0032;The&#0032;model&#0010;runs&#0032;from&#0032;t&#0032;=&#0032;0&#0032;to&#0032;100,&#0032;and&#0032;the&#0032;plots&#0032;fill&#0010;in&#0032;as&#0032;it&#0032;goes.</detailedText>
+   <detailedText>1.&#0032;Press&#0032;Play&#0032;in&#0032;the&#0032;toolbar.&#0032;The&#0032;model&#0010;runs&#0032;from&#0032;t&#0032;=&#0032;0&#0032;to&#0032;200,&#0032;and&#0032;the&#0032;plots&#0032;fill&#0010;in&#0032;as&#0032;it&#0032;goes.</detailedText>
    <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
@@ -1636,7 +1636,7 @@
   <order>4</order>
   <implicit>false</implicit>
   <timeUnit></timeUnit>
-  <tmax>100</tmax>
+  <tmax>200</tmax>
   <t0>0</t0>
  </rungeKutta>
  <zoomFactor>1</zoomFactor>

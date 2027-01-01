@@ -29,4 +29,4 @@ minsky_plots:
     - title: The cycle
       ports: {y_left: [{variable: omega, label: Wage share}], x: lambda}
 
-simulation: {tmax: 100}
+simulation: {tmax: 200}
