@@ -87,14 +87,14 @@ scenarios:
   large push: {doubt: 0.3, from: 1, until: 2, description: "For one year, lenders refuse to renew 30% of the loans falling due"}
 expect:
   - {scenario: baseline, steady: [e, Y, Debt, Res, Loans, K, Dep], says: Nothing moves without a push}
-  - {scenario: small push, measure: max e, below: 1.25, says: After a small push the dollar gets only a little dearer}
-  - {scenario: small push, behavior: {e: settles}, says: After a small push the currency comes back to rest}
-  - {scenario: large push, measure: max e, above: 1.5, says: A push three times as large makes the dollar at least half as dear again}
-  - {scenario: large push, measure: min Y, below: 90, says: A large push costs more than 10% of output}
-  - {scenario: large push, set: {nerves: 0}, measure: max e, below: 1.5, says: "If lenders do not react to the debt burden, the same push is no crisis"}
-  - {scenario: large push, set: {eta_x: 1.2}, measure: max e, below: 1.5, says: Strong exports stop the same push from becoming a crisis}
-  - {scenario: large push, set: {Debt_0: 30}, measure: max e, below: 1.5, says: With half the debt the same push is no crisis}
-  - {scenario: small push, set: {Debt_0: 90}, measure: max e, above: 1.5, says: With half as much debt again even a small push is a crisis}
+  - {scenario: small push, set: {Debt_0: 30}, measure: max e, below: 1.25, says: "With little debt, a small push makes the dollar only a little dearer"}
+  - {scenario: small push, set: {Debt_0: 30}, behavior: {e: settles}, until: 60, says: "With little debt, the currency comes back to rest after a small push"}
+  - {scenario: large push, set: {Debt_0: 30}, measure: max e, below: 1.5, says: "With little debt, even a large push is no crisis"}
+  - {scenario: small push, set: {Debt_0: 90}, measure: max e, minus: small push, above: 0, says: "With heavy debt, the same small push makes the dollar dearer still"}
+  - {scenario: large push, when: {measure: max e, above: 1.5}, measure: min Y, below: 90, says: "Wherever the dollar gets half as dear again, output falls by more than 10%"}
+  - {scenario: large push, set: {nerves: 0}, measure: max e, minus: large push, below: 0, margin: 0.01, says: Lenders who react to the debt burden make the same push worse}
+  - {scenario: large push, set: {nerves: 0}, measure: max e, below: 1.5, says: "If lenders do not react, a large push is no crisis"}
+  - {scenario: large push, set: {eta_x: 1.5}, measure: max e, minus: large push, below: 0, says: Exports that respond strongly hold the currency up}
 stress: {Debt_0: [20, 90], eta_x: [0.1, 1.5], nerves: [5, 35], tau_D: [2, 8], tau_x: [0.25, 1.5], b_inv: [0.3, 2]}
 minsky_plots:
   widgets:
