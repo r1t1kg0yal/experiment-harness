@@ -320,7 +320,8 @@ class Guide(unittest.TestCase):
         self.assertLessEqual({'error', 'worst'}, {k for x in failed['expect'] for k in x})
         shaped = mky.verify({**BANK, 'expect': [{'behavior': {'Y': 'settles'}}]})
         self.told('verify: keys for a behavior', {*shaped, *shaped['expect'][0]})
-        self.told('shapes', mky.SHAPES)
+        self.told('shapes', {*mky.SHAPES, 'at rest', 'too short to tell', 'no value'})
+        self.told('behavior: keys', {k for s in (BANK, kept('doom_loop'), {**GOODWIN, 'simulation': {'tmax': 8}}) for x in mky.behavior(s).values() for k in x})
         some, none = mky.stress({**small('a * x', a=1), 'expect': [{'measure': 'last x', 'below': 1}, {'measure': 'at 999 x', 'below': 1}]}, {'a': (-1, 1)}, 20)
         self.told('stress: keys', {*some, *some['separates']['a'], *some['cases'][0], *none['cases'][0]})
 
@@ -1687,6 +1688,44 @@ class Behavior(unittest.TestCase):
         self.assertEqual((yes['ok'], yes['errors'], yes['expect'][0]['stopped']), (True, [], True))
         self.assertRegex(yes['warnings'][0], 'the run stops, as expectation 1 says it does: .*x grows without limit')
         self.assertEqual((no['ok'], no['expect'][0]['verdict'], len(no['errors'])), (False, 'contradicted', 1))
+
+    def test_what_each_variable_does(self):
+        did = mky.behavior(GOODWIN)
+        self.assertEqual({n: x['shape'] for n, x in did.items()}, {'omega': 'steady swings', 'lambda': 'steady swings'})
+        run = mky.run(GOODWIN, every=0.01)
+        for n, x in did.items():
+            self.assertEqual((x['first'], x['last']), (run[n][0], run[n][-1]))
+            self.assertNotIn('loop', x)
+            highs = [v for (_, v), (_, w) in zip(x['turns'], x['turns'][1:]) if v > w]
+            self.assertAlmostEqual(max(highs), max(run[n]), 5)
+        self.assertEqual([*mky.behavior(GOODWIN, {'slope': 0.1}, names='g')], ['g'])
+        self.assertEqual(mky.behavior(GOODWIN, until=8)['omega']['shape'], 'too short to tell')
+        self.assertGreater(mky.behavior(GOODWIN, until=8)['omega']['run_to'], 8)
+        with self.assertRaisesRegex(mky.MkyError, 'omegas is not in the model'):
+            mky.behavior(GOODWIN, names=['omegas'])
+        spec = kept('doom_loop')
+        self.assertEqual(mky.behavior(spec, {'scenario': 'banks lose nothing'}), mky.behavior(spec, {'scenario': 1}))
+        self.assertEqual(mky.verify(spec)['behavior']['banks lose nothing'], mky.behavior(spec, {'scenario': 1}))
+
+    def test_behavior_of_a_run_that_stops(self):
+        burst = small('a * x * x', a=1)
+        with self.assertRaises(mky.MkyError):
+            mky.run(burst)
+        x = mky.behavior(burst)['x']
+        self.assertEqual((x['shape'], x['loop']), ('runs away', 'it feeds itself directly'))
+
+    def test_what_runs_away_unclaimed_is_reported(self):
+        said = lambda s: [w for w in mky.verify(s)['warnings'] if 'nothing under expect says so' in w]
+        spec = kept('doom_loop')
+        self.assertEqual(said(spec), [])
+        silent = {**spec, 'expect': []}
+        self.assertEqual([w.split(': ')[0] for w in said(silent)], [*spec['scenarios']])
+        self.assertRegex(said(silent)[0], r"^baseline: b_Y runs away, .*on the loop 'The doom loop through banks': b_Y -> .*claim it: behavior: \{b_Y: runs away\}")
+        for other in ({'behavior': {'Dep': 'settles'}}, {'set': {'risk': 0.06}, 'behavior': {'b_Y': 'runs away'}}):        # neither speaks of this run
+            self.assertTrue(any(w.startswith('baseline: b_Y runs away') for w in said({**spec, 'expect': [other]})))
+        swings = kept('debt_boom')
+        self.assertEqual(said(swings), [])
+        self.assertRegex(said({**swings, 'expect': []})[-1], 'swings wider and wider, and nothing under expect says so')
 
     def test_scenarios_are_judged_from_when_they_last_act(self):
         spec = {**small('(goal - x) / 2', goal=1), 'scenarios': {'baseline': {}, 'up': {'goal': 2, 'from': 5}, 'pulse': {'goal': 2, 'from': 5, 'until': 8}}}

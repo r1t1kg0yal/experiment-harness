@@ -14,6 +14,7 @@ Headless Minsky: model.yml <-> .mky, without the Minsky software.
     sweep(spec, vary) model spec + settings      -> one row of results per combination of settings
     stress(spec, vary) model spec + ranges       -> how often each result in expect fails with random settings, and where
     baseline(spec, steady, free) model spec      -> the settings at which chosen variables hold still, and take the values you want
+    behavior(spec)    model spec                 -> {variable: what it does: settles, swings, runs away ..., its turning points, and the loop that drives it}
     compare(spec)     model spec with scenarios  -> {scenario: what run returns for it}
     estimates(spec)   model spec                 -> its coefficients, standard errors and fit
     render(source)    model spec or .mky text    -> a picture of the canvas, laid out as Minsky draws it
@@ -7299,12 +7300,15 @@ class Runner:
         alone = 'It feeds itself directly' if n in stocks and n in names_in(self.m.rate(n)) else 'It is on no feedback loop'
         return Unbounded(f"{text}. {f'It is on the loop {loop}' if loop else alone}", self, settings, end, path, n)
 
-    def _driver(self, n, gone, env):
-        """The loop through n that feeds itself at the time n ran away: one the author named, then the one of which most ran away."""
+    def _driver(self, n, gone, env, feeds=True):
+        """
+        The loop through n at the time n ran away: one the author named, then the one of which most ran away. feeds looks first among those
+        that feed themselves then; swings can come from a loop of either kind.
+        """
         m, kept = self.m, self.m.opening
         m.opening = {**m.start(), **env}
         found = [x for x in (*(x for x, _ in m.chosen_loops()), *m.all_loops()) if n in x]
-        found = [x for x in found if m.loop_kind(x) == 'reinforcing'] or found
+        found = feeds and [x for x in found if m.loop_kind(x) == 'reinforcing'] or found
         m.opening = kept
         if not found:
             return ''
@@ -7436,14 +7440,15 @@ def estimates(spec, files=None):
 
 def verify(spec, files=None, progress=None):
     """
-    Everything that can be checked about a model before it is handed over: {errors, warnings, net_worth, expect, untested, ok}.
+    Everything that can be checked about a model before it is handed over: {errors, warnings, net_worth, behavior, expect, untested, ok}.
     net_worth holds the opening values worked out from the tables. expect has one entry for each expectation in the spec:
     what it says, the value found, what was wanted and whether it holds. holds is None if the run is too short to show a behavior,
     if the condition under when is not met or if the value is within its margin. ok can still be true then, so untested lists every
-    one of them. Every scenario is run, and an account that opens at 0 or more and goes below it is a warning. progress(done, total)
+    one of them. Every scenario is run, and an account that opens at 0 or more and goes below it is a warning. behavior has what each
+    variable does in each scenario, as the function behavior gives it, and what runs away unclaimed is a warning. progress(done, total)
     is called after each scenario and expectation.
     """
-    out = {'errors': [], 'warnings': [], 'net_worth': {}, 'expect': [], 'untested': [], 'ok': False}
+    out = {'errors': [], 'warnings': [], 'net_worth': {}, 'behavior': {}, 'expect': [], 'untested': [], 'ok': False}
     try:
         build(spec, files)
         m = Model(spec, files)
@@ -7459,7 +7464,9 @@ def verify(spec, files=None, progress=None):
     cases, accounts = m.menu or [None], [c for t in m.tables for c, cls in t['cols'] if cls != 'equity']
     for i, case in enumerate(cases, 1):
         try:
+            out['behavior'][case or 'the run'] = did = _behaviors(runner, case, seen)
             r = _case(runner, {}, case, seen)
+            out['warnings'] += _unclaimed(m, case, did)
         except Unbounded as e:
             stopped[case] = e
             continue
@@ -7667,17 +7674,11 @@ def _behaves(runner, x, seen, given, until):
                 r, stop = e.path, e
             except MkyError as e:
                 return {**row, 'holds': False, 'error': str(e)}
-            t, v = r['t'], r[n]
-            start = _judged_from(x, r)
-            k = max(0, bisect.bisect_left(t, start - 1e-9) - 1)      # with the last value before it
-            short = len(t) - k < 3 and not stop
-            end = next((i for i in range(k, len(v)) if not math.isfinite(v[i])), len(v))
-            if end < len(v) and not (end - k > 8 and abs(v[end - 1]) > 1e6 * max(map(abs, v[k:(k + end) // 2]))):
-                return {**row, 'holds': False, 'error': f'{n} has no value at some times'}
-            if short or end - k < 3:
-                got = {'found': set(), 'open': ANY if short else set(), 'why': 'has hardly begun', 'until': float(f'{start + max(1, start - t[0]):.3g}'), 'every': None}
-            else:
-                got = shape(t[k:end], v[k:end], smooth, bool(stop) or end < len(v), every is None)
+            t, start = r['t'], _judged_from(x, r)
+            try:
+                got, _ = _follow(r, n, start, stop, smooth, every is None)
+            except MkyError as e:
+                return {**row, 'holds': False, 'error': str(e)}
             if every or not got['every']:
                 break
             every = max(got['every'], (t[-1] - t[0]) / 4000)
@@ -7694,6 +7695,94 @@ def _behaves(runner, x, seen, given, until):
     late = [y['run_to'] for y in rows if y['run_to']]
     return {**row, **worst, **({'why': 'too short to tell'} if worst['holds'] is None else {}), 'run_to': max(late) if worst['holds'] is None else None, 'evidence': '; '.join(y['evidence'] for y in rows if y['holds'] is worst['holds']),
             'verdict': {True: 'supported', False: 'contradicted', None: 'too short to tell'}[worst['holds']], 'stopped': any(y['stopped'] for y in rows)}
+
+
+def _follow(r, n, start, stop, smooth, coarse=True):
+    """What a variable of a run does from a time on, as shape says it, and the path it was judged by: (times, values)."""
+    t, v = r['t'], r[n]
+    k = max(0, bisect.bisect_left(t, start - 1e-9) - 1)              # with the last value before it
+    short = len(t) - k < 3 and not stop
+    end = next((i for i in range(k, len(v)) if not math.isfinite(v[i])), len(v))
+    if end < len(v) and not (end - k > 8 and abs(v[end - 1]) > 1e6 * max(map(abs, v[k:(k + end) // 2]))):
+        raise MkyError(f'{n} has no value at some times')
+    path = t[k:end], v[k:end]
+    if short or end - k < 3:
+        return {'found': set(), 'open': ANY if short else set(), 'why': 'has hardly begun', 'until': float(f'{start + max(1, start - t[0]):.3g}'), 'every': None}, path
+    return shape(*path, smooth, bool(stop) or end < len(v), coarse), path
+
+
+def _behaviors(runner, scenario, seen, given=None, until=None, names=None):
+    """What behavior returns, for one scenario."""
+    m, smooth, out = runner.m, not runner.m.stepped, {}
+
+    def look(every=None):
+        try:
+            return _case(runner, {}, scenario, seen, given, until, every=every), None
+        except Unbounded as e:
+            return e.path, e
+    (r, stop), fine, paths, finer = look(), None, {}, []
+    start = _judged_from({}, r)
+    if names is None:
+        names = [n for n in dict.fromkeys([*m.states, *_plotted(m)]) if n in r and n not in m.added]
+    for n in names:
+        if n not in r or n == 't':
+            raise MkyError(f'{n} is not in the model{near(n, [x for x in r if x != "t"])}')
+        try:
+            paths[n] = _follow(r, n, start, stop, smooth)
+            finer += [paths[n][0]['every']] if paths[n][0]['every'] else []
+        except MkyError as e:
+            out[n] = {'shape': 'no value', 'evidence': str(e)}
+    if finer:                                           # some move too fast for the usual times, so they are all judged on one finer run
+        fine, stop = look(max(min(finer), (r['t'][-1] - r['t'][0]) / 4000))
+        paths.update({n: _follow(fine, n, start, stop, smooth, False) for n, (got, _) in paths.items() if got['every']})
+    wild = {n for n, (got, _) in paths.items() if got['found'] & WILD}
+    for n in names:
+        if n in out:
+            continue
+        got, (t, v) = paths[n]
+        out[n] = {'shape': ' or '.join(sorted(got['found'])) or 'too short to tell', 'evidence': f"{n} {got['why']}", 'first': v[0], 'last': v[-1], 'low': min(v), 'high': max(v),
+                  'turns': turns(t, v, PAST * (max(v) - min(v)), smooth) if max(v) - min(v) > 1e-6 * max(map(abs, v)) else []}
+        if not got['found']:
+            out[n]['run_to'] = got['until']
+        if n in wild:
+            full = fine if fine and paths[n][1][0] is t and len(t) > len(r['t']) else r
+            half = next((w for w, y in zip(t, v) if abs(y - v[0]) >= (max(v) - min(v)) / 2), t[-1])
+            i = bisect.bisect_left(full['t'], half)
+            loop = runner._driver(n, wild, {**{k: y[i] for k, y in full.items() if k != 't'}, None: full['t'][i]}, 'runs away' in got['found'])
+            out[n]['loop'] = loop or ('it feeds itself directly' if n in m.states and n in names_in(m.rate(n)) else 'on no feedback loop')
+    return out
+
+
+def _plotted(m):
+    return dict.fromkeys(v for p in m.plots for v, *_ in (*p['left'], *p['right']))
+
+
+def _unclaimed(m, scenario, found):
+    """A warning for what runs away or swings wider and wider in a scenario although no claim about that scenario speaks of it."""
+    said = {n: c for x in m.expected if x.get('behavior') is not None and not x.get('set') and (x.get('scenario') or (m.menu or [None])[0]) == scenario for n, c in x['behavior'].items()}
+    out, plotted = [], _plotted(m)
+    for kind, does, covers in (('runs away', 'runs away', {'runs away'}), ('growing swings', 'swings wider and wider', {*WILD, 'steady swings', 'irregular'})):
+        odd = [n for n, x in found.items() if x['shape'] == kind and n not in said]
+        if odd and not covers & {*said.values()}:
+            n = next((n for n in odd if n in plotted and n not in m.states), next((n for n in odd if n in plotted), odd[0]))
+            more = [x for x in odd if x != n]
+            out.append(f"{f'{scenario}: ' if scenario else ''}{n} {does}, and nothing under expect says so{' (the same goes for ' * bool(more)}{', '.join(more)}{')' * bool(more)}. {found[n]['evidence']}. "
+                       + (f"It is on the loop {found[n]['loop']}" if '->' in found[n]['loop'] else f"It is {found[n]['loop']}" if found[n]['loop'].startswith('on') else 'It feeds itself directly')
+                       + f". Ask what would stop it in life. If it is right, claim it: behavior: {{{n}: {kind}}}")
+    return out
+
+
+def behavior(spec, set=None, until=None, names=None, files=None):
+    """
+    Run a model once and say what each stock and plotted variable does, or each one named: {name: {shape, evidence, first, last, low, high, turns}}.
+    shape is one of the words that behavior under expect takes, 'at rest', or 'too short to tell', which adds run_to. turns lists the highs
+    and lows as (time, value). What runs away or swings wider also has loop, the loop it is on. A path is judged from when the scenario last
+    acts. A run that stops because something grew without limit is judged up to there.
+    """
+    runner = Runner(spec, files)
+    given = runner.check_names(dict(set or {}))
+    pick = given.pop(SCENARIO, None)
+    return _behaviors(runner, runner.m.menu[int(pick)] if pick is not None else None, {}, given, until, [names] if isinstance(names, str) else names)
 
 
 def _judged_from(x, r):
@@ -8091,6 +8180,7 @@ ANY = {s for kinds in SHAPES.values() for s in kinds} - {'at rest'}
 CLOSE = 0.05                # at rest when what is still to come is at most this share of the whole movement
 PAST = 0.01                 # passes its resting place when it goes this share of the whole movement beyond it
 EVEN = 0.03                 # speeds in two quarters of a path that differ by less than this are the same
+WILD = {'runs away', 'growing swings'}                  # goes beyond every limit, sooner or later
 LEVEL = 0.01                # swings that change by less than this from one to the next are the same size
 
 
@@ -10228,6 +10318,16 @@ def save_csv(names, rows, path):
     save(text.getvalue(), path)
 
 
+def tell(found):
+    """Print what behavior returns: a line for each variable, with the first and the last of its turning points."""
+    for n, x in found.items():
+        print(f"{n}: {x['shape']}" + (f", {x['first']:.5g} to {x['last']:.5g}, between {x['low']:.5g} and {x['high']:.5g}" if 'first' in x else ''))
+        print(f"    {x['evidence']}" + f". Run to about t = {x.get('run_to') or 0:g} to tell" * bool(x.get('run_to')) + f". Loop: {x.get('loop')}" * ('loop' in x))
+        points = [f't = {t:.4g}: {v:.5g}' for t, v in x.get('turns', ())]
+        if points:
+            print('    turns at ' + ', '.join(points if len(points) <= 8 else [*points[:4], f'... {len(points) - 8} more ...', *points[-4:]]))
+
+
 def act(command, source, changes=None, out=None, chains=None, every=None, set=None, until=None, show=None, vary=None, measure=None, steady=None, free=None, target=None,
         scale=1.0, area=None, values=True, filled=False, only=None, tab=None, view=None, group=None, cases=300, seed=1, workers=1):
     source, last = str(source), [time.monotonic()]
@@ -10295,6 +10395,13 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
             print(f"{'holds ' if x['holds'] else 'FAILS '} {x['scenario'] + ': ' if x['scenario'] else ''}{x['what']} is {x['value']:.6g}"
                   f"{' at ' + x['worst'] if x.get('worst') and not x['holds'] else ''}, wanted {x['wanted']}"
                   + (f"  ({x['says']})" if x['says'] else '') + (f": {x['error']}" if x.get('error') else ''))
+        print('\nWhat each variable does, from the start or from when the scenario last acts:')
+        for case, did in found['behavior'].items():
+            print(f'  {case}')
+            for kind in dict.fromkeys(sorted((x['shape'] for x in did.values()), key=lambda k: (k == 'at rest', k == 'too short to tell', k not in WILD))):
+                print(textwrap.fill(', '.join(n + (f" {x['first']:.4g} to {x['last']:.4g}" if 'first' in x and kind != 'at rest' else '') for n, x in did.items() if x['shape'] == kind), 150,
+                                    initial_indent=f'    {kind:20}', subsequent_indent=' ' * 24))
+        print('Does each make sense, and which loop is behind it? `run` shows the turning points, and "Run it, read it, explain it" in GUIDE.md says what to ask.\n')
         if not found['expect']:
             print('no expectations: list the results this model must show under expect')
         if not found['ok']:
@@ -10319,7 +10426,11 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
             save_csv(names, rows, out)
     elif command == 'run':
         spec, files = load(source)
-        result = run(spec, settings(set), until, every, files)
+        try:
+            result = run(spec, settings(set), until, every, files)
+        except MkyError:                                # a run that stopped still shows what led there
+            tell(behavior(spec, settings(set), until, show or None, files))
+            raise
         plots = Model(spec, files).plots
         shown = show or list(dict.fromkeys(v for p in plots for v, *_ in (*p['left'], *p['right']))) or [n for n in result if n != 't']
         for n in shown:
@@ -10327,6 +10438,8 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
                 raise MkyError(f'{n} is not in the model')
         rows = list(zip(*(result[n] for n in ['t', *shown])))
         table(['t', *shown], [rows[round(i * (len(rows) - 1) / 10)] for i in range(11)] if len(rows) > 11 else rows)
+        print()
+        tell(behavior(spec, settings(set), until, show or None, files))
         gaps = [n for n, v in result.items() if any(x != x for x in v)]
         if gaps:
             print(f"no value at some times (nan), such as a division by zero: {', '.join(gaps)}")
