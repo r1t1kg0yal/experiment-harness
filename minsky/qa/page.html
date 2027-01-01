@@ -27,7 +27,7 @@ section { background:var(--card); border:1px solid var(--line); border-radius:10
 .tools input[type=range] { width:250px; display:block; accent-color:var(--ink) } .tools b { font-variant-numeric:tabular-nums }
 .tools button, .tools select { font:inherit; font-size:13px; padding:5px 13px; border:1px solid var(--line); border-radius:6px; background:var(--card); cursor:pointer }
 .charts, .chart { display:flex; flex-wrap:wrap; gap:18px } .chart figure { margin:0; width:420px; max-width:100% } .chart img { width:100%; display:block }
-.chart figcaption { font-size:12.5px; font-weight:600; margin-bottom:6px } .get { display:inline-block; font-size:13px; margin-top:10px; color:var(--ink) }
+.wide .chart, .wide { width:100% } .wide .chart figure { width:calc(50% - 9px); flex-grow:1 } .chart figcaption { font-size:12.5px; font-weight:600; margin-bottom:6px } .get { display:inline-block; font-size:13px; margin-top:10px; color:var(--ink) }
 .stop { font-size:12.5px; color:#a33a22; margin:4px 0 0 }
 .what { font:12.5px/1.5 ui-monospace, Menlo, monospace; background:#20252b; color:#e7ebef; border-radius:7px; padding:8px 12px; margin:16px 0 8px; white-space:pre-wrap }
 .two { display:grid; grid-template-columns:1fr 1fr; gap:14px } .two.one { grid-template-columns:1fr }
@@ -94,14 +94,14 @@ DATA.demos.forEach((d, k) => {
   sec.append(make('h2', '', `${k + 1}. ${d.title}`), make('p', 'look', d.look), tags);
   let scene = '', timer = null;
   const draw = () => { const pair = d.grid[now.join(',')]; body.replaceChildren();
-    if (d.charts) { const c = make('div', 'charts'), runs = pair.map(p => p.runs[scene]); for (let n = 0; n < Math.max(...runs.map(r => r ? r.plots.length : 0)); n++) c.append(chart(n, runs)); body.append(c) }
+    if (d.charts) { const c = make('div', d.wide ? 'charts wide' : 'charts'), runs = pair.map(p => p.runs[scene]); for (let n = 0; n < Math.max(...runs.map(r => r ? r.plots.length : 0)); n++) c.append(chart(n, runs)); body.append(c) }
     pair[1].said.forEach((x, i) => body.append(make('div', 'what', x.what), outputs(pair.map(p => p.said[i]))));
     if (d.canvas) body.append(swipe(d.canvas)) };
   d.try.forEach((s, i) => { const l = make('label'), v = make('b'), r = make('input'); r.type = 'range'; r.min = 0; r.max = s.values.length - 1; r.value = now[i]; r.setAttribute('aria-label', s.name); v.textContent = s.values[now[i]];
     r.oninput = () => { now[i] = +r.value; v.textContent = s.values[now[i]]; draw() }; l.append(s.name + ' = ', v, r, make('small', '', s.about)); tools.append(l) });
   if (d.charts) {
     const scenes = Object.keys(d.grid[now.join(',')][1].runs); scene = scenes[0];
-    if (scenes.length > 1) { const p = make('select'); p.setAttribute('aria-label', 'Scenario'); scenes.forEach(x => p.append(new Option(x, x))); p.onchange = () => { scene = p.value; draw() }; tools.append(p) } }
+    if (scenes.length > 1) { const p = make('select'); p.setAttribute('aria-label', d.wide ? 'Picture' : 'Scenario'); scenes.forEach(x => p.append(new Option(x, x))); p.onchange = () => { scene = p.value; draw() }; tools.append(p) } }
   if (d.try.length) {                                   // Play moves the first slider from end to end
     const play = make('button', '', 'Play'), r = tools.querySelector('input'); play.onclick = () => { clearInterval(timer); r.value = 0; r.oninput(); timer = setInterval(() => { if (+r.value >= +r.max) return clearInterval(timer); r.value = +r.value + 1; r.oninput() }, 900) };
     tools.append(play) }

@@ -4,9 +4,12 @@
 """
 Before and after pictures and numbers for every change to mky.py, GUIDE.md or a model. Run without arguments for a menu.
 
+Every picture is exported by Minsky itself from the built .mky: the canvas and what its bookmarks show as the file opens, and its tabs
+after a run. Two versions that build the same file need no pictures, since Minsky would draw the same.
+
     qa.py quick                            the large models, last commit against the files as they are now
     qa.py quick --before 9db4ed4           the same against an older commit
-    qa.py quick --before 2130ed0 --same-models --draw-with after     today's models through an old compiler
+    qa.py quick --before 2130ed0 --same-models     today's models through an old compiler
     qa.py full                             every model, large and unit, every page, the tests and the proof
     qa.py pair old.yml new.yml             two versions of one model, both with mky.py as it is now
     qa.py ask doom_loop --before 9db4ed4   folders in which fresh agents answer a question with the old and the new guide
@@ -16,16 +19,18 @@ Each command prints a table, what changed, and the pictures as markdown, the lar
 """
 import argparse
 import hashlib
-import inspect
+import io
 import json
 import re
 import subprocess
 import sys
+import tempfile
 import textwrap
 import time
 import traceback
 import types
-from concurrent.futures import ProcessPoolExecutor, as_completed
+import xml.etree.ElementTree as ET
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import numpy as np
@@ -43,8 +48,9 @@ WAS = {**{n: f'mky/demo/{n}.yml' for n in ('doom_loop', 'debt_boom', 'housing')}
        'velocity': 'cases/velocity/model.yml', 'us_quarterly': 'proof/models/us_discrete.yml',
        'euro_panel': 'proof/models/euro_panel.yml', 'us_annual': 'US national income, annual', 'sim': 'Model SIM', 'goodwin': 'Goodwin cycle', 'credit_economy': 'Credit economy'}
 NOW = 'now'
-WIDE = 1600                                             # pixels across in a picture for the chat
+WIDE, WINDOW = 1600, (1400, 850)                        # pixels across in a picture for the chat, and the window a bookmark is made for
 GREY, GREEN, RED = (110, 110, 110), (20, 120, 60), (214, 60, 40)
+ENGINE, PYTHON = ROOT / 'test-engine', '/opt/homebrew/bin/python3'      # Minsky 3.34.2, and the Python it was made for
 
 
 def stop(text):
@@ -99,21 +105,115 @@ def compiler(text):
     return LOADED[key]
 
 
+# ── Minsky ──────────────────────────────────────────────────────────────────
+
+MINSKY = '''
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from pyminsky import minsky
+folder = sys.argv[2]
+ask = json.load(open(folder + "/ask.json"))
+minsky.defaultFont("")                       # the font the app uses until someone picks another
+minsky.load(folder + "/model.mky")
+minsky.reset()
+model, out = minsky.model, {"stop": "", "path": [], "plots": []}
+items = [model.items[k] for k in range(len(model.items))]
+def draw(k, kind, name):
+    path = "%s/picture%d.png" % (folder, k)
+    if kind == "tab":
+        tabs = {t.name(): t for t in (minsky.publicationTabs[i] for i in range(len(minsky.publicationTabs)))}
+        tabs[name].renderToPNG(path)
+    elif kind == "view":                     # the window as it is after a click on the bookmark
+        names = [b["name"] for b in model.bookmarks._properties()]
+        model.gotoBookmark(next(i for i, n in enumerate(names) if n.lstrip("0123456789").lstrip() == name))
+        minsky.canvas.renderToPNGCropped(path, {"left": 0, "top": 0, "zoom": 1.0, "width": ask["window"][0], "height": ask["window"][1]})
+    else:
+        model.setZoom(1)
+        across = max(i.right() for i in items) - min(i.left() for i in items)
+        model.setZoom(max(0.25, min(1, ask["wide"] / (across + 200))))
+        minsky.renderCanvasToPNG(path)
+after = ("tab", "canvas after a run")
+for k, (kind, name) in enumerate(ask["pictures"]):
+    if kind not in after:
+        draw(k, kind, name)
+if ask["plots"] or any(kind in after for kind, _ in ask["pictures"]):
+    minsky.running(True)
+    end, path, due, n, mark = minsky.tmax(), out["path"], 0, 0, minsky.t()
+    names = [n for n in minsky.variableValues.keys() if not n.startswith("constant:")] if ask["plots"] else []
+    def note():
+        path.append([minsky.t(), {n: minsky.variableValues[n].value() for n in names}])
+    note()
+    try:
+        while minsky.running() and minsky.t() < end:
+            minsky.step()
+            n += 1
+            if n % 500 == 0:                 # beside a blowup the steps shrink to almost nothing, and the app seems to hang
+                if minsky.t() - mark < 1e-4 * end:
+                    out["stop"] = "Minsky gets stuck at t = %.4g: its steps shrink to almost nothing" % minsky.t()
+                    break
+                mark = minsky.t()
+            if minsky.t() >= due:
+                note(); due = minsky.t() + end / 200
+    except RuntimeError as e:
+        out["stop"] = "Minsky stops at t = %.4g" % minsky.t()
+    if not out["stop"]:
+        note()
+    for p in items if ask["plots"] else []:
+        if p.classType() == "PlotWidget":
+            p.renderToPNG("%s/plot%d.png" % (folder, len(out["plots"])))
+            out["plots"].append(p.title())
+    for k, (kind, name) in enumerate(ask["pictures"]):
+        if kind in after:
+            draw(k, kind, name)
+json.dump(out, open(folder + "/out.json", "w"))
+'''
+
+
+def need_engine():
+    if not (ENGINE / 'pyminsky.so').exists():
+        stop(f'{ENGINE} has no pyminsky.so. The pictures come from Minsky itself, and ../README.md says how to make it')
+
+
+def minsky(text, pictures=(), plots=False, wide=WIDE):
+    """
+    Open a .mky in Minsky, in a process of its own. pictures lists what to export, as (kind, name): 'canvas' and 'view' (what a bookmark
+    shows) as the file opens, 'tab' and 'canvas after a run' at the end of its run. plots adds every plot, and the values on the way.
+    Returns {pictures: {(kind, name): png}, plots: [[title, png]], path, stop}; stop says where a run broke off.
+    """
+    with tempfile.TemporaryDirectory() as folder:
+        folder = Path(folder)
+        (folder / 'model.mky').write_text(text, encoding='utf-8')
+        (folder / 'ask.json').write_text(json.dumps({'pictures': list(pictures), 'plots': plots, 'wide': wide, 'window': WINDOW}), encoding='utf-8')
+        p = subprocess.run([PYTHON, '-c', MINSKY, str(ENGINE), str(folder)], capture_output=True, text=True)
+        if p.returncode:
+            raise RuntimeError(f'Minsky could not open or draw the model:\n{p.stderr[-1500:]}')
+        out = json.loads((folder / 'out.json').read_text(encoding='utf-8'))
+        out['plots'] = [[t, (folder / f'plot{i}.png').read_bytes()] for i, t in enumerate(out['plots'])]
+        out['pictures'] = {tuple(x): (folder / f'picture{i}.png').read_bytes() for i, x in enumerate(pictures)}
+    return out
+
+
+def on_white(data):
+    """A picture from Minsky, which leaves the background clear."""
+    picture = Image.open(io.BytesIO(data)).convert('RGBA')
+    page = Image.new('RGB', picture.size, 'white')
+    page.paste(picture, (0, 0), picture)
+    return page
+
+
 # ── One model, two versions ─────────────────────────────────────────────────
 
 class Side:
-    """A model as one version of the compiler builds, runs and draws it."""
+    """A model as one version of the compiler builds and runs it."""
 
-    def __init__(self, code, text, files, draw_with=None):
+    def __init__(self, code, text, files):
         self.mky, self.files = compiler(code), files
         self.spec = yaml.safe_load(text)
         self.built = self.mky.build(self.spec, files)
         self.model = self.mky.Model(self.spec, files)
-        self.artist, self.source, self.extra = self.mky, self.spec, {'files': files}
-        if draw_with and draw_with != code:             # draw what the old version built with the new version's render
-            self.artist = compiler(draw_with)
-            self.source, self.extra = self.built, {}
-        root = compiler(draw_with or code).parse_xml(self.built)
+        root = ET.fromstring(self.built)
+        for e in root.iter():
+            e.tag = e.tag.split('}')[-1]
         self.views = [re.sub(r'^\d+ ', '', b.findtext('name')) for b in root.iterfind('bookmarks/Bookmark')][1:]
         self.tabs = [t['title'] for t in getattr(self.model, 'canvas', {}).get('tabs') or []]
         items = [(float(i.findtext('x')), float(i.findtext('y'))) for i in root.iterfind('items/Item')]
@@ -130,19 +230,6 @@ class Side:
         if 'verify' not in vars(self.mky):
             return {'ok': None, 'errors': [], 'warnings': self.mky.check(self.spec, self.files), 'expect': []}
         return self.mky.verify(self.spec, self.files)
-
-    def picture(self, kind, name=None):
-        if 'render' not in vars(self.artist) or kind != 'canvas' and kind not in inspect.signature(self.artist.render).parameters:
-            stop('The version before has no render for this; add --draw-with after to draw both with the version after.')
-        more = {} if kind == 'canvas' else {kind: name}
-        if kind == 'tab':
-            first = next(iter(self.runs().values()))
-            more['result'] = self.artist.run(self.artist.read(self.source), until=first['t'][-1]) if self.source is self.built else first
-        scale = max(0.25, min(1, WIDE / (self.size[0] + 200))) if kind == 'canvas' else 1
-        source, extra = (self.source, self.extra) if kind == 'tab' else (self.built, {})        # a tab needs what was run; the rest is built already
-        data = self.artist.render(source, scale=scale, **more, **extra)
-        import io
-        return Image.open(io.BytesIO(data)).convert('RGB')
 
 
 def moved(a, b):
@@ -250,7 +337,7 @@ def told(work, name, *args):
         raise RuntimeError(f'{name}\n{traceback.format_exc()}') from None
 
 
-def job(name, codes, texts, files, labels, folder, draw_with, every):
+def job(name, codes, texts, files, labels, folder, every):
     """Everything about one model in both versions, with its pictures saved. Runs in a process of its own."""
     begin = time.time()
     out = {'name': name, 'notes': [], 'pictures': [], 'facts': [None, None]}
@@ -263,7 +350,7 @@ def job(name, codes, texts, files, labels, folder, draw_with, every):
             sides.append(None)
             continue
         try:
-            sides.append(Side(codes[k], texts[k], files, codes[1] if draw_with == 'after' else None))
+            sides.append(Side(codes[k], texts[k], files))
         except Exception as e:
             out['notes'].append(f'does not build {("before", "after")[k]}: {str(e)[:300]}')
             sides.append(None)
@@ -296,16 +383,20 @@ def job(name, codes, texts, files, labels, folder, draw_with, every):
         gaps = results(sides[0].runs(), sides[1].runs())
         out['notes'].append('results changed: ' + ', '.join(f"{n} by {g:.2g} of its size{f' in {c}' if c else ''}" for c, n, g in gaps[:4]) + (f' and {len(gaps) - 4} more' if len(gaps) > 4 else '')
                             if gaps else 'results the same' if first & last else 'no variable in common, so no results to compare')
+    if all(sides) and sides[0].built == sides[1].built:
+        out['notes'].append('both versions build the same file')
+        return {**out, 'seconds': round(time.time() - begin, 1)}
     pages = [('canvas', None)]
     tabs = [x for s in sides if s for x in s.tabs]
     pages += [('tab', n) for n in dict.fromkeys(tabs)]
     pages += [('view', n) for n in dict.fromkeys(x for s in sides if s for x in s.views) if n != 'Whole model']
+    wanted = [[(kind, n) for kind, n in pages if s and (kind == 'canvas' or kind == 'view' and n in s.views or kind == 'tab' and n in s.tabs)] for s in sides]
+    with ThreadPoolExecutor() as both:
+        drawn = list(both.map(lambda s, w: minsky(s.built, w) if s else {'pictures': {}, 'stop': ''}, sides, wanted))
+    if drawn[0]['stop'] != drawn[1]['stop']:
+        out['notes'] += [f"{label}: {d['stop'] or 'Minsky runs to the end'}" for label, s, d in zip(('before', 'after'), sides, drawn) if s]
     for kind, page in pages:
-        shots = [None, None]
-        for k, s in enumerate(sides):
-            if s and (kind == 'canvas' or kind == 'view' and page in s.views or kind == 'tab' and page in s.tabs and runs[k]):
-                shots[k] = s.picture(kind, page)
-        a, b = shots
+        a, b = (on_white(d['pictures'][kind, page]) if (kind, page) in d['pictures'] else None for d in drawn)
         share, boxes = moved(a, b) if a and b else (1, [])
         if share == 0 or not (a or b):
             continue
@@ -327,15 +418,16 @@ def table(head, rows):
         print('  '.join(str(c).ljust(w) for c, w in zip(r, widths)).rstrip())
 
 
-def compare(kind, models, codes, files, labels, draw_with, every, extra=()):
+def compare(kind, models, codes, files, labels, every, extra=()):
     """models is {name: (yml before, yml after)}. extra holds long commands as (name, command, folder), run alongside."""
+    need_engine()
     folder = OUT / f'{time.strftime("%m%d-%H%M%S")}-{kind}'
     folder.mkdir(parents=True)
     print(f'before  {labels[0]}\nafter   {labels[1]}\n', flush=True)
     begin, said, done = time.time(), time.time(), []
     side_jobs = [(n, subprocess.Popen(c, cwd=d, stdout=open(folder / f'{n}.txt', 'w'), stderr=subprocess.STDOUT)) for n, c, d in extra]
     with ProcessPoolExecutor() as pool:
-        jobs = {pool.submit(told, job, n, codes, t, files, labels, str(folder), draw_with, every): n for n, t in models.items()}
+        jobs = {pool.submit(told, job, n, codes, t, files, labels, str(folder), every): n for n, t in models.items()}
         waiting = set(jobs)
         while waiting or any(p.poll() is None for _, p in side_jobs):
             for f in [f for f in waiting if f.done()]:
@@ -392,33 +484,33 @@ def versions(before, after):
     return codes, [named(before), named(after)]
 
 
-def quick(before='HEAD', after=NOW, models=None, draw_with='own', same_models=False):
+def quick(before='HEAD', after=NOW, models=None, same_models=False):
     unknown = [m for m in models or [] if m not in MODELS]
     if unknown:
         stop(f"no model called {', '.join(unknown)}; there are {', '.join(MODELS)}")
     codes, labels = versions(before, after)
     chosen = {n: tuple(model_at(r, n) for r in ((after, after) if same_models else (before, after))) for n in models or LARGE}
-    return compare('quick', chosen, codes, series(), labels, draw_with, False)
+    return compare('quick', chosen, codes, series(), labels, False)
 
 
 def series():
     return {p.name: p.read_text(encoding='utf-8') for p in (ROOT / 'models/data').glob('*.csv')}
 
 
-def full(before='HEAD', after=NOW, draw_with='own'):
+def full(before='HEAD', after=NOW):
     codes, labels = versions(before, after)
     models = {n: (model_at(before, n), model_at(after, n)) for n in MODELS}
     uv = ['uv', 'run', '--python', '/opt/homebrew/bin/python3', '--with']
     extra = [('tests', [*uv, 'scipy,pyyaml,numpy', 'python', '-m', 'unittest', 'discover', 'mky'], ROOT),
              ('proof', ['uv', 'run', '--with', 'numpy,scipy,statsmodels,pandas,pyyaml', 'python', 'proof.py', 'all'], ROOT / 'proof')] if after == NOW else []
-    return compare('full', models, codes, series(), labels, draw_with, True, extra)
+    return compare('full', models, codes, series(), labels, True, extra)
 
 
 def pair(before, after):
     texts = [Path(p).read_text(encoding='utf-8') for p in (before, after)]
     code = content(NOW, 'mky/mky.py')
     files = {**series(), **{p.name: p.read_text(encoding='utf-8') for x in (before, after) for p in Path(x).parent.glob('*.csv')}}
-    return compare('pair', {Path(after).stem: tuple(texts)}, (code, code), files, [str(before), str(after)], 'own', True)
+    return compare('pair', {Path(after).stem: tuple(texts)}, (code, code), files, [str(before), str(after)], True)
 
 
 # ── Asking fresh agents ─────────────────────────────────────────────────────
@@ -493,9 +585,8 @@ def answer(place, code):
         survives = f"{sum(x['held'] for x in tested) / (60 * len(tested)):.0%}"
     out.update(facts(side, report), tables=len(m.tables), equations=len(s.get('equations') or {}), cycle_plots=sum(bool(p['x']) for p in m.plots),
                explained=sum(bool(x.get('says')) for x in m.chosen), scenarios=len(s.get('scenarios') or {}), survives=survives)
-    side.picture('canvas').save(place / 'canvas.png')
-    if side.tabs:
-        side.picture('tab', side.tabs[0]).save(place / 'dashboard.png')
+    for (kind, _), data in minsky(side.built, [('canvas', None), *(('tab', n) for n in side.tabs[:1])])['pictures'].items():
+        on_white(data).save(place / f"{'canvas' if kind == 'canvas' else 'dashboard'}.png")
     return out
 
 
@@ -543,7 +634,7 @@ def interactive():
             return 0
         try:
             if pick in ('1', '2'):
-                more = {'before': line('Commit to compare with', 'HEAD'), 'after': line('Commit after, or now', NOW), 'draw_with': line('Draw each version with its own render, or both with after: own or after', 'own')}
+                more = {'before': line('Commit to compare with', 'HEAD'), 'after': line('Commit after, or now', NOW)}
                 if pick == '1':
                     quick(models=line(f"Models, from {', '.join(MODELS)}", ' '.join(LARGE)).replace(',', ' ').split(),
                           same_models=line('Give both compilers the later model.yml, y or n', 'n') == 'y', **more)
@@ -579,8 +670,6 @@ def main():
             p.add_argument('--tries', type=int, default=3, help='agents on each side')
         p.add_argument('--before', default='HEAD', help='a commit; the last one if left out')
         p.add_argument('--after', default=NOW, help='a commit; the files as they are now if left out')
-        if name != 'ask':
-            p.add_argument('--draw-with', choices=('own', 'after'), default='own', help="after draws both with the later version's render")
         if name == 'quick':
             p.add_argument('--models', nargs='+', help='the large models if left out')
             p.add_argument('--same-models', action='store_true', help='give both compilers the later model.yml, so that only the compiler differs')
