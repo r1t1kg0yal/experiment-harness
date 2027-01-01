@@ -3,7 +3,7 @@ why: >-
   mky.py now takes models in which every person, firm or bank has numbers of its own. Minsky runs them as they are. Each demo sets the old way,
   with one number for everyone, beside the new one.
 before: 7d6320b
-after: 89b2477
+after: 18b3689
 demos:
   - title: A fair coin makes a few people rich
     look: >-
