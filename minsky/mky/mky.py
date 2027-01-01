@@ -939,6 +939,8 @@ class Model:
             if d.get('each'):
                 self.params[n].update(each=tuple(d['each']), values=d['values'])
             if d.get('series'):
+                if d.get('along'):
+                    self.params[n]['along'] = str(d['along'])
                 self.params[n]['series'] = tuple((str(k), None if x is None or x != x else float(x)) for k, x in d['series'].items())
             note(n, d)
         for n, d in entries('state_variables', self.spec):
@@ -4173,12 +4175,12 @@ def evaluate(a, env):
     return value(a, env)
 
 
-def pack_series(series):
-    """A series in the binary form Minsky keeps in <tensorData>."""
+def pack_series(series, along=None):
+    """A series in the binary form Minsky keeps in <tensorData>. With `along`, the name of an axis of numbers, Minsky plots it against them as soon as it opens the file."""
     text = lambda s: struct.pack('<Q', len(s.encode())) + s.encode()
     raw = struct.pack(f'<Q{len(series)}d', len(series), *(math.nan if v is None else v for _, v in series))
     raw += struct.pack('<QQ', 0, 1)                                     # every value present; one axis
-    raw += text(SERIES_AXIS) + struct.pack('<i', 0) + text('') + struct.pack('<Q', len(series)) + b''.join(text(k) for k, _ in series)
+    raw += text(along or SERIES_AXIS) + struct.pack('<i', 2 if along else 0) + text('') + struct.pack('<Q', len(series)) + b''.join(text(k) for k, _ in series)
     packed = zlib.compress(raw, 9)
     return base64.a85encode(packed + b'\0' * (-len(packed) % 4)).decode().replace('z', '!!!!!').replace(']', '~')
 
@@ -4194,7 +4196,7 @@ def pack_agents(values, axes):
 
 
 def unpack(text):
-    """The values in a <tensorData> and its axes as [(name, labels)], or None if it holds anything but plain numbers along named axes."""
+    """The values in a <tensorData> and its axes as [(name, labels, whether they are numbers)], or None if it holds anything but plain numbers along named axes."""
     try:
         raw = zlib.decompressobj().decompress(base64.a85decode(re.sub(r'\s', '', text).replace('~', ']')))
         at = [0]
@@ -4215,12 +4217,12 @@ def unpack(text):
             return None
         axes = []
         for _ in range(count):
-            name = word()
-            if take('i') != (0,):
+            name, (kind,) = word(), take('i')
+            if kind not in (0, 2):
                 return None
             word()
-            axes.append((name, [word() for _ in range(take('Q')[0])]))
-        return (values, axes) if math.prod(len(labels) for _, labels in axes) == n else None
+            axes.append((name, [word() for _ in range(take('Q')[0])], kind == 2))
+        return (values, axes) if math.prod(len(labels) for _, labels, _ in axes) == n else None
     except (ValueError, struct.error, zlib.error):
         return None
 
@@ -4236,9 +4238,9 @@ def unpack_series(text):
 def unpack_agents(text):
     """What pack_agents packed: ([kinds], {kind: how many}, values with the last kind varying fastest), or None."""
     found = unpack(text)
-    if not found or any(labels != [f'{kind} {i}' for i in range(len(labels))] for kind, labels in found[1]):
+    if not found or any(labels != [f'{kind} {i}' for i in range(len(labels))] for kind, labels, _ in found[1]):
         return None
-    values, kinds = list(found[0]), {k: len(labels) for k, labels in found[1]}
+    values, kinds = list(found[0]), {k: len(labels) for k, labels, _ in found[1]}
     if len(kinds) > 1:
         import numpy as np
         values = np.array(values).reshape([*kinds.values()], order='F').ravel().tolist()
@@ -4251,7 +4253,7 @@ KEYS = {k: {*v.split()} for k, v in {
     '': ('name type description author metadata parameters state_variables equations derivatives data_sources '
          'godley_tables minsky_plots chain_config canvas simulation notes unsupported '
          'agents data sample estimates for_each functions scenarios payments expect stress fit ' + ' '.join(ABOUT)),
-    'parameters': _DOC + ' default range series each values',
+    'parameters': _DOC + ' default range series along each values',
     'state_variables': _DOC + ' initial each values',
     'equations': _DOC + ' formula initial',
     'function': 'inputs formula description',
@@ -4666,7 +4668,7 @@ class Drawer:
         if n in m.params and 'series' in m.params[n]:
             if n not in self.filled:
                 self.filled.add(n)
-                put(e, 'tensorData', pack_series(m.params[n]['series']))
+                put(e, 'tensorData', pack_series(m.params[n]['series'], m.params[n].get('along')))
         elif n in m.params and 'each' in m.params[n] or n in m.opens_each:
             if n not in self.filled:
                 self.filled.add(n)
@@ -5092,6 +5094,8 @@ class Drawer:
             steps.append('A reinforcing loop makes a change grow. A balancing loop works against it.')
         if m.boxes:
             steps.append('A box with a plot on it holds one step of a loop: what it takes on one edge, what it gives on the other. Zoom in on it to see how it is worked out.')
+        if not m.eqs and not m.states:                      # only plots of what is in the file
+            steps = []
         about = [self.note(wrapped(' '.join(m.description.split()), wide), ABOUT_MODEL)] if m.description else []
         return stack([self.note('Start here', START, 1.4), *about]
                      + [self.note(wrapped(f'{k}. {x}', wide), STEP if k <= len(steps) else OWN_STEP) for k, x in enumerate(steps + own, 1)], 8)
@@ -6061,7 +6065,8 @@ def canvas(d, links):
                                                    [pack(front, limit, gap) for limit in ((0, math.inf) if len(front) > 1 else (0,))])]
     used = {*m.canvas['controls']} | {n for a in (*m.eqs.values(), *(m.derivs[n] for n in m.derivs if n not in m.stocks)) for n in names_in(a)}
     sections = [Section(d, {**s, 'equations': [n for n in s['equations'] if n not in on]}, links, rings.get(i, ())) for i, s in enumerate(m.sections)]
-    sections[-1].trees += [d.block(d.tree(('var', n))) for n in m.params if n not in used]
+    shown = {v for p in m.plots for v, *_ in (*p['left'], *p['right'])}
+    sections[-1].trees += [d.block(d.tree(('var', n))) for n, p in m.params.items() if n not in used and not ('along' in p and n in shown)]
     sections = [s for s in sections if s.rings or s.trees or s.tables or s.plots]
     if m.canvas['arrange'] == 'wide':
         lows = (False, True) if m.canvas['ratio'] else (False,)
@@ -6807,7 +6812,7 @@ class Reader:
                 if self.lone_stock(n):
                     self.note(f'{self.keys[n][1]} is a stock that no Godley table or integrator changes, so Minsky will not run the model; '
                               'its name may be misspelled')
-                params[n] = {'series': series, **info} if series else {'default': float(init) if _is_number(init) else 0.0, **self._range(copies), **info}
+                params[n] = {'series': series, **({'along': axis[0]} if (axis := unpack(held[n])[1][0])[2] else {}), **info} if series else {'default': float(init) if _is_number(init) else 0.0, **self._range(copies), **info}
         for n, v in list(states.items()):
             if isinstance(v.get('initial'), str) and v['initial'] not in params:
                 self.note(f"{n} starts from {v['initial']}, which is not a parameter; read as 0")
@@ -7406,7 +7411,7 @@ def edit(text, spec, files=None):
             copies = [i for i in r.items if (i.findtext('type') or '') == 'Variable:parameter' and i.findtext('name') == d.label(n)]
             held = [i for i in copies if i.findtext('tensorData')]
             if copies and (not held or p['series'] != old.params[n].get('series')):
-                replace((held or copies)[0], 'tensorData', pack_series(p['series']))
+                replace((held or copies)[0], 'tensorData', pack_series(p['series'], p.get('along')))
     for tag, f in (('author', lambda m: m.author), ('title', lambda m: m.name), ('description', about_text)):
         if f(new) != f(old):
             replace(root, tag, f(new))
@@ -8722,6 +8727,15 @@ class _Trials:
             rows.append(row)
         return rows
 
+    def sweeps(self, tick, settings, measures, every):
+        try:
+            result = self.runner.run(settings, self.until, every)
+            out = {w: measure(result, w) for w in measures}
+        except MkyError as e:
+            out = {'error': str(e)}
+        tick()
+        return out
+
     def holds(self, k, n, v, seen, more=None):
         row = _longer(self.runner, self.claims[k], seen, {**self.fixed, **(more or {}), n: v}, self.until)
         return None if 'error' in row else row['holds']
@@ -9530,11 +9544,13 @@ def _shape(t, x, smooth=True, stopped=False, coarse=True):
     return told({'irregular'}, f'makes {len(swings)} swings of uneven size between {min(x):.4g} and {max(x):.4g}, with no pattern that repeats')
 
 
-def sweep(spec, vary, measures=None, until=None, every=None, files=None, progress=None):
+def sweep(spec, vary, measures=None, until=None, every=None, files=None, progress=None, seeds=None, workers=1):
     """
     Run a model once per case. vary is {name: [values]} for every combination, or a list of {name: value} for
     exact cases. Returns one dict per case: its settings, then its measures (see measure), or 'error' and the
-    reason if that case has no solution. progress(done, total) is called after each run.
+    reason if that case has no solution. seeds runs every case with seed 1 up to this number: each measure is then the average, and
+    'sd of' it says how far one run is from another by luck alone. progress(done, total) is called after each run. workers is how many
+    processes share the work.
     """
     runner = Runner(spec, files)
     cases = [dict(zip(vary, v)) for v in itertools.product(*vary.values())] if isinstance(vary, dict) else [dict(c) for c in vary]
@@ -9547,16 +9563,139 @@ def sweep(spec, vary, measures=None, until=None, every=None, files=None, progres
     measures = [measures] if isinstance(measures, str) else list(measures)
     for w in measures:                                  # a misspelled measure stops the sweep before it starts
         measured(w, ['t', *m.info], m.dates(), m.sim['t0'], m.sim['tmax'] if until is None else until)
-    out = []
-    for i, c in enumerate(cases, 1):
-        try:
-            result = runner.run(c, until, every)
-            out.append({**c, **{w: measure(result, w) for w in measures}})
-        except MkyError as e:
-            out.append({**c, 'error': str(e)})
+    for name, v in (('seeds', 1 if seeds is None else seeds), ('workers', workers)):
+        if not isinstance(v, int) or v < 1:
+            raise MkyError(f'{name} is {v!r}; write a whole number of 1 or more')
+    if seeds and ('seed' not in m.params or any('seed' in c for c in cases)):
+        raise MkyError('seeds repeats each case with other random numbers, ' + ('so seed cannot be varied as well' if 'seed' in m.params else 'and this model has none'))
+    runs, done = [{**c, 'seed': k} for c in cases for k in range(1, seeds + 1)] if seeds else cases, 0
+
+    def tick():
+        nonlocal done
+        done += 1
         if progress:
-            progress(i, len(cases))
+            progress(done, len(runs))
+    with _Workers(min(workers, len(runs)) or 1, (spec, files, [], {}, until), tick) as crew:
+        found = crew.do([('sweeps', c, measures, every) for c in runs])
+    if not seeds:
+        return [{**c, **row} for c, row in zip(cases, found)]
+    out = []
+    for i, c in enumerate(cases):
+        rows = found[i * seeds:(i + 1) * seeds]
+        bad = next((row for row in rows if 'error' in row), None)
+        out.append({**c, **(bad or {k: v for w in measures for k, v in ((w, statistics.fmean(row[w] for row in rows)), (f'sd of {w}', statistics.stdev(row[w] for row in rows) if seeds > 1 else 0.0))})})
     return out
+
+
+def distribution(spec, names, at=None, set=None, only=None, until=None, files=None):
+    """
+    The number of every agent for each of these names: {which run and when: {name: [one for each agent]}}. at lists the times, the start and
+    the end if left out. only names scenarios to run, all of them if it is an empty list. A stock has its opening balance in a discrete model.
+    """
+    runner, names = Runner(spec, files), [names] if isinstance(names, str) else list(names)
+    m = runner.m
+    agents = [n for n in m.info if n in m.whole and 'series' not in m.params.get(n, {})]
+    for n in names:
+        if n not in agents:
+            raise MkyError(f'{n} has no number for each agent{near(n, agents)}')
+    runner.keep = {*names}
+    if only is not None and not m.menu:
+        raise MkyError('this model names no scenarios')
+    out = {}
+    for who in [None] if only is None else only or m.menu:
+        result = runner.run({**(set or {}), **({SCENARIO: who} if who else {})}, until)
+        t = result['t']
+        for when in [t[0], t[-1]] if at is None else at:
+            if not t[0] <= when <= t[-1]:
+                raise MkyError(f'{when:g} is outside the run, which goes from {t[0]:g} to {t[-1]:g}')
+            k = bisect.bisect_right(t, when + 1e-9) - 1
+            out[', '.join([who] * bool(who) + [f'{m.sim.get("time_unit") or "t"} {t[k]:g}'])] = {n: result[n][k].ravel().tolist() for n in names}
+    return out
+
+
+def spread(values):
+    """What a distribution looks like in a few numbers. The shares and the Gini are left out if someone has less than nothing."""
+    import numpy as np
+    x = np.sort(np.asarray(values, float))
+    n, total_ = len(x), x.sum()
+    out = {'mean': x.mean(), **{f'{100 * p:g}% have less than': np.quantile(x, p) for p in (.1, .5, .9, .99)}, 'most': x[-1]}
+    if x[0] >= 0 and total_ > 0:
+        out.update({'top 10% hold': x[n - max(1, round(n / 10)):].sum() / total_, 'top 1% hold': x[n - max(1, round(n / 100)):].sum() / total_,
+                    'gini': 2 * (np.arange(1, n + 1) * x).sum() / (n * total_) - (n + 1) / n})
+    return {k: float(v) for k, v in out.items()}
+
+
+def curves(plots, name='Curves', description=''):
+    """
+    A .mky with plots of numbers you already have, such as a distribution or a sweep. Minsky draws them when it opens the file; there is nothing to
+    run. plots is a list of {'title': ..., 'lines': {label: (xs, ys)}}, with xlabel, ylabel and description if you like. Returns the text.
+    """
+    params, widgets = {}, []
+    for i, p in enumerate(plots, 1):
+        pens = []
+        for k, (label, line) in enumerate(p['lines'].items(), 1):
+            xs, ys, style = (*line, {})[:3]
+            points = {number(float(x)): float(y) for x, y in zip(xs, ys) if y is not None and math.isfinite(y)}
+            if len(points) < 2:
+                raise MkyError(f"{p['title']}: the line {label!r} needs two points or more")
+            n = f'line_{i}_{k}'
+            params[n] = {'series': points, 'along': p.get('xlabel') or 'x', 'short_description': label}
+            pens.append({'variable': n, 'label': label, **style})
+        if not 0 < len(pens) <= PER_SIDE:
+            raise MkyError(f"{p['title']} has {len(pens)} lines; a plot takes 1 to {PER_SIDE}")
+        widgets.append({'title': p['title'], 'ports': {'y_left': pens}, 'options': {'legend': 'outside', **{k: p[k] for k in ('xlabel', 'ylabel') if p.get(k)}},
+                        **({'description': p['description']} if p.get('description') else {})})
+    return build({'name': name, 'type': 'continuous', **({'description': description} if description else {}), 'parameters': params, 'minsky_plots': {'widgets': widgets},
+                  'canvas': {'start_here': ['The plots show results worked out before. There is nothing to run.', 'To see one large, double-click it.']}})
+
+
+def distribution_curves(found, name='Distribution'):
+    """What distribution returns, as plots for Minsky: how many agents have how much, and what share of the whole the poorest hold."""
+    import numpy as np
+    plots = []
+    for n in next(iter(found.values())):
+        rows = {who: np.sort(np.asarray(x[n], float)) for who, x in found.items()}
+        every = np.concatenate([*rows.values()])
+        low, high = every.min(), np.quantile(every, .99)
+        if high <= low:
+            high = low + 1
+        edges = np.linspace(low, high, 31)
+        plots.append({'title': f'How {n} is spread', 'xlabel': n, 'ylabel': 'share of agents', 'description': 'Agents in each of 30 equal steps. The top 1% of all are further right.',
+                      'lines': {who: ((edges[1:] + edges[:-1]) / 2, np.histogram(x, edges)[0] / len(x)) for who, x in rows.items()}})
+        at = np.linspace(0, 1, 101)
+        if every.min() >= 0 and all(x.sum() > 0 for x in rows.values()):
+            plots.append({'title': f'Who holds {n}', 'xlabel': 'share of agents, poorest first', 'ylabel': 'share of the whole', 'description': 'The more a line sags, the less equal. A straight line means that all have the same.',
+                          'lines': {who: (at, np.interp(at, np.linspace(0, 1, len(x) + 1), np.concatenate([[0], np.cumsum(x) / x.sum()]))) for who, x in rows.items()}})
+        else:
+            plots.append({'title': f'{n} from low to high', 'xlabel': 'share of agents', 'ylabel': n, 'description': 'The value that each share of the agents do not go above.',
+                          'lines': {who: (at, np.quantile(x, at)) for who, x in rows.items()}})
+    return curves(plots, name)
+
+
+def sweep_curves(rows, vary, name='Sweep'):
+    """What sweep returns, as plots for Minsky: one for each measure, along the first setting varied, with a line for each combination of the others.
+    If there are no others, dotted lines show how far luck alone moves a run, one standard deviation either way."""
+    across, *others = vary
+    good = [row for row in rows if 'error' not in row and _is_number(row[across])]
+    shown = [w for w in (good[0] if good else {}) if w not in vary and not w.startswith('sd of ')]
+    plots = []
+    for w in shown:
+        groups = {}
+        for row in good:
+            groups.setdefault(', '.join(f'{k} {row[k]:g}' if _is_number(row[k]) else str(row[k]) for k in others), []).append(row)
+        lines = {}
+        for (label, part), colour in zip(groups.items(), itertools.cycle(PALETTE)):
+            part, colour = sorted(part, key=lambda row: float(row[across])), hex_colour(colour)
+            xs = [row[across] for row in part]
+            lines[label or w] = xs, [row[w] for row in part], {'color': colour}
+            if f'sd of {w}' in part[0] and len(groups) == 1:
+                for sign, word in ((1, 'plus'), (-1, 'minus')):
+                    lines[f'{label or w}, {word} one sd'] = xs, [row[w] + sign * row[f'sd of {w}'] for row in part], {'color': colour, 'dash': 'dot'}
+        pieces = [dict(list(lines.items())[k:k + PER_SIDE]) for k in range(0, len(lines), PER_SIDE)]
+        plots += [{'title': w + (f' ({k} of {len(pieces)})' if len(pieces) > 1 else ''), 'xlabel': across, 'ylabel': w, 'lines': piece} for k, piece in enumerate(pieces, 1)]
+    if not plots:
+        raise MkyError('no case gave a result to draw')
+    return curves(plots, name)
 
 
 # ── Weighing loops ──────────────────────────────────────────────────────────
@@ -11247,6 +11386,7 @@ class Shown:
     def __init__(self, source, text, files=None, result=None):
         self.reader = Reader(text)
         r = Runner(self.reader.spec(), files)
+        self.m = r.m
         everything = {*r.m.order}                       # one without a value is shown as ???
         self.env, self.series = r.opening({}), None
         if result is None:
@@ -11270,10 +11410,18 @@ class Shown:
         """The lines of a plot, in the order Minsky counts them: (0 left or 1 right, x, y, name)."""
         left, right, xs = self.reader.pens[plot]
         for n, _ in (*left, *right, *xs):
-            if n not in self.series:
+            if n not in (self.series or ()) and not self.along(n):
                 raise MkyError(f"render cannot fill in a plot of {n}, which holds a whole series or is not in the result")
-        x = self.series[xs[0][0] if xs else 't']
-        return [(side, x, self.series[n], name) for side, group in enumerate((left, right)) for n, name in group]
+        x = self.series[xs[0][0] if xs else 't'] if self.series else None
+        return [(side, *((list(map(float, self.env[n])), [*self.env[n].values()]) if self.along(n) else (x, self.series[n])), name) for side, group in enumerate((left, right)) for n, name in group]
+
+    def along(self, n):
+        return 'along' in self.m.params.get(n, {})
+
+    def at_once(self):
+        """Whether every plot shows numbers that are in the file, which Minsky draws without a run."""
+        pens = [n for left, right, _ in self.reader.pens.values() for n, _ in (*left, *right)]
+        return bool(pens) and all(map(self.along, pens))
 
     def marks(self, name):
         """Where a marker with this variable's name goes, and what the legend calls it. Minsky ignores one that is not in the model."""
@@ -11331,7 +11479,7 @@ def render(source, kind='png', files=None, scale=1.0, area=None, values=True, pr
                      lambda name: [x for f in each for x in f.marks(name)], page, **more).cv
     else:
         shown = Shown(source, text, files, result) if values or result is not None else None
-        cv = Picture(root, shown if values else None, shown.lines if result is not None else None, (), shown.marks if result is not None else None, page, **more).cv
+        cv = Picture(root, shown if values else None, shown.lines if result is not None or shown.at_once() else None, (), shown.marks if result is not None else None, page, **more).cv
     if area is None:
         left, top, right, bottom = cv.whole()
         area = left, top, right - left, bottom - top
@@ -11486,7 +11634,7 @@ def tips_in_words(f):
 
 
 def act(command, source, changes=None, out=None, chains=None, every=None, set=None, until=None, show=None, vary=None, measure=None, steady=None, free=None, target=None,
-        scale=1.0, area=None, values=True, filled=False, only=None, tab=None, view=None, group=None, cases=300, seed=1, workers=1, claim=1, along=None, match=None, rounds=6, seeds=3):
+        scale=1.0, area=None, values=True, filled=False, only=None, tab=None, view=None, group=None, cases=300, seed=1, workers=1, claim=1, along=None, match=None, rounds=6, seeds=None, at=None):
     source, last = str(source), [time.monotonic()]
 
     def counted(done, of):
@@ -11625,11 +11773,24 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
         cases = grid(vary)
         if not cases:
             raise MkyError('say what to vary, such as --vary hike=0:0.05:6')
-        rows = sweep(spec, cases, measure, until, every, files, counted)
+        rows = sweep(spec, cases, measure, until, every, files, counted, seeds, workers)
         names = list(dict.fromkeys(k for row in rows for k in row))
         table(names, [[row.get(n, '') for n in names] for row in rows])
-        if out:
+        if out and out.endswith('.mky'):
+            save(sweep_curves(rows, list(cases), f"Sweep of {spec.get('name') or Path(source).stem}"), out)
+        elif out:
             save_csv(names, [[row.get(n, '') for n in names] for row in rows], out)
+    elif command == 'distribution':
+        spec, files = load(source)
+        found = distribution(spec, show, [float(x) for x in at] if at else None, settings(set), only, until, files)
+        for n in show:
+            shape = {who: spread(x[n]) for who, x in found.items()}
+            print(f'\n{n}, over {len(next(iter(found.values()))[n]):,} agents')
+            table(['', *found], [[k, *(row.get(k, '') for row in shape.values())] for k in dict.fromkeys(k for row in shape.values() for k in row)])
+        if out and out.endswith('.mky'):
+            save(distribution_curves(found, f"Distributions in {spec.get('name') or Path(source).stem}"), out)
+        elif out:
+            save_csv(['agent', *(f'{n}, {who}' for who in found for n in show)], [list(x) for x in itertools.zip_longest(range(max(len(x[n]) for x in found.values() for n in show)), *(x[n] for x in found.values() for n in show), fillvalue='')], out)
     elif command == 'stress':
         spec, files = load(source)
         found = stress(spec, ranges(vary) or None, cases, [int(k) for k in only] if only else None, settings(set), seed, until, files, counted, workers)
@@ -11656,7 +11817,7 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
                      c.get('error') or {True: 'held', False: 'broken', None: c.get('why')}[c['holds']]] for x in found for c in x['cases']], out)
     elif command == 'fit':
         spec, files = load(source)
-        found = fit(spec, ranges(free) or None, wanted(match), cases, rounds, seeds, settings(set), seed, until, files, counted, workers)
+        found = fit(spec, ranges(free) or None, wanted(match), cases, rounds, seeds or 3, settings(set), seed, until, files, counted, workers)
         print(f"{len(found['cases'])} cases, of which {found['count']:.0f} carry the weight" + (f", and {found['failed']} had no result" if found['failed'] else '') + '\n')
         rows = found['settings'].items()
         table(['setting', 'now', 'found', 'from', 'to', 'best case', 'doubt left', *(['found again'] if all('found' in x for _, x in rows) else [])],
@@ -11728,6 +11889,7 @@ MENU = (('build', 'Build a .mky from a model.yml'), ('read', 'Read a .mky into a
         ('loops', 'List the feedback loops of a model.yml or .mky'),
         ('estimates', 'Show the coefficients a model.yml estimates'), ('render', 'Draw the canvas of a model.yml or .mky as Minsky shows it'),
         ('run', 'Run a model.yml or .mky without Minsky'), ('sweep', 'Run it over many parameter values'),
+        ('distribution', 'Show how something is spread over the agents of a model.yml or .mky'),
         ('compare', 'Run each scenario of a model.yml and set them side by side'),
         ('verify', 'Check a model.yml, and that it shows the results it expects'),
         ('stress', 'Try to break the results a model.yml expects, with random settings'),
@@ -11762,6 +11924,11 @@ def interactive():
             more['only'] = [x.strip() for x in input('Scenarios, separated by commas (Enter for all): ').split(',') if x.strip()]
         if command == 'sweep':
             more['vary'] = shlex.split(input('Vary, such as hike=0:0.05:6 tau=1,2,4: '))
+            luck, workers = input('Seeds for each case, in a model with random numbers (Enter to run each once): ').strip(), input('Processes to share the work (Enter for 1): ').strip()
+            if any(x and not x.isdecimal() for x in (luck, workers)):
+                print('Those must be numbers.')
+                continue
+            more.update(seeds=int(luck) if luck else None, workers=int(workers or 1))
         if command == 'stress':
             more['vary'] = shlex.split(input('Vary between, such as hike=0:0.05 tau=1:4 (Enter for those in the model.yml): '))
             more['set'] = shlex.split(input('Keep fixed, such as rule=1 (Enter for none): '))
@@ -11793,6 +11960,16 @@ def interactive():
                 print('Those must be numbers.')
                 continue
             more.update(cases=int(count or 200), rounds=int(turns_ or 6), seeds=int(luck or 3), workers=int(workers or 1))
+        if command == 'distribution':
+            more['show'] = shlex.split(input('Variables with a number for each agent, such as wealth: '))
+            more['at'] = shlex.split(input('When to look, such as 0 50 100 (Enter for the start and the end): '))
+            more['set'] = shlex.split(input('Change settings, such as tax=0.02 (Enter for none): '))
+            if not more['show'] or not all(map(_is_number, more['at'])):
+                print('Name one variable or more, and give times as numbers.')
+                continue
+            if source.endswith(('.yml', '.yaml')) and Path(source).expanduser().is_file() and 'scenarios' in load_yaml(source):
+                named = input('Scenarios to run (all for every one, Enter for the model as it is): ').strip()
+                more['only'] = [] if named == 'all' else shlex.split(named) or None
         if command == 'baseline':
             more['steady'] = shlex.split(input('What must hold still, such as emp "Loans / Y": '))
             more['free'] = input('Parameters and opening stocks that may change: ').replace(',', ' ').split()
@@ -11836,7 +12013,7 @@ def interactive():
                 continue
             more.update(until=float(until) if until else None, every=float(gap) if gap else None)
         ask = {'check': None, 'loops': None, 'estimates': 'Save as CSV (Enter to skip): ', 'layouts': 'Folder to build them in (Enter to only list): ', 'run': 'Save all results as CSV (Enter to skip): ',
-               'sweep': 'Save as CSV (Enter to skip): ', 'stress': 'Save every case as CSV (Enter to skip): ', 'tipping': 'Save as CSV (Enter to skip): ', 'fit': 'Save every case as CSV (Enter to skip): ', 'compare': 'Save all results as CSV (Enter to skip): ', 'baseline': 'Save the changed model.yml as (Enter to skip): ', 'render': 'Save as .png or .svg (Enter for a .png beside the model): '}.get(command, 'Save as (Enter for the default): ')
+               'sweep': 'Save as .csv, or as .mky for Minsky to draw (Enter to skip): ', 'distribution': 'Save as .csv, or as .mky for Minsky to draw (Enter to skip): ', 'stress': 'Save every case as CSV (Enter to skip): ', 'tipping': 'Save as CSV (Enter to skip): ', 'fit': 'Save every case as CSV (Enter to skip): ', 'compare': 'Save all results as CSV (Enter to skip): ', 'baseline': 'Save the changed model.yml as (Enter to skip): ', 'render': 'Save as .png or .svg (Enter for a .png beside the model): '}.get(command, 'Save as (Enter for the default): ')
         out = input(ask).strip().strip('"\'') if ask else None
         try:
             act(command, source, changes, out or None, chains or None, **more)
@@ -11865,6 +12042,14 @@ def main():
             p.add_argument('--only', nargs='+', metavar='SCENARIO', help='the scenarios to run; all of them if left out')
         if name == 'sweep':
             p.add_argument('--vary', nargs='+', required=True, metavar='NAME=VALUES', help='name=1,2,4 or name=from:to:count')
+            p.add_argument('--seeds', type=int, help='run each case with this many seeds and give the average and its spread')
+            p.add_argument('--workers', type=int, default=1, help='how many processes share the work; 1 if left out, and the numbers are the same with any')
+        if name == 'distribution':
+            p.add_argument('--show', nargs='+', required=True, metavar='NAME', help='variables with a number for each agent')
+            p.add_argument('--at', nargs='+', type=float, metavar='TIME', help='when to look; the start and the end if left out')
+            p.add_argument('--set', nargs='+', metavar='NAME=NUMBER', help='parameters or opening stocks to change')
+            p.add_argument('--only', nargs='*', metavar='SCENARIO', help='the scenarios to run, all of them if none is named; the model as it is if left out')
+            p.add_argument('--until', type=float, help='stop time; the model\'s own if left out')
         if name == 'stress':
             p.add_argument('--vary', nargs='+', metavar='NAME=LOW:HIGH', help='settings to draw at random, each between two values; those under stress in the model.yml if left out')
             p.add_argument('--set', nargs='+', metavar='NAME=NUMBER', help='parameters or opening stocks to keep at another value')
@@ -11913,7 +12098,7 @@ def main():
             p.add_argument('--every', type=float, help='time between results; a 200th of the run if left out')
         if name not in ('check', 'verify', 'loops'):
             p.add_argument('-o', '--out', help={'layouts': 'folder to build each one in', 'run': 'CSV file for every variable',
-                                                'sweep': 'CSV file', 'stress': 'CSV file for every case', 'tipping': 'CSV file', 'fit': 'CSV file for every case', 'compare': 'CSV file for every variable', 'baseline': 'changed model.yml', 'estimates': 'CSV file', 'render': '.png or .svg file to write'}.get(name, 'file to write'))
+                                                'sweep': 'CSV file, or a .mky in which Minsky draws the results', 'distribution': 'CSV file of every agent, or a .mky in which Minsky draws the distributions', 'stress': 'CSV file for every case', 'tipping': 'CSV file', 'fit': 'CSV file for every case', 'compare': 'CSV file for every variable', 'baseline': 'changed model.yml', 'estimates': 'CSV file', 'render': '.png or .svg file to write'}.get(name, 'file to write'))
     a = ap.parse_args()
     try:
         act(**vars(a))
