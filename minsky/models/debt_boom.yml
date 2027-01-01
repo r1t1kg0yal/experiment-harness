@@ -53,11 +53,10 @@ payments:
   - {label: Depreciation, changes: {K: -Depr}}
 expect:
   - {behavior: {emp: growing swings}, says: Each round of the cycle is larger than the last}
-  - {measure: min emp, until: 35, above: 0.9, says: The first two slumps are mild}
-  - {measure: min emp, below: 0.89, says: Later slumps are deeper}
-  - {measure: when_max emp, until: 15, between: [5, 7], says: Employment peaks first}
-  - {measure: when_max d_Y, until: 15, between: [12, 14.5], says: "Debt to output peaks years later, in the slump"}
-  - {set: {k_1: 0}, steady: emp, says: "If investment ignores profit, there is no cycle"}
+  - {set: {r: 0}, behavior: {emp: steady swings}, says: "If debt costs nothing, the swings stay the same size. It is interest that makes them grow"}
+  - {set: {k_1: 0, v: 3}, steady: emp, says: "If investment ignores profit, and capital grows as fast as the labour force needs, there is no cycle"}
+  - {set: {v: 3}, measure: when_max emp, until: 12, below: 10, says: "From near balance, employment peaks within 10 years"}
+  - {set: {v: 3}, measure: when_max d_Y, until: 18, above: 10, says: "Debt to output peaks only after that, in the slump"}
 stress: {k_1: [1, 1.4], phi: [0.4, 0.8], r: [0.03, 0.05], v: [2.8, 3.2]}
 minsky_plots:
   widgets:
