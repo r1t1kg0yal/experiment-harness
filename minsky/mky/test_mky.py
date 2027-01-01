@@ -2427,6 +2427,20 @@ class Discrete(unittest.TestCase):
                 'equations': {'C_{c}': '0.5 * Y_{c}', 'Y_{c}': 'C_{c} + G_{c}', 'Y_all': 'Y_DEU + Y_FRA'}, 'simulation': {'tmax': 3}}
         self.assertAlmostEqual(self.same_in_minsky(spec)['Y_all'][-1], 20)
 
+    def test_sums_and_values_for_each_label(self):
+        spec = {'name': 'Classes', 'type': 'discrete', 'for_each': {'c': ['N', 'S'], 'q': ['low', 'top']},
+                'parameters': {'W_{c}_{q}': {'default': {'low': 1, 'top': 3}}, 'k_{c}': {'default': {'N': 10, 'S': 20}}},
+                'equations': {'T_{c}': 'k_{c} * Sum(q, W_{c}_{q})', 'share_{c}_{q}': 'W_{c}_{q} / Sum(q, W_{c}_{q})', 'All': 'Sum(c, Sum(q, W_{c}_{q} ** 2)) - 1'}, 'simulation': {'tmax': 1}}
+        got = self.same_in_minsky(spec)
+        self.assertEqual([got[n][-1] for n in ('T_N', 'T_S', 'share_N_low', 'share_S_top', 'All')], [40, 80, 0.25, 0.75, 19])
+        for says, formula in (('Sum first names what it adds over, c or q here', 'Sum(W_N_{q})'), ('not contain {q}', 'Sum(q, k_N)'), ('is not closed', 'Sum(q, W_N_{q}')):
+            with self.subTest(says), self.assertRaisesRegex(mky.MkyError, says):
+                mky.build(changed(spec, lambda s: s['equations'].update(All=formula)))
+        with self.assertRaisesRegex(mky.MkyError, 'gives no value for S'):
+            mky.build(changed(spec, lambda s: s['parameters']['k_{c}'].update(default={'N': 10})))
+        with self.assertRaisesRegex(mky.MkyError, 'for_each lists the labels of q'):
+            mky.build(small('Sum(q, x_{q})'))
+
     def test_data_in_continuous_time(self):
         spec = {'name': 'Fit', 'type': 'continuous', 'data': {'file': 'us_annual.csv'}, 'sample': {'start': 1995}, 'parameters': {'speed': {'default': 1}},
                 'estimates': {'e': {'y': 'log(C)', 'x': {'c_0': 1, 'c_1': 'log(Y)'}}}, 'state_variables': {'Cons': {'initial': 4900}},

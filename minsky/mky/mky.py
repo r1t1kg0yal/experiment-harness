@@ -2126,15 +2126,47 @@ def undelta(a):
     return rewrite(a, lambda x: total((undelta(x[1]),), (earlier(undelta(x[1]), 1),)) if x[0] == 'delta' else None)
 
 
+def with_sums(x, classes):
+    """Write Sum(q, W_{q}) out as (W_low + W_top), over the labels that for_each gives q."""
+    if isinstance(x, dict):
+        return {k: with_sums(v, classes) for k, v in x.items()}
+    if isinstance(x, list):
+        return [with_sums(v, classes) for v in x]
+    at = re.search(r'(?<!\w)Sum\s*\(', x) if isinstance(x, str) else None
+    if not at:
+        return x
+    deep, end = 1, at.end()
+    while end < len(x) and deep:
+        deep += {'(': 1, ')': -1}.get(x[end], 0)
+        end += 1
+    name, comma, body = (y.strip() for y in x[at.end():end - 1].partition(','))
+    if deep:
+        raise MkyError(f'{x}: a bracket of Sum( is not closed')
+    if not comma or name not in classes:
+        known = ' or '.join(classes)
+        raise MkyError(f'{x}: Sum first names what it adds over, ' + (f'{known} here, as in Sum({next(iter(classes))}, x_{{{next(iter(classes))}}})' if classes else 'as in Sum(q, x_{q}), and for_each lists the labels of q'))
+    if '{' + name + '}' not in body:
+        raise MkyError(f'{x}: what Sum adds up does not contain {{{name}}}, so it is the same for every label')
+    return f"{x[:at.start()]}({' + '.join(f'({with_sums(body.replace(chr(123) + name + chr(125), str(c)), classes)})' for c in classes[name])}){with_sums(x[end:], classes)}"
+
+
 def repeat(spec):
-    """Write anything containing {name} once per label of for_each."""
-    for name, labels in (spec.get('for_each') or {}).items() if isinstance(spec, dict) else ():
+    """Write anything containing {name} once per label of for_each. A value given as {label: value, ...} is a different one for each label."""
+    if not isinstance(spec, dict):
+        return spec
+    classes = {str(k): v for k, v in (spec.get('for_each') or {}).items()}
+    spec = with_sums(spec, classes)
+    for name, labels in classes.items():
         tag = '{' + str(name) + '}'
 
         def fill(x, label):
             if isinstance(x, str):
                 return x.replace(tag, str(label))
             if isinstance(x, dict):
+                if x and {*map(str, x)} <= {*map(str, labels)}:
+                    if len(x) < len(labels):
+                        raise MkyError(f"for_each {name}: {x} gives no value for {', '.join(str(c) for c in labels if str(c) not in {*map(str, x)})}")
+                    return fill({str(k): v for k, v in x.items()}[str(label)], label)
                 return {fill(k, label): fill(v, label) for k, v in x.items()}
             return [fill(v, label) for v in x] if isinstance(x, list) else x
 

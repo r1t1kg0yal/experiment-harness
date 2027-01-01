@@ -723,6 +723,22 @@ equations:
 It works in every section, also in tables, rows, plots and lists of names. Each country or sector gets its own equations and table, because
 Minsky's tables hold single numbers.
 
+**`Sum(q, ...)` adds up over the labels of `q`, and `{label: value}` gives each label a value of its own:**
+
+```yaml
+for_each: {q: [low, middle, top]}
+
+parameters:
+  "c_{q}": {default: {low: 0.95, middle: 0.85, top: 0.6}, short_description: "Spending share, {q}"}
+equations:
+  Cons: {formula: "Sum(q, C_{q})", description: Spending of all classes}
+  "share_{q}": {formula: "W_{q} / Sum(q, W_{q})", description: "Share of all wealth, {q}"}
+```
+
+- The first thing in `Sum` is the name from `for_each`. What follows can be any formula with its tag in it, such as `Sum(q, r_{q} * W_{q})`.
+- The sum is written out, so the canvas and `read` show `C_low + C_middle + C_top`.
+- A `{label: value}` must have every label. It works for anything inside a repeated entry: `default`, `initial`, `range`, `description` or a whole `formula`.
+
 ## 6. Godley tables
 
 One table per sector says what it owns and owes. One list of payments says what moves between them. Each payment is written once, and the
@@ -1471,7 +1487,7 @@ simulation: {t0: 0, tmax: 40, time_unit: year}
 - **Lags in continuous time.** `H(-1)` has no meaning there. Use `type: discrete`, or rewrite `H = H(-1) + S` as a stock with derivative `S`.
 - **Algebraic loops in continuous time.** If A needs B and B needs A at the same instant, neither can be calculated. Turn the one that is slowest in
   reality into a stock that adjusts to its target. A discrete model solves them.
-- **Array models**, such as agent populations. A fixed list of countries or sectors is fine: see `for_each` in section 5.
+- **Array models**, such as agent populations. A fixed list of countries, sectors or classes is fine: see `for_each` and `Sum` in section 5.
 
 ## 13. Messages
 
