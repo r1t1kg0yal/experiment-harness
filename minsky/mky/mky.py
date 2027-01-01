@@ -875,6 +875,7 @@ class Model:
         self._canvas()
         self._expect(written)
         self._stress(written)
+        self._fit(written)
         self.bad.stop()
         self._hover()
         self.sim = dict(SIM_DEFAULT)
@@ -1862,6 +1863,41 @@ class Model:
                 if n not in self.params and n not in self.states and n not in self.bases:
                     raise MkyError(f'stress: {n} is not a parameter or opening stock{near(n, [*self.params, *self.states])}')
                 self.ranges[n] = _ends(n, ends)
+
+    def _fit(self, spec):
+        """What fit may change and what it has to match, as the spec gives them."""
+        given = spec.get('fit') or {}
+        self.fit = {'free': {}, 'match': []}
+        if not isinstance(given, dict):
+            self.bad.found.append('fit needs free, the settings to find with their ranges, and match, a list of what they must match')
+            return
+        for n, ends in (given.get('free') or {}).items():
+            with self.bad:
+                if n not in self.params and n not in self.states and n not in self.bases:
+                    raise MkyError(f'fit: {n} is not a parameter or opening stock{near(n, [*self.params, *self.states])}')
+                self.fit['free'][n] = _ends(n, ends)
+        for x in given.get('match') or []:
+            with self.bad:
+                self.fit['match'].append(self.target(x))
+
+    def target(self, x):
+        """One thing that fit has to match, checked."""
+        if not isinstance(x, dict) or ('path' in x) == ('measure' in x):
+            raise MkyError("fit: each entry of match is {measure: mean jobless, value: 0.06, give: 0.01} or {path: infl, to: infl_data}")
+        names = ['t', *(n for n in self.info if n not in self.whole)]
+        if 'path' in x:
+            for k in ('path', 'to'):
+                if x.get(k) not in names:
+                    raise MkyError(f'fit: {k} is {x.get(k)!r}, which is not a variable with one number at a time{near(str(x.get(k)), names)}')
+        else:
+            if 'value' not in x:
+                raise MkyError(f"fit: {x['measure']} needs the value to match")
+            for what in (x['measure'], *([] if _is_number(x['value']) else [x['value']])):
+                measured(what, names, self.dates(), self.sim['t0'], self.sim['tmax'])
+        for k in ('give', 'from'):
+            if k in x and (not _is_number(x[k]) or k == 'give' and float(x[k]) < 0):
+                raise MkyError(f'fit: {k} is {x[k]!r}; write a number')
+        return dict(x)
 
     def worth_drawing(self, found):
         """
@@ -4044,7 +4080,7 @@ _DOC = 'description short_description hover minsky_name unit category source'
 KEYS = {k: {*v.split()} for k, v in {
     '': ('name type description author metadata parameters state_variables equations derivatives data_sources '
          'godley_tables minsky_plots chain_config canvas simulation notes unsupported '
-         'agents data sample estimates for_each functions scenarios payments expect stress ' + ' '.join(ABOUT)),
+         'agents data sample estimates for_each functions scenarios payments expect stress fit ' + ' '.join(ABOUT)),
     'parameters': _DOC + ' default range series each values',
     'state_variables': _DOC + ' initial each values',
     'equations': _DOC + ' formula initial',
@@ -4056,6 +4092,8 @@ KEYS = {k: {*v.split()} for k, v in {
     'data_sources': 'name target ' + _DOC,
     'payment': 'label from to amount using for changes',
     'expect': 'says scenario set until measure minus above below between margin steady within behavior from when',
+    'fit': 'free match',
+    'match': 'measure value path to from give',
     'when': 'scenario set until measure minus above below between steady within behavior from',
     'godley_tables': 'tables',
     'godley table': 'name display_name account flows asset_columns liability_columns equity_column equity_columns other_columns description hover',
@@ -8362,6 +8400,29 @@ class _Trials:
             tick()
         return rows
 
+    def fits(self, tick, given, targets, seeds):
+        """What each target of fit measures in every one of these runs: its value and the one wanted, or the squared distance of two paths and their length."""
+        rows = []
+        for seed in seeds:
+            try:
+                result = self.runner.run({**self.fixed, **given, **({'seed': seed} if seed is not None else {})}, self.until)
+                row = []
+                for x in targets:
+                    if 'path' in x:
+                        pairs = [(a, b) for when, a, b in zip(result['t'], result[x['path']], result[x['to']]) if when >= x.get('from', -math.inf) and b == b]
+                        row.append((math.fsum((a - b) ** 2 for a, b in pairs), len(pairs)))
+                    else:
+                        row.append((measure(result, x['measure']), float(x['value']) if _is_number(x['value']) else measure(result, x['value'])))
+                if not all(math.isfinite(v) for pair in row for v in pair):
+                    row = None
+            except MkyError:
+                row = None
+            tick()
+            if row is None:
+                return None
+            rows.append(row)
+        return rows
+
     def holds(self, k, n, v, seen):
         row = _longer(self.runner, self.claims[k], seen, {**self.fixed, n: v}, self.until)
         return None if 'error' in row else row['holds']
@@ -8577,6 +8638,157 @@ def stress(spec, vary=None, cases=300, only=None, set=None, seed=1, until=None, 
     return out
 
 
+def fit(spec, free=None, match=None, cases=200, rounds=6, seeds=3, set=None, seed=1, until=None, files=None, progress=None, workers=1):
+    """
+    Find the settings that match what is known, and how sure that makes us of each. free is {name: (low, high)}; match is a list of
+    {'measure': 'mean jobless', 'value': 0.06, 'give': 0.01}, where give is how far from the value it may be, and of {'path': 'infl', 'to': 'infl_data'},
+    which compares two variables at every time, with misses as large as give or, without it, as large as they turn out. Left out, both come
+    from the fit section of the spec. A model with random numbers runs with several seeds, and what luck does to a measure in one history is added to give.
+
+    The first round draws cases at random, evenly over the ranges. Each later one draws near those that matched best so far, and every case
+    counts in the end by its match and by how rarely its place was drawn (adaptive importance sampling: Cornuet, Marin, Mira and Robert 2012).
+    Then the method is tested on its own runs: each of up to 100 of them plays the part of the data, and its settings are looked for.
+    """
+    import numpy as np
+    from scipy.special import ndtr, ndtri
+    m, fixed = Runner(spec, files).m, dict(set or {})
+    free = m.fit['free'] if free is None else {n: _ends(n, v) for n, v in free.items()}
+    match = m.fit['match'] if match is None else [m.target(x) for x in match]
+    if not free or not match:
+        raise MkyError('say which settings to find, with their ranges, and what they must match, under free and match in the fit section')
+    for n in free:
+        if n not in m.params and n not in m.states and n not in m.bases:
+            raise MkyError(f'{n} is not a parameter or opening stock{near(n, [*m.params, *m.states])}')
+        if {n, m.bases.get(n, n)} & {*fixed}:
+            raise MkyError(f'{n} is both free and set')
+    for name, v, least in (('cases', cases, 20), ('rounds', rounds, 1), ('seeds', seeds, 1), ('workers', workers, 1)):
+        if not isinstance(v, int) or v < least:
+            raise MkyError(f'{name} is {v!r}; write a whole number of {least} or more')
+    chance = 'seed' in m.params and 'seed' not in fixed and 'seed' not in free
+    runs = [*range(seeds)] if chance else [None]
+    names, k = [*free], len(free)
+    low, high = (np.array([free[n][i] for n in names]) for i in (0, 1))
+    draw = np.random.default_rng(seed)
+    points, drawn, found, done = np.empty((0, k)), [], [], 0
+
+    def tick():
+        nonlocal done
+        done += 1
+        if progress:
+            progress(done, cases * rounds * len(runs))
+
+    def density(x, centres, weights, wide):
+        """How likely a round was to draw each x: part evenly, and part near the cases that matched, never outside the ranges."""
+        near_ = np.zeros(len(x))
+        inside = np.prod(ndtr((1 - centres) / wide) - ndtr(-centres / wide), axis=1)
+        for c, w, i in zip(centres, weights, inside):
+            near_ += w / i * np.exp(-0.5 * (((x - c) / wide) ** 2).sum(1))
+        return 0.1 + 0.9 * near_ / np.prod(wide * math.sqrt(2 * math.pi))
+
+    def usual(row):
+        """Settle the number of every measure in a case over its seeds."""
+        return np.mean(row, axis=0)
+
+    def logs():
+        """How well each case matches, as the log of a likelihood. What luck does is taken from the quarter of the cases that match best."""
+        first = likely([r for r in found if r is not None])
+        edge = np.quantile(first[np.isfinite(first)], 0.75) if np.isfinite(first).any() else 0.0
+        return likely([r for r, v in zip(found, first) if v >= edge and r is not None])
+
+    def likely(good):
+        out = np.zeros(len(found))
+        for j, x in enumerate(match):
+            if 'path' in x:
+                one = np.array([[math.nan] * 2 if r is None else usual(r)[j] for r in found])
+                out += -one[:, 0] / (2 * float(x['give']) ** 2) if float(x.get('give') or 0) else -one[:, 1] / 2 * np.log(np.maximum(one[:, 0], 1e-300))
+            else:
+                luck = np.mean([np.var([r[i][j][0] for i in range(len(runs))], ddof=1) for r in good]) if len(runs) > 1 and good else 0.0
+                exact = float(x.get('give') or 0) ** 2 + luck * (1 + 1 / len(runs))
+                spread[j] = (math.sqrt(exact), math.sqrt(luck))
+                if not exact:
+                    raise MkyError(f"fit: {x['measure']} comes out the same in every run, so say how far from the value it may be, with give")
+                out += np.array([math.nan if r is None else -0.5 * (usual(r)[j][0] - usual(r)[j][1]) ** 2 / exact for r in found])
+        return np.where(np.isfinite(out), out, -np.inf)
+
+    def shares(log, heat):
+        finite = np.where(np.isfinite(log), heat * log, -np.inf) - np.log(np.mean(drawn, axis=0))
+        w = np.exp(finite - finite.max())
+        return w / w.sum()
+    spread, mixes = {}, []
+    with _Workers(min(workers, cases), (spec, files, [], fixed, until), tick) as crew:
+        for turn in range(rounds):
+            if not turn:
+                new = (np.array([draw.permutation(cases) for _ in names]).T + draw.random((cases, k))) / cases          # one in every slice of each range
+            else:
+                log = logs()
+                if not np.isfinite(log).any():
+                    raise MkyError('no case gave a result; the model has no solution with these ranges')
+                heat, enough = 1.0, max(2 * k, cases / 4)
+                if 1 / (shares(log, 1.0) ** 2).sum() < enough:            # too few match for now, so ask for less at first
+                    a, b = 0.0, 1.0
+                    for _ in range(40):
+                        heat = (a + b) / 2
+                        a, b = (heat, b) if 1 / (shares(log, heat) ** 2).sum() >= enough else (a, heat)
+                    heat = a
+                w = shares(log, heat)
+                middle = (w[:, None] * points).sum(0)
+                size = np.sqrt((w[:, None] * (points - middle) ** 2).sum(0))
+                wide = np.maximum(1.1 * size * (1 / (w ** 2).sum()) ** (-1 / (k + 4)), 1e-4)
+                some = w > 1e-6 * w.max()
+                mixes.append((points[some], w[some] / w[some].sum(), wide))
+                centre = points[draw.choice(len(points), cases, p=w)]
+                a, b = ndtr(-centre / wide), ndtr((1 - centre) / wide)
+                new = np.clip(centre + wide * ndtri(a + (b - a) * draw.random((cases, k))), 0, 1)
+                new = np.where(draw.random((cases, 1)) < 0.1, draw.random((cases, k)), new)
+            drawn = [np.ones(len(points) + cases)] + [np.concatenate([old, density(new, *mix)]) if i < len(mixes) - 1 else density(np.vstack([points, new]), *mix)
+                                                      for i, (old, mix) in enumerate(zip([*drawn[1:], None], mixes))]
+            points = np.vstack([points, new])
+            found += crew.do([('fits', dict(zip(names, map(float, low + (high - low) * x))), match, [int(v) for v in draw.integers(1, 10 ** 6, len(runs))] if chance else runs) for x in new])
+    log = logs()
+    if not np.isfinite(log).any():
+        raise MkyError('no case gave a result; the model has no solution with these ranges')
+    w, place = shares(log, 1.0), low + (high - low) * points
+
+    def told(w):
+        """The middle and the range of each setting that hold 68% of the weight."""
+        out = []
+        for i in range(k):
+            order = np.argsort(place[:, i])
+            out.append(np.interp([0.16, 0.5, 0.84], np.cumsum(w[order]) - w[order] / 2, place[order, i]))
+        return np.array(out)
+    ends, best = told(w), int(np.argmax(log))
+    middle = (w[:, None] * points).sum(0)
+    size = np.sqrt((w[:, None] * (points - middle) ** 2).sum(0))
+    own = m.start()
+    own.update({n: own[b] for n, b in m.bases.items()})
+    tie = ((points - middle) * w[:, None]).T @ (points - middle) / np.maximum(np.outer(size, size), 1e-300)
+    trial = {}
+    if all('measure' in x for x in match):
+        others = max(1, len(runs) - 1)
+        exact = np.array([math.sqrt(float(x.get('give') or 0) ** 2 + spread[j][1] ** 2 * (1 + 1 / others)) for j, x in enumerate(match)])
+        every = np.array([[[math.nan] * len(match)] * len(runs) if r is None else np.array(r)[:, :, 0] for r in found])
+        picked = draw.choice(len(points), 100, p=w)
+        inside, looked = [], []
+        for i in picked:
+            own_luck = int(draw.integers(len(runs)))        # the history of one seed plays the data, and the cases are judged by their other seeds
+            rest = [s for s in range(len(runs)) if s != own_luck or len(runs) == 1]
+            gap = -0.5 * (((every[:, rest].mean(1) - every[i, own_luck]) / exact) ** 2).sum(1)
+            gap[i] = -np.inf
+            there = told(shares(np.where(np.isfinite(gap), gap, -np.inf), 1.0))
+            inside.append((there[:, 0] <= place[i]) & (place[i] <= there[:, 2]))
+            looked.append(there[:, 1])
+        trial = {n: float(np.mean([x[i] for x in inside])) for i, n in enumerate(names)}
+    return {
+        'settings': {n: {'own': float(fixed.get(n, own[n])), 'low': float(ends[i][0]), 'middle': float(ends[i][1]), 'high': float(ends[i][2]), 'best': float(place[best, i]),
+                         'left': float(min(1.0, size[i] * math.sqrt(12))), 'range': free[n], **({'found': trial[n]} if trial else {})} for i, n in enumerate(names)},
+        'matches': [{'what': f"{x['path']} against {x['to']}" if 'path' in x else str(x['measure']),
+                     **({'miss': math.sqrt(usual(found[best])[j][0] / max(1, usual(found[best])[j][1]))} if 'path' in x else
+                        {'wanted': float(usual(found[best])[j][1]), 'got': float(usual(found[best])[j][0]), 'give': float(spread[j][0]), 'luck': float(spread[j][1])})} for j, x in enumerate(match)],
+        'together': sorted(({'pair': (names[i], names[j]), 'tie': float(tie[i, j])} for i in range(k) for j in range(i)), key=lambda x: -abs(x['tie'])),
+        'count': float(1 / (w ** 2).sum()), 'failed': sum(r is None for r in found),
+        'cases': [{'settings': dict(zip(names, map(float, x))), 'weight': float(v), 'values': None if r is None else [float(usual(r)[j][0]) for j in range(len(match))]} for x, v, r in zip(place, w, found)]}
+
+
 def baseline(spec, steady, free, targets=None, set=None, files=None):
     """
     Work out a baseline at rest. free lists the parameters and opening stocks that may change; the others stay as they are. They are
@@ -8652,7 +8864,15 @@ MEASURES = {
     'first': lambda t, x: x[0], 'last': lambda t, x: x[-1], 'min': lambda t, x: min(x), 'max': lambda t, x: max(x),
     'change': lambda t, x: x[-1] - x[0], 'growth': lambda t, x: x[-1] / x[0] - 1,
     'mean': lambda t, x: sum((b - a) * (p + q) / 2 for a, b, p, q in zip(t, t[1:], x, x[1:])) / (t[-1] - t[0]),
-    'swing': lambda t, x: max(x) - min(x), 'when_min': lambda t, x: t[x.index(min(x))], 'when_max': lambda t, x: t[x.index(max(x))]}
+    'swing': lambda t, x: max(x) - min(x), 'when_min': lambda t, x: t[x.index(min(x))], 'when_max': lambda t, x: t[x.index(max(x))],
+    'sd': lambda t, x: statistics.pstdev(x), 'persistence': lambda t, x: _with_next(x)}
+
+
+def _with_next(x):
+    """How closely each value follows the one before it, from -1 to 1."""
+    middle = statistics.fmean(x)
+    spread = math.fsum((v - middle) ** 2 for v in x)
+    return math.fsum((a - middle) * (b - middle) for a, b in zip(x, x[1:])) / spread if spread else 0.0
 
 
 def measured(what, known=None, params=(), start=-math.inf, end=math.inf):
@@ -10838,6 +11058,22 @@ def ranges(texts):
     return out
 
 
+def wanted(items):
+    """['mean jobless=0.06:0.01', 'infl~infl_data'] as the match list of fit."""
+    out = []
+    for x in items or []:
+        if '~' in x:
+            a, b = x.split('~', 1)
+            out.append({'path': a.strip(), 'to': b.strip()})
+            continue
+        what, _, v = x.partition('=')
+        v, _, give = v.partition(':')
+        if not v or give and not _is_number(give):
+            raise MkyError(f'cannot read {x!r}; write "mean jobless=0.06:0.01" for a value and how far from it is fine, or "infl~infl_data" for two paths')
+        out.append({'measure': what.strip(), 'value': float(v) if _is_number(v) else v.strip(), **({'give': float(give)} if give else {})})
+    return out or None
+
+
 def table(names, rows):
     cells = [[str(n) for n in names]] + [[f'{v:.6g}' if isinstance(v, (int, float)) else str(v) for v in row] for row in rows]
     wide = [max(len(row[i]) for row in cells) for i in range(len(names))]
@@ -10852,7 +11088,7 @@ def save_csv(names, rows, path):
 
 
 def act(command, source, changes=None, out=None, chains=None, every=None, set=None, until=None, show=None, vary=None, measure=None, steady=None, free=None, target=None,
-        scale=1.0, area=None, values=True, filled=False, only=None, tab=None, view=None, group=None, cases=300, seed=1, workers=1):
+        scale=1.0, area=None, values=True, filled=False, only=None, tab=None, view=None, group=None, cases=300, seed=1, workers=1, match=None, rounds=6, seeds=3):
     source, last = str(source), [time.monotonic()]
 
     def counted(done, of):
@@ -11007,6 +11243,33 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
             names = list(found[0]['cases'][0]['settings'])
             save_csv(['expectation', 'says', *names, 'value', 'outcome'], [[x['number'], x['says'], *(c['settings'][n] for n in names), c.get('value', ''),
                      c.get('error') or {True: 'held', False: 'broken', None: c.get('why')}[c['holds']]] for x in found for c in x['cases']], out)
+    elif command == 'fit':
+        spec, files = load(source)
+        found = fit(spec, ranges(free) or None, wanted(match), cases, rounds, seeds, settings(set), seed, until, files, counted, workers)
+        print(f"{len(found['cases'])} cases, of which {found['count']:.0f} carry the weight" + (f", and {found['failed']} had no result" if found['failed'] else '') + '\n')
+        rows = found['settings'].items()
+        table(['setting', 'now', 'found', 'from', 'to', 'best case', 'doubt left', *(['found again'] if all('found' in x for _, x in rows) else [])],
+              [[n, x['own'], x['middle'], x['low'], x['high'], x['best'], f"{x['left']:.0%}", *([f"{x['found']:.0%}"] if 'found' in x else [])] for n, x in rows])
+        print('\nfrom and to hold 68% of the weight. Doubt left is the spread that remains, as a share of the range given: near 100% means that nothing asked for tells us about it.')
+        if all('found' in x for _, x in rows):
+            print('Found again: made-up histories whose setting came out between from and to when it was looked for the same way. It should be near 68%.')
+        loose = [n for n, x in rows if x['left'] > 0.8]
+        if loose:
+            print(f"What is matched says little about {', '.join(loose)}. Match something else that depends on it, or leave it fixed.")
+        for x in found['together'][:3]:
+            if abs(x['tie']) > 0.7:
+                print(f"{' and '.join(x['pair'])} move {'together' if x['tie'] > 0 else 'against each other'} ({x['tie']:.2f}): the match tells more about the two combined than about each.")
+        print()
+        table(['match', 'wanted', 'best case', 'give', 'of it luck'], [[x['what'], x.get('wanted', ''), x.get('got', ''), x.get('give', ''), x.get('luck', '')] if 'got' in x else [x['what'], '', f"misses {x['miss']:.4g}", '', ''] for x in found['matches']])
+        far = [x['what'] for x in found['matches'] if 'got' in x and abs(x['got'] - x['wanted']) > 2 * x['give']]
+        if far:
+            print(f"No case comes close to {', '.join(far)}. The model cannot do all of this at once with these ranges.")
+        if found['count'] < 30:
+            print('Few cases carry the weight, so the ranges are rough. Use more --rounds or --cases.')
+        print('\nBest case: --set ' + ' '.join(f"{n}={x['best']:.5g}" for n, x in rows))
+        if out:
+            names = [n for n, _ in rows]
+            save_csv([*names, 'weight', *(x['what'] for x in found['matches'])], [[*(c['settings'][n] for n in names), c['weight'], *(c['values'] or [''] * len(found['matches']))] for c in found['cases']], out)
     elif command == 'baseline':
         spec, files = load(source)
         found = baseline(spec, steady, free, settings(target), settings(set), files)
@@ -11046,6 +11309,7 @@ MENU = (('build', 'Build a .mky from a model.yml'), ('read', 'Read a .mky into a
         ('compare', 'Run each scenario of a model.yml and set them side by side'),
         ('verify', 'Check a model.yml, and that it shows the results it expects'),
         ('stress', 'Try to break the results a model.yml expects, with random settings'),
+        ('fit', 'Find the settings that match data, and how sure that makes us of them'),
         ('baseline', 'Work out the settings at which a model starts at rest'))
 
 
@@ -11088,6 +11352,15 @@ def interactive():
                 print('Those must be numbers.')
                 continue
             more.update(cases=int(count or 300), seed=int(seed or 1), until=float(until) if until else None, workers=int(workers or 1))
+        if command == 'fit':
+            more['free'] = shlex.split(input('Settings to find, such as learn=0.1:1 (Enter for those in the model.yml): '))
+            more['match'] = [x.strip() for x in input('What to match, such as mean jobless=0.06:0.01, infl~infl_data (Enter for what the model.yml says): ').split(',') if x.strip()]
+            more['set'] = shlex.split(input('Keep fixed, such as rule=1 (Enter for none): '))
+            count, turns_, luck, workers = (input(f'{x}: ').strip() for x in ('Cases in each round (Enter for 200)', 'Rounds (Enter for 6)', 'Seeds for each case (Enter for 3)', 'Processes to share the work (Enter for 1)'))
+            if any(x and not x.isdecimal() for x in (count, turns_, luck, workers)):
+                print('Those must be numbers.')
+                continue
+            more.update(cases=int(count or 200), rounds=int(turns_ or 6), seeds=int(luck or 3), workers=int(workers or 1))
         if command == 'baseline':
             more['steady'] = shlex.split(input('What must hold still, such as emp "Loans / Y": '))
             more['free'] = input('Parameters and opening stocks that may change: ').replace(',', ' ').split()
@@ -11131,7 +11404,7 @@ def interactive():
                 continue
             more.update(until=float(until) if until else None, every=float(gap) if gap else None)
         ask = {'check': None, 'loops': None, 'estimates': 'Save as CSV (Enter to skip): ', 'layouts': 'Folder to build them in (Enter to only list): ', 'run': 'Save all results as CSV (Enter to skip): ',
-               'sweep': 'Save as CSV (Enter to skip): ', 'stress': 'Save every case as CSV (Enter to skip): ', 'compare': 'Save all results as CSV (Enter to skip): ', 'baseline': 'Save the changed model.yml as (Enter to skip): ', 'render': 'Save as .png or .svg (Enter for a .png beside the model): '}.get(command, 'Save as (Enter for the default): ')
+               'sweep': 'Save as CSV (Enter to skip): ', 'stress': 'Save every case as CSV (Enter to skip): ', 'fit': 'Save every case as CSV (Enter to skip): ', 'compare': 'Save all results as CSV (Enter to skip): ', 'baseline': 'Save the changed model.yml as (Enter to skip): ', 'render': 'Save as .png or .svg (Enter for a .png beside the model): '}.get(command, 'Save as (Enter for the default): ')
         out = input(ask).strip().strip('"\'') if ask else None
         try:
             act(command, source, changes, out or None, chains or None, **more)
@@ -11168,6 +11441,16 @@ def main():
             p.add_argument('--seed', type=int, default=1, help='another seed draws other cases')
             p.add_argument('--until', type=float, help='stop time for expectations that give none; the model\'s own if left out')
             p.add_argument('--workers', type=int, default=1, help='how many processes share the work; 1 if left out, and the numbers are the same with any')
+        if name == 'fit':
+            p.add_argument('--free', nargs='+', metavar='NAME=LOW:HIGH', help='settings to find, each with its range; those under fit in the model.yml if left out')
+            p.add_argument('--match', nargs='+', metavar='"mean NAME=VALUE:GIVE"', help='what to match; "NAME~OTHER" compares two variables at every time')
+            p.add_argument('--set', nargs='+', metavar='NAME=NUMBER', help='parameters or opening stocks to keep at another value')
+            p.add_argument('--cases', type=int, default=200, help='how many to draw in each round; 200 if left out')
+            p.add_argument('--rounds', type=int, default=6, help='how often to look closer; 6 if left out')
+            p.add_argument('--seeds', type=int, default=3, help='runs of each case with other random numbers; 3 if left out')
+            p.add_argument('--seed', type=int, default=1, help='another seed draws other cases')
+            p.add_argument('--until', type=float, help='stop time; the model\'s own if left out')
+            p.add_argument('--workers', type=int, default=1, help='how many processes share the work; 1 if left out, and the numbers are the same with any')
         if name == 'baseline':
             p.add_argument('--steady', nargs='+', required=True, metavar='NAME', help='what must hold still, such as emp "Loans / Y"; ratios and rates if the economy grows')
             p.add_argument('--free', nargs='+', required=True, metavar='NAME', help='parameters and opening stocks that may change')
@@ -11191,7 +11474,7 @@ def main():
             p.add_argument('--every', type=float, help='time between results; a 200th of the run if left out')
         if name not in ('check', 'verify', 'loops'):
             p.add_argument('-o', '--out', help={'layouts': 'folder to build each one in', 'run': 'CSV file for every variable',
-                                                'sweep': 'CSV file', 'stress': 'CSV file for every case', 'compare': 'CSV file for every variable', 'baseline': 'changed model.yml', 'estimates': 'CSV file', 'render': '.png or .svg file to write'}.get(name, 'file to write'))
+                                                'sweep': 'CSV file', 'stress': 'CSV file for every case', 'fit': 'CSV file for every case', 'compare': 'CSV file for every variable', 'baseline': 'changed model.yml', 'estimates': 'CSV file', 'render': '.png or .svg file to write'}.get(name, 'file to write'))
     a = ap.parse_args()
     try:
         act(**vars(a))
