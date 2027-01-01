@@ -9613,7 +9613,7 @@ def distribution(spec, names, at=None, set=None, only=None, until=None, files=No
     return out
 
 
-def spread(values):
+def inequality(values):
     """What a distribution looks like in a few numbers. The shares and the Gini are left out if someone has less than nothing."""
     import numpy as np
     x = np.sort(np.asarray(values, float))
@@ -9625,7 +9625,7 @@ def spread(values):
     return {k: float(v) for k, v in out.items()}
 
 
-def curves(plots, name='Curves', description=''):
+def plotted(plots, name='Curves', description=''):
     """
     A .mky with plots of numbers you already have, such as a distribution or a sweep. Minsky draws them when it opens the file; there is nothing to
     run. plots is a list of {'title': ..., 'lines': {label: (xs, ys)}}, with xlabel, ylabel and description if you like. Returns the text.
@@ -9669,7 +9669,7 @@ def distribution_curves(found, name='Distribution'):
         else:
             plots.append({'title': f'{n} from low to high', 'xlabel': 'share of agents', 'ylabel': n, 'description': 'The value that each share of the agents do not go above.',
                           'lines': {who: (at, np.quantile(x, at)) for who, x in rows.items()}})
-    return curves(plots, name)
+    return plotted(plots, name)
 
 
 def sweep_curves(rows, vary, name='Sweep'):
@@ -9695,7 +9695,7 @@ def sweep_curves(rows, vary, name='Sweep'):
         plots += [{'title': w + (f' ({k} of {len(pieces)})' if len(pieces) > 1 else ''), 'xlabel': across, 'ylabel': w, 'lines': piece} for k, piece in enumerate(pieces, 1)]
     if not plots:
         raise MkyError('no case gave a result to draw')
-    return curves(plots, name)
+    return plotted(plots, name)
 
 
 # ── Weighing loops ──────────────────────────────────────────────────────────
@@ -11784,9 +11784,9 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
         spec, files = load(source)
         found = distribution(spec, show, [float(x) for x in at] if at else None, settings(set), only, until, files)
         for n in show:
-            shape = {who: spread(x[n]) for who, x in found.items()}
+            rows = {who: inequality(x[n]) for who, x in found.items()}
             print(f'\n{n}, over {len(next(iter(found.values()))[n]):,} agents')
-            table(['', *found], [[k, *(row.get(k, '') for row in shape.values())] for k in dict.fromkeys(k for row in shape.values() for k in row)])
+            table(['', *found], [[k, *(row.get(k, '') for row in rows.values())] for k in dict.fromkeys(k for row in rows.values() for k in row)])
         if out and out.endswith('.mky'):
             save(distribution_curves(found, f"Distributions in {spec.get('name') or Path(source).stem}"), out)
         elif out:
