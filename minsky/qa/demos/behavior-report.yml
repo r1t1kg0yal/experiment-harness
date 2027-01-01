@@ -92,7 +92,7 @@ demos:
 
   - title: A run that blows up still tells its story
     look: >-
-      Raise crowd until the price blows up before the run ends and leaves the top of the plot, which the model sets at 20. Before, run gave only the error. Now it first says what each variable did on the way there.
+      Raise crowd until the price blows up before the run ends: a wall in the plot, which has a log scale. Before, run gave only the error. Now it first says what each variable did on the way there.
     model: |
       name: A price bubble
       type: continuous
@@ -107,7 +107,7 @@ demos:
         - {state_for: Price, formula: Buyers * Price - cool * Price}
       minsky_plots:
         widgets:
-          - {title: Price, ports: {y_left: [Price]}, options: {ymin: 0, ymax: 20}}
+          - {title: Price, ports: {y_left: [Price]}, options: {logy: true}}
       simulation: {tmax: 30, time_unit: month}
     try: {crowd: [0.01, 0.02, 0.025, 0.03, 0.035, 0.04, 0.05]}
     charts: true
