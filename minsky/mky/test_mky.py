@@ -842,7 +842,7 @@ class Layouts(unittest.TestCase):
         self.assertEqual(again['parameters']['r_L']['unit'], '1/year')
         plain = {**BANK, 'canvas': {**BANK['canvas'], 'loops': False}}
         self.assertEqual(mky.Model(mky.read(mky.build(plain))).links, mky.Model(BANK).links)
-        self.assertEqual(again['simulation'], {'tmax': 60, 'time_unit': 'year'})
+        self.assertEqual(again['simulation'], {'tmax': 60, 'time_unit': 'year', 'step_max': 0.002})
         for arrange in ('wide', 'down', 'across'):
             spec = {**BANK, 'canvas': {**BANK['canvas'], 'arrange': arrange}}
             got = [{k: set(v) if isinstance(v, list) else v for k, v in s.items()} for s in mky.read(mky.build(spec))['canvas']['sections']]
