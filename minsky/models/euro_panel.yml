@@ -44,6 +44,14 @@ godley_tables:
         - {label: Exports, entries: {"NFA_{c}": "X_{c}", "W_{c}": "X_{c}"}}
         - {label: Imports, entries: {"NFA_{c}": "-M_{c}", "W_{c}": "-M_{c}"}}
 
+expect:
+  - {measure: last b_DEU, below: 0.4, says: Consumption in Germany hardly moves with its GDP}
+  - {measure: last b_ESP, above: 0.8, says: In Spain it moves almost one for one}
+  - {measure: last NFA_DEU, above: 3000, says: Germany builds up large claims on the rest of the world}
+  - {measure: last NFA_FRA, below: 0, says: France ends up owing}
+  - {set: {use_residuals: 1}, measure: last NFA_DEU, above: 3000, says: The data show the same for Germany}
+  - {set: {use_residuals: 1}, measure: last NFA_FRA, below: 0, says: And for France}
+
 minsky_plots:
   widgets:
     - title: Claims on the rest of the world

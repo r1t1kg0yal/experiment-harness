@@ -37,7 +37,7 @@ MODELS = {b['name']: b for b in BLOCKS if 'name' in b and 'type' in b}
 KEPT = HERE.parent / 'models'
 LARGE, UNIT = ({p.stem: p for p in folder.glob('*.yml')} for folder in (KEPT, KEPT / 'unit'))      # one economic question each, and one part of the compiler each
 PLACES = {**LARGE, **UNIT}
-CORE = ('boxes', 'credit_crunch', 'debt_boom', 'doom_loop', 'housing', 'rate_hike')                # the drawing and the shape of their paths are tested closely
+CORE = ('boxes', 'credit_crunch', 'debt_boom', 'dollar_debt', 'doom_loop', 'housing', 'rate_hike', 'shadow_banks', 'wealth_classes')      # the drawing and the shape of their paths are tested closely
 FILES = {p.name: p.read_text(encoding='utf-8') for p in (KEPT / 'data').glob('*.csv')}
 
 
@@ -261,12 +261,18 @@ class Guide(unittest.TestCase):
 
     def test_models_show_what_they_claim(self):
         printed = {n for n in PLACES if kept(n)['name'] in MODELS and 'expect' not in kept(n)}
-        self.assertEqual(printed, {'goodwin', 'credit_economy', 'sim', 'us_annual'})      # set against results worked out by hand or by others elsewhere in this file
+        self.assertEqual(printed, {'goodwin', 'sim', 'us_annual'})      # set against results worked out by hand or by others elsewhere in this file
         for name in PLACES.keys() - printed:
             with self.subTest(name):
                 report = mky.verify(kept(name), FILES)
                 self.assertTrue(report['expect'])
-                self.assertEqual((report['ok'], report['errors'], report['warnings']), (True, [], []))
+                owed = [w for w in report['warnings'] if re.match('NFA_... falls below 0', w)] if name == 'euro_panel' else []      # a country's net claims can be negative
+                self.assertEqual((report['ok'], report['errors'], report['warnings']), (True, [], owed))
+
+    def test_large_models_have_balance_sheets(self):
+        for name in LARGE:
+            with self.subTest(name):
+                self.assertTrue(kept(name)['godley_tables']['tables'])
 
     def test_homes_in_the_accounts_are_worth_price_times_number(self):
         got = mky.run(kept('housing'))
@@ -476,7 +482,8 @@ class Layouts(unittest.TestCase):
                 for e in g.iterfind('inVariables/int'):
                     self.assertIn(items[e.text].findall('ports/int')[1].text, ends['to'])
                 out, = [items[e.text] for e in g.iterfind('outVariables/int')]
-                self.assertIn(out.find('ports/int').text, ends['from'])
+                if not any(out.findtext('name')[1:] in str(p.get('amount')) for p in spec.get('payments') or []):       # a payment reaches its stock through a table, by a dashed arrow
+                    self.assertIn(out.find('ports/int').text, ends['from'])
                 self.assertIn(out.findtext('name')[1:], {mky.display(b if isinstance(b, str) else b['equations'][-1]) for b in BOXES[name]} | {d.get('minsky_name') for d in spec['equations'].values()})
             self.assertEqual(mky.Model(spec).warnings, mky.Model(plain_).warnings)
 

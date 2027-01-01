@@ -1,0 +1,92 @@
+name: Public spending, credit and shadow banks
+type: continuous
+description: >-
+  Three loops that act on each other. Bank credit feeds itself through spending. It also feeds shadow banks, which lend the
+  same money again until lenders take fright. In the slump public deficits put safe money back, and that starts the next boom.
+parameters:
+  lam:    {default: 1, range: [0.6, 1.4], short_description: Calm lending, description: Bank loans that lenders and borrowers want as a share of output when nobody is afraid}
+  cut:    {default: 0.35, range: [0, 0.8], short_description: Size of a fright, description: Share of wanted loans that goes when everyone is afraid}
+  frail:  {default: 0.35, range: [0.2, 0.6], short_description: Point of fright, description: Shadow loans for each unit of deposits at which half of lenders are afraid}
+  sharp:  {default: 40, range: [5, 80], short_description: Suddenness, description: How fast fear spreads around that point}
+  tau_L:  {default: 3, range: [0.5, 6], short_description: Loan adjustment time, description: Years for bank loans to reach what is wanted}
+  s_L:    {default: 0.9, range: [0, 1.5], short_description: Shadow banks follow credit, description: Shadow loans wanted for each unit of bank loans}
+  s_B:    {default: 0.5, range: [0, 1], short_description: Safe money replaces them, description: Shadow loans given up for each unit of public debt}
+  tau_S:  {default: 3, range: [0.5, 6], short_description: Shadow adjustment time, description: Years for shadow loans to reach what is wanted}
+  g_Y:    {default: 0.3, range: [0, 1], short_description: Fiscal response, description: Extra public spending for each unit that output falls below normal}
+  G_n:    {default: 28.2, range: [20, 35], short_description: Normal public spending, description: Public spending each year when output is normal}
+  tax:    {default: 0.3, range: [0.2, 0.4], short_description: Tax share, description: Taxes as a share of output}
+  r_B:    {default: 0.03, range: [0, 0.08], short_description: Bond yield, description: Yearly interest on public debt}
+  r_L:    {default: 0.05, range: [0, 0.1], short_description: Loan rate, description: Yearly interest on bank loans}
+  c_inc:  {default: 0.8, range: [0.5, 0.95], short_description: Spending out of income, description: Share of income that people spend}
+  c_dep:  {default: 0.1, range: [0, 0.2], short_description: Spending out of money, description: Share of deposits that people spend each year}
+  Y_n:    {default: 100, range: [80, 120], short_description: Normal output, description: Output that the government aims at}
+  tau_Y:  {default: 1, range: [0.25, 2], short_description: Output adjustment time, description: Years for output to follow demand}
+state_variables:
+  Y:    {initial: 100, short_description: Output, description: What the economy produces in a year}
+  L:    {initial: 70, short_description: Bank loans, description: What people and firms owe to banks}
+  S:    {initial: 30, short_description: Shadow loans, description: What people and firms owe to shadow banks}
+  Fund: {initial: 30, short_description: Fund shares, description: What savers have in shadow banks}
+  B:    {initial: 60, short_description: Public debt, description: What the government owes. Banks hold it}
+  Dep:  {initial: 130, short_description: Deposits, description: Money of people and firms}
+  E_G:  {short_description: Government net worth, description: Public debt as a minus}
+  E_B:  {short_description: Banks' net worth, description: "Loans and bonds less deposits. Banks pay out all they earn, so it stays at zero"}
+  E_S:  {short_description: Shadow banks' net worth, description: "Their loans less the shares of savers, which are always equal"}
+  E_P:  {short_description: Private net worth, description: Money and fund shares of people and firms less all their loans}
+equations:
+  strain: {formula: S / Dep, short_description: Fragility, description: Claims of shadow banks on each unit of money}
+  fear:   {formula: 1 / (1 + exp(-sharp * (strain - frail))), short_description: Fear, description: Share of lenders who are afraid. It jumps when fragility passes a point}
+  L_t:    {formula: lam * (1 - cut * fear) * Y, short_description: Bank loans wanted, description: "More when output is high, less when lenders are afraid"}
+  Lend:   {formula: (L_t - L) / tau_L, short_description: New bank loans, description: "Bank loans each year less repayments. They create money, and repayments destroy it"}
+  S_t:    {formula: "Max(s_L * L - s_B * B, 0)", short_description: Shadow loans wanted, description: "More when bank credit is high, less when there is safe public debt"}
+  LendS:  {formula: (S_t - S) / tau_S, short_description: New shadow loans, description: "Shadow loans each year less repayments. They move money that exists"}
+  G:      {formula: G_n + g_Y * (Y_n - Y), short_description: Public spending, description: Raised when output is low}
+  Tax:    {formula: tax * Y, short_description: Taxes, description: A share of output}
+  Int_G:  {formula: r_B * B, short_description: Interest on public debt, description: What the government pays to banks}
+  Def:    {formula: G + Int_G - Tax, short_description: Deficit, description: Public spending and interest less taxes}
+  Inc:    {formula: Y - Tax + Int_G, short_description: Income after tax, description: What people earn from output and banks. Interest they pay each other drops out}
+  Cons:   {formula: c_inc * Inc + c_dep * Dep, short_description: Spending from income and money, description: What people would spend without new loans}
+  Y_d:    {formula: Cons + G + Lend + LendS, short_description: Demand, description: "Spending from income and money, by the government and from new loans"}
+  Int_L:  {formula: r_L * L, short_description: Interest to banks, description: What people and firms pay on bank loans}
+  vel:    {formula: Y / Dep, short_description: Velocity, description: Times a year that each unit of money is spent on output}
+derivatives:
+  - {state_for: Y, formula: (Y_d - Y) / tau_Y}
+godley_tables:
+  tables:
+    - {name: Government, description: "The government pays by issuing debt to banks, and that creates money.", account: B, liability_columns: [B], equity_column: E_G}
+    - {name: Banks, description: Loans and public debt on one side. The money they create on the other., asset_columns: [L, B], liability_columns: [Dep], equity_column: E_B}
+    - {name: Shadow banks, description: "They lend what savers put in, so no money is created. Savers get the interest that borrowers pay.", asset_columns: [S], liability_columns: [Fund], equity_column: E_S}
+    - {name: People and firms, description: Savers and borrowers together. They buy and sell output among themselves., account: Dep, asset_columns: [Dep, Fund], liability_columns: [L, S], equity_column: E_P}
+payments:
+  - {label: Public spending, from: Government, to: People and firms, amount: G}
+  - {label: Taxes, from: People and firms, to: Government, amount: Tax}
+  - {label: Interest on public debt, from: Government, to: Banks, amount: Int_G}
+  - {label: Interest to banks, from: People and firms, to: Banks, amount: Int_L}
+  - {label: Banks pay out, from: Banks, to: People and firms, amount: Int_L + Int_G}
+  - {label: New bank loans, from: Banks, to: People and firms, amount: Lend, for: L}
+  - {label: New shadow loans, changes: {S: LendS, Fund: LendS}}
+expect:
+  - {behavior: {Y: steady swings}, until: 120, says: "The cycle keeps itself going, with nothing pushing from outside"}
+  - {measure: swing Y from 30, between: [10, 30], says: Output moves by 10% to 30% from peak to trough}
+  - {set: {cut: 0}, measure: swing Y from 30, below: 5, says: "If lenders never take fright, the cycle dies out"}
+  - {set: {s_B: 0}, measure: swing Y from 30, below: 5, says: "If safe public debt does not replace shadow loans, fear never lifts and there is no cycle"}
+  - {set: {g_Y: 0}, measure: swing Y from 30, above: 35, says: "If public spending does not answer a slump, the swings are far larger"}
+  - {measure: max vel from 30, above: 0.72, says: Money is used faster in a boom than at the start}
+stress: {cut: [0.3, 0.4], frail: [0.32, 0.38], s_B: [0.45, 0.55], g_Y: [0.25, 0.35], tau_L: [2.7, 3.3], tau_S: [2.7, 3.3]}
+minsky_plots:
+  widgets:
+    - {title: Output, description: Booms and slumps of about the same size go on without any shock., ports: {y_left: [{variable: Y, label: Output}]}}
+    - {title: Three kinds of debt, description: "Bank loans lead, shadow loans follow, and public debt rises in the slump.",
+       ports: {y_left: [{variable: L, label: Bank loans}, {variable: S, label: Shadow loans}, {variable: B, label: Public debt}]}}
+    - {title: Shadow loans and public debt, description: "Round and round. When one is high the other is on its way back.",
+       ports: {y_left: [{variable: S, label: Shadow loans}], x: B}, options: {xlabel: Public debt, ylabel: Shadow loans}}
+    - {title: Fear, description: "It is near zero or near one for years, and moves quickly between them.", ports: {y_left: [{variable: fear, label: Lenders afraid}]}}
+canvas:
+  controls: [cut, s_B, g_Y, s_L]
+  loops:
+    - {title: Credit feeds itself, through: [Y, L_t, Lend, Y_d],
+       says: "New loans are spent, output rises, and people can and want to borrow more."}
+    - {title: Shadow banks end the boom, through: [L, S_t, LendS, S, strain, fear, L_t, Lend],
+       says: "High credit feeds shadow banks. They stack more claims on the same money, until lenders take fright and credit shrinks."}
+    - {title: Deficits bring credit back, through: [Y, G, B, S_t, LendS, S, strain, fear, L_t, Lend, Y_d],
+       says: "A slump raises public debt. That gives savers a safe place, shadow banks shrink, fear lifts and banks lend again."}
+simulation: {t0: 0, tmax: 60, time_unit: year}

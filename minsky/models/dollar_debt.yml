@@ -1,0 +1,124 @@
+name: Dollar debts and a falling currency
+type: continuous
+description: >-
+  Firms owe dollars and earn their own currency. For one year foreign lenders renew fewer loans, and the currency falls. A
+  small fall corrects itself, because trade closes the dollar gap. A large one makes the debt so heavy that lenders leave
+  faster than trade can bring dollars in.
+reference: "Krugman (1999), Balance sheets, the transfer problem, and financial crises"
+parameters:
+  doubt:    {default: 0, range: [0, 0.5], unit: share, short_description: Outside push, description: Share of dollar loans falling due that lenders refuse to renew for reasons of their own}
+  Debt_0:   {default: 60, range: [5, 100], unit: $, short_description: Opening dollar debt, description: "Dollar debt of firms at the start, where output is 100 a year"}
+  tau_D:    {default: 3, range: [1.5, 10], unit: year, short_description: Life of a dollar loan, description: Years until a dollar loan falls due}
+  r_D:      {default: 0.05, range: [0, 0.15], unit: 1/year, short_description: Dollar interest rate, description: Interest rate on dollar debt}
+  nerves:   {default: 20, range: [0, 40], short_description: Nervousness of lenders, description: How sharply lenders stop renewing loans once the debt burden rises. 0 means they never do}
+  calm:     {default: 0.1, range: [0.02, 0.5], unit: share, short_description: Early reaction, description: How much of their reaction lenders show at the first small rise in the burden}
+  eta_x:    {default: 0.3, range: [0, 2], unit: share, short_description: Export response, description: Percent more exports for each percent that the currency falls}
+  eta_m:    {default: 0.5, range: [0, 1.5], unit: share, short_description: Import response, description: Percent fewer goods imported for each percent that the currency falls}
+  tau_x:    {default: 0.5, range: [0.1, 3], unit: year, short_description: Trade delay, description: Years for buyers to react to the new exchange rate}
+  k_e:      {default: 1, range: [0.5, 5], unit: share, short_description: Currency response, description: Percent the currency falls for each percent of the dollar reserves that is lost}
+  b_inv:    {default: 1, range: [0, 2], short_description: Investment response, description: Share of investment that firms cut when their debt burden rises by one year of output}
+  tau_Y:    {default: 0.5, range: [0.1, 3], unit: year, short_description: Sales delay, description: Years until lenders and firms judge debt by a new level of output}
+  Inv_0:    {default: 15, range: [5, 30], unit: $/year, short_description: Opening investment, description: Investment at the start. It just replaces worn-out capital}
+  c_inc:    {default: 0.6, range: [0, 0.9], unit: share, short_description: Spending out of income, description: Part of any change in income that households spend}
+  tau_inc:  {default: 0.5, range: [0.1, 3], unit: year, short_description: Income delay, description: Years for households to get used to a new income}
+  m:        {default: 0.3, range: [0.1, 0.6], unit: share, short_description: Import share, description: Share of home spending that goes to imports at the opening exchange rate}
+  Y_n:      {default: 100, range: [50, 150], unit: $/year, short_description: Normal output, description: Output at the start}
+  Res_0:    {default: 20, range: [10, 60], unit: $, short_description: Opening reserves, description: Dollar reserves of the country at the start}
+  K_0:      {default: 300, range: [200, 400], unit: $, short_description: Opening capital, description: Capital of firms at the start}
+state_variables:
+  e:        {initial: 1, unit: index, short_description: Price of a dollar, description: "Home currency paid for one dollar, 1 at the start. Up means the currency has fallen"}
+  e_seen:   {initial: 1, unit: index, short_description: Price buyers react to, description: The price of a dollar that buyers of exports and imports have adjusted to}
+  Y_seen:   {initial: Y_n, unit: $/year, short_description: Usual sales, description: Output that lenders and firms have come to expect and judge debt by}
+  inc_gap:  {initial: 0, unit: $/year, short_description: Income change felt, description: Change in income since the start that households have got used to}
+  Debt:     {initial: Debt_0, short_description: Dollar debt, description: Dollar debt of firms counted in home currency}
+  Res:      {initial: Res_0, short_description: Dollar reserves, description: Dollars held by the banks and the central bank counted in home currency}
+  Loans:    {initial: 120, short_description: Home loans, description: What firms owe to banks at home}
+  K:        {initial: K_0, short_description: Capital, description: Machines and buildings of firms}
+  Dep:      {initial: 130, short_description: Deposits, description: What households have in the bank}
+  E_F:      {short_description: Firms' net worth, description: Capital of firms less all their debt}
+  E_B:      {short_description: Banks' net worth, description: Loans and reserves less deposits}
+  E_H:      {short_description: Household net worth, description: All of it is deposits}
+  E_W:      {short_description: Foreign net claims, description: What the country owes abroad less its reserves}
+equations:
+  short:    {formula: M + Int_D + Due - NewD - X, short_description: Dollar shortage, description: "Imports, interest and loans falling due, less new loans and exports. Reserves cover it"}
+  fall:     {formula: k_e * short / Res, short_description: Fall of the currency, description: Speed at which a dollar gets dearer. It goes faster when reserves are low}
+  X_v:      {formula: X_n * e_seen^eta_x, short_description: Exports, description: Volume of goods sold abroad. A cheaper currency lets firms sell more}
+  X:        {formula: e * X_v, short_description: Export receipts, description: Dollars earned by exports counted in home currency. Prices are set in dollars}
+  M:        {formula: m * (Cons + Inv) * e * e_seen^(-eta_m), short_description: Imports, description: Bill for goods bought abroad. A dearer dollar raises it at once and fewer goods are bought later}
+  Due:      {formula: Debt / tau_D, short_description: Loans falling due, description: Dollar debt to be repaid this year}
+  NewD:     {formula: (renew - doubt) * Due, short_description: New dollar loans, description: Dollars lent again by foreign lenders}
+  Int_D:    {formula: r_D * Debt, short_description: Dollar interest, description: Interest on dollar debt}
+  Reval:    {formula: fall * Debt, short_description: Debt made dearer, description: Rise in the value of dollar debt because the dollar is dearer}
+  Reval_R:  {formula: fall * Res, short_description: Gain on reserves, description: Rise in the value of reserves because the dollar is dearer}
+  burden:   {formula: Debt / Y_seen - Debt_0 / Y_n, short_description: Extra debt burden, description: Dollar debt in years of usual sales beyond what lenders and firms are used to}
+  renew:    {formula: (1 + calm) / (1 + calm * exp(nerves * burden)), short_description: Share renewed, description: Share of loans falling due that lenders renew. It drops steeply once the burden is high}
+  Inv:      {formula: "Inv_0 / K_0 * K * Max(1 - b_inv * burden, 0)", short_description: Investment, description: Spending on new capital. A heavier debt makes firms cut it}
+  Depr:     {formula: Inv_0 / K_0 * K, short_description: Capital worn out, description: Value that capital loses each year}
+  Y:        {formula: Cons + Inv - M + X_v, short_description: Output, description: What is produced at home at unchanged home prices. Spending decides it}
+  YD:       {formula: Y - Depr - Int_D, short_description: Household income, description: "Wages, home interest and profit, all paid to households"}
+  Cons:     {formula: YD_n + c_inc * inc_gap, short_description: Household spending, description: Normal spending and a part of the change in income}
+  YD_n:     {formula: Y_n - Inv_0 - r_D * Debt_0, short_description: Normal income, description: Household income at the start}
+  X_n:      {formula: m * (YD_n + Inv_0) + r_D * Debt_0, short_description: Normal exports, description: Exports that just pay for imports and dollar interest at the start}
+derivatives:
+  - {state_for: e, formula: fall * e}
+  - {state_for: e_seen, formula: (e - e_seen) / tau_x}
+  - {state_for: Y_seen, formula: (Y - Y_seen) / tau_Y}
+  - {state_for: inc_gap, formula: (YD - YD_n - inc_gap) / tau_inc}
+godley_tables:
+  tables:
+    - {name: Firms, description: Firms own the capital. They owe dollars abroad and home currency to the banks., account: Loans, asset_columns: [K], liability_columns: [Debt, Loans], equity_column: E_F}
+    - {name: Banks, description: Banks and central bank together. Every payment abroad comes out of the reserves., asset_columns: [Loans, Res], liability_columns: [Dep], equity_column: E_B}
+    - {name: Households, description: Households own the deposits and owe nothing., account: Dep, asset_columns: [Dep], equity_column: E_H}
+    - {name: Abroad, description: Foreign lenders and buyers. The country's reserves are a claim on them., account: Res, asset_columns: [Debt], liability_columns: [Res], equity_column: E_W}
+payments:
+  - {label: Household income, from: Firms, to: Households, amount: YD}
+  - {label: Consumption, from: Households, to: Firms, amount: Cons}
+  - {label: Investment, from: Firms, to: Firms, amount: Inv, for: K}
+  - {label: Depreciation, changes: {K: -Depr}}
+  - {label: Exports, from: Abroad, to: Firms, amount: X}
+  - {label: Imports, from: Firms, to: Abroad, amount: M}
+  - {label: Dollar interest, from: Firms, to: Abroad, amount: Int_D}
+  - {label: Dollar loans repaid, from: Firms, to: Abroad, amount: Due, for: Debt}
+  - {label: New dollar loans, from: Abroad, to: Firms, amount: NewD, for: Debt}
+  - {label: Dollar gets dearer, changes: {Debt: Reval, Res: Reval_R}}
+scenarios:
+  baseline:   {}
+  small push: {doubt: 0.1, from: 1, until: 2, description: "For one year, lenders refuse to renew 10% of the loans falling due"}
+  large push: {doubt: 0.3, from: 1, until: 2, description: "For one year, lenders refuse to renew 30% of the loans falling due"}
+expect:
+  - {scenario: baseline, steady: [e, Y, Debt, Res, Loans, K, Dep], says: Nothing moves without a push}
+  - {scenario: small push, measure: max e, below: 1.25, says: After a small push the dollar gets only a little dearer}
+  - {scenario: small push, behavior: {e: settles}, says: After a small push the currency comes back to rest}
+  - {scenario: large push, measure: max e, above: 1.5, says: A push three times as large makes the dollar at least half as dear again}
+  - {scenario: large push, measure: min Y, below: 90, says: A large push costs more than 10% of output}
+  - {scenario: large push, set: {nerves: 0}, measure: max e, below: 1.5, says: "If lenders do not react to the debt burden, the same push is no crisis"}
+  - {scenario: large push, set: {eta_x: 1.2}, measure: max e, below: 1.5, says: Strong exports stop the same push from becoming a crisis}
+  - {scenario: large push, set: {Debt_0: 30}, measure: max e, below: 1.5, says: With half the debt the same push is no crisis}
+  - {scenario: small push, set: {Debt_0: 90}, measure: max e, above: 1.5, says: With half as much debt again even a small push is a crisis}
+stress: {Debt_0: [20, 90], eta_x: [0.1, 1.5], nerves: [5, 35], tau_D: [2, 8], tau_x: [0.25, 1.5], b_inv: [0.3, 2]}
+minsky_plots:
+  widgets:
+    - {title: Price of a dollar, description: 1 at the start. Up means that the home currency has fallen., ports: {y_left: [{variable: e, label: Price of a dollar}]}}
+    - {title: Output, description: "100 at the start. It falls with investment, and exports lift it later.", ports: {y_left: [{variable: Y, label: Output}]}}
+    - {title: Dollars lent and dollars earned, description: New loans collapse in a crisis. Exports rise only after a delay.,
+       ports: {y_left: [{variable: NewD, label: New dollar loans}, {variable: X, label: Export receipts}]}}
+    - {title: The crisis as a path, description: "Out to the right and down when debt and slump feed each other, then back.",
+       ports: {y_left: [{variable: Y, label: Output}], x: burden}, options: {xlabel: Extra debt burden, ylabel: Output}}
+canvas:
+  opens_with: large push
+  controls: [scenario, Debt_0, nerves, eta_x]
+  loops:
+    - {title: Heavier debt scares lenders, through: [fall, Reval, Debt, burden, renew, NewD, short],
+       says: "A dearer dollar makes debt heavier. Lenders renew less, so dollars get scarcer still."}
+    - {title: Exports pull the currency back, through: [fall, e, e_seen, X_v, X, short],
+       says: "A cheaper currency sells more abroad. The dollars earned ease the shortage, but only after a delay."}
+    - {title: A slump saves dollars, through: [fall, Reval, Debt, burden, Inv, M, short],
+       says: "Indebted firms invest less, and that cuts imports."}
+  start_here:
+    - "Set scenario to 1, then Reset and Play. The dollar gets a little dearer, exports answer, and the currency comes back."
+    - "Set scenario to 2, a push three times as large. The dollar doubles in price and output falls by about a fifth."
+    - "Keep scenario 2 and set nerves to 0. The same push now passes without a crisis."
+notes:
+  - "Trade is priced in dollars. Exporters keep the extra home currency they get and repay home loans with it, so output is counted at unchanged home prices."
+  - "Left out: home inflation, interest rate rises, rescue loans and default."
+simulation: {t0: 0, tmax: 20, time_unit: year}

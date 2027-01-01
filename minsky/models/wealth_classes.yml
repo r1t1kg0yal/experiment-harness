@@ -1,0 +1,97 @@
+name: Wealth classes, interest and public spending
+type: continuous
+description: >-
+  Three classes of households with different incomes, debts and habits of spending, one government and its banks. It shows
+  where new public money and higher interest end up. Whoever is given the money first, most of it ends with those who save.
+for_each: {q: [low, middle, top]}
+parameters:
+  r_D:     {default: 0.02, range: [0, 0.08], short_description: Deposit rate, description: Yearly interest on deposits and public debt}
+  spread:  {default: 0.04, range: [0, 0.08], short_description: Loan spread, description: How much more borrowers pay than savers get}
+  tax:     {default: 0.3, range: [0.1, 0.5], short_description: Tax rate, description: Share of wages and profit paid in taxes}
+  G_0:     {default: 27.7, range: [20, 40], short_description: Public purchases, description: What the government buys each year}
+  omega:   {default: 0.6, range: [0.4, 0.8], short_description: Wage share, description: Wages as a share of what firms pay out}
+  tau_F:   {default: 0.25, range: [0.1, 1], short_description: Money kept by firms, description: Years of payments that firms keep in the bank}
+  tau_B:   {default: 3, range: [1, 10], short_description: Loan adjustment time, description: Years for debts to reach what a class can borrow}
+  "give_{q}": {default: 0, range: [0, 10], short_description: "Transfer, {q}", description: "Money the government gives this class each year, {q}"}
+  "w_{q}":    {default: {low: 0.3, middle: 0.45, top: 0.25}, short_description: "Share of wages, {q}", description: "Part of all wages that goes to this class, {q}"}
+  "p_{q}":    {default: {low: 0, middle: 0.1, top: 0.9}, short_description: "Share of profit, {q}", description: "Part of the profit of firms and banks that goes to this class, {q}"}
+  "c_{q}":    {default: {low: 0.97, middle: 0.9, top: 0.7}, range: [0.5, 1], short_description: "Spending out of income, {q}", description: "Share of income that this class spends, {q}"}
+  "a_{q}":    {default: {low: 0.3, middle: 0.1, top: 0.1}, range: [0, 0.5], short_description: "Spending out of deposits, {q}", description: "Share of deposits that this class spends each year, {q}"}
+  "l_{q}":    {default: {low: 0.5, middle: 1, top: 0.2}, range: [0, 2], short_description: "Debt limit, {q}", description: "Debt in years of wages and profit that this class can carry, {q}"}
+state_variables:
+  "Dep_{q}":  {initial: {low: 1.21, middle: 20.51, top: 119.25}, short_description: "Deposits, {q}", description: "Money in the bank, {q}"}
+  "Debt_{q}": {initial: {low: 9.0, middle: 31.02, top: 10.21}, short_description: "Debt, {q}", description: "What this class owes to banks, {q}"}
+  "E_{q}":    {short_description: "Net worth, {q}", description: "Deposits less debt, {q}"}
+  Dep_F:      {initial: 25.01, short_description: Money of firms, description: What firms have in the bank until they pay it out}
+  B:          {initial: 115.75, short_description: Public debt, description: What the government owes. Banks hold it}
+  E_F:        {short_description: Firms' net worth, description: All of it is money}
+  E_G:        {short_description: Government net worth, description: Public debt as a minus}
+  E_B:        {short_description: Banks' net worth, description: "Loans and public debt less deposits. Banks pay out all they earn, so it stays at zero"}
+equations:
+  Y:          {formula: "Sum(q, C_{q}) + G_0", short_description: Output, description: Everything that households and the government buy}
+  Paid:       {formula: Dep_F / tau_F, short_description: Paid out by firms, description: Wages and profit together. They follow sales with a short delay}
+  ProfB:      {formula: "(r_D + spread) * Sum(q, Debt_{q}) + r_D * B - r_D * Sum(q, Dep_{q})", short_description: Profit of banks, description: "Interest they get less interest they pay, all paid out"}
+  "Earn_{q}": {formula: "(w_{q} * omega + p_{q} * (1 - omega)) * Paid", short_description: "Wages and profit, {q}", description: "What this class gets from firms, {q}"}
+  "Tax_{q}":  {formula: "tax * Earn_{q}", short_description: "Taxes, {q}", description: "A share of wages and profit, {q}"}
+  "Get_{q}":  {formula: "r_D * Dep_{q}", short_description: "Interest earned, {q}", description: "What banks pay this class, {q}"}
+  "Pay_{q}":  {formula: "(r_D + spread) * Debt_{q}", short_description: "Interest paid, {q}", description: "What this class pays banks, {q}"}
+  "Div_{q}":  {formula: "p_{q} * ProfB", short_description: "Bank profit, {q}", description: "Part of the profit of banks that goes to this class, {q}"}
+  "Gift_{q}": {formula: "give_{q}", short_description: "Transfers, {q}", description: "Money from the government, {q}"}
+  "YD_{q}":   {formula: "Earn_{q} - Tax_{q} + Get_{q} - Pay_{q} + Div_{q} + Gift_{q}", short_description: "Income, {q}", description: "What is left after taxes and interest, {q}"}
+  "Bor_{q}":  {formula: "(l_{q} * Earn_{q} - Debt_{q}) / tau_B", short_description: "New loans, {q}", description: "Loans each year less repayments, {q}"}
+  "C_{q}":    {formula: "c_{q} * YD_{q} + a_{q} * Dep_{q} + Bor_{q}", short_description: "Spending, {q}", description: "Out of income, deposits and new loans, {q}"}
+  G:          {formula: G_0, short_description: Public purchases made, description: What the government buys each year}
+  Int_G:      {formula: r_D * B, short_description: Interest on public debt, description: What the government pays to banks}
+  top_share:  {formula: "Dep_top / Sum(q, Dep_{q})", short_description: Share of the top, description: Part of all deposits of households that the top class has}
+godley_tables:
+  tables:
+    - {name: "Households {q}", description: "What this class earns, owes and keeps.", account: "Dep_{q}", asset_columns: ["Dep_{q}"], liability_columns: ["Debt_{q}"], equity_column: "E_{q}"}
+    - {name: Firms, description: Firms pay out what they sell as wages and profit., account: Dep_F, asset_columns: [Dep_F], equity_column: E_F}
+    - {name: Government, description: "The government pays by issuing debt to banks, and that creates deposits.", account: B, liability_columns: [B], equity_column: E_G}
+    - {name: Banks, description: Loans and public debt on one side. The deposits of everybody on the other., asset_columns: ["Debt_{q}", B], liability_columns: ["Dep_{q}", Dep_F], equity_column: E_B}
+payments:
+  - {label: "Spending, {q}", from: "Households {q}", to: Firms, amount: "C_{q}"}
+  - {label: Public purchases, from: Government, to: Firms, amount: G}
+  - {label: "Wages and profit, {q}", from: Firms, to: "Households {q}", amount: "Earn_{q}"}
+  - {label: "Taxes, {q}", from: "Households {q}", to: Government, amount: "Tax_{q}"}
+  - {label: "Transfers, {q}", from: Government, to: "Households {q}", amount: "Gift_{q}"}
+  - {label: "Interest earned, {q}", from: Banks, to: "Households {q}", amount: "Get_{q}"}
+  - {label: "Interest paid, {q}", from: "Households {q}", to: Banks, amount: "Pay_{q}"}
+  - {label: "Bank profit, {q}", from: Banks, to: "Households {q}", amount: "Div_{q}"}
+  - {label: "New loans, {q}", from: Banks, to: "Households {q}", amount: "Bor_{q}", for: "Debt_{q}"}
+  - {label: Interest on public debt, from: Government, to: Banks, amount: Int_G}
+scenarios:
+  baseline: {}
+  money for the low: {give_low: 3, from: 5, description: "From year 5 the government gives the low class 3 a year"}
+  more purchases: {G_0: G_0 + 3, from: 5, description: "From year 5 the government buys 3 more a year"}
+  higher interest: {r_D: r_D + 0.02, from: 5, description: "From year 5 all interest rates are 2 points higher"}
+expect:
+  - {scenario: baseline, steady: [Y, B, Dep_low, Dep_middle, Dep_top, Debt_low, Debt_middle], says: Nothing moves until the government does something}
+  - {scenario: money for the low, measure: last C_low, minus: baseline, above: 3, says: The low class spends more for good}
+  - {scenario: money for the low, measure: last E_low, minus: baseline, below: 0.5, says: But it ends with no more net worth than before}
+  - {scenario: money for the low, measure: last E_top, minus: baseline, above: 8, says: The top class ends with most of the money}
+  - {scenario: money for the low, behavior: {Y: settles}, says: The gain in output is lasting and does not run away}
+  - {scenario: more purchases, measure: last Y, minus: money for the low, between: [-1, 1], says: Buying things and giving money away raise output about as much}
+  - {scenario: higher interest, measure: min YD_low, minus: baseline, below: -0.05, says: Higher interest at first takes income from the low class}
+  - {scenario: higher interest, measure: last Y, minus: baseline, above: 3, says: "Later it raises output, because interest on public debt is public spending too"}
+  - {scenario: higher interest, measure: last top_share, minus: baseline, above: 0.005, says: And a larger part of all deposits is with the top}
+stress: {omega: [0.5, 0.7], tax: [0.25, 0.35], spread: [0.02, 0.06], c_top: [0.6, 0.8], a_top: [0.07, 0.13], l_low: [0.3, 0.7]}
+minsky_plots:
+  widgets:
+    - {title: Output, description: All three changes raise it in the end., ports: {y_left: [{variable: Y, label: Output}]}}
+    - {title: Net worth of each class, description: "Whoever gets the money first, the line of the top class is the one that climbs.",
+       ports: {y_left: [{variable: "E_{q}", label: "Class {q}"}]}}
+    - {title: Spending of the low class, description: More income is spent at once., ports: {y_left: [{variable: C_low, label: Spending of the low class}]}}
+    - {title: Public debt and the top class, description: "Public debt is somebody's saving, and most of it is saved at the top.",
+       ports: {y_left: [{variable: B, label: Public debt}, {variable: Dep_top, label: Deposits of the top class}]}}
+canvas:
+  opens_with: money for the low
+  controls: [scenario, tax, omega, r_D]
+  loops:
+    - {title: Spending comes back as income, through: [Dep_F, Paid, Earn_low, YD_low, C_low],
+       says: "What one class spends is what firms pay out again, so new money goes round many times."}
+    - {title: Interest makes savings grow, through: [Dep_top, Get_top],
+       says: "Deposits earn interest, and that is added to deposits. It matters most for the class that has most of them."}
+    - {title: The rich spend out of savings, through: [Dep_top, C_top],
+       says: "The larger the savings, the more is spent out of them. This is what stops the top class from gathering all the money."}
+simulation: {t0: 0, tmax: 60, time_unit: year}

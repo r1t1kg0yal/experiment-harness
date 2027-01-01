@@ -2440,6 +2440,7 @@ def with_net_worth(spec):
             parts_ = [(k, given(c) or 0) for c, k in others]
             if all(_is_number(v) for _, v in parts_):
                 worth = float(f'{math.fsum(k * float(v) for k, v in parts_):.12g}')
+                worth = 0.0 if abs(worth) < 1e-12 * sum(abs(float(v)) for _, v in parts_) else worth           # what is left of decimals that cancel
             else:
                 worth = show(total([V(c) for c, k in others if k > 0], [V(c) for c, k in others if k < 0]))
             states[n] = {**states.get(n, {}), 'initial': worth}
@@ -7469,7 +7470,7 @@ def verify(spec, files=None, progress=None):
             low = min(r[n])
             if r[n][0] >= 0 and low < -1e-6 * max(1, *map(abs, r[n])):
                 since = next(t for t, v in zip(r['t'], r[n]) if v < 0)
-                out['warnings'].append(f"{case + ': ' if case else ''}{n} falls below 0 at t = {since:.3g} and reaches {low:.4g}")
+                out['warnings'].append(f"{case + ': ' if case else ''}{n} falls below 0 at t = {since:.6g} and reaches {low:.4g}")
         if progress:
             progress(i, len(cases) + len(m.expected))
     for i, x in enumerate(m.expected, 1):

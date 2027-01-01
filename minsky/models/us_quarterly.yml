@@ -53,6 +53,7 @@ equations:
   debt_ratio: {formula: B(-1) / (4 * GDP), description: Government net debt to annual GDP}
   GDP_actual: {formula: observed(GDP), description: GDP in the data}
   C_actual: {formula: observed(C), description: Consumption in the data}
+  miss: {formula: GDP / GDP_actual - 1, description: How far GDP in the model is from the data}
 
 godley_tables:
   tables:
@@ -78,6 +79,14 @@ godley_tables:
         - {label: Exports, entries: {N: X, E_r: -X}}
         - {label: Imports, entries: {N: -M, E_r: M}}
         - {label: Income from abroad, entries: {N: F, E_r: -F}}
+
+expect:
+  - {measure: last i_1, between: [3, 5], says: Investment moves about four times as much as GDP}
+  - {measure: last m_1, between: [2, 4], says: Imports move about three times as much as GDP}
+  - {measure: min miss, above: -0.15, says: "Given only its start, GDP is never 15% too low in 36 years"}
+  - {measure: max miss, below: 0.25, says: And never 25% too high}
+  - {set: {use_residuals: 1}, measure: swing miss, below: 0.000001, says: "With the errors of each equation put back, it gives the published data"}
+  - {set: {use_residuals: 1}, measure: last debt_ratio, above: 0.8, says: Government net debt has passed 80% of GDP in the data}
 
 minsky_plots:
   widgets:
