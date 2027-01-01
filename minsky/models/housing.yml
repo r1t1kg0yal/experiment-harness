@@ -7,14 +7,15 @@ parameters:
   ltv:    {default: 0.6, range: [0.3, 0.95], short_description: Loan limit, description: Loans allowed as a share of home value}
   tau_M:  {default: 1.5, range: [0.5, 5], short_description: Loan adjustment time, description: Years for loans to reach the limit}
   r_M:    {default: 0.05, range: [0, 0.12], short_description: Mortgage rate, description: Yearly interest on mortgage debt}
-  need:   {default: 80.6, range: [70, 90], short_description: Basic demand, description: Homes wanted whatever the income}
+  need:   {default: 80.6, range: [70, 90], short_description: Basic demand, description: Homes wanted whatever the income when a home costs 1}
+  eta:    {default: 0.07, range: [0, 0.3], short_description: Demand response to price, description: Percent fewer homes needed for each percent that homes get dearer}
   a_inc:  {default: 0.2, range: [0, 0.6], short_description: Demand from income, description: Homes wanted per unit of income left}
   a_cr:   {default: 0.5, range: [0, 1.5], short_description: Demand from new loans, description: Homes wanted per unit of new loans}
   income: {default: 100, range: [80, 120], short_description: Household income, description: "What households earn each year, before debt service"}
-  k_P:    {default: 0.012, range: [0, 0.05], short_description: Price response, description: How fast prices rise for each home that is missing}
+  k_P:    {default: 0.018, range: [0, 0.05], short_description: Price response, description: Share by which prices rise each year for each home that is missing}
   cost:   {default: 1, range: [0.8, 1.2], short_description: Building cost, description: What it costs to build a home}
-  s_0:    {default: 2, range: [0, 5], short_description: Basic building, description: Homes built each year when the building margin is zero}
-  s_1:    {default: 10, range: [0, 50], short_description: Building response, description: Extra homes built each year for each unit of building margin}
+  s_0:    {default: 2, range: [0, 5], short_description: Basic building, description: Homes built each year when a home sells for what it costs}
+  s_1:    {default: 5, range: [0, 10], short_description: Building response, description: Percent more homes built for each percent that the price rises above the cost}
   tau_S:  {default: 0.2, range: [0.1, 0.5], short_description: Money kept, description: Years of spending that households keep in the bank}
   wear:   {default: 0.02, range: [0, 0.05], short_description: Homes worn out, description: Share of homes lost each year}
 state_variables:
@@ -33,16 +34,16 @@ equations:
   Loans:  {formula: (Limit - M) / tau_M, short_description: New loans, description: "Mortgage loans each year less repayments. Below 0, debt is paid down"}
   Serv:   {formula: r_M * M, short_description: Debt service, description: Interest households pay on their mortgages each year}
   Left:   {formula: income - Serv, short_description: Income left, description: What households have after debt service}
-  Demand: {formula: need + a_inc * Left + a_cr * Loans, short_description: Homes wanted, description: "Homes people want to own, given their income and new loans"}
+  Demand: {formula: need * P^(-eta) + a_inc * Left + a_cr * Loans, short_description: Homes wanted, description: "Homes people want to own, given the price, their income and new loans"}
   Gap:    {formula: Demand - H, short_description: Shortage, description: Homes wanted beyond those there are}
-  Margin: {formula: P - cost, short_description: Building margin, description: Price of a home less what it costs to build}
-  Starts: {formula: s_0 + s_1 * Margin, short_description: Homes built, description: New homes each year}
+  Margin: {formula: P / cost, short_description: Price to cost, description: "Price of a home over what it costs to build. Above 1, building pays"}
+  Starts: {formula: s_0 * Margin^s_1, short_description: Homes built, description: New homes each year}
   Buy:    {formula: P * Starts, short_description: New homes bought, description: What households pay builders for new homes}
   Spend:  {formula: Dep_H / tau_S, short_description: Other spending, description: "What households spend on everything else, out of the money they have"}
-  Reval:  {formula: H * k_P * Gap, short_description: Gain on homes, description: Rise in the value of all homes because prices rise}
+  Reval:  {formula: Value * k_P * Gap, short_description: Gain on homes, description: Rise in the value of all homes because prices rise}
   Worn:   {formula: P * wear * H, short_description: Value worn out, description: Value of the homes lost each year}
 derivatives:
-  - {state_for: P, formula: k_P * Gap}
+  - {state_for: P, formula: k_P * Gap * P}
   - {state_for: H, formula: Starts - wear * H}
 godley_tables:
   tables:
@@ -63,19 +64,20 @@ scenarios:
   loans do not bid for homes: {a_cr: 0, description: "Households borrow as before, but new loans do not add to the homes they want"}
   builders ignore prices: {s_1: 0, description: "Builders put up the same number of homes whatever homes sell for"}
 expect:
-  - {scenario: baseline, behavior: {P: growing swings}, says: Each boom and bust in house prices is larger than the last}
-  - {scenario: baseline, measure: min P, until: 20, above: 0.8, says: In the first 20 years prices fall by less than a fifth}
-  - {scenario: loans do not bid for homes, measure: swing P, minus: baseline, below: 0, says: Prices swing less if new loans do not bid for homes}
-  - {scenario: loans do not bid for homes, measure: min P, above: 0.95, says: They then never fall by more than 5%}
+  - {scenario: baseline, behavior: {P: steady swings}, until: 600, says: "Booms and busts never die out. They grow at first, and in the long run each is as large as the last"}
+  - {scenario: baseline, measure: min P, until: 600, above: 0, says: "However long it runs, homes are never worth less than nothing"}
+  - {scenario: baseline, measure: min P from 20, minus: loans do not bid for homes, below: 0, says: Busts are deeper when new loans bid for homes}
+  - {scenario: loans do not bid for homes, behavior: {P: settles}, until: 200, says: "If new loans do not bid for homes, prices come to rest"}
+  - {scenario: loans do not bid for homes, measure: min P, above: 0.95, says: They then never fall more than 5% below what a home costs to build}
   - {scenario: loans do not bid for homes, measure: min E_H, minus: baseline, above: 0, says: "Households then lose less of what they own in a bust"}
-  - {scenario: builders ignore prices, measure: min P, above: 1, says: "If builders ignore prices, there is no bust"}
-  - {scenario: baseline, measure: min Dep_F, until: 40, above: 0, says: Companies do not run out of money in the first 40 years}
-stress: {ltv: [0.55, 0.65], tau_M: [1.2, 1.8], a_cr: [0.4, 0.55], k_P: [0.01, 0.0125], s_1: [8, 11]}
+  - {scenario: builders ignore prices, measure: min P, above: 0.95, says: "If builders ignore prices, there is no bust of more than 5% either"}
+  - {scenario: baseline, measure: min Dep_F, above: 0, says: Companies do not run out of money in 60 years}
+stress: {ltv: [0.55, 0.65], tau_M: [1.2, 1.8], a_cr: [0.4, 0.55], k_P: [0.016, 0.02], s_1: [4, 6], eta: [0.05, 0.09]}
 minsky_plots:
   widgets:
-    - {title: House price and homes, description: "Homes peak three to four years after prices, and each swing is larger than the last.",
+    - {title: House price and homes, description: "Homes peak two to three years after prices, and in these 60 years each swing is larger than the last.",
        ports: {y_left: [{variable: P, label: House price}], y_right: [{variable: H, label: Homes}]}}
-    - {title: Mortgage debt, description: Debt follows house prices about two years later.,
+    - {title: Mortgage debt, description: Debt follows house prices about a year and a half later.,
        ports: {y_left: [{variable: M, label: Mortgage debt}]}}
     - {title: What households own, description: "Each bust takes more of their net worth, because the debt does not fall as fast as the homes.",
        ports: {y_left: [{variable: Homes, label: Homes}, {variable: M, label: Mortgages}, {variable: E_H, label: Net worth}]}}
