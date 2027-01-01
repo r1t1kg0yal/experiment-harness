@@ -1,0 +1,67 @@
+name: A town of five hundred
+type: discrete
+description: >-
+  Everyone spends a share of their money and of last month's income. What the town buys decides how many hours are worked, and people line up
+  for them in random order. The accounts of each person and the balance sheets of the town agree to the last cent.
+agents: {people: 500}
+parameters:
+  G:     {default: 100, range: [50, 200], short_description: Public spending, description: What the government buys each month}
+  tax:   {default: 0.2, range: [0.1, 0.5], short_description: Tax rate, description: Share of wages}
+  c_Y:   {default: 0.7, range: [0.4, 0.9], short_description: Spending from income, description: Share of last month's income}
+  c_M:   {default: 0.3, range: [0.1, 0.6], short_description: Spending from savings, description: Share of money held}
+  hours: {each: people, default: "1 + uniform(people)", short_description: Hours offered, description: "By each person, in units of output. The wage is 1"}
+state_variables:
+  M:   {each: people, initial: 0.9, short_description: Money of each person, description: In the bank}
+  Dep: {initial: sum(M), short_description: Money of all, description: What the government owes}
+  E_P: {short_description: Net worth of people, description: Their money}
+  E_G: {short_description: Net worth of government, description: Its debt as a minus}
+equations:
+  # each person
+  spend: {formula: "c_Y * income(-1) + c_M * M(-1)", short_description: Spending of each person, description: From income and savings}
+  line:  {formula: "turns(hours, people)", short_description: Hours before me, description: "Of those ahead of each person in the line for work, which is drawn anew each month"}
+  work:  {formula: "Max(0, Min(hours, Y - line))", short_description: Hours worked, description: Until all the work is given out}
+  income: {formula: "(1 - tax) * work", initial: 0.8, short_description: Income of each person, description: After tax}
+  # the town
+  Cons:  {formula: sum(spend), short_description: Spending, description: By everyone}
+  Y:     {formula: "Min(Cons + G, sum(hours))", short_description: Output, description: "What is bought, as long as there are hours for it"}
+  Tax:   {formula: "tax * sum(work)", short_description: Taxes, description: On all wages}
+  Bought: {formula: "Y - Cons", short_description: Bought by government, description: Less than it wants if everyone works}
+  # what to watch
+  idle:  {formula: "1 - Y / sum(hours)", short_description: Hours without work, description: As a share of those offered}
+  low:   {formula: "quantile(M, 0.1, people)", short_description: Poorest tenth, description: Money that a tenth of the people do not go above}
+  high:  {formula: "quantile(M, 0.9, people)", short_description: Richest tenth, description: Money that only a tenth of the people go above}
+  apart: {formula: Abs(Dep - sum(M)), short_description: Accounts that differ, description: The balance sheet against the sum over everyone}
+derivatives:
+  - {state_for: M, formula: income - spend}
+godley_tables:
+  tables:
+    - {name: People, description: Everyone in the town., account: Dep, asset_columns: [Dep], equity_column: E_P}
+    - {name: Government, description: It pays by owing more., account: Dep, liability_columns: [Dep], equity_column: E_G}
+payments:
+  - {label: Wages for public work, from: Government, to: People, amount: Bought}
+  - {label: Taxes, from: People, to: Government, amount: Tax}
+scenarios:
+  baseline: {}
+  cuts: {G: 80, from: 40, description: The government buys a fifth less}
+expect:
+  - {scenario: baseline, measure: max apart, below: 0.000001, says: The balance sheets match the sum over everyone}
+  - {scenario: cuts, measure: last idle, minus: baseline, above: 0.05, says: Cuts leave more people without work}
+  - {scenario: baseline, measure: last high, above: 1, says: "People who started alike end up with more or less, by luck alone"}
+stress: {seed: [1, 1000], G: [70, 130], c_Y: [0.5, 0.8]}
+minsky_plots:
+  widgets:
+    - {title: Hours without work, description: As a share of those offered., ports: {y_left: [{variable: idle, label: Without work}]}}
+    - {title: Money, description: Four people out of 500., ports: {y_left: [{variable: M, label: Person, agents: [0, 1, 2, 3]}]}}
+    - {title: Poor and rich, description: The range that holds most people., ports: {y_left: [{variable: low, label: Poorest tenth}, {variable: high, label: Richest tenth}]}}
+canvas:
+  loops:
+    - {title: Spending gives work, through: [spend, Cons, Y, work, income], says: "What people buy gives others work, and they spend what they earn."}
+  controls: [G, tax, c_Y]
+  start_here:
+    - "Press Play. All start with the same money. Luck in the line for work sets them apart."
+    - "Set scenario to 1, then Reset and Play. The government buys less from month 40, and more hours find no work."
+  sections:
+    - {title: Each person, equations: [spend, line, work, income]}
+    - {title: The town, equations: [Cons, Y, Tax, Bought]}
+    - {title: What to watch, equations: [idle, low, high, apart]}
+simulation: {t0: 0, tmax: 120, time_unit: month}

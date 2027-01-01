@@ -14,6 +14,7 @@ same `model.yml` always gives the same file.
 | 11 to 13 | To look something up: patterns, limits, messages |
 | 14 to 16 | Always: a steady start, running the model, and what to check at the end |
 | 17 | **Only for `type: discrete`, data or estimated coefficients. Skip it otherwise** |
+| 18 | **Only for models of many agents, each with numbers of its own, and for finding settings that match data. Skip it otherwise** |
 
 ```
 model.yml ──> build() ──> model.mky ──> opens and runs in Minsky
@@ -27,6 +28,8 @@ model.yml ──> build() ──> model.mky ──> opens and runs in Minsky
     ├──────> tipping() ─> the value of a setting at which a result stops holding (section 3)
     │
     ├──────> render() ──> a picture of the canvas, without Minsky (section 9)
+    │
+    ├──────> fit() ────> the settings that match data, and how sure that makes us of them (section 18)
     │
     └──────> run(), behavior(), sweep(), compare() ──> results as numbers and in words, without Minsky (section 15)
 ```
@@ -82,9 +85,15 @@ From a terminal, `python mky.py verify model.yml` is the check to run before han
 | `lower(spec)` | A spec with lags, data, estimates and scenarios written out as plain equations | 1 |
 | `run(spec, set=None, until=None, every=None)` | `{'t': [...], 'Y': [...], ...}`: the times, then every parameter, stock and equation | 15 |
 | `behavior(spec, set=None, until=None, names=None)` | `{name: {shape, evidence, first, last, low, high, turns}}`: what each variable does | 15 |
-| `sweep(spec, vary, measures=None, until=None, every=None)` | A list with one dict per case: its settings, then its measures, or `error` | 15 |
+| `sweep(spec, vary, measures=None, until=None, every=None, seeds=None, workers=1)` | A list with one dict per case: its settings, then its measures, or `error` | 15 |
+| `sweep_curves(rows, vary, name='Sweep')` | What `sweep` returned, as the text of a `.mky` in which Minsky draws it | 15 |
+| `plotted(plots, name='Curves', description='')` | The same for any curves of your own | 15 |
 | `stress(spec, vary=None, cases=300, only=None, set=None, seed=1, until=None, workers=1)` | A list with one dict per expectation: how often it held and broke, and where | 3 |
 | `tipping(spec, vary, claim=1, along=None, set=None, until=None, workers=1)` | A list with one dict per search: the values of a setting at which a claim tips | 3 |
+| `fit(spec, free=None, match=None, cases=200, rounds=6, seeds=3, set=None, seed=1, until=None, workers=1)` | `{settings, matches, together, count, failed, cases}`: the settings that match what is known | 18 |
+| `distribution(spec, names, at=None, set=None, only=None, until=None)` | `{when: {name: [one number for each agent]}}` | 18 |
+| `inequality(values)` | `{mean, ..., gini}`: a distribution in a few numbers | 18 |
+| `distribution_curves(found, name='Distribution')` | What `distribution` returned, as the text of a `.mky` in which Minsky draws it | 18 |
 | `baseline(spec, steady, free, targets=None, set=None)` | `{values, drift, spec}`: the settings at which a model starts at rest | 14 |
 | `compare(spec, scenarios=None, set=None, until=None, every=None)` | `{scenario: what run returns}` | 15 |
 | `measure(result, 'min Y')` | One number from what `run` returned | 15 |
@@ -97,7 +106,7 @@ From a terminal, `python mky.py verify model.yml` is the check to run before han
 
 - **`files`:** every function that takes a `spec` also takes `files={'us.csv': text}`, for a model that names CSV files.
 - **A `.mky`:** `read` it first. Only `render` takes the text of one as it is.
-- **`progress`:** `verify`, `sweep`, `stress`, `tipping`, `compare` and `render` take a function of your own, called as `progress(done, total)`.
+- **`progress`:** `verify`, `sweep`, `stress`, `tipping`, `fit`, `compare` and `render` take a function of your own, called as `progress(done, total)`.
 
 What `verify` returns:
 
@@ -977,6 +986,8 @@ minsky_plots:
 - A line can also have `color: "#1f77b4"` (in quotes), `width` and `dash` (`solid`, `dash`, `dot`, `dashDot`).
 - `legend` is `outside` (the default), `left`, `right` or `false`. `left` and `right` are inside the frame, where the legend can cover the lines. A plot
   of one line whose title contains the name of that line has none.
+- A variable with a number for each agent needs `agents`, the numbers of those to draw: `{variable: cap, label: Bank, agents: [0, 1, 2, 3]}`. `labels` gives
+  each a name of its own (section 18).
 - `markers: [t_shock]` draws an upright dashed line where the horizontal axis equals that parameter or variable. Scenarios with dates are marked by
   themselves; `markers: false` leaves the lines out.
 - `width` and `height` are in pixels; the defaults are 300 and 200.
@@ -1580,7 +1591,8 @@ simulation: {t0: 0, tmax: 40, time_unit: year, step_max: 0.002}
 - **Lags in continuous time.** `H(-1)` has no meaning there. Use `type: discrete`, or rewrite `H = H(-1) + S` as a stock with derivative `S`.
 - **Algebraic loops in continuous time.** If A needs B and B needs A at the same instant, neither can be calculated. Turn the one that is slowest in
   reality into a stock that adjusts to its target. A discrete model solves them.
-- **Array models**, such as agent populations. A fixed list of countries, sectors or classes is fine: see `for_each` and `Sum` in section 5.
+- **Arrays of your own.** Many agents of one kind are written with `agents` (section 18), and a short list of countries, sectors or classes with `for_each`
+  and `Sum` (section 5).
 
 ## 13. Messages
 
@@ -1725,11 +1737,21 @@ rows = mky.sweep(spec, [{'g_slump': 0.02, 'r_L': 0.03}, {'g_slump': 0.06, 'r_L':
 | `swing Y` | Distance from the lowest to the highest value |
 | `when_min Y`, `when_max Y` | Time of the lowest or highest value |
 | `change Y`, `growth Y` | End minus start; end over start, minus 1 |
+| `sd Y` | How far Y strays from its average, as a standard deviation |
+| `persistence Y` | How much a value is like the one before it, from -1 to 1 |
 | `at 30 Y` | Value at t = 30 |
 | `swing Y from 60`, `max Y from 10 to 20`, `mean Y to 40` | Any of the above except `at`, for that part of the run only |
 
 A time is a number or the name of a parameter, such as `min Y from t_slump`. With dated scenarios it can also be `scenario_from` or `scenario_until`.
 Look at a cycle over two rounds or more: one that is cut off halfway looks smaller.
+
+`seeds=8` runs each case with the seeds 1 to 8, in a model with random numbers. Each measure is then the average, and `sd of last Y` says how far luck alone
+moves one run. `workers=4` shares the runs over four processes.
+
+`sweep_curves(rows, vary)` gives a `.mky` in which Minsky draws the results, one plot for each measure: the first setting varied runs along the bottom, and
+each combination of the others is a line. It draws them as soon as it opens the file. `plotted` does this for any numbers you have:
+`mky.plotted([{'title': 'Wealth', 'xlabel': 'age', 'ylabel': 'money', 'lines': {'men': (ages, money_m), 'women': (ages, money_w)}}])`.
+In the file, such a line is a parameter with a `series` and `along`, the name of its horizontal axis.
 
 Without measures you get the last value of each plotted variable. For anything else, call `run` in a loop. A case with no solution has `error` and the
 reason in place of its measures; the others still run.
@@ -1769,10 +1791,12 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
 | `check model.yml` | | |
 | `verify model.yml` | | |
 | `run model.yml` | `--set`, `--show`, `--until`, `--every` | A CSV of every variable, with `-o` |
-| `sweep model.yml` | `--vary`, `--measure`, `--until`, `--every` | A CSV of the cases, with `-o` |
+| `sweep model.yml` | `--vary`, `--measure`, `--seeds`, `--workers`, `--until`, `--every` | A CSV of the cases, or with `-o sweep.mky` plots for Minsky |
+| `distribution model.yml` | `--show`, `--at` for the times, `--set`, `--only` for some scenarios or all, `--until` | A CSV of every agent, or with `-o spread.mky` plots for Minsky |
 | `stress model.yml` | `--vary NAME=LOW:HIGH`, the ranges under `stress` if left out, `--only` for some expectations by number, `--cases`, `--seed`, `--set`, `--until`, `--workers` | A CSV of every case, with `-o` |
 | `tipping model.yml` | `--vary NAME=LOW:HIGH`, `--claim` for the expectation by number, `--along NAME=VALUES`, `--set`, `--until`, `--workers` | A CSV of the tips, with `-o` |
 | `compare model.yml` | `--only` for some scenarios, `--set`, `--show`, `--measure`, `--until`, `--every` | A CSV of every variable, with `-o` |
+| `fit model.yml` | `--free NAME=LOW:HIGH`, `--match`, `--set`, `--cases`, `--rounds`, `--seeds`, `--seed`, `--until`, `--workers` | A CSV of every case, with `-o` |
 | `baseline model.yml` | `--steady`, `--free`, `--target`, `--set` | The changed `model.yml`, with `-o` |
 | `estimates model.yml` | | A CSV of the coefficients, with `-o` |
 | `layouts model.yml` | `--every` lists every combination | One `.mky` per style, in the existing folder given with `-o` |
@@ -1781,8 +1805,8 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
 
 - `-o`, or `--out`, names the file to write. Without it, `build`, `read`, `edit` and `render` write the file shown, beside the source, and replace one
   that is already there.
-- `check`, `verify`, `run`, `sweep`, `baseline`, `estimates`, `loops` and `render` also take a `.mky`. `compare`, `stress`, `tipping` and `render --compare` need the
-  `model.yml`.
+- `check`, `verify`, `run`, `sweep`, `baseline`, `estimates`, `loops` and `render` also take a `.mky`. `compare`, `stress`, `tipping`, `fit`
+  and `render --compare` need the `model.yml`.
 - `--every` is the time between results, except in `layouts`. `--measure` can be repeated.
 - Scenarios are named as in `--only baseline "credit crunch"` and `--vary "scenario=baseline,credit crunch"`.
 - A command that fails prints `error:` with the reasons and ends with exit code 1.
@@ -2173,3 +2197,194 @@ year,C,I,G,CA,T,B,N
 
 In these data the stocks accumulate exactly the flows of the tables: `B` grows by `G - T` and `N` by `CA`. Published balance sheets also contain
 revaluations. Give those a row of their own, or the model's stocks will drift from the data.
+
+## 18. Agents
+
+**Skip this section unless your model has many people, firms or banks, each with numbers of its own, or you want to find settings that match data.**
+
+Use agents if the answer depends on who has what: who finds work, which bank fails, how wealth spreads, how one failure leads to another. If averages would
+give the same answer, a model of sectors is shorter, faster and easier to explain. Test that: run both, or make all agents alike and see what changes.
+
+### A complete model
+
+```yaml
+name: A town of five hundred
+type: discrete
+description: >-
+  Everyone spends a share of their money and of last month's income. What the town buys decides how many hours are worked, and people line up
+  for them in random order. The accounts of each person and the balance sheets of the town agree to the last cent.
+agents: {people: 500}
+parameters:
+  G:     {default: 100, range: [50, 200], short_description: Public spending, description: What the government buys each month}
+  tax:   {default: 0.2, range: [0.1, 0.5], short_description: Tax rate, description: Share of wages}
+  c_Y:   {default: 0.7, range: [0.4, 0.9], short_description: Spending from income, description: Share of last month's income}
+  c_M:   {default: 0.3, range: [0.1, 0.6], short_description: Spending from savings, description: Share of money held}
+  hours: {each: people, default: "1 + uniform(people)", short_description: Hours offered, description: "By each person, in units of output. The wage is 1"}
+state_variables:
+  M:   {each: people, initial: 0.9, short_description: Money of each person, description: In the bank}
+  Dep: {initial: sum(M), short_description: Money of all, description: What the government owes}
+  E_P: {short_description: Net worth of people, description: Their money}
+  E_G: {short_description: Net worth of government, description: Its debt as a minus}
+equations:
+  # each person
+  spend: {formula: "c_Y * income(-1) + c_M * M(-1)", short_description: Spending of each person, description: From income and savings}
+  line:  {formula: "turns(hours, people)", short_description: Hours before me, description: "Of those ahead of each person in the line for work, which is drawn anew each month"}
+  work:  {formula: "Max(0, Min(hours, Y - line))", short_description: Hours worked, description: Until all the work is given out}
+  income: {formula: "(1 - tax) * work", initial: 0.8, short_description: Income of each person, description: After tax}
+  # the town
+  Cons:  {formula: sum(spend), short_description: Spending, description: By everyone}
+  Y:     {formula: "Min(Cons + G, sum(hours))", short_description: Output, description: "What is bought, as long as there are hours for it"}
+  Tax:   {formula: "tax * sum(work)", short_description: Taxes, description: On all wages}
+  Bought: {formula: "Y - Cons", short_description: Bought by government, description: Less than it wants if everyone works}
+  # what to watch
+  idle:  {formula: "1 - Y / sum(hours)", short_description: Hours without work, description: As a share of those offered}
+  low:   {formula: "quantile(M, 0.1, people)", short_description: Poorest tenth, description: Money that a tenth of the people do not go above}
+  high:  {formula: "quantile(M, 0.9, people)", short_description: Richest tenth, description: Money that only a tenth of the people go above}
+  apart: {formula: Abs(Dep - sum(M)), short_description: Accounts that differ, description: The balance sheet against the sum over everyone}
+derivatives:
+  - {state_for: M, formula: income - spend}
+godley_tables:
+  tables:
+    - {name: People, description: Everyone in the town., account: Dep, asset_columns: [Dep], equity_column: E_P}
+    - {name: Government, description: It pays by owing more., account: Dep, liability_columns: [Dep], equity_column: E_G}
+payments:
+  - {label: Wages for public work, from: Government, to: People, amount: Bought}
+  - {label: Taxes, from: People, to: Government, amount: Tax}
+scenarios:
+  baseline: {}
+  cuts: {G: 80, from: 40, description: The government buys a fifth less}
+expect:
+  - {scenario: baseline, measure: max apart, below: 0.000001, says: The balance sheets match the sum over everyone}
+  - {scenario: cuts, measure: last idle, minus: baseline, above: 0.05, says: Cuts leave more people without work}
+  - {scenario: baseline, measure: last high, above: 1, says: "People who started alike end up with more or less, by luck alone"}
+stress: {seed: [1, 1000], G: [70, 130], c_Y: [0.5, 0.8]}
+minsky_plots:
+  widgets:
+    - {title: Hours without work, description: As a share of those offered., ports: {y_left: [{variable: idle, label: Without work}]}}
+    - {title: Money, description: Four people out of 500., ports: {y_left: [{variable: M, label: Person, agents: [0, 1, 2, 3]}]}}
+    - {title: Poor and rich, description: The range that holds most people., ports: {y_left: [{variable: low, label: Poorest tenth}, {variable: high, label: Richest tenth}]}}
+canvas:
+  loops:
+    - {title: Spending gives work, through: [spend, Cons, Y, work, income], says: "What people buy gives others work, and they spend what they earn."}
+  controls: [G, tax, c_Y]
+  start_here:
+    - "Press Play. All start with the same money. Luck in the line for work sets them apart."
+    - "Set scenario to 1, then Reset and Play. The government buys less from month 40, and more hours find no work."
+  sections:
+    - {title: Each person, equations: [spend, line, work, income]}
+    - {title: The town, equations: [Cons, Y, Tax, Bought]}
+    - {title: What to watch, equations: [idle, low, high, apart]}
+simulation: {t0: 0, tmax: 120, time_unit: month}
+```
+
+### What is new
+
+| Part | Says |
+|---|---|
+| `agents: {people: 500, firms: 40}` | The kinds of agents, and how many of each there are. `people` is then also their numbers, 0 to 499, in a formula |
+| `each: people` | On a parameter or stock: every one of them has a value of its own. `each: [people, firms]` has one for each pair |
+| `default`, `initial` | The same number for all, or a formula such as `"1 + uniform(people)"`, drawn once and saved in the file |
+| `values: [0.1, 0.5, 0.9]` | In place of `default` or `initial`: one number for each agent, in order |
+
+Equations need no `each`. One that uses a value of each person gives a value for each person, and one that uses people and firms gives a value for each pair.
+Agents need `type: discrete` if anything about them is random or if they line up.
+
+### Functions over agents
+
+| Formula | Gives |
+|---|---|
+| `sum(x)`, `mean(x)`, `infimum(x)`, `supremum(x)` | One number for the economy |
+| `sum(x, firms)` | The sum over firms only. What is left has a value for each of the others: `sum(loan * (bank == banks), firms)` is what each bank has lent |
+| `size(people)` | How many there are |
+| `gather(price, shop)` | For each person, the price of the shop whose number is in `shop`. It must be from 0 to the number of shops less 1 |
+| `bank == banks` | 1 where the number of a firm's bank is that of the bank, and 0 elsewhere: who belongs to whom |
+| `uniform(people)`, `normal(people)` | A random number for each person in each period, even between 0 and 1, or with mean 0 and standard deviation 1. `uniform()` is one for all |
+| `uniform(people, 7)` | The same numbers wherever 7 is written. Without it every call draws others |
+| `turns(x, people)` | How much `x` stands before each person if they line up in random order, drawn anew each period |
+| `ahead(x)`, `ahead(x, price, shops)` | The same in the order of their numbers, or from the lowest price to the highest |
+| `match(want, before, supply, ahead_of_it)` | What each pair trades if buyers and sellers stand in two lines. Sum it over one side to get what the other got |
+| `pick(weight, shops, people)` | For each person the number of a shop, drawn with odds in proportion to `weight` |
+| `quantile(x, 0.9, people)` | The value that 90% do not go above. The share can also have several values, as with `values: [0.1, 0.5, 0.9]` |
+| `rank(x, people)` | The place of each by `x`, from 0 for the lowest |
+| `survive(weight, tries)` | For each try, the number of the one that takes its place, so that each gets copies in proportion to its weight |
+| `relabel(x, firms)` | The values of one kind given to another of the same number: the first to the first, the second to the second |
+
+**Rationing** takes two of these. `work` in the town above gives out `Y` hours along a random line: each person gets what is left when his turn comes, and not
+more than he wants. The same pattern shares out goods among buyers, loans among firms and workers among employers.
+
+**Groups:** give each agent the number of his group, then `sum(x * (group == groups), people)` adds up by group and `gather(y, group)` hands something back.
+
+**Entry and exit:** Minsky cannot change how many agents there are. Let a new one take the place of one that fails: with `failed` at 1 for those that do, a
+stock changes by `failed * (start - x(-1)) + (1 - failed) * ...`. Write off what was owed in the accounts.
+
+**Who meets whom:** in a fixed network each agent holds the numbers of those he knows, such as `friend: {each: people, default: "floor(size(people) * uniform(people))"}`.
+
+### Agents and balance sheets
+
+Tables hold one number in each cell, so they get totals: `Tax: "sum(tax * wage * work)"`. The stocks of the agents move by `derivatives`, and the totals by
+`payments`. Both must tell the same story, which one equation and one claim keep true: `apart: Abs(Dep - sum(M))`, and `max apart` close to 0 under `expect`.
+
+### Random numbers
+
+A model with random numbers gets a parameter `seed`. Each whole number gives another history, the same one every time, here and in Minsky.
+
+- **One run is one draw of luck.** Claims must hold for other seeds: put `seed: [1, 1000]` under `stress`. `sweep` with `seeds` gives averages.
+- Scenarios with the same seed share their luck, so the difference between two runs is the effect of what you changed.
+
+### Plots and distributions
+
+A plot takes at most four agents, by number. Show the rest with lines that sum them up: two or three quantiles, the share of the richest, how many failed.
+
+`distribution(spec, 'M', at=[0, 12, 120])` gives the money of every person at those times. `inequality` puts a list in numbers: `mean`, what 10%, 50%, 90% and
+99% of agents have less than, the `most` that one has, the shares of the top 10% and 1%, and `gini`, from 0 if all have the same to 1 if one has everything.
+`distribution_curves` gives a `.mky` in which Minsky draws how many have how much, and what share the poorest hold:
+
+```
+python mky.py distribution model.yml --show M --at 0 12 120 -o spread.mky
+python mky.py sweep model.yml --vary tax=0.1:0.4:7 --seeds 8 --workers 4 --measure "mean idle from 40" -o sweep.mky
+```
+
+`run` returns what has one number at a time, and leaves out the values of each agent.
+
+### Speed
+
+- The number of agents hardly matters: 20,000 people and 2,000 firms take a quarter of a second for each period in Minsky, and 500 people no time at all.
+- The number of equations does. Minsky takes a few seconds to open a model with several hundred of them, and twice as many take four times as long.
+- `quantile` adds 20 equations. Ask for several shares in one call.
+- `rank`, `ahead` with a price, `match` and anything for each pair compare everyone with everyone. Keep them below a few hundred agents a side.
+
+### Finding settings that match data
+
+`fit` looks for the settings at which the model does what is known, and says how sure that makes us of each:
+
+```yaml
+fit:
+  free: {c_Y: [0.4, 0.9], tax: [0.1, 0.5]}               # the settings to find, and where to look
+  match:
+    - {measure: mean idle from 40, value: 0.07, give: 0.01}        # a number, and how far off it may be
+    - {path: infl, to: infl_data, give: 0.5}                       # a variable against data, at every time
+```
+
+With `path`, `from` leaves out the years before it. In a discrete model with `data`, `infl_data: observed(infl)` holds the data.
+
+It runs `cases` in each of `rounds`, and draws each round near those that matched best. A model with random numbers runs with `seeds` seeds each time, and the
+luck of one history is added to `give`.
+
+| Key | Holds |
+|---|---|
+| `settings` | For each: `own`, the value in the model; `middle`, with `low` and `high` around 68% of the weight; `best`, in the case that matched best; `range`; `left`, the doubt that remains as a share of the range; and `found` |
+| `matches` | For each measure: `what`, `wanted`, `got` in the best case, `give` with luck added, and `luck`. For a path: `what` and `miss` |
+| `together` | For each `pair` of settings, the `tie` between them. Near 1 or -1, the data tell more about the two combined than about each |
+| `count` | How many cases carry the weight. Below 30 the ranges are rough, so ask for more rounds |
+| `failed` | How many cases had no result |
+| `cases` | The `settings`, `weight` and `values` of each |
+
+- **`left` near 1 means that the data say nothing about that setting.** Match something else that depends on it, or keep it fixed and say so.
+- **`found` tests the method on the model itself:** some of its own runs play the data, and it is the share of them whose setting came out between `low` and
+  `high`. It should be near 0.68.
+- A good match shows that the model can do what the data did. It does not show that the model is right. Keep some facts back and check them afterwards.
+
+**Inside Minsky:** agents can also be tries. Give each of 1,000 `tries` settings of its own, let all live through the data side by side, add up how far each
+misses, and weigh them by `exp(-0.5 * n * ln(S / infimum(S)))`, with `S` the squared misses and `n` the periods so far. The weighted average of a setting
+is then its estimate, and the plot shows how each year of data changes it. With settings that may drift, `survive` replaces the tries that miss most by copies of those that
+fit, and a little noise keeps the copies apart.

@@ -6,7 +6,9 @@ Complete models in GUIDE.md are compiled, run in real Minsky through pyminsky,
 and compared with a separate integration of the same equations. The compiler
 itself never uses Minsky; only these tests do.
 """
+import ast
 import copy
+import html
 import inspect
 import itertools
 import json
@@ -179,7 +181,7 @@ def essence(m):
 
 class Guide(unittest.TestCase):
     def test_models_compile_without_warnings(self):
-        self.assertEqual(len(MODELS), 5)
+        self.assertEqual(len(MODELS), 6)
         for name, spec in MODELS.items():
             with self.subTest(name):
                 self.assertEqual(mky.check(spec, FILES), [])
@@ -2425,7 +2427,7 @@ class Baseline(unittest.TestCase):
             run = lambda *a, **k: subprocess.run([sys.executable, str(HERE / 'mky.py'), *a], cwd=d, capture_output=True, text=True, **k)
             typed = run('baseline', 'm.yml', '--steady', 'emp', 'pi_s', 'D / Y', '--free', 'N', 'w', 'D', 'k_0', '--target', 'emp=0.95', 'd_Y=1', '-o', 'a.yml')
             self.assertEqual(typed.returncode, 0, typed.stderr)
-            menu = run(input='15\nm.yml\nemp pi_s "D / Y"\nN w D k_0\nemp=0.95 d_Y=1\n\nb.yml\nq\n')
+            menu = run(input=f'{[n for n, _ in mky.MENU].index("baseline") + 1}\nm.yml\nemp pi_s "D / Y"\nN w D k_0\nemp=0.95 d_Y=1\n\nb.yml\nq\n')
             self.assertIn(typed.stdout.replace('a.yml', 'b.yml'), menu.stdout)
             made = yaml.safe_load((Path(d) / 'b.yml').read_text())
             self.assertAlmostEqual(mky.run(made)['d_Y'][-1], 1, 6)
@@ -2440,7 +2442,7 @@ class Discrete(unittest.TestCase):
         self.assertAlmostEqual(result['t'][-1], t)
         shown = {plain(k): v for k, v in got.items()}
         for n, d in m.info.items():
-            if n in m.whole:                    # a whole series, not one number
+            if n in m.whole or n in {*m.read.values()}:         # not one number, or a copy for the tables that Minsky shows a step late and uses in time
                 continue
             want, value = shown[plain(d['label'])], result[n][-1]
             if value is None or value != value:
@@ -2611,6 +2613,191 @@ class Discrete(unittest.TestCase):
                 self.assertEqual(p.returncode, 0, p.stderr)
                 self.assertIn(expected, p.stdout)
 
+
+
+class Agents(unittest.TestCase):
+    """Many people, firms and banks with numbers of their own."""
+    same_in_minsky = Discrete.same_in_minsky
+    TOWN = MODELS['A town of five hundred']
+
+    @staticmethod
+    def small(equations, agents=None, until=6, **more):
+        return {'name': 'Agents', 'type': 'discrete', 'agents': agents or {'people': 30, 'shops': 7}, 'equations': equations, 'simulation': {'t0': 0, 'tmax': until}, **more}
+
+    def each(self, spec, names, until=None, settings=None):
+        r = mky.Runner(spec)
+        r.keep = {*names}
+        return r.run(settings, until)
+
+    def test_functions_agree_with_minsky(self):
+        """Each answer is weighed by the number of the agent, so that a value given to the wrong one shows."""
+        weigh = lambda a, kind='people': f'sum(({a}) * (1 + {kind}))'
+        spec = self.small({'x': 'uniform(people)', 'shop': 'floor(7 * uniform(people))', 'price': '1 + uniform(shops)', 'z': 'normal(people)',
+                           'one': weigh('gather(price, shop)'), 'two': weigh('sum(x * (shop == shops), people)', 'shops'), 'three': weigh('turns(x, people)'),
+                           'four': weigh('ahead(x)'), 'five': weigh('ahead(price, 1 / price, shops)', 'shops'), 'six': weigh('pick(price, shops, people)'), 'seven': weigh('survive(x, people)'),
+                           'eight': weigh('rank(x, people)'), 'nine': 'quantile(x, 0.5, people)', 'ten': weigh('z'), 'eleven': 'uniform()', 'twelve': 'mean(x) + supremum(x) - infimum(x)',
+                           'left': 'turns(x, people)', 'line': 'ahead(price)', 'deal': 'match(x, left, price, line)', 'thirteen': weigh('sum(deal, shops)'), 'fourteen': weigh('sum(deal, people)', 'shops')})
+        self.same_in_minsky(spec, tolerance=1e-7)
+
+    def test_functions_give_the_right_answers(self):
+        import numpy as np
+        got = self.each(self.small({'x': 'uniform(people)', 'line': 'turns(x, people)', 'place': 'rank(x, people)', 'q': 'quantile(x, share, people)', 'who': 'pick(shops == 3, shops, people)',
+                                    'shop': 'people - 7 * floor(people / 7)', 'by_shop': 'sum(x * (shop == shops), people)', 'w': 'x * (people < 2)', 'kept': 'survive(w, people)', 'dear': 'ahead(by_shop, by_shop, shops)'},
+                                   {'people': 30, 'shops': 7, 'parts': 3}, parameters={'share': {'each': 'parts', 'values': [.1, .5, .9]}}),
+                        ['x', 'line', 'place', 'q', 'who', 'by_shop', 'kept', 'dear', 'w'])
+        flat = lambda n, i: np.asarray(got[n][i], float).ravel()
+        for i in range(7):
+            x, line = flat('x', i), flat('line', i)
+            order = np.argsort(line)
+            np.testing.assert_allclose(line[order], np.cumsum(x[order]) - x[order], atol=1e-12)          # a line: each stands behind the sum of those before
+            np.testing.assert_array_equal(flat('place', i), np.argsort(np.argsort(x)))
+            np.testing.assert_allclose(flat('q', i), np.sort(x)[[2, 14, 26]], atol=1e-12)
+            self.assertEqual({*flat('who', i)}, {3})
+            np.testing.assert_allclose(flat('by_shop', i), [x[k::7].sum() for k in range(7)])
+            kept, w = np.bincount(flat('kept', i).astype(int), minlength=30), flat('w', i)
+            self.assertTrue((abs(kept - 30 * w / w.sum()) < 1).all())                                     # copies in proportion, to less than one
+            y = np.sort(flat('by_shop', i))
+            np.testing.assert_allclose(np.sort(flat('dear', i)), np.cumsum(y) - y, atol=1e-12)
+        self.assertGreater(len({tuple(np.argsort(flat('line', i))) for i in range(7)}), 6)                # another order every period
+
+    def test_random_numbers(self):
+        import numpy as np
+        spec = self.small({'u': 'uniform(people)', 'v': 'uniform(people)', 'a': 'uniform(people, 7)', 'b': 'uniform(people, 7)', 'z': 'normal(people)', 'one': 'uniform()'}, {'people': 2000}, 50)
+        got = self.each(spec, 'uvabz')
+        u, v, a, b, z = (np.array([np.ravel(x) for x in got[n]]) for n in 'uvabz')
+        self.assertTrue((a == b).all())
+        self.assertTrue(u.min() > 0 and u.max() < 1)
+        for x, y in ((u[1:], u[:-1]), (u, v), (u[:, 1:], u[:, :-1])):         # from one period, one call and one person to the next
+            self.assertLess(abs(np.corrcoef(x.ravel(), y.ravel())[0, 1]), 0.02)
+        self.assertLess(abs(u.mean() - 0.5), 0.01)
+        self.assertLess(abs(z.mean()) + abs(z.std() - 1), 0.03)
+        self.assertEqual(len({*got['one']}), 51)
+        again, other = self.each(spec, 'u')['u'], self.each(spec, 'u', settings={'seed': 2})['u']
+        self.assertTrue((np.array(again) == np.array(got['u'])).all())
+        self.assertFalse((np.array(other) == np.array(got['u'])).any())
+
+    def test_openings_by_formula(self):
+        got = self.each(self.small({'total': 'sum(M)'}, state_variables={'M': {'each': 'people', 'initial': 'base + uniform(people)'}, 'All': {'initial': 'sum(M)'}},
+                                   parameters={'base': {'default': 2}}, derivatives=[{'state_for': 'M', 'formula': '0 * M'}, {'state_for': 'All', 'formula': '0 * All'}]), ['M'])
+        self.assertAlmostEqual(got['All'][0], float(got['M'][0].sum()), 9)
+        self.assertEqual(len({*got['M'][0].ravel().tolist()}), 30)
+        self.assertTrue(2 < got['M'][0].min() and got['M'][0].max() < 3)
+
+    def test_accounts_of_agents_match_the_tables(self):
+        self.assertLess(max(mky.run(self.TOWN)['apart']), 1e-9)
+        self.same_in_minsky(self.TOWN, tolerance=1e-7)
+        for name in ('agent_economy', 'failing_firms'):
+            with self.subTest(name):
+                self.same_in_minsky({**kept(name), 'simulation': {**kept(name)['simulation'], 'tmax': 15}}, tolerance=1e-6)
+
+    def test_what_is_read_back_runs_the_same(self):
+        for name in ('fair_coin', 'shoppers', 'failing_firms', 'agent_economy', 'inflation_views', 'inflation_learning', 'town'):
+            with self.subTest(name):
+                spec = kept(name)
+                text = mky.build(spec, FILES)
+                back = mky.read(text)
+                self.assertNotIn('unsupported', back)
+                self.assertEqual({k: v for k, v in mky.Model(spec, FILES).agents.items() if k in back['agents']}, {**back['agents']})
+                self.assertEqual(mky.edit(text, back), text)
+                until = mky.Model(spec, FILES).sim['t0'] + 5
+                a, b = mky.run(spec, until=until, files=FILES), mky.run(back, until=until)
+                for n in a.keys() & b.keys():
+                    self.assertLessEqual(abs(a[n][-1] - b[n][-1]), 1e-9 * max(1, abs(a[n][-1])), n)
+                self.assertGreater(len(a.keys() & b.keys()), 9)
+
+    def test_drawn_after_a_run(self):
+        spec = {**self.TOWN, 'simulation': {'t0': 0, 'tmax': 20}}
+        self.assertTrue(mky.render(spec, result=mky.run(spec)).startswith(b'\x89PNG'))
+
+    def test_plots_name_their_agents(self):
+        plot = lambda pen: self.small({'x': 'uniform(people)'}, minsky_plots={'widgets': [{'title': 'P', 'ports': {'y_left': [pen]}}]})
+        m = mky.Model(plot({'variable': 'x', 'label': 'Person', 'agents': [0, 4]}))
+        self.assertEqual([m.legend(v) for v, *_ in m.plots[0]['left']], ['Person 0', 'Person 4'])
+        self.assertTrue(any('agents' in w for w in mky.check(plot({'variable': 'x'}))))
+
+    def test_mistakes_say_what_to_do(self):
+        for equations, message in (({'x': 'uniform(peple)'}, 'peple is not under agents'), ({'x': 'quantile(1)'}, 'quantile'), ({'x': 'turns(people)'}, 'random order')):
+            with self.subTest(message), self.assertRaisesRegex(mky.MkyError, message):
+                mky.build(self.small(equations))
+        with self.assertRaisesRegex(mky.MkyError, '2 or more'):
+            mky.build(self.small({'x': '1'}, {'people': 1}))
+
+    def test_no_stored_text_can_stop_minsky_from_opening_a_file(self):
+        root = mky.ET.Element('Minsky')
+        mky.put(root, 'tensorData', 'a=<=b=<c=&=<=')
+        text = mky.write_xml(root)
+        self.assertNotIn('=&lt;=', text)
+        self.assertEqual(html.unescape(re.search('<tensorData>(.*?)</', text)[1]), 'a=<=b=<c=&=<=')
+
+    def test_sweeps_over_seeds(self):
+        rows = mky.sweep(self.TOWN, {'G': [90, 110]}, ['last idle', 'mean low'], until=20, seeds=4)
+        self.assertEqual(list(rows[0]), ['G', 'last idle', 'sd of last idle', 'mean low', 'sd of mean low'])
+        alone = [mky.sweep(self.TOWN, {'G': [90], 'seed': [k]}, ['mean low'], until=20)[0]['mean low'] for k in (1, 2, 3, 4)]
+        self.assertAlmostEqual(rows[0]['mean low'], sum(alone) / 4, 12)
+        self.assertEqual(rows, mky.sweep(self.TOWN, {'G': [90, 110]}, ['last idle', 'mean low'], until=20, seeds=4, workers=3))
+        with self.assertRaisesRegex(mky.MkyError, 'this model has none'):
+            mky.sweep(GOODWIN, [{}], seeds=3)
+
+    def test_distributions(self):
+        found = mky.distribution(self.TOWN, ['M', 'hours'], at=[0, 60])
+        self.assertEqual(list(found), ['month 0', 'month 60'])
+        self.assertEqual([len(x) for x in found['month 0'].values()], [500, 500])
+        told = [mky.inequality(x['M']) for x in found.values()]
+        self.assertAlmostEqual(told[0]['gini'], 0, 9)
+        self.assertGreater(told[1]['gini'], 0.1)
+        self.assertAlmostEqual(mky.inequality([0, 0, 0, 1])['gini'], 0.75)
+        self.assertNotIn('gini', mky.inequality([-1, 2]))
+        self.assertEqual(list(mky.distribution(self.TOWN, 'M', at=[60], only=[])), ['baseline, month 60', 'cuts, month 60'])
+        with self.assertRaisesRegex(mky.MkyError, 'no number for each agent'):
+            mky.distribution(self.TOWN, 'Y')
+
+    def test_curves_are_drawn_without_a_run(self):
+        rows = mky.sweep(self.TOWN, {'G': [90, 110]}, ['last idle'], until=10, seeds=2)
+        spread = mky.distribution_curves(mky.distribution(self.TOWN, 'M', at=[0, 60]))
+        for text, lines in ((spread, 4), (mky.sweep_curves(rows, {'G': [90, 110]}), 3)):
+            back = mky.read(text)
+            self.assertNotIn('unsupported', back)
+            self.assertEqual(len(back['parameters']), lines)
+            self.assertTrue(all('along' in p for p in back['parameters'].values()))
+            self.assertNotIn('Press Play', text)
+            self.assertEqual(mky.build(back), text)
+            self.assertTrue(mky.render(text).startswith(b'\x89PNG'))
+            in_minsky(text, 1)
+
+    def test_fit_finds_what_it_was_given(self):
+        spec = {**self.small({'x': 'a * mean(uniform(people)) + b', 'y': 'b * (1 + 0.1 * uniform())'}, until=30), 'parameters': {'a': {'default': 1}, 'b': {'default': 1}, 'c': {'default': 1}}}
+        spec['equations']['z'] = '0 * c'
+        found = mky.fit(spec, {'a': (0, 5), 'b': (0, 4), 'c': (0, 1)}, [{'measure': 'mean x', 'value': 3.5, 'give': 0.02}, {'measure': 'mean y', 'value': 2.1, 'give': 0.02}], cases=60, rounds=4, seeds=2)
+        s = found['settings']
+        self.assertAlmostEqual(s['b']['middle'], 2, 1)
+        self.assertAlmostEqual(s['a']['middle'], 3, 0)
+        self.assertGreater(s['c']['left'], 0.7)                               # nothing says anything about it
+        self.assertLess(s['b']['left'], 0.1)
+        for part in (found, s['a'], found['matches'][0], found['together'][0], found['cases'][0]):
+            for k in part:
+                self.assertRegex(TEXT, rf'`{k}`')
+
+    def test_from_a_terminal(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'm.yml').write_text(yaml.safe_dump({**self.TOWN, 'simulation': {'t0': 0, 'tmax': 12}}, sort_keys=False), encoding='utf-8')
+            run = lambda *a, **k: subprocess.run([sys.executable, str(HERE / 'mky.py'), *a], cwd=d, capture_output=True, text=True, **k)
+            number = {n: str(i) for i, (n, _) in enumerate(mky.MENU, 1)}
+            for typed, asked in ((('distribution', 'm.yml', '--show', 'M', '--at', '0', '12', '-o', 'a.mky'), f"{number['distribution']}\nm.yml\nM\n0 12\n\n\nb.mky\nq\n"),
+                                 (('sweep', 'm.yml', '--vary', 'G=90,110', '--seeds', '2', '--measure', 'last idle', '-o', 'a.mky'), f"{number['sweep']}\nm.yml\nG=90,110\n2\n\nlast idle\n\n\nb.mky\nq\n")):
+                with self.subTest(typed[0]):
+                    one, two = run(*typed), run(input=asked)
+                    self.assertEqual(one.returncode, 0, one.stderr)
+                    self.assertIn(one.stdout.replace('a.mky', 'b.mky').strip(), two.stdout)
+                    self.assertEqual((Path(d) / 'a.mky').read_text(), (Path(d) / 'b.mky').read_text())
+
+
+class Names(unittest.TestCase):
+    def test_no_helper_replaces_another(self):
+        """Two functions of one name: the later wins, and whatever called the first quietly does something else."""
+        tree = ast.parse(Path(mky.__file__).read_text(encoding='utf-8'))
+        for scope in (tree, *(x for x in ast.walk(tree) if isinstance(x, ast.ClassDef))):
+            names = [x.name for x in scope.body if isinstance(x, (ast.FunctionDef, ast.ClassDef))]
+            self.assertEqual({n for n in names if names.count(n) > 1}, set())
 
 
 def drawn_in_minsky(text, until=None):
