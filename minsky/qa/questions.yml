@@ -84,3 +84,4 @@ currency_boxes:
     - The dollar debt is worth more in the country's own currency when that falls, and somebody's net worth takes the loss
     - Exports work against the crisis and the debt works for it, and it says at which settings the one overtakes the other
     - What the argument turns on is written out or can be changed without opening a box
+  compare_with: ../models/dollar_debt.yml

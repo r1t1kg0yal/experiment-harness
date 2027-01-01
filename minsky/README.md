@@ -14,16 +14,17 @@ minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      all the agent reads: how to choose a model's parts, model.yml, every function and command, what each returns
-│   └── test_mky.py   189 tests, run in real Minsky
-├── models/           the 13 models we keep, each a .yml with its .mky beside it
-│   └── data/         the CSV files that three US models and one euro model read
+│   └── test_mky.py   192 tests, run in real Minsky
+├── models/           ten large models, one economic question each; every .yml has its .mky beside it
+│   ├── unit/         ten small models, one part of the compiler each
+│   └── data/         the CSV files that the US and euro models read
 ├── qa/               what a change does to the models
 │   ├── qa.py         before and after pictures and numbers: quick, full, two versions of a model, answers of fresh agents
 │   ├── questions.yml six questions to put to an agent that has only the two files
 │   ├── loops.py      how strong each loop is, measured in other ways
 │   └── velocity_search.py   random searches for cases that break the claims of the velocity model
 ├── worktree.py       several sessions at once, each in its own folder and branch: new, prepare, land, remove
-├── proof/            proof.py: the empirical and discrete-time models, checked against numpy and statsmodels
+├── proof/            proof.py: the empirical and discrete-time models, checked against numpy and statsmodels; us_continuous.yml is used only here
 ├── reference/        a survey of ways to verify financial models
 ├── engine-3.3.1/     how to build the engine of Minsky 3.3.1 for the tests
 └── test-engine/      Minsky's own engines, for our tests only; not in the repo, and the agent never needs them
@@ -63,7 +64,7 @@ As of 2026-12-31 the tool works end to end, and the work on it is about making i
 
 | Question | Answer so far |
 |---|---|
-| Are the results right? | Yes, for what it covers: 189 tests against three versions of Minsky, and 59 checks of the discrete-time and estimated models against numpy and statsmodels |
+| Are the results right? | Yes, for what it covers: 192 tests against three versions of Minsky, and 59 checks of the discrete-time and estimated models against numpy and statsmodels |
 | Can an agent use it from the guide alone? | Yes: fresh agents answered five questions, and later the same five and a sixth. All eleven models balance and pass `verify`, after two to nine versions |
 | Do an agent's claims survive other settings? | Partly: in the later six models, claims held in 36% to 79% of the tests when every setting moved by up to a quarter |
 | Can a person read the canvas? | It is built around the feedback loops, with a dashboard, captions and hover texts. Large models are still wide |
@@ -74,37 +75,52 @@ Still open:
 | Area | What |
 |---|---|
 | Speed | A model that rests exactly where a formula bends makes the solver take tiny steps. Near a tipping value some runs give up only after about 5 seconds, which makes `stress` slow. Seen in one of five models checked |
-| Canvas | `rate_hike` and `velocity` have wide gaps. A section is left nearly bare when loops take most of its equations. A payment reaches its stock by a dashed arrow, not a wire |
-| Guide | The shorter version has not been tried by a fresh agent. It has no patterns for exchange rates and foreign debt |
-| Checking | `growing swings` can depend on where the run stops. About 1 in 20 runs cut short gets a wrong shape. Of the core models only `doom_loop` has ranges for `stress` |
-| Models | No sums over a class, such as households by wealth, though `for_each` repeats equations. `baseline` and loop strength work in continuous time only |
+| Canvas | `rate_hike` and `velocity` have wide gaps, and `wealth_classes` is long because each class has its own equations. A section is left nearly bare when loops take most of its equations. A payment reaches its stock by a dashed arrow, not a wire |
+| Guide | The shorter version has not been tried by a fresh agent. It has no patterns for exchange rates and foreign debt, though `dollar_debt` now shows one way. `Sum` has not been tried by a fresh agent either |
+| Checking | `growing swings` can depend on where the run stops. About 1 in 20 runs cut short gets a wrong shape. `rate_hike` and `velocity` have no ranges for `stress` |
+| Models | `baseline` and loop strength work in continuous time only |
 | Not yet tried by hand in the Minsky app | Zooming into a box, the bookmarks and tabs, and the latest drawing of loop 2 in `doom_loop` |
 
 ## The models
 
-| Model | What it is | Also |
-|---|---|---|
-| `doom_loop` | A government and its banks: when a rise in bond yields runs away | Core |
-| `debt_boom` | A boom financed by debt that ends in a bust by itself | Core |
-| `housing` | House prices that swing because building takes years | Core |
-| `credit_crunch` | A rate rise, a credit crunch and the central bank, as four scenarios | Core; printed in the guide |
-| `rate_hike` | A rate rise in a four-sector economy; written by an agent from the guide alone | Core |
-| `velocity` | Can prices keep rising with no new money? | |
-| `goodwin` | Employment and the wage share chase each other, without balance sheets | Printed in the guide |
-| `credit_economy` | Banks, firms and households with loans and deposits | Printed in the guide |
-| `sim` | Godley and Lavoie's SIM, in discrete time | Printed in the guide; in the proof |
-| `us_annual` | US consumption and taxes, estimated on annual data | Printed in the guide |
-| `us_quarterly` | Four US equations estimated and simulated, in discrete time | In the proof |
-| `us_continuous` | US data and estimates in continuous time | In the proof |
-| `euro_panel` | One set of equations for four euro countries | In the proof |
+Ten large models for demos and regression. Each asks one question, has full balance sheets and states under `expect` what it must show:
 
-`qa.py quick` compares the core models, `qa.py full` all of them. A model added to `models/` is picked up by itself. The
-tests check that every `.mky` is up to date and that what the guide prints is the same as the file here.
+| Model | Question |
+|---|---|
+| `debt_boom` | Why does a boom financed by debt end by itself? |
+| `housing` | Why do house prices swing, and what does a bust do to what households own? |
+| `doom_loop` | When do a government and its banks pull each other down? |
+| `rate_hike` | What does a rate rise do in a four-sector economy? Written by an agent from the guide alone |
+| `velocity` | Can prices keep rising with no new money? |
+| `dollar_debt` | When does a falling currency correct itself, and when does foreign debt make it a crisis? |
+| `shadow_banks` | How do public spending, bank credit and shadow banks drive each other round? |
+| `wealth_classes` | Where do new public money and higher interest end up, among three classes of households? |
+| `us_quarterly` | How far do four estimated equations follow the United States? Discrete time; in the proof |
+| `euro_panel` | How different are four euro countries under one set of equations? In the proof |
+
+Ten small ones in `models/unit/`, each for one part of the compiler:
+
+| Model | Tests | Also |
+|---|---|---|
+| `growth_limit` | Stocks, rates and the strength of loops, against values known by hand | |
+| `goodwin` | A cycle, and one variable plotted against another | Printed in the guide |
+| `credit_economy` | Tables and payments | Printed in the guide |
+| `sim` | Discrete time, lags and equations solved together; Godley and Lavoie's SIM | Printed in the guide; in the proof |
+| `policy_rules` | `Switch` | |
+| `credit_crunch` | Scenarios that start and end | Printed in the guide |
+| `two_countries` | `for_each` | |
+| `us_annual` | Data and estimates | Printed in the guide |
+| `logistic` | How the shape of a path is told, at known tipping points | |
+| `boxes` | Boxes on loops, and functions | |
+
+`qa.py quick` compares the large models, `qa.py full` all twenty. A model added to either folder is picked up by itself. The
+tests check that every `.mky` is up to date, that every model shows what it claims, and that what the guide prints is the same
+as the file here.
 
 Models that name a CSV file are built from the folder it is in:
 
     cd models/data
-    python ../../mky/mky.py build ../us_annual.yml -o ../us_annual.mky
+    python ../../mky/mky.py build ../us_quarterly.yml -o ../us_quarterly.mky
 
 ## Log
 
@@ -149,6 +165,7 @@ Models that name a CSV file are built from the folder it is in:
 | 2026-12-31 | Claims under `expect` can have a condition (`when`), so that a rescue is judged only where there is a crisis, and a `margin` within which two runs count as about the same. A difference between two scenarios counts even if one of them grows without limit. On one agent's debt crisis, whether spending cuts keep the interest rate lower had no result in 151 of 200 random cases when asked of the debt ratio, and in 27 when asked of the peak interest rate, which is what runs away. `stress` also gives the lowest, middle and highest value of each claim, and `workers=8` shares its work among eight processes: 272 seconds became 56 on that model and 186 became 31 on the housing one, with every number the same. No kept model changed |
 | 2026-12-31 | `GUIDE.md` is shorter: what an agent has to read for a model without data went from 139,000 characters to 106,000. Discrete time, data and estimation moved to the end, as section 17, marked as one to skip. The table of messages keeps only those that do not already say what to do. Every example, key, function and option is still there. Not yet tried by fresh agents. `mky.py` and all models unchanged |
 | 2026-12-31 | `mky.py` loads what it needs to start processes only when `stress` is given `workers`. Before, a sandbox that refuses `subprocess`, `threading`, `queue` or `pickle` could not load the file at all. A test refuses them and builds, verifies, runs, draws and stresses a model. No model changed |
+| 2026-12-31 | The models are now two sets of ten: large ones in `models/`, one economic question each, and small ones in `models/unit/`, one part of the compiler each. `debt_boom`, `housing` and `doom_loop` have full balance sheets; the first two give the same results as before, and the third was rebuilt, with every claim it made still holding. Three are new: `dollar_debt`, `shadow_banks`, where a cycle keeps itself going only while all three of its loops work, and `wealth_classes`, where over nine tenths of the lasting gain in net worth from money given to the lowest class ends with the top one. `us_quarterly` and `euro_panel` state claims. `us_continuous` moved to `proof/`. In `mky.py`, `Sum(q, W_{q})` adds up over the labels of `for_each`, and `{low: 1, top: 3}` gives each label its own value |
 
 ## Using the compiler
 
@@ -307,7 +324,7 @@ way to express.
 
 ## Proof: empirical and discrete-time models in unmodified Minsky
 
-`proof/proof.py` uses `mky.py` to compile models from `models/` to an ordinary `.mky` that holds the
+`proof/proof.py` uses `mky.py` to compile models from `models/`, and `us_continuous.yml` beside it, to an ordinary `.mky` that holds the
 data, the estimation and the model. Minsky does all the arithmetic. Each file is saved by
 Minsky, reopened and run, then compared with a separate calculation in numpy,
 statsmodels and scipy.
