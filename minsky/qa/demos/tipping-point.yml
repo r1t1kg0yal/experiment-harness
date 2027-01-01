@@ -3,6 +3,7 @@ why: >-
   Two of two agents asked about a debt crisis wrote their own search for the value at which it tips. tipping now finds it, repeats the search along a
   second setting, and says when the run was too short to be sure. The error for a scenario that changes an opening value now gives the way round it.
 before: 9b3b6aa
+after: 542e4d1
 demos:
   - title: How many buyers make a bubble?
     look: >-
