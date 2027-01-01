@@ -26,8 +26,8 @@ section { background:var(--card); border:1px solid var(--line); border-radius:10
 .tools label { font-size:13px; display:block } .tools small { color:var(--soft); display:block; max-width:340px }
 .tools input[type=range] { width:250px; display:block; accent-color:var(--ink) } .tools b { font-variant-numeric:tabular-nums }
 .tools button, .tools select { font:inherit; font-size:13px; padding:5px 13px; border:1px solid var(--line); border-radius:6px; background:var(--card); cursor:pointer }
-.charts { display:flex; flex-wrap:wrap; gap:16px } .chart { flex:1 1 430px; min-width:0; max-width:760px }
-.chart svg { width:100%; display:block } .key { font-size:12.5px; display:flex; gap:16px; flex-wrap:wrap; min-height:20px } .key i { display:inline-block; width:20px; border-top:3px solid; vertical-align:middle; margin-right:6px }
+.charts, .chart { display:flex; flex-wrap:wrap; gap:18px } .chart figure { margin:0; width:420px; max-width:100% } .chart img { width:100%; display:block }
+.chart figcaption { font-size:12.5px; font-weight:600; margin-bottom:6px } .get { display:inline-block; font-size:13px; margin-top:10px; color:var(--ink) }
 .stop { font-size:12.5px; color:#a33a22; margin:4px 0 0 }
 .what { font:12.5px/1.5 ui-monospace, Menlo, monospace; background:#20252b; color:#e7ebef; border-radius:7px; padding:8px 12px; margin:16px 0 8px; white-space:pre-wrap }
 .two { display:grid; grid-template-columns:1fr 1fr; gap:14px } .two.one { grid-template-columns:1fr }
@@ -44,11 +44,8 @@ details { margin-top:14px } summary { cursor:pointer; font-size:13px; color:var(
 <nav><span class="pick" id="view"><button data-v="both">Both</button><button data-v="before">Before</button><button data-v="after">After</button></span></nav>
 <main></main>
 <script>
-const DATA = /*DATA*/null, COLORS = ['#1f6fb4', '#d1651b', '#7a4fb0', '#16806f', '#b3264a', '#6b6b1e'];
+const DATA = /*DATA*/null;
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e };
-const svg = (tag, at, into, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; into.append(e); return e };
-const short = v => Math.abs(v) >= 1e5 || v && Math.abs(v) < 1e-3 ? v.toExponential(1) : String(+v.toPrecision(4));
-const at = (t, x, w) => { let i = t.findIndex(v => v >= w); if (i < 0) return null; if (!i) return x[0]; return x[i-1] + (x[i] - x[i-1]) * (w - t[i-1]) / (t[i] - t[i-1]) };
 let view = 'both';
 const redraw = [];
 
@@ -57,43 +54,12 @@ document.title = DATA.title;
 document.querySelector('header p').textContent = DATA.why;
 DATA.labels.forEach((l, i) => { const d = make('div'); d.append(make('b', i ? 'a' : 'b', i ? 'After' : 'Before'), l); document.querySelector('.versions').append(d) });
 
-function ticks(lo, hi, n) {
-  const raw = (hi - lo) / n, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map(k => k * p).find(s => s >= raw), out = [];
-  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9 * step; v += step) out.push(Math.abs(v) < 1e-9 * step ? 0 : v);
-  return out;
-}
-
-function chart(names, pair, rows, upto) {
-  const box = make('div', 'chart'), key = make('div', 'key'), W = 640, H = 290, L = 58, R = 14, T = 10, B = 28;
-  const used = pair.map((p, i) => p && (view === 'both' || view === ['before', 'after'][i]) ? p : null), all = used.filter(Boolean);
-  const same = pair[0] && pair[1] && JSON.stringify(pair[0]) === JSON.stringify(pair[1]);
-  const t1 = Math.max(...all.map(p => p.t.at(-1))), t0 = all[0].t[0], vs = all.flatMap(p => names.flatMap(n => p.x[n]));
-  let lo = Math.min(...vs), hi = Math.max(...vs), cut = false;
-  if (all.some(p => p.stop)) {                          // a run that blows up would flatten all that came before
-    const early = all.flatMap(p => names.flatMap(n => p.x[n].filter((_, j) => p.t[j] <= t0 + .7 * (p.t.at(-1) - t0)))), a = Math.min(...early), b = Math.max(...early), room = 3 * (b - a || Math.abs(b) || 1);
-    cut = hi > b + room || lo < a - room; hi = Math.min(hi, b + room); lo = Math.max(lo, a - room) }
-  const pad = (hi - lo || Math.abs(hi) || 1) * .06; lo -= pad; hi += pad;
-  const X = t => L + (t - t0) / (t1 - t0) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
-  const s = svg('svg', {viewBox: `0 0 ${W} ${H}`}, box);
-  for (const v of ticks(lo, hi, 5)) { svg('line', {x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: '#e6e9ed'}, s); svg('text', {x: L - 7, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#5d6672'}, s, short(v)) }
-  for (const v of ticks(t0, t1, 8)) svg('text', {x: X(v), y: H - 8, 'text-anchor': 'middle', 'font-size': 11, fill: '#5d6672'}, s, short(v));
-  svg('rect', {x: L, y: T, width: W - L - R, height: H - T - B, fill: 'none', stroke: '#c5ccd4'}, s);
-  const id = 'c' + (chart.n = (chart.n || 0) + 1); svg('rect', {x: L, y: T - 5, width: W - L - R, height: H - T - B + 10}, svg('clipPath', {id}, s));
-  used.forEach((p, i) => p && !(same && view === 'both' && !i) && names.forEach((n, k) => {
-    const pts = p.t.map((t, j) => [t, p.x[n][j]]).filter(q => q[0] <= upto);
-    svg('path', {d: 'M' + pts.map(q => X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1)).join('L'), 'clip-path': `url(#${id})`, fill: 'none', stroke: COLORS[k % 6], 'stroke-width': i ? 2.2 : 2, 'stroke-dasharray': i || same ? 'none' : '6 5', opacity: i || same ? 1 : .75}, s);
-    if (rows) for (let j = 0; j < rows; j++) { const t = t0 + (t1 - t0) * j / (rows - 1), v = at(p.t, p.x[n], t); if (v != null && t <= upto) svg('circle', {cx: X(t), cy: Y(v), r: 4, fill: '#fff', stroke: COLORS[k % 6], 'stroke-width': 2}, s) }
-  }));
-  const line = svg('line', {y1: T, y2: H - B, stroke: '#1b1f24', 'stroke-width': 1, opacity: 0}, s);
-  const tell = t => { key.replaceChildren(...names.map((n, k) => { const e = make('span'), i = make('i'); i.style.borderColor = COLORS[k % 6]; e.append(i, n);
-      if (t != null) e.append(' ' + used.map((p, i) => p && !(same && view === 'both' && !i) ? (same || view !== 'both' ? '' : ['before ', 'after '][i]) + (v => v == null ? 'stopped' : short(v))(at(p.t, p.x[n], t)) : '').filter(Boolean).join(', ')); return e }),
-    make('span', '', t != null ? `t = ${short(t)}` : same ? 'before and after are the same' : view === 'both' ? 'dashed: before, solid: after' : ''), ...(rows ? [make('span', '', `circles: the ${rows} rows a table shows`)] : [])) };
-  tell(null);
-  s.onmousemove = e => { const r = s.getBoundingClientRect(), t = t0 + ((e.clientX - r.left) / r.width * W - L) / (W - L - R) * (t1 - t0); if (t < t0 || t > t1) return; line.setAttribute('x1', X(t)); line.setAttribute('x2', X(t)); line.setAttribute('opacity', .5); tell(t) };
-  s.onmouseleave = () => { line.setAttribute('opacity', 0); tell(null) };
-  box.append(key);
-  const stops = [...new Set(all.map(p => p.stop).filter(Boolean))];
-  stops.forEach(x => box.append(make('p', 'stop', 'The run stops: ' + x + (cut ? '. The chart leaves out its last, steepest part' : ''))));
+function chart(n, pair) {                                // one plot, as Minsky exported it
+  const box = make('div', 'chart'), have = pair.map(r => r && r.plots[n]), same = have[0] && have[1] && have[0][1] === have[1][1] && pair[0].stop === pair[1].stop;
+  have.forEach((p, i) => { if (!p || (view === 'both' ? same && !i : view !== ['before', 'after'][i])) return;
+    const f = make('figure'), img = make('img'); img.src = DATA.pictures[p[1]]; img.alt = p[0];
+    f.append(make('figcaption', same ? '' : i ? 'a' : 'b', same ? 'Before and after: the same' : i ? 'After' : 'Before'), img);
+    if (pair[i].stop) f.append(make('p', 'stop', pair[i].stop)); box.append(f) });
   return box;
 }
 
@@ -126,18 +92,18 @@ DATA.demos.forEach((d, k) => {
   const link = make('a', '', `${k + 1}. ${d.title}`); link.href = '#demo' + k; document.querySelector('nav').append(link);
   const tags = make('div', 'tags'); d.differs.forEach(([what, yes, how]) => tags.append(make('span', yes ? 'yes' : '', `${what}: ${how}`)));
   sec.append(make('h2', '', `${k + 1}. ${d.title}`), make('p', 'look', d.look), tags);
-  let scene = '', upto = Infinity, timer = null;
+  let scene = '', timer = null;
   const draw = () => { const pair = d.grid[now.join(',')]; body.replaceChildren();
-    if (d.charts.length) { const c = make('div', 'charts'), runs = pair.map(p => p.paths[scene] || null); d.charts.forEach(n => c.append(chart(n, runs, d.rows, upto))); body.append(c) }
+    if (d.charts) { const c = make('div', 'charts'), runs = pair.map(p => p.runs[scene]); for (let n = 0; n < Math.max(...runs.map(r => r ? r.plots.length : 0)); n++) c.append(chart(n, runs)); body.append(c) }
     pair[1].said.forEach((x, i) => body.append(make('div', 'what', x.what), outputs(pair.map(p => p.said[i]))));
     if (d.canvas) body.append(swipe(d.canvas)) };
   d.try.forEach((s, i) => { const l = make('label'), v = make('b'), r = make('input'); r.type = 'range'; r.min = 0; r.max = s.values.length - 1; r.value = now[i]; r.setAttribute('aria-label', s.name); v.textContent = s.values[now[i]];
-    r.oninput = () => { now[i] = +r.value; v.textContent = s.values[now[i]]; upto = Infinity; draw() }; l.append(s.name + ' = ', v, r, make('small', '', s.about)); tools.append(l) });
-  if (d.charts.length) {
-    const scenes = Object.keys(d.grid[now.join(',')][1].paths); scene = scenes[0];
-    if (scenes.length > 1) { const p = make('select'); p.setAttribute('aria-label', 'Scenario'); scenes.forEach(x => p.append(new Option(x, x))); p.onchange = () => { scene = p.value; draw() }; tools.append(p) }
-    const play = make('button', '', 'Play'); play.onclick = () => { clearInterval(timer); const ends = d.grid[now.join(',')].map(p => p.paths[scene]).filter(Boolean), a = ends[0].t[0], b = Math.max(...ends.map(p => p.t.at(-1))); let n = 0;
-      timer = setInterval(() => { upto = ++n >= 90 ? Infinity : a + (b - a) * n / 90; draw(); if (n >= 90) clearInterval(timer) }, 45) };
+    r.oninput = () => { now[i] = +r.value; v.textContent = s.values[now[i]]; draw() }; l.append(s.name + ' = ', v, r, make('small', '', s.about)); tools.append(l) });
+  if (d.charts) {
+    const scenes = Object.keys(d.grid[now.join(',')][1].runs); scene = scenes[0];
+    if (scenes.length > 1) { const p = make('select'); p.setAttribute('aria-label', 'Scenario'); scenes.forEach(x => p.append(new Option(x, x))); p.onchange = () => { scene = p.value; draw() }; tools.append(p) } }
+  if (d.try.length) {                                   // Play moves the first slider from end to end
+    const play = make('button', '', 'Play'), r = tools.querySelector('input'); play.onclick = () => { clearInterval(timer); r.value = 0; r.oninput(); timer = setInterval(() => { if (+r.value >= +r.max) return clearInterval(timer); r.value = +r.value + 1; r.oninput() }, 900) };
     tools.append(play) }
   if (tools.children.length) sec.append(tools);
   sec.append(body);
@@ -145,7 +111,8 @@ DATA.demos.forEach((d, k) => {
   const m = make('div', 'two' + (d.models.length > 1 ? '' : ' one')); more.append(m);
   d.models.forEach((text, i) => { const o = make('div', 'out'), pre = make('pre'), other = d.models.length > 1 ? new Set(d.models[1 - i].split('\n')) : null; if (other) o.append(make('h4', i ? 'a' : 'b', i ? 'After' : 'Before'));
     text.split('\n').forEach(l => pre.append(make('div', !other || other.has(l) || !l.trim() ? '' : i ? 'new' : 'gone', l))); o.append(pre); m.append(o) });
-  sec.append(more); document.querySelector('main').append(sec); redraw.push(draw); draw();
+  const get = make('a', 'get', 'Download this model for Minsky (.mky)'); get.href = URL.createObjectURL(new Blob([d.file], {type: 'application/xml'})); get.download = d.title.replace(/\W+/g, '_') + '.mky';
+  sec.append(more, get); document.querySelector('main').append(sec); redraw.push(draw); draw();
 });
 
 const buttons = [...document.querySelectorAll('#view button')];

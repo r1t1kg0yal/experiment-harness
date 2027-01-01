@@ -30,15 +30,16 @@ demos:
       minsky_plots:
         widgets:
           - {title: Debt to income, ports: {y_left: [ratio]}}
+          - {title: Interest rate, ports: {y_left: [r]}}
       simulation: {tmax: 40, time_unit: year}
     try: {fear: [0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06]}
-    charts: [[ratio], [r]]
+    charts: true
     commands: [verify model.yml]
 
   - title: A cycle that the table hides
     look: >-
-      The circles are the 11 rows that run prints. Set period to 10 and every row reads the same, although the variable swings from top to bottom
-      each time. Before, those rows were all there was. Now the lines below them give the shape and the turning points.
+      run prints 11 rows, one for each line of the grid and halfway between. Set period to 10 and every row reads the same, although the plot swings
+      from top to bottom each time. Before, those rows were all there was. Now the lines below them give the shape and the turning points.
     model: |
       name: A plain cycle
       type: continuous
@@ -57,8 +58,7 @@ demos:
           - {title: Jobs and wages, ports: {y_left: [Jobs, Wages]}}
       simulation: {tmax: 100, time_unit: year}
     try: {period: [5, 10, 13, 20, 40]}
-    charts: [[Jobs, Wages]]
-    rows: 11
+    charts: true
     commands: [run model.yml]
 
   - title: Do the swings die out, last or grow?
@@ -84,7 +84,7 @@ demos:
           - {title: Goods on the shelves, ports: {y_left: [Stock]}}
       simulation: {tmax: 80, time_unit: week}
     try: {panic: [0, 0.05, 0.1, 0.15, 0.17, 0.19, 0.21]}
-    charts: [[Stock]]
+    charts: true
     code: |
       for name, x in mky.behavior(spec).items():
           print(name, '|', x['shape'], '|', x['evidence'])
@@ -92,7 +92,7 @@ demos:
 
   - title: A run that blows up still tells its story
     look: >-
-      Raise crowd until the price blows up before the run ends. Before, run gave only the error. Now it first says what each variable did on the way there.
+      Raise crowd until the price blows up before the run ends and leaves the top of the plot, which the model sets at 20. Before, run gave only the error. Now it first says what each variable did on the way there.
     model: |
       name: A price bubble
       type: continuous
@@ -107,10 +107,10 @@ demos:
         - {state_for: Price, formula: Buyers * Price - cool * Price}
       minsky_plots:
         widgets:
-          - {title: Price, ports: {y_left: [Price]}}
+          - {title: Price, ports: {y_left: [Price]}, options: {ymin: 0, ymax: 20}}
       simulation: {tmax: 30, time_unit: month}
     try: {crowd: [0.01, 0.02, 0.025, 0.03, 0.035, 0.04, 0.05]}
-    charts: [[Price], [Buyers]]
+    charts: true
     commands: [run model.yml]
 
   - title: The mistake it found in our own doom loop
@@ -118,6 +118,6 @@ demos:
       Pick the scenario "banks lose nothing" and lengthen the run. We had claimed that output then never falls by more than 8%. At 20 years that is true. Run
       on, and debt runs away there too. The claim now says so, and verify holds it to it.
     model: models/doom_loop.yml
-    try: {tmax: [20, 30, 40, 50]}
-    charts: [[b_Y], [Y]]
+    try: {tmax: [20, 27, 35, 44]}
+    charts: [Debt to output, Output and bank capital]
     commands: [verify model.yml]

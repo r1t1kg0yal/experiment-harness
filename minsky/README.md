@@ -216,19 +216,23 @@ and a command that lists every value. How it calculates and draws a model is unc
 
 Whatever changes, in the compiler, the guide, a model or the drawing, comes with an interactive page that shows it before
 and after. Each demo on it is a toy model made to show that change, and both versions of `mky.py` run it at every setting of
-its sliders:
+its sliders.
+
+Every chart is Minsky's own picture of a plot in the model: the `.mky` is built, run in Minsky 3.34.2 at the file's own settings,
+and the plot exported. Nothing else draws a chart, so a result can be shown only if the model plots it. Each demo has its `.mky`
+to download: open it, press Play, and the same chart appears.
 
 | What changed | What the page shows |
 |---|---|
-| Results | Charts of both versions, over the sliders and scenarios |
-| Layout | Both canvases on top of each other, to swipe across, with the changes boxed |
+| Results | Minsky's plots from both versions, over the sliders and scenarios |
+| Layout | Both canvases, as Minsky draws them, on top of each other, to swipe across, with the changes boxed |
 | What a command or function does | What each version prints, side by side, with the changed lines marked |
 
     uv run qa/page.py                                 # menu
     uv run qa/page.py list
     uv run qa/page.py build behavior-report --open    # demos/behavior-report.yml -> pages/behavior-report.html
 
-A page is one file that works offline. It is not in the repo: `demos/` is, and names the two commits, so any page can be built
+Building a page needs `test-engine/pyminsky.so`. A page is one file that works offline. It is not in the repo: `demos/` is, and names the two commits, so any page can be built
 again. The page works out by itself what differs, and the command says so when a demo shows no difference.
 
 ## Working on it in several sessions at once
