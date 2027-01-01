@@ -865,7 +865,7 @@ class Model:
         self.added = {n for names in low.sections.values() for n in names} if low else set()        # what lower() wrote for itself
         self.stepped = spec.get('type') == 'stepped'                    # Minsky adds each flow once per step
         self.name, self.description = str(spec.get('name') or ''), str(spec.get('description') or '').strip()
-        self.info, self.params, self.states, self.eqs, self.derivs, self.opens_each = {}, {}, {}, {}, {}, {}
+        self.info, self.params, self.states, self.eqs, self.derivs, self.opens_each, self.over = {}, {}, {}, {}, {}, {}, {}
         self._variables()
         self._tables()
         self._exact_openings()
@@ -1219,7 +1219,9 @@ class Model:
         is a sum of one number, because for anything simpler Minsky would work out the flow itself early again.
         """
         for flow in dict.fromkeys(f for t in self.tables for _, f in t['rows']):
-            if any(n in self.from_series or self.over.get(n) for n in self._needed([('var', flow)])):
+            a = self.eqs.get(flow, ('', ''))
+            copied = a[:2] == ('fn', 'sum') and a[2][0][0] == 'var' and not self.over.get(a[2][0][1]) and a[2][0][1] not in self.whole      # read from a file that has them
+            if not copied and any(n in self.from_series or self.over.get(n) for n in self._needed([('var', flow)])):
                 twin = identifier(f'{flow}_T', {*self.info})
                 self.read[flow], self.eqs[twin], self.over[twin] = twin, ('fn', 'sum', (('var', flow),)), ()
                 self.info[twin] = {**self.info[flow], 'label': in_table(self.info[flow]['label']), 'tip': f"{self.info[flow]['tip'] or flow}, for the table",
@@ -3362,6 +3364,8 @@ class Lowering:
             if x[0] == 'fn' and x[1].split(' ')[0] in QUEUES:
                 return self.queued(*x[1].partition(' ')[::2], [self.clean(y) for y in x[2]])
             if x[0] == 'fn' and x[1].split(' ')[0] in DRAWS:
+                if self.spec.get('type') == 'stepped' and x[2] and ' ' not in x[1]:
+                    return None                                         # read from a file, where it stands by itself already
                 if not self.discrete:
                     raise MkyError(f"{x[1].split(' ')[0]}() gives a number for each period, so it needs type: discrete")
                 return self.drawn(x[1].split(' '), x[2])
@@ -3551,7 +3555,7 @@ class Lowering:
     def model(self):
         self.lagged, self.closed, self.guessed, self.from_data, self.ticking = {}, {}, set(), set(), False
         self.tips, self.queued_up, self.sorted = {}, {}, []
-        self.streams, self.extra, self.numbered = 0, {}, {x[2][-1][1] for a in (*self.eqs.values(), *self.rates.values()) for x in throughout(a) if x[0] == 'fn' and (x[1].split(' ')[0] in DRAWS and x[2] or x[1].startswith(('turns ', 'pick ', 'survive ')) and len(x[2]) > 1)}
+        self.streams, self.extra, self.numbered = 0, {}, {next(y[1] for y in x[2][::-1] if y[0] == 'num') for a in (*self.eqs.values(), *self.rates.values()) for x in throughout(a) if x[0] == 'fn' and (x[1].split(' ')[0] in DRAWS and x[2] or x[1].startswith(('turns ', 'pick ', 'survive ')) and len(x[2]) > 1)}
         bad, body, rates = Gather(), {}, {}
         for into, what, formulas in ((body, 'equation', self.eqs), (rates, 'derivative of', self.rates)):
             for n, a in formulas.items():
@@ -3754,7 +3758,7 @@ class Lowering:
     # result ---------------------------------------------------------------
     def result(self):
         s = {k: v for k, v in self.spec.items() if k not in ('data', 'sample', 'estimates')}
-        s['type'] = 'stepped' if self.discrete else 'continuous'
+        s['type'] = 'stepped' if self.discrete or self.spec.get('type') == 'stepped' else 'continuous'
         s['parameters'], s['state_variables'], s['derivatives'] = self.params, self.states, self.derivatives
         s['equations'] = {n: {**self.info.get(n, {}), 'formula': show(a)} for n, a in self.out.items()}
         for t in self.books:
@@ -3920,7 +3924,7 @@ def with_agents(spec):
     used = {}                                           # the kinds whose numbers a formula asks for; the others are axes only
     for f in [*formulas, *(d.get(key) for part, key in (('parameters', 'default'), ('state_variables', 'initial'), ('equations', 'initial')) for _, d in entries(part, spec))]:
         for k in spec['agents'] if isinstance(f, str) else ():
-            if re.search(rf'(?<!\w){re.escape(k)}(?!\w)', re.sub(rf'(?<!\w)({"|".join(DRAWS)})\s*\([^()]*\)|,\s*{re.escape(k)}\s*(?=[,)])', '', f)) or re.search(rf'(?<!\w)({"|".join(QUEUES)})\s*\(', f):
+            if re.search(rf'(?<!\w){re.escape(k)}(?!\w)', re.sub(rf'(?<!\w)({"|".join(DRAWS)})\s*\([^()]*\)|,\s*{re.escape(k)}\s*(?=[,)])', '', f)) or re.search(rf'(?<!\w)({"|".join(QUEUES)}|gather)\s*\(|(?<!\w)relabel\s*\(.*,\s*{re.escape(k)}\s*\)', f, re.S):
                 used[k] = True
     numbers = {k: {'default': 0, 'each': [k], 'values': list(range(v)), 'short_description': f'Number of each of the {k}', 'description': f'0 to {v - 1:,}'} for k, v in kinds.items() if k not in spec['agents'] or k in used}
     for k in [k for k in kinds if any(re.search(rf'(?<!\w)turns\s*\(.*,\s*{re.escape(k)}\s*[,)]', str(f), re.S) for f in formulas)]:
@@ -4189,8 +4193,8 @@ def pack_agents(values, axes):
     return base64.a85encode(packed + b'\0' * (-len(packed) % 4)).decode().replace('z', '!!!!!').replace(']', '~')
 
 
-def unpack_series(text):
-    """The reverse, or None for anything other than one axis of named periods."""
+def unpack(text):
+    """The values in a <tensorData> and its axes as [(name, labels)], or None if it holds anything but plain numbers along named axes."""
     try:
         raw = zlib.decompressobj().decompress(base64.a85decode(re.sub(r'\s', '', text).replace('~', ']')))
         at = [0]
@@ -4206,16 +4210,39 @@ def unpack_series(text):
             return raw[at[0] - n:at[0]].decode()
         n, = take('Q')
         values = take(f'{n}d')
-        if take('QQ') != (0, 1):
+        empty, count = take('QQ')
+        if empty or not 0 < count < 9:
             return None
-        word()
-        if take('i') != (0,):
-            return None
-        word()
-        labels = [word() for _ in range(take('Q')[0])]
-        return dict(zip(labels, (None if v != v else v for v in values))) if len(set(labels)) == n else None
+        axes = []
+        for _ in range(count):
+            name = word()
+            if take('i') != (0,):
+                return None
+            word()
+            axes.append((name, [word() for _ in range(take('Q')[0])]))
+        return (values, axes) if math.prod(len(labels) for _, labels in axes) == n else None
     except (ValueError, struct.error, zlib.error):
         return None
+
+
+def unpack_series(text):
+    """A series by period, or None for anything other than one axis of named periods."""
+    found = unpack(text)
+    if not found or len(found[1]) != 1 or len({*found[1][0][1]}) < len(found[0]) or unpack_agents(text):
+        return None
+    return dict(zip(found[1][0][1], (None if v != v else v for v in found[0])))
+
+
+def unpack_agents(text):
+    """What pack_agents packed: ([kinds], {kind: how many}, values with the last kind varying fastest), or None."""
+    found = unpack(text)
+    if not found or any(labels != [f'{kind} {i}' for i in range(len(labels))] for kind, labels in found[1]):
+        return None
+    values, kinds = list(found[0]), {k: len(labels) for k, labels in found[1]}
+    if len(kinds) > 1:
+        import numpy as np
+        values = np.array(values).reshape([*kinds.values()], order='F').ravel().tolist()
+    return [*kinds], kinds, [int(v) if v == int(v) else v for v in values] if all(map(math.isfinite, values)) else values
 
 
 # The keys of each part of a spec. unused_keys warns about any other.
@@ -6514,7 +6541,7 @@ def check(spec, files=None):
 # ── Reading .mky ────────────────────────────────────────────────────────────
 
 ARGUMENT_FREE = {'zero': ('num', 0.0), 'one': ('num', 1.0), 'time': ('time',)}
-KEEP_QUIET = {'Item', 'GodleyIcon', 'PlotWidget', 'IntOp', 'VarConstant', 'SwitchIcon', 'DataOp', 'Operation:integrate'}
+KEEP_QUIET = {'Item', 'GodleyIcon', 'PlotWidget', 'IntOp', 'VarConstant', 'SwitchIcon', 'DataOp', 'UserFunction', 'Operation:integrate'}
 CELL = re.compile(r'\s*([+-]?)\s*(\d*\.?\d*(?:[eE][+-]?\d+)?)\s*(.*?)\s*$', re.S)
 
 
@@ -6678,6 +6705,8 @@ class Reader:
             return ('num', float(init) if _is_number(init) else 0.0)
         if kind == 'SwitchIcon':
             sel, cases = self.one(p[1], i), [self.one(q, i) for q in p[2:]]
+            if sel == ('num', 1.0) and len(cases) == 2 and cases[0][0] == 'var' and cases[0][1] in self.agents:        # it only moves the second to the axis of the first
+                return cases[1] if cases[1][:2] == ('fn', 'gather') else ('fn', f'relabel {cases[0][1]}', (cases[1],))
             return switch(sel, cases)
         if kind == 'UserFunction':
             drawn = re.match(r'(uniform|draw)_(\d+)\(', i.findtext('name') or '')
@@ -6715,6 +6744,8 @@ class Reader:
             op = 'correlation'
         if op not in known:
             self.note(f'{kind} (item {i.findtext("id")}) has no formula equivalent')
+        elif i.findtext('axis') in self.agents and (op in TO_NUMBER or op == 'runningSum'):
+            op = f"{op} {i.findtext('axis')}"
         elif i.findtext('axis') or op in ('moment', 'histogram', 'difference', 'differencePlus') and i.findtext('arg') not in (None, '', '1'):
             self.note(f'{op} (item {i.findtext("id")}) uses an axis or argument that formulas cannot express')
         return ('fn', op, tuple(self.one(q, i) for q in p[1:]))
@@ -6722,6 +6753,9 @@ class Reader:
     # the spec ---------------------------------------------------------------
     def spec(self):
         params, states, eqs, derivs, data, extra = {}, {}, {}, [], [], {}
+        held = {n: t for n, copies in self.copies.items() for t in [next((c.findtext('tensorData') for c in copies if c.findtext('tensorData')), None)] if t}
+        by_agent = {n: found for n, t in held.items() if (found := unpack_agents(t))}
+        self.agents = {k: size for _, kinds, _ in by_agent.values() for k, size in kinds.items()}
         self.defining = {}
         self.pens = {}                                  # plot id -> its left, right and x variables, each with its name in the legend
         self.integrators = {}
@@ -6744,7 +6778,7 @@ class Reader:
             init = self.opening.get(n) or next((c.findtext('init') for c in copies if c.findtext('init')), '0')
             wired = next((c for c in copies if c.findtext('id') not in self.entries and len(self.ports(c)) > 1 and self.into.get(self.ports(c)[1])), None)
             if n in integrals or n in columns_:
-                states[n] = {'initial': self._initial(init, copies[0]), **info}
+                states[n] = {'each': by_agent[n][0], 'values': by_agent[n][2], **info} if n in by_agent else {'initial': self._initial(init, copies[0]), **info}
                 if n in integrals and n not in columns_:
                     op = integrals[n]
                     self.defining[n] = op
@@ -6763,16 +6797,19 @@ class Reader:
             else:
                 if not _is_number(init):
                     self.note(f'{n} starts from {init!r}, read as 0')
-                held = next((c.findtext('tensorData') for c in copies if c.findtext('tensorData')), None)
-                series = unpack_series(held) if held else None
-                if held and series is None:
+                if n in by_agent:
+                    if n not in self.agents or by_agent[n][2] != [*range(self.agents[n])]:          # the numbers of a kind come with it
+                        params[n] = {'each': by_agent[n][0], 'values': by_agent[n][2], **info}
+                    continue
+                series = unpack_series(held[n]) if n in held else None
+                if n in held and series is None:
                     self.note(f'{n} holds array data')
                 if self.lone_stock(n):
                     self.note(f'{self.keys[n][1]} is a stock that no Godley table or integrator changes, so Minsky will not run the model; '
                               'its name may be misspelled')
                 params[n] = {'series': series, **info} if series else {'default': float(init) if _is_number(init) else 0.0, **self._range(copies), **info}
         for n, v in list(states.items()):
-            if isinstance(v['initial'], str) and v['initial'] not in params:
+            if isinstance(v.get('initial'), str) and v['initial'] not in params:
                 self.note(f"{n} starts from {v['initial']}, which is not a parameter; read as 0")
                 v['initial'] = 0.0
         self._boxes()
@@ -6784,7 +6821,7 @@ class Reader:
                 self.note(f'{kind} (item {i.findtext("id")})')
         for i in self.variables:
             n = self.var(i)
-            if (i.findtext('tensorData') or i.findtext('url')) and 'series' not in params.get(n, {}):
+            if (i.findtext('tensorData') or i.findtext('url')) and 'series' not in params.get(n, {}) and n not in by_agent:
                 self.note(f'{n} holds array data')
         notes = [(self.by_names(i.findtext('detailedText')), i.findtext('tooltip') or '') for i in self.items
                  if i.findtext('type') == 'Item' and i.findtext('detailedText')]
@@ -6815,6 +6852,8 @@ class Reader:
         time_unit = facts.pop('time_unit', None)
         if facts:
             out['metadata'] = facts
+        if self.agents:
+            out['agents'] = self.agents
         for key, block in (('parameters', params), ('state_variables', states), ('equations', eqs),
                            ('derivatives', derivs), ('data_sources', data)):
             if block:
@@ -7919,6 +7958,13 @@ class Runner:
             return evaluate(a, e)
         found = set()
 
+        def each(*values):
+            """The values of each agent, or of the economy, where the first and the last differ."""
+            if not self.m.whole:
+                return [values] if values[0] != values[-1] else []
+            import numpy as np
+            return {row for row in zip(*(x.ravel().tolist() for x in np.broadcast_arrays(*values))) if row[0] != row[-1]}
+
         def look(a):
             if a[0] == 'data':
                 found.update(t for t, _ in a[2])
@@ -7932,8 +7978,7 @@ class Runner:
             elif a[0] == 'if':
                 pairs = [(c, ONE) for c, _ in a[1] if c[:2] not in {('fn', b) for b in BOOLEAN}]
             if a[:2] == ('fn', 'gather') and steady(a[2][1]):              # a series bends at every one of its periods
-                i0, i1 = at(a[2][1], start), at(a[2][1], end)
-                if i0 != i1:
+                for i0, i1 in each(at(a[2][1], start), at(a[2][1], end)):
                     found.update(start + (i - i0) * (end - start) / (i1 - i0) for i in range(math.ceil(min(i0, i1)), math.floor(max(i0, i1)) + 1))
             for x, y in pairs:
                 if steady(x) and steady(y):
@@ -7942,8 +7987,7 @@ class Runner:
                         g0, g1, g2 = at(gap, start), at(gap, mid), at(gap, end)
                     except MkyError:
                         continue
-                    if g0 != g2 and abs(g0 - 2 * g1 + g2) <= 1e-9 * (abs(g0) + abs(g2)):       # a straight line in t
-                        found.add(start - g0 * (end - start) / (g2 - g0))
+                    found.update(start - a * (end - start) / (c - a) for a, b, c in each(g0, g1, g2) if abs(a - 2 * b + c) <= 1e-9 * (abs(a) + abs(c)))      # a straight line in t
             for x in parts(a):
                 look(x)
         for a in (*(self.m.eqs[n] for n in self.moving), *self.rates):
@@ -11213,7 +11257,7 @@ class Shown:
             labels = {n: (None, d['label']) for n, d in Model(source, files).info.items()}
             whose = {n: self.reader.ids[labels[n]] for n in result if labels.get(n) in self.reader.ids}
         self.series = {'t': result.get('t'), **{own: result[n] for n, own in whose.items()}}
-        missing = [n for n in (*r.m.params, *r.m.states) if n not in self.series and not isinstance(self.env[n], dict)]
+        missing = [n for n in (*r.m.params, *r.m.states) if n not in self.series and n not in r.m.whole and not isinstance(self.env[n], dict)]
         if not self.series['t'] or missing:
             raise MkyError('result does not come from a run of this model' + (f": it has no {', '.join(missing[:5])}" if missing else ''))
         last = {n: v[-1] for n, v in self.series.items() if n != 't'}
@@ -11240,7 +11284,7 @@ class Shown:
 
     def __call__(self, name):
         v = self.env.get(self.reader.ids.get((None, plain_name(name)), ''))
-        return None if v is None or isinstance(v, dict) else float(v)
+        return None if v is None or isinstance(v, dict) or getattr(v, 'ndim', 0) else float(v)
 
     def switch(self, port, item):
         """Which case a switch is set to."""
