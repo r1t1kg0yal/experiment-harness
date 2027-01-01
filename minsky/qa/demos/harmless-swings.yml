@@ -1,0 +1,69 @@
+title: No more false alarms about widening swings
+why: >-
+  Two models by fresh agents drew a warning that something "swings wider and wider" when nothing was wrong: a rounding error around a resting point,
+  and a steady cycle in a growing economy. Now run says why such swings are harmless, and verify warns only of swings that really widen.
+before: 2953ca3
+demos:
+  - title: A steady cycle in a growing economy
+    look: >-
+      Price swings get larger only because incomes grow; the second plot, price to income, keeps its size. Before, verify warned all the same. Set
+      growth to 0 and both plots are steady.
+    model: &growing |
+      name: Price cycle in a growing economy
+      type: continuous
+      parameters:
+        growth: {default: 0.03, range: [0, 0.1], description: Growth of incomes each year}
+        widen:  {default: 0, range: [-0.05, 0.05], description: How fast the cycle itself widens}
+      state_variables:
+        Mood:   {initial: 0.5, short_description: Mood of buyers}
+        Supply: {initial: 0, short_description: Homes above normal}
+        Inc:    {initial: 1, short_description: Income}
+      equations:
+        dear:  {formula: 1 + Mood, short_description: Price to income}
+        Price: {formula: dear * Inc, short_description: House price}
+      derivatives:
+        - {state_for: Mood, formula: widen * Mood - Supply}
+        - {state_for: Supply, formula: Mood + widen * Supply}
+        - {state_for: Inc, formula: growth * Inc}
+      minsky_plots:
+        widgets:
+          - {title: House price, ports: {y_left: [Price]}}
+          - {title: Price to income, ports: {y_left: [dear]}}
+      simulation: {tmax: 100, time_unit: year}
+    try: {growth: [0, 0.02, 0.03, 0.04]}
+    charts: true
+    commands: [verify model.yml]
+
+  - title: The same economy when the cycle really widens
+    look: >-
+      Raise widen above 0. Now price to income swings wider too, and the warning stays. This is the one that must not be lost.
+    model: *growing
+    try: {widen: [0, 0.01, 0.02]}
+    charts: true
+    commands: [verify model.yml]
+
+  - title: A resting point on a knife edge
+    look: >-
+      Nothing happens in this market, but its resting point is unstable, so a tiny error grows. Move nudge, the size of that error: as long as nobody could
+      see the swings there is no warning, and run says it is a knife edge. At 0.01 the swings are real, and the warning is back.
+    model: |
+      name: Market on a knife edge
+      type: continuous
+      parameters:
+        nudge: {default: 0.000001, range: [0, 0.1], description: How far the market starts from rest}
+        chase: {default: 0.02, range: [0, 0.1], description: How strongly buyers chase a rise}
+      state_variables:
+        Gap:   {initial: nudge, short_description: Price above normal}
+        Stock: {initial: 0, short_description: Homes above normal}
+      equations:
+        Price: {formula: 1 + Gap, short_description: House price}
+      derivatives:
+        - {state_for: Gap, formula: chase * Gap - Stock}
+        - {state_for: Stock, formula: Gap + chase * Stock}
+      minsky_plots:
+        widgets:
+          - {title: House price, ports: {y_left: [Price]}, options: {ymin: 0.9, ymax: 1.1}}
+      simulation: {tmax: 100, time_unit: year}
+    try: {nudge: [0.000001, 0.000005, 0.01]}
+    charts: true
+    commands: [verify model.yml, run model.yml --show Price]

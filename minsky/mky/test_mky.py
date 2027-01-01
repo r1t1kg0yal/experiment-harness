@@ -1727,6 +1727,19 @@ class Behavior(unittest.TestCase):
         self.assertEqual(said(swings), [])
         self.assertRegex(said({**swings, 'expect': []})[-1], 'swings wider and wider, and nothing under expect says so')
 
+    def test_swings_that_grow_without_harm_are_not_reported(self):
+        def cycle(grows, start, trend):
+            return {'name': 'Cycle', 'type': 'continuous', 'parameters': {'a': grows, 'g': trend}, 'state_variables': {'x': start, 'z': 0, 'Level': 1}, 'equations': {'P': 'Level * (1 + x)'},
+                    'derivatives': [{'state_for': 'x', 'formula': 'a * x - z'}, {'state_for': 'z', 'formula': 'x + a * z'}, {'state_for': 'Level', 'formula': 'g * Level'}],
+                    'minsky_plots': {'widgets': [{'title': 'P', 'ports': {'y_left': ['P']}}]}, 'simulation': {'tmax': 100}}
+        for grows, start, trend, why in ((0, 0.5, 0.03, 'its level grows'), (0.02, 1e-6, 0, 'knife edge'), (0.02, 0.05, 0, None), (0.02, 0.05, 0.03, None)):
+            with self.subTest(grows=grows, start=start, trend=trend):
+                spec = cycle(grows, start, trend)
+                found = mky.behavior(spec, names=['P'])['P']
+                self.assertEqual(found['shape'], 'growing swings')
+                self.assertIn(why, found['mild']) if why else self.assertNotIn('mild', found)
+                self.assertEqual(any(w.startswith('P swings wider') for w in mky.verify(spec)['warnings']), not why)
+
     def test_scenarios_are_judged_from_when_they_last_act(self):
         spec = {**small('(goal - x) / 2', goal=1), 'scenarios': {'baseline': {}, 'up': {'goal': 2, 'from': 5}, 'pulse': {'goal': 2, 'from': 5, 'until': 8}}}
         spec['simulation'] = {'tmax': 30}

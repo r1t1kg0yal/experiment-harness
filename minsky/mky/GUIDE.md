@@ -336,7 +336,9 @@ predict ──→ run ──→ read ──→ explain ──→ does it make se
 
 - **An explosion or a cycle is no mistake in itself, and a calm path is no proof.** Both need a reason. Do not tune one away before you have it.
 - **A run can stop just before it goes wrong.** Try two or three times the length. If the model is only meant for the first 20 years, say so.
-- `verify` warns about whatever runs away or swings wider and wider in a scenario for which no `behavior` under `expect` says so.
+- `verify` warns about whatever runs away or swings wider and wider in a scenario for which no `behavior` under `expect` says so. It leaves out
+  swings that are too small to see, and those that grow only because the level does, as prices do in a growing economy. For a cycle in such an
+  economy, plot and claim the ratio, such as price to income.
 - **The numbers are those of Minsky.** With `order: 4`, Minsky uses a Runge-Kutta method that chooses its own steps, up to `step_max`, and allows an error
   of 1% (`rtol`). `run` solves the same equations more strictly. Along the whole path of every stock in ten models the two were at most 1% of its size apart,
   and 0.001% once `rtol` and `atol` were 1e-8 in Minsky. So do not write a solver of your own to copy Minsky's steps. If a path in Minsky looks
@@ -1667,6 +1669,7 @@ The result holds a list of times under `t`, and a list of the same length for ev
 | `turns` | Its highs and lows, as `(time, value)`, without moves under 1% of the whole |
 | `loop` | For what `runs away` or has `growing swings`: the loop it is on, one of yours if there is one. It is where to look first and no proof |
 | `run_to` | If it is too short to tell: the time to run to |
+| `mild` | If swings grow but there is nothing to warn of: why. Either they are tiny, a rounding error that drifts away from a resting point on a knife edge, or the level itself grows and they keep their size as a share of it |
 
 - With a scenario, `set={'scenario': 'dear loans'}`, a path is judged from when that last acts.
 - **It also works where `run` raises an error** because something grew without limit: each variable is then judged up to there.

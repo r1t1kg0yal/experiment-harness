@@ -7749,8 +7749,26 @@ def _behaviors(runner, scenario, seen, given=None, until=None, names=None):
             half = next((w for w, y in zip(t, v) if abs(y - v[0]) >= (max(v) - min(v)) / 2), t[-1])
             i = bisect.bisect_left(full['t'], half)
             loop = runner._driver(n, wild, {**{k: y[i] for k, y in full.items() if k != 't'}, None: full['t'][i]}, 'runs away' in got['found'])
+            if got['found'] == {'growing swings'} and not stop and (why := _mild(t, v, smooth)):
+                out[n]['mild'] = why
             out[n]['loop'] = loop or ('it feeds itself directly' if n in m.states and n in names_in(m.rate(n)) else 'on no feedback loop')
     return out
+
+
+def _mild(t, v, smooth):
+    """Why swings that grow are nothing to warn of, if so: they are too small to matter, or keep their size as a share of a level that grows."""
+    low, high = min(v), max(v)
+    if high - low < 1e-4 * max(abs(low), abs(high)):
+        return f'they span only {(high - low) / max(abs(low), abs(high)):.1g} of its size, so it is at rest for all to see, but on a knife edge: what is off by a rounding error drifts away'
+    if low <= 0:
+        return ''
+    logs = [math.log(x) for x in v]
+    mt, mx = statistics.fmean(t), statistics.fmean(logs)
+    pace = sum((a - mt) * (b - mx) for a, b in zip(t, logs)) / sum((a - mt) ** 2 for a in t)
+    if pace * (t[-1] - t[0]) < 1:                       # the level has not even grown by a factor of e
+        return ''
+    got = shape(t, [b - pace * a for a, b in zip(t, logs)], smooth, coarse=False)
+    return 'its level grows, and as a share of that they do not get wider' if not (got['found'] or got['open']) & WILD else ''
 
 
 def _plotted(m):
@@ -7762,7 +7780,7 @@ def _unclaimed(m, scenario, found):
     said = {n: c for x in m.expected if x.get('behavior') is not None and not x.get('set') and (x.get('scenario') or (m.menu or [None])[0]) == scenario for n, c in x['behavior'].items()}
     out, plotted = [], _plotted(m)
     for kind, does, covers in (('runs away', 'runs away', {'runs away'}), ('growing swings', 'swings wider and wider', {*WILD, 'steady swings', 'irregular'})):
-        odd = [n for n, x in found.items() if x['shape'] == kind and n not in said]
+        odd = [n for n, x in found.items() if x['shape'] == kind and not x.get('mild') and n not in said]
         if odd and not covers & {*said.values()}:
             n = next((n for n in odd if n in plotted and n not in m.states), next((n for n in odd if n in plotted), odd[0]))
             more = [x for x in odd if x != n]
@@ -7776,7 +7794,8 @@ def behavior(spec, set=None, until=None, names=None, files=None):
     """
     Run a model once and say what each stock and plotted variable does, or each one named: {name: {shape, evidence, first, last, low, high, turns}}.
     shape is one of the words that behavior under expect takes, 'at rest', or 'too short to tell', which adds run_to. turns lists the highs
-    and lows as (time, value). What runs away or swings wider also has loop, the loop it is on. A path is judged from when the scenario last
+    and lows as (time, value). What runs away or swings wider also has loop, the loop it is on, and swings that
+    widen without harm have mild, the reason. A path is judged from when the scenario last
     acts. A run that stops because something grew without limit is judged up to there.
     """
     runner = Runner(spec, files)
@@ -10322,7 +10341,7 @@ def tell(found):
     """Print what behavior returns: a line for each variable, with the first and the last of its turning points."""
     for n, x in found.items():
         print(f"{n}: {x['shape']}" + (f", {x['first']:.5g} to {x['last']:.5g}, between {x['low']:.5g} and {x['high']:.5g}" if 'first' in x else ''))
-        print(f"    {x['evidence']}" + f". Run to about t = {x.get('run_to') or 0:g} to tell" * bool(x.get('run_to')) + f". Loop: {x.get('loop')}" * ('loop' in x))
+        print(f"    {x['evidence']}" + f". Run to about t = {x.get('run_to') or 0:g} to tell" * bool(x.get('run_to')) + f". Nothing to worry about: {x.get('mild')}" * ('mild' in x) + f". Loop: {x.get('loop')}" * ('loop' in x))
         points = [f't = {t:.4g}: {v:.5g}' for t, v in x.get('turns', ())]
         if points:
             print('    turns at ' + ', '.join(points if len(points) <= 8 else [*points[:4], f'... {len(points) - 8} more ...', *points[-4:]]))
