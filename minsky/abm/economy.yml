@@ -1,0 +1,137 @@
+name: An economy of people, firms and banks
+type: discrete
+description: >-
+  400 people work for and buy from 40 firms, which borrow from 4 banks. Each quarter the firms plan, ask for loans, hire, produce, sell and repay,
+  and every person, firm and bank keeps accounts of its own. The balance sheets hold the totals, and they match the sums over everyone to the last cent.
+agents: {people: 400, firms: 40, banks: 4}
+parameters:
+  rule:    {default: 0.1, range: [0.02, 0.3], short_description: Capital rule, description: Bank capital required for each unit of loans}
+  floor_E: {default: 0.3, range: [0, 1], short_description: Least bank capital, description: The government tops a bank up to this for each firm among its clients}
+  start_F: {default: 5, range: [0, 10], short_description: Money of a new firm, description: People put it up in proportion to what they have}
+  r_L:     {default: 0.02, range: [0, 0.06], short_description: Loan rate, description: Interest on loans each quarter}
+  repay:   {default: 0.1, range: [0.02, 0.5], short_description: Repayment, description: Share of its loan that a firm pays back each quarter}
+  step:    {default: 0.04, range: [0, 0.15], short_description: Size of price changes, description: Largest change of a price in a quarter}
+  buffer:  {default: 0.1, range: [0, 0.5], short_description: Spare stock, description: Unsold goods that firms want to keep as a share of expected sales}
+  look:    {default: 4, range: [0, 12], short_description: Hunt for bargains, description: At 0 every firm gets the same share of shoppers. The higher this is the more of them go to cheap firms}
+  learn:   {default: 0.4, range: [0.05, 1], short_description: Speed of learning, description: Share of a surprise in sales that goes into expected sales}
+  c_Y:     {default: 0.8, range: [0.5, 1], short_description: Spending from income, description: Share of last quarter's income that is spent}
+  c_M:     {default: 0.2, range: [0.05, 0.5], short_description: Spending from savings, description: Share of money that is spent each quarter}
+  tax:     {default: 0.25, range: [0, 0.5], short_description: Tax rate, description: Share of wages and dividends}
+  dole:    {default: 0.5, range: [0, 0.9], short_description: Unemployment pay, description: As a share of the wage}
+  pension: {default: 0.2, range: [0, 0.5], short_description: Basic payment, description: What the government pays everyone each quarter}
+  payout:  {default: 0.5, range: [0, 1], short_description: Share paid out, description: Of the money a firm does not need. Its owner gets it}
+  keep:    {default: 0.5, range: [0, 1.5], short_description: Money firms keep, description: "As a share of a quarter's wages. Firms that keep less have to borrow more"}
+  quit:    {default: 0.1, range: [0, 0.5], short_description: Workers who leave, description: Share of those with a job who go back to the line each quarter}
+  wage:    {default: 1, short_description: Wage, description: "The same everywhere, and the measure of all prices"}
+state_variables:
+  M:    {each: people, initial: 1, short_description: Money of each person, description: In the bank}
+  F:    {each: firms, initial: 6, short_description: Money of each firm, description: In the bank}
+  L:    {each: firms, initial: 5, short_description: Loan of each firm, description: What it owes its bank}
+  V:    {each: firms, initial: 1, short_description: Unsold goods of each firm, description: At the end of the quarter}
+  P:    {each: firms, initial: "1.1 + 0.1 * frac(0.618034 * firms)", short_description: Price of each firm, description: Set at the end of a quarter for the next}
+  S_e:  {each: firms, initial: 9, short_description: Expected sales of each firm, description: In goods}
+  E:    {each: banks, initial: "size(firms) / size(banks)", short_description: Capital of each bank, description: Its own money}
+  Loans:    {initial: "sum(L)", short_description: All loans, description: What firms owe to banks}
+  Dep_P:    {initial: "sum(M)", short_description: Deposits of people, description: All money that people have}
+  Dep_F:    {initial: "sum(F)", short_description: Deposits of firms, description: All money that firms have}
+  Goods:    {initial: "sum(V)", short_description: Value of unsold goods, description: At cost}
+  Reserves: {initial: "sum(M) + sum(F) + sum(E) - sum(L)", short_description: Public debt, description: Held by banks as reserves}
+  E_B:  {short_description: Net worth of banks, description: Loans and reserves less deposits}
+  E_F:  {short_description: Net worth of firms, description: Money and goods less loans}
+  E_P:  {short_description: Net worth of people, description: Their money}
+  E_G:  {short_description: Net worth of government, description: Its debt as a minus}
+equations:
+  # planning and credit
+  failed:  {formula: "Or(L(-1) > F(-1) + wage * V(-1) + 0.01, S_e(-1) < 1)", short_description: Is the firm broke, description: "1 if it owes more than it has, or hardly sells anything. Its bank writes the loan off and a new firm takes its place"}
+  start:   {formula: start_F * failed, short_description: Money of new firms, description: From people who invest in them}
+  target:  {formula: "Max(0, (1 + buffer) * S_e(-1) - V(-1)) * (1 - failed)", short_description: Planned output, description: Of each firm}
+  ask:     {formula: "Max(0, wage * target - F(-1)) * (1 - failed)", short_description: Loan wanted, description: Wages that the firm cannot pay from its own money}
+  bank:    {formula: "firms - size(banks) * floor(firms / size(banks))", short_description: My bank, description: Number of the bank of each firm}
+  client:  {formula: bank == banks, short_description: Who banks where, description: 1 where a firm is a client of a bank}
+  L_b:     {formula: "sum(L(-1) * client, firms)", short_description: Loans of each bank, description: At the start of the quarter}
+  room:    {formula: "Max(0, E(-1) / rule - L_b)", short_description: Room to lend, description: What the capital rule still allows each bank}
+  grant:   {formula: "Min(1, room / Max(0.000001, sum(ask * client, firms)))", short_description: Share granted, description: Of what its clients ask for. Below 1 credit is rationed}
+  lend:    {formula: "ask * gather(grant, bank)", short_description: New loan of each firm, description: What it asked for times what its bank grants}
+  # work
+  hire:    {formula: "Min(target, (F(-1) + lend) / wage)", short_description: Workers wanted, description: As many as the firm can pay. One worker makes one good}
+  staff:   {formula: "Max(0, Min(hire, size(people) - turns(hire, firms)))", short_description: Workers of each firm, description: Firms hire in random order until nobody is left}
+  stay:    {formula: "And(work(-1) > 0.5, uniform(people) > quit)", short_description: Keeps the job, description: 1 for those who worked and do not leave}
+  line_W:  {formula: "stay * turns(stay, people) + (1 - stay) * (sum(stay) + turns(1 - stay, people))", short_description: Workers before me, description: "In the line for work. Those who keep their job come first, and then everyone else in random order"}
+  work:    {formula: "Max(0, Min(1, sum(staff) - line_W))", initial: 1, short_description: Has a job, description: As long as there are jobs for those in line}
+  # shopping
+  want:    {formula: "Min(M(-1) - put_in, c_Y * income(-1) + c_M * M(-1))", short_description: Spending planned, description: By each person}
+  offer:   {formula: "P(-1) * (V(-1) + staff)", short_description: Goods on sale, description: At the price of each firm}
+  pull:    {formula: "exp(-look * P(-1) / price(-1) + 0.2 * normal(firms))", short_description: Pull of each firm, description: "Strong for a cheap firm, with some luck"}
+  asked:   {formula: "sum(want) * pull / sum(pull)", short_description: Shoppers' money at each firm, description: What they would spend there if it had enough}
+  sales:   {formula: "Min(offer, asked)", short_description: Sales of each firm, description: In money}
+  line_P:  {formula: "turns(want, people)", short_description: Shoppers before me, description: What they want to spend}
+  spend:   {formula: "Max(0, Min(want, sum(sales) - line_P))", short_description: Spending of each person, description: Those at the end of the line find the shops empty}
+  put_in:  {formula: "sum(start) * M(-1) / sum(M(-1))", short_description: Put into new firms, description: By each person}
+  sold:    {formula: "sales / P(-1)", short_description: Goods sold, description: By each firm}
+  # paying
+  cash:    {formula: "F(-1) + lend - wage * staff + sales", short_description: Money before interest, description: Of each firm}
+  int_f:   {formula: "Min(r_L * L(-1) * (1 - failed), cash)", short_description: Interest of each firm, description: Not more than it has}
+  back:    {formula: "Min(repay * L(-1) * (1 - failed), cash - int_f)", short_description: Loan paid back, description: By each firm}
+  bad:     {formula: "L(-1) * failed", short_description: Loan written off, description: The whole loan of a firm that is broke}
+  div_f:   {formula: "payout * Max(0, cash - int_f - back - keep * wage * S_e(-1))", short_description: Dividend of each firm, description: A share of the money it does not need}
+  net_b:   {formula: "sum((int_f - bad) * client, firms)", short_description: Profit of each bank, description: Interest less loans written off}
+  div_b:   {formula: "0.9 * Max(0, net_b) * (E(-1) > 1.2 * rule * L_b)", short_description: Dividend of each bank, description: Only when it has capital to spare}
+  rescue:  {formula: "Max(0, floor_E * size(firms) / size(banks) - E(-1) - net_b + div_b)", short_description: Rescue of each bank, description: The government tops it up when losses leave it with too little}
+  owned:   {formula: "gather(div_f, Min(people, size(firms) - 1)) * (people < size(firms)) + gather(div_b, Max(0, Min(people - size(firms), size(banks) - 1))) * And(people >= size(firms), people < size(firms) + size(banks))", short_description: Dividends of each person, description: "The first people own a firm each, and the next ones a bank"}
+  earned:  {formula: wage * work + owned, short_description: Income before tax, description: Wages and dividends of each person}
+  income:  {formula: "(1 - tax) * earned + dole * wage * (1 - work) + pension", initial: 1, short_description: Income of each person, description: After tax and with what the government pays}
+  # prices
+  left:    {formula: "V(-1) + staff - sold", short_description: Goods left, description: With each firm after selling}
+  move:    {formula: "step * uniform(firms) * ((asked > offer) * (P(-1) <= price(-1)) - (left > 1.5 * buffer * S_e(-1)) * (P(-1) >= price(-1)))", short_description: Change of price, description: "A cheap firm that runs out raises it, a dear one with much left lowers it"}
+  # totals
+  Wages:   {formula: "wage * sum(staff)", short_description: Wages, description: Paid to all workers}
+  Spend:   {formula: "sum(spend)", short_description: Spending, description: By all people}
+  Lend:    {formula: "sum(lend)", short_description: New loans, description: To all firms}
+  Back:    {formula: "sum(back)", short_description: Repayments, description: By all firms}
+  Int:     {formula: "sum(int_f)", short_description: Interest, description: Paid by all firms}
+  Bad:     {formula: "sum(bad)", short_description: Loans written off, description: By all banks}
+  Div_F:   {formula: "sum(div_f)", short_description: Dividends of firms, description: To their owners}
+  Div_B:   {formula: "sum(div_b)", short_description: Dividends of banks, description: To their owners}
+  Rescue:  {formula: "sum(rescue)", short_description: Bank rescues, description: Paid by the government}
+  Start:   {formula: "sum(start)", short_description: Put into new firms, description: By all people}
+  Tax:     {formula: "tax * sum(earned)", short_description: Taxes, description: On wages and dividends}
+  Benefit: {formula: "sum(dole * wage * (1 - work) + pension)", short_description: Public payments, description: To people with and without work}
+  Made:    {formula: "wage * sum(staff)", short_description: Goods made, description: At cost}
+  Gone:    {formula: "wage * sum(sold)", short_description: Goods sold, description: At cost}
+  # what to watch
+  jobless: {formula: "1 - sum(work) / size(people)", short_description: Unemployment, description: Share of people without work}
+  fails:   {formula: "sum(failed)", short_description: Firms that fail, description: In this quarter}
+  price:   {formula: "sum(sales) / Max(0.000001, sum(sold))", initial: 1.15, short_description: Average price, description: Weighted by sales}
+  tight:   {formula: "(sum(ask) - Lend) / Max(1, sum(ask))", short_description: Loans refused, description: Share of what firms asked for}
+  top:     {formula: "sum(M * (people < size(firms) + size(banks))) / Dep_P", short_description: Money of owners, description: "Share of all money held by those who own a firm or a bank. They are 11% of the people"}
+  apart:   {formula: "Abs(Dep_P - sum(M)) + Abs(Dep_F - sum(F)) + Abs(Loans - sum(L)) + Abs(Goods - wage * sum(V)) + Abs(E_B - sum(E))", short_description: Accounts that differ, description: Totals in the balance sheets against the sums over everyone. It has to stay 0}
+godley_tables:
+  tables:
+    - {name: Banks, description: Four banks as one., asset_columns: [Loans, Reserves], liability_columns: [Dep_P, Dep_F], equity_column: E_B}
+    - {name: Firms, description: Forty firms as one., account: Dep_F, asset_columns: [Dep_F, Goods], liability_columns: [Loans], equity_column: E_F}
+    - {name: People, description: Everyone who works and owns., account: Dep_P, asset_columns: [Dep_P], equity_column: E_P}
+    - {name: Government, description: It pays by adding to the reserves of banks., account: Reserves, liability_columns: [Reserves], equity_column: E_G}
+payments:
+  - {label: Wages, from: Firms, to: People, amount: Wages}
+  - {label: Spending, from: People, to: Firms, amount: Spend}
+  - {label: New loans, from: Banks, to: Firms, amount: Lend, for: Loans}
+  - {label: Loans paid back, from: Firms, to: Banks, amount: Back, for: Loans}
+  - {label: Interest, from: Firms, to: Banks, amount: Int}
+  - {label: Dividends of firms, from: Firms, to: People, amount: Div_F}
+  - {label: Dividends of banks, from: Banks, to: People, amount: Div_B}
+  - {label: Taxes, from: People, to: Government, amount: Tax}
+  - {label: Public payments, from: Government, to: People, amount: Benefit}
+  - {label: New firms, from: People, to: Firms, amount: Start}
+  - {label: Bank rescues, from: Government, to: Banks, amount: Rescue}
+  - {label: Loans written off, changes: {Loans: -Bad}}
+  - {label: Goods made, changes: {Goods: Made}}
+  - {label: Goods sold, changes: {Goods: -Gone}}
+derivatives:
+  - {state_for: M, formula: income - spend - put_in}
+  - {state_for: F, formula: start + cash - int_f - back - div_f - F(-1)}
+  - {state_for: L, formula: lend - back - bad}
+  - {state_for: V, formula: staff - sold}
+  - {state_for: P, formula: "failed * price(-1) + (1 - failed) * Max(wage, P(-1) * (1 + move)) - P(-1)"}
+  - {state_for: S_e, formula: "failed * (0.5 * size(people) / size(firms) - S_e(-1)) + (1 - failed) * learn * (asked / P(-1) - S_e(-1))"}
+  - {state_for: E, formula: net_b - div_b + rescue}
+simulation: {t0: 0, tmax: 200, time_unit: quarter}

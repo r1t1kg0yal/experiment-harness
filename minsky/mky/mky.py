@@ -39,6 +39,7 @@ import bisect
 import csv
 import datetime
 import difflib
+import functools
 import io
 import itertools
 import math
@@ -116,6 +117,8 @@ ONE_ARG = {n: n for n in (
     'difference differencePlus index size shape mean median stdDev moment histogram').split()}
 ONE_ARG.update(Abs='abs', factorial='fact', gamma='Gamma', Not='not_', Diff='differentiate',
                differentiate='differentiate')
+DRAWS = ('uniform', 'normal')           # random numbers, one for each agent and period
+ALONG = {*('sum product infimum supremum any all infIndex supIndex runningSum runningProduct size mean median stdDev relabel rank').split()}
 TWO_ARG = {n: n for n in ('polygamma innerProduct outerProduct gather meld merge covariance '
                           'correlation linearRegression').split()}
 MANY_ARG = {'Min': 'min', 'Max': 'max', 'min': 'min', 'max': 'max', 'And': 'and_', 'Or': 'or_'}
@@ -350,6 +353,11 @@ class Parser:
     def call(self, name):
         args = self.args()
         n = len(args)
+        if name in DRAWS or name == 'draw' and [x[0] for x in args] == ['num']:
+            own, over = [x for x in args if x[0] == 'num'], [x[1] for x in args if x[0] == 'var']
+            if len(own) > 1 or len(own) + len(over) < n:
+                raise MkyError(f'{name}() takes the kinds of agents that each get a number of their own, such as {name}(firms), or nothing: {self.text}')
+            return ('fn', ' '.join([name, *over]), (*own, ('var', 'seed'), ('time',)) if own else ())
         back = -args[0][1] if n == 1 and args[0][0] == 'num' else 0
         if self.known is not None and n == 1:
             if back > 0 and (name in self.known or name not in ONE_ARG and name != 'log'):
@@ -362,6 +370,15 @@ class Parser:
                 if args[0][0] != 'var':
                     raise MkyError(f'{name}() takes one name: {self.text}')
                 return (name, args[0][1])
+        if name == 'ahead' and (n == 1 or n == 3 and args[2][0] == 'var'):
+            return ('fn', 'ahead' if n == 1 else f'ahead {args[2][1]}', tuple(args[:2]))
+        if name == 'turns' and n in (2, 3) and args[1][0] == 'var' and (n == 2 or args[2][0] == 'num'):
+            return ('fn', f'turns {args[1][1]}', (args[0], *args[2:]))
+        if name == 'match' and n == 4:
+            return ('fn', 'match', tuple(args))
+        if name in ('rank', 'ahead', 'match', 'turns') and not (name == 'rank' and n == 2 and args[1][0] == 'var'):
+            raise MkyError({'turns': 'turns(x, people) is how much x stands before each of the people when they line up in random order', 'rank': 'rank(x, firms) is the place of each firm by x, from 0 for the lowest', 'match': 'match(want, before, supply, ahead of it) takes four things: what each side has, and how much stands in line before it',
+                            'ahead': 'ahead(x) is how much x stands before each in line, in order of their numbers, and ahead(x, price, sellers) in order of price'}[name] + f': {self.text}')
         if name == 'Piecewise':
             if not args or any(a[0] != 'pair' for a in args) or args[-1][2] != ('num', 1.0):
                 raise MkyError(f"Piecewise needs (value, condition) pairs ending in (value, True): {self.text}")
@@ -374,6 +391,8 @@ class Parser:
             raise MkyError(f"unexpected pair in {name}(...): {self.text}")
         if name in ONE_ARG and n == 1:
             return ('fn', ONE_ARG[name], tuple(args))
+        if name in ALONG and n == 2 and args[1][0] == 'var':            # the axis goes with the operation: sum(x, firms) is ('fn', 'sum firms', (x,))
+            return ('fn', f'{name} {args[1][1]}', (args[0],))
         if name == 'log' and n in (1, 2):
             return ('fn', 'ln' if n == 1 else 'log', tuple(args))
         if name == 'pow' and n == 2 or name in TWO_ARG and n == 2:
@@ -431,7 +450,8 @@ def show(a, level=0):
     if op == 'pow':
         return f'{show(args[0], 5)}**{show(args[1], 5)}' if level < 5 else f'({show(a)})'
     name = {'min': 'Min', 'max': 'Max', 'and_': 'And', 'or_': 'Or', 'not_': 'Not', 'differentiate': 'Diff', 'switch': 'Switch'}.get(op, op)
-    return f"{name}({', '.join(show(x) for x in args)})"
+    name, *axis = name.split(' ')
+    return f"{name}({', '.join([*axis, *(show(x) for x in args[:1])] if name in (*DRAWS, 'draw') else [show(args[0]), *axis, *(show(x) for x in args[1:])] if name == 'turns' else [*(show(x) for x in args), *axis])})"
 
 
 def ordered(a):
@@ -501,6 +521,13 @@ def written(a, label, level=0):
     if op in ('and_', 'or_'):
         s = f' {op[:-1]} '.join(inner(x, 1) for x in args)
         return f'({s})' if level else s
+    if op == 'draw':
+        return 'the draw of the period'
+    if op.split(' ')[0] in DRAWS:
+        return f"{op.split(' ')[0]} random number" + (f" for each of {' x '.join(op.split(' ')[1:])}" if ' ' in op else '')
+    if ' ' in op:
+        name, axis = op.split(' ')
+        return inner(args[0], level) if name == 'relabel' else f'{name} over {axis}({inner(args[0])})'
     return f"{ {'not_': 'not', 'differentiate': 'd/dt '}.get(op, op)}({', '.join(inner(x) for x in args)})"
 
 
@@ -543,7 +570,7 @@ def root(x):
     return math.sqrt(x)
 
 
-MATH = dict(sqrt=root, exp=math.exp, ln=math.log, sin=math.sin, cos=math.cos, tan=math.tan, asin=math.asin,
+MATH = dict(sum=lambda x: x, sqrt=root, exp=math.exp, ln=math.log, sin=math.sin, cos=math.cos, tan=math.tan, asin=math.asin,
             acos=math.acos, atan=math.atan, sinh=math.sinh, cosh=math.cosh, tanh=math.tanh, abs=abs,
             floor=math.floor, frac=lambda x: x - math.floor(x), Gamma=math.gamma, fact=lambda x: math.gamma(x + 1),
             not_=lambda x: float(x <= 0.5), pow=math.pow, log=lambda x, b: math.log(x) / math.log(b),
@@ -577,8 +604,30 @@ def chosen(a, env, work):
     return work(cases[k], env)
 
 
+# Minsky takes every word in such a formula that a model also uses for that variable, so the words here are ones no model has
+DRAW = ('var draw_n := floor(time*5040+0.5); var draw_s := floor(abs(draw_y)); var draw_a := (draw_n*12345671+{k}*7654321+draw_s*3571193+17)%67108859; '
+        + 3 * 'draw_a := (draw_a*draw_a+draw_n+{k}*31+draw_s*977)%67108859; ')
+DRAW = {'uniform': DRAW + '(draw_a+0.5)/67108859', 'draw': DRAW + '1000+draw_a'}
+
+
+def draw(kind, k, seed, t):
+    """
+    The random number of stream k in the period that starts at t, or the large one of which each agent takes a multiple. It needs no memory,
+    and all products are whole numbers that a float holds exactly, so this and the formula in DRAW, which Minsky uses, give the same numbers.
+    """
+    M, n, seed = 67108859.0, math.floor(t * 5040 + 0.5), math.floor(abs(seed))
+    a = math.fmod(n * 12345671.0 + k * 7654321.0 + seed * 3571193.0 + 17, M)
+    for _ in range(3):
+        a = math.fmod(a * a + n + k * 31.0 + seed * 977.0, M)
+    return 1000 + a if kind == 'draw' else (a + 0.5) / M
+
+
 def value(a, env):
     """Evaluate a scalar formula; env maps names to numbers, with 't' under the key None."""
+    if AXES in env:
+        if _by_agent(a, env):
+            return over_agents(a, env)
+        env = {n: v for n, v in env.items() if n != AXES}
     kind = a[0]
     if kind == 'num':
         return a[1]
@@ -602,6 +651,8 @@ def value(a, env):
             if t <= t1:
                 return v0 + (v1 - v0) * (t - t0) / (t1 - t0)
         return pts[-1][1]
+    if a[1] in DRAW:
+        return draw(a[1], *(value(x, env) for x in a[2]))
     if a[1] not in MATH:
         raise NotImplementedError(a[1])
     return MATH[a[1]](*(value(x, env) for x in a[2]))
@@ -735,7 +786,7 @@ def entries(section, spec):
         if not isinstance(k, str) or not re.fullmatch(r'[^\W\d]\w*', k):
             raise MkyError(f'{section}: {k!r} is not a usable name; use letters, digits and _ (quote it in YAML)')
         v = v if isinstance(v, dict) else {main: v}
-        if section == 'parameters' and isinstance(v.get('default'), str) and not _is_number(v['default']):
+        if section == 'parameters' and isinstance(v.get('default'), str) and not _is_number(v['default']) and not v.get('each'):
             raise MkyError(f"parameter {k} is a number that stays the same, and its default is {v['default']!r}; if it follows a formula, move it to equations under the same name")
         yield k, v
 
@@ -777,7 +828,8 @@ class Model:
             raise MkyError(f"type is '{spec['type']}'; use continuous or discrete")
         if not all(isinstance(d, dict) for d in spec.get('derivatives') or []):
             raise MkyError('derivatives is a list, with entries such as {state_for: K, formula: I - delta * K}')
-        spec = repeat(spec)
+        spec = with_agents(repeat(spec))
+        self.agents, self.read, self.totals = spec.get('agents') or {}, {}, {}           # read: {flow: the copy that a table reads}; totals: {name: the formula it was in}
         self.files, self.warnings, self.unbalanced, self.bad = files or {}, unused_keys(spec), [], Gather()
         spec = with_functions(spec, self.bad)
         written = spec                                                  # as its author wrote it
@@ -802,7 +854,7 @@ class Model:
         self.added = {n for names in low.sections.values() for n in names} if low else set()        # what lower() wrote for itself
         self.stepped = spec.get('type') == 'stepped'                    # Minsky adds each flow once per step
         self.name, self.description = str(spec.get('name') or ''), str(spec.get('description') or '').strip()
-        self.info, self.params, self.states, self.eqs, self.derivs = {}, {}, {}, {}, {}
+        self.info, self.params, self.states, self.eqs, self.derivs, self.opens_each = {}, {}, {}, {}, {}, {}
         self._variables()
         self._tables()
         self._exact_openings()
@@ -859,7 +911,7 @@ class Model:
             if late:
                 self.warnings.append(f"canvas.controls: the slider of {n} does not move the opening value of {' and '.join(late)} in Minsky, which keeps the number worked out here. "
                                      'run, sweep, stress and verify do work it out again. Leave it off the canvas, or say so in its description')
-        self.warnings += unused_parameters(written, self.info) + Units(before).problems()
+        self.warnings += unused_parameters({**written, 'parameters': {n: d for n, d in entries('parameters', written) if n not in getattr(self.agents, 'made', ())}}, self.info) + Units(before).problems()
 
     def _variables(self):
         def note(name, d):
@@ -872,12 +924,16 @@ class Model:
             if v is None and not d.get('series'):
                 self.bad.found.append(f'parameter {n} has no default')
             self.params[n] = {'value': float(v or 0), 'range': d.get('range')}
+            if d.get('each'):
+                self.params[n].update(each=tuple(d['each']), values=d['values'])
             if d.get('series'):
                 self.params[n]['series'] = tuple((str(k), None if x is None or x != x else float(x)) for k, x in d['series'].items())
             note(n, d)
         for n, d in entries('state_variables', self.spec):
             v = d.get('initial', 0)
             self.states[n] = v if isinstance(v, str) and not _is_number(v) else float(v or 0)
+            if d.get('each'):
+                self.opens_each[n] = tuple(d['each']), d['values']
             note(n, d)
         for n, d in entries('equations', self.spec):
             self.eqs[n] = ('num', 0.0)
@@ -1055,6 +1111,8 @@ class Model:
         """Which names hold a whole series, and which are worked out from one."""
         self.whole = {n for n, p in self.params.items() if 'series' in p}
         self.from_series = set()
+        if self.agents:
+            return self._agents()
         for n in self.order if self.whole else ():
             if self.whole & set(names_in(self.eqs[n])):
                 self.from_series.add(n)
@@ -1068,12 +1126,121 @@ class Model:
             self.warnings.append(f"{', '.join(late)}: what depends on this is shown one step late, because it holds a series that a Godley table needs; "
                                  'write it into the formulas that use it')
 
+    def _agents(self):
+        """Over which kinds of agents each name differs."""
+        while True:
+            self.over = {**{n: p['each'] for n, p in self.params.items() if 'each' in p}, **{n: k for n, (k, _) in self.opens_each.items()}}
+            for n in self.order:
+                with self.bad:
+                    try:
+                        self.over[n] = self.kinds_of(self.eqs[n])
+                    except MkyError as e:
+                        raise MkyError(f'{n}: {e}') from None
+            grown = False
+            for n in self.added & {*self.derivs} if not self.bad.found else ():           # a lag that the compiler wrote has the shape of what it remembers
+                kinds = self.kinds_of(self.derivs[n])
+                if {*kinds} - {*self.over.get(n, ())}:
+                    self.opens_each[n], grown = (kinds, [float(self.states[n])] * math.prod(self.agents[k] for k in kinds)), True
+            if not grown:
+                break
+        for n in self.states:
+            has, gets = self.over.get(n, ()), self.kinds_of(self.rate(n))
+            if gets != has and {*gets} < {*has} and n in self.derivs:       # the same change for all of them, which Minsky needs written out for each
+                self.derivs[n] = total((self.derivs[n], *(ratio((('num', 0.0), ('var', k)), ()) for k in has if k not in gets)), ())
+                continue
+            if {*has} != {*gets}:
+                self.bad.found.append(f"{n} {'differs over ' + ' and '.join(has) if has else 'is one number'}, but its change {'differs over ' + ' and '.join(gets) if gets else 'is one number'}"
+                                      + (f'; give it each: {gets[0]}' if gets and not has and n not in self.stocks else ''))
+        for n in self.order if self.whole else ():
+            if self.whole & {*names_in(self.eqs[n])} and not self.over[n]:
+                self.from_series.add(n)
+                if self.holds_series(self.eqs[n]):
+                    self.whole.add(n)
+        self.whole |= {n for n, k in self.over.items() if k}
+        self._totals_apart()
+        self._read_by_tables()
+
+    def _totals_apart(self):
+        """
+        Totals inside a formula over agents become equations of their own. Minsky would work them out again for every agent, so that
+        x / sum(x) for 8,000 agents takes more than a second a step in place of two thousandths.
+        """
+        names, order = {}, []
+
+        def lift(a, user, around):
+            op, _, axis = a[1].partition(' ') if a[0] == 'fn' else ('', '', '')
+            total_of = op in TO_NUMBER and op != 'size'
+            within = {*self.kinds_of(a[2][0])} if total_of else around
+            new = tuple(_rewrite(x, lambda b: lift(b, user, within)) if isinstance(x, tuple) else x for x in a) if a[0] not in ('var', 'num', 'const', 'time', 'data') else a
+            if not total_of or not within or not {*self.kinds_of(a)} < around:
+                return new
+            if new not in names:
+                one = new[2][0][1] if new[2][0][0] == 'var' else user
+                n = names[new] = identifier('_'.join(x for x in (op, one, axis and 'by', *(k for k in self.kinds_of(a))) if x), {*self.info})
+                self.over[n] = self.kinds_of(a)
+                label = self.info[one]['label'] if one in self.info else one
+                self.info[n] = {**self.info[user], 'label': (label if '^' not in label else '{' + label + '}') + '^{' + op + '}', 'tip': f"{op} of {show(new[2][0])}", 'text': f"A part of {user}, worked out once for all of them.", 'about': '', 'own': ''}
+                if self.over[n]:
+                    self.whole.add(n)
+                self.from_series.add(n)
+                self.eqs[n], self.totals[n] = new, user
+                self.added.add(n)
+                order.append(n)
+            return ('var', names[new])
+
+        for n in [*self.order]:
+            self.eqs[n] = lift(self.eqs[n], n, {*self.over.get(n, ())})
+            order.append(n)
+        for n in self.derivs:
+            self.derivs[n] = lift(self.derivs[n], n, {*self.over.get(n, ())})
+        self.order[:] = order
+
+    def _read_by_tables(self):
+        """
+        Minsky works out the flows of a table before the arrays they add up, so they, and all that uses them, would come a step late. Here the
+        table reads a copy of each. Minsky works everything out twice in a step, so the copy is right by the time the stocks change. The copy
+        is a sum of one number, because for anything simpler Minsky would work out the flow itself early again.
+        """
+        for flow in dict.fromkeys(f for t in self.tables for _, f in t['rows']):
+            if any(n in self.from_series or self.over.get(n) for n in self._needed([('var', flow)])):
+                twin = identifier(f'{flow}_T', {*self.info})
+                self.read[flow], self.eqs[twin], self.over[twin] = twin, ('fn', 'sum', (('var', flow),)), ()
+                self.info[twin] = {**self.info[flow], 'label': in_table(self.info[flow]['label']), 'tip': f"{self.info[flow]['tip'] or flow}, for the table",
+                                   'text': f'{flow} as the balance sheets read it. Minsky shows it one step late, but uses it on time.', 'about': '', 'own': ''}
+                self.order.append(twin)
+                self.added.add(twin)
+
+    def kinds_of(self, a):
+        """The kinds of agents over which a formula differs, in the order of the agents section."""
+        if a[0] == 'var':
+            return self.over.get(a[1], ())
+        below = [self.kinds_of(x) for x in parts(a)]
+        found = {k for x in below for k in x}
+        if a[0] == 'fn':
+            op, _, axis = a[1].partition(' ')
+            if axis and axis not in self.agents:
+                raise MkyError(f'{op}(..., {axis}): {axis} is not under agents{near(axis, self.agents)}')
+            if op == 'relabel':
+                return (axis,)
+            if op == 'gather':
+                found = {*below[1]}
+            elif axis and not op.startswith('running'):
+                if axis not in found:
+                    raise MkyError(f'{op}(..., {axis}): what is inside does not differ over {axis}')
+                found -= {axis}
+            elif op in TO_NUMBER:
+                found = set()
+        return tuple(k for k in self.agents if k in found)
+
     def is_series(self, a):
+        return bool(self.agents and self.kinds_of(a)) or self.holds_series(a)
+
+    def holds_series(self, a):
         if a[0] == 'var':
             return a[1] in self.whole
         if a[0] == 'fn' and (a[1] in TO_NUMBER or a[1] == 'gather'):
-            return a[1] == 'gather' and self.is_series(a[2][1])
-        return any(self.is_series(x) for x in parts(a))
+            return a[1] == 'gather' and self.holds_series(a[2][1])
+        return any(self.holds_series(x) for x in parts(a))
 
     def calculate(self, n, env):
         return evaluate(self.eqs[n], env) if n in self.from_series else value(self.eqs[n], env)
@@ -1082,6 +1249,11 @@ class Model:
         env = {n: dict((k, math.nan if v is None else v) for k, v in p['series']) if 'series' in p else p['value'] for n, p in self.params.items()}
         env.update({n: env[v] if isinstance(v, str) else v for n, v in self.states.items()})
         env[None] = float(self.sim['t0']) if hasattr(self, 'sim') else 0.0
+        if self.agents:
+            import numpy as np
+            each = {**{n: (p['each'], p['values']) for n, p in self.params.items() if 'each' in p}, **self.opens_each}
+            env.update({n: np.array(v, float).reshape([c if k in kinds else 1 for k, c in self.agents.items()]) for n, (kinds, v) in each.items()})
+            env[AXES] = self.agents
         return env
 
     def net_flow(self, table, col):
@@ -1296,10 +1468,11 @@ class Model:
         self._boxes(c.get('boxes'))
         self.sections, taken = [], {}
         known = {'equations': set(self.nodes), 'tables': {t['name'] for t in self.tables}, 'plots': {p['title'] for p in self.plots}}
-        for s in c.get('sections') or []:
+        for s in [*(c.get('sections') or []), *([{'title': 'For the balance sheets', 'made': True, 'equations': [*self.read.values()],
+                                                  'note': 'Copies of totals over agents, which the tables read in place of the totals themselves. Nothing else uses them.'}] if self.read else [])]:
             section = {'title': str(s.get('title') or ''), 'note': str(s.get('note') or '').strip(), 'made': bool(s.get('made'))}
             for kind, names in known.items():
-                section[kind] = list(s.get(kind) or [])
+                section[kind] = [x for n in s.get(kind) or [] for x in [*([t for t, user in self.totals.items() if user == n] if kind == 'equations' else ()), n]]
                 for n in section[kind]:
                     if n not in names:
                         why = ' (it is drawn in its Godley table)' if n in self.stocks else near(n, names)
@@ -1389,7 +1562,7 @@ class Model:
                     raise MkyError('canvas.boxes: a box needs equations, such as {title: Investment plan, equations: [inv_target, inv_rate]}')
                 where = f"canvas.boxes '{b.get('title') or names[-1]}'"
                 for n in names:
-                    if n not in self.nodes or n in self.whole:
+                    if n not in self.nodes or n in self.whole and not self.agents:
                         raise MkyError(f'{where}: {n!r} is not an equation that can be drawn in a box'
                                        + (' (it is drawn in its Godley table)' if n in self.stocks else ' (it is solved together with others)' if n in self.whole else near(n, self.nodes)))
                     if n in self.boxed or names.count(n) > 1:
@@ -1548,7 +1721,7 @@ class Model:
         The shortest loop through each link of the model, as lists of names. Ties go to the model's own order.
         Every loop passes through a stock. Solver steps are passed through only where one variable is solved for exactly.
         """
-        hidden = self.whole | {n for c in self.solved if not c['exact'] or len(c['by']) > 1 for n in c['steps']}
+        hidden = (set() if self.agents else self.whole) | {n for c in self.solved if not c['exact'] or len(c['by']) > 1 for n in c['steps']}
         body = {n: a for n, a in {**{n: self.rate(n) for n in self.states}, **self.eqs}.items() if n not in hidden}
         feeds = {n: [] for n in body}
         for n, a in body.items():
@@ -1847,9 +2020,16 @@ class Model:
                 except (ArithmeticError, ValueError, TypeError, NotImplementedError):
                     env[n] = math.nan
         env = self.opening
-        f, h = self.eqs.get(b) or self.rate(b), 1e-6 * max(1, abs(env[a]))
+        f = self.eqs.get(b) or self.rate(b)
         try:
-            up = evaluate(f, {**env, a: env[a] + h}) - evaluate(f, {**env, a: env[a] - h})
+            if a in self.whole or b in self.whole:                      # all agents together, and far enough for some of them to change their minds
+                import numpy as np
+                h = 0.01 * max(float(np.nanmax(np.abs(env[a]))), 1e-9)
+                up = evaluate(f, {**env, a: env[a] + h}) - evaluate(f, {**env, a: env[a] - h})
+                up = float(np.nanmean(up)) if np.isfinite(up).any() else 0
+            else:
+                h = 1e-6 * max(1, abs(env[a]))
+                up = evaluate(f, {**env, a: env[a] + h}) - evaluate(f, {**env, a: env[a] - h})
         except (ArithmeticError, ValueError, TypeError, NotImplementedError):
             return 0
         return 0 if not abs(up) > 1e-14 else 1 if up > 0 else -1
@@ -1958,6 +2138,11 @@ def parts(a):
             return [x] if isinstance(x[0], str) else [y for z in x for y in walk(z)]
         return []
     return [y for x in a[1:] for y in walk(x)]
+
+
+def throughout(a):
+    """A formula and every formula inside it."""
+    return [a, *(y for x in parts(a) for y in throughout(x))]
 
 
 PURE = ('', 'dimensionless', 'fraction', 'ratio', 'percent', 'share', 'index', 'none', '1', '%')
@@ -2668,7 +2853,7 @@ class Lowering:
         if self.discrete and spec.get('data_sources'):
             raise MkyError('data_sources are read in continuous time; in a discrete model use data, or Piecewise with t')
         self.clock = identifier('clock', self.names)
-        self.sections = {'Data': [], 'Estimation': [], 'Timing': [], 'Solver': []}
+        self.sections = {'Data': [], 'Estimation': [], 'Timing': [], 'Solver': [], 'Random numbers': []}
         self.out, self.solved, self.fits = {}, [], {}
         self.moved = {b for d in wanted.values() if isinstance(d, dict) and (d.get('forget') or d.get('window')) for b in d.get('x') or {}}
         self.load(data, names)
@@ -3095,6 +3280,12 @@ class Lowering:
                 return self.fitted(x[1])
             if x[0] == 'observed':
                 return self.look(x[1] + '_data', self.stored(x[1]), 0, f'{x[1]} in the data')
+            if x[0] == 'fn' and x[1].split(' ')[0] in QUEUES:
+                return self.queued(*x[1].partition(' ')[::2], [self.clean(y) for y in x[2]])
+            if x[0] == 'fn' and x[1].split(' ')[0] in DRAWS:
+                if not self.discrete:
+                    raise MkyError(f"{x[1].split(' ')[0]}() gives a number for each period, so it needs type: discrete")
+                return self.drawn(x[1].split(' '), x[2])
             if x[:2] == ('fn', 'differentiate') and self.discrete:
                 raise MkyError('Diff is a rate of change in continuous time; in a discrete model write d(X)')
             if x[0] not in ('var', 'lag'):
@@ -3114,6 +3305,83 @@ class Lowering:
                 raise MkyError(f'{n}(-{k}) is used, but {n} is not defined')
             return self.lag(n, k) if k else None
         return rewrite(a, f)
+
+    def queued(self, what, kind, xs):
+        """Places in line. Each agent is compared with every other, for which Minsky needs the same agents once more on an axis of their own."""
+        fn = lambda op, *args: ('fn', op, args)
+        if what == 'match':                                 # two lines side by side: each pair trades as much as their stretches overlap
+            want, before, supply, ahead = xs
+            return fn('max', N(0), total((fn('min', plus((before, want)), plus((ahead, supply))),), (fn('max', before, ahead),)))
+        if not kind:
+            return total((fn('runningSum', xs[0]),), (xs[0],))
+        if kind not in (self.spec.get('agents') or {}):
+            raise MkyError(f"{what}(..., {kind}): {kind} is not under agents{near(kind, self.spec.get('agents') or {})}")
+        if what == 'turns':
+            return self.shuffled(kind, *xs)
+        x, key, twin = xs[0], xs[-1], twin_of(kind)
+        other = fn(f'relabel {twin}', key)
+        first = plus((fn('lt', other, key), times((fn('eq', other, key), fn('lt', V(twin), V(kind))))))         # equals in order of their numbers
+        return fn(f'sum {twin}', first if what == 'rank' else times((first, fn(f'relabel {twin}', x))))
+
+    def shuffled(self, kind, x, *given):
+        """
+        What stands before each in a line in random order. A shuffle sends agent i to place a i + b, counted round the circle of n places, and
+        c (j - b), with a c = 1 on that circle, finds who stands at place j. One such shuffle would keep some pairs apart for ever, so there are
+        two, with a fixed disorder between them, and every period draws an a and a b for each. Adding up along the line then takes look-ups and
+        a running sum, where comparing everyone with everyone would take n times as much.
+        """
+        if not self.discrete:
+            raise MkyError('turns() lines agents up anew each period, so it needs type: discrete')
+        fn, n = lambda op, *args: ('fn', op, args), fn_size(kind)
+        around = lambda a: fn('floor', plus((times((n, fn('frac', ratio((a,), (n,))))), N(0.5))))         # the remainder, with a worked out once only
+        k = self.stream(given)
+        place, line = f'turn_{kind}_{k}', f'line_{kind}_{k}'
+        if place not in self.extra:
+            there, back = [], []
+            for name in (f'draw_{k}', f'draw_{k}_2'):
+                self.drawing(name, 'draw', k + 500000 * (name != f'draw_{k}'))
+                shift = fn('floor', times((n, fn('frac', times((V(name), N(0.6180339887)))))))
+                for way, out in ((f'hop_{kind}', there), (f'back_{kind}', back)):
+                    which = f'{way}_{name[5:]}'
+                    self.extra[which] = fn('gather', V(way), around(V(name)))
+                    out.append((V(which), shift))
+            mix, unmix = V(f'mix_{kind}'), V(f'unmix_{kind}')
+            go = lambda way, a: around(plus((times((way[0], a)), way[1])))
+            come = lambda way, a: around(times((way[0], total((a, n), (way[1],)))))
+            self.extra[place] = go(there[1], fn('gather', mix, go(there[0], V(kind))))
+            self.extra[line] = come(back[0], fn('gather', unmix, come(back[1], V(kind))))
+        stood = fn('gather', x, V(line))
+        return fn('gather', total((fn('runningSum', stood),), (stood,)), V(place))
+
+    def stream(self, given=()):
+        if given:
+            return int(given[0][1])
+        self.streams = next(k for k in itertools.count(self.streams + 1) if k not in self.numbered)
+        return self.streams
+
+    def drawing(self, name, op, k):
+        if name not in self.extra:                          # an equation of its own, because Minsky cannot work it out inside a formula over agents
+            self.free(name)
+            self.extra[name] = ('fn', op, (N(k), V('seed'), ('time',)))
+
+    def drawn(self, asked, given):
+        """Random numbers: one for the economy, or one for each agent, who takes a multiple of the draw of the period that is his own."""
+        (what, *kinds), sizes = asked, self.spec.get('agents') or {}
+        lacks = [k for k in kinds if k not in sizes]
+        if lacks:
+            raise MkyError(f'{what}({lacks[0]}): {lacks[0]} is not under agents{near(lacks[0], sizes)}')
+
+        def one(k):
+            name, op = (f'draw_{k}', 'draw') if kinds else (f'chance_{k}', 'uniform')
+            self.drawing(name, op, k)
+            if not kinds:
+                return V(name)
+            return ('fn', 'frac', (times((V(luck_of(kinds, sizes)), V(f'draw_{k}'))),))
+        k = self.stream(given)
+        if what == 'uniform':
+            return one(k)
+        second = k + 500000 if given else self.stream()
+        return times((('fn', 'sqrt', (times((N(-2), ('fn', 'ln', (one(k),)))),)), ('fn', 'cos', (times((N(2 * math.pi), one(second))),))))
 
     def cleaned(self, where, a):
         try:
@@ -3138,6 +3406,7 @@ class Lowering:
 
     def model(self):
         self.lagged, self.closed, self.guessed, self.from_data, self.ticking = {}, {}, set(), set(), False
+        self.streams, self.extra, self.numbered = 0, {}, {x[2][-1][1] for a in (*self.eqs.values(), *self.rates.values()) for x in throughout(a) if x[0] == 'fn' and (x[1].split(' ')[0] in DRAWS and x[2] or x[1].startswith('turns ') and len(x[2]) > 1)}
         bad, body, rates = Gather(), {}, {}
         for into, what, formulas in ((body, 'equation', self.eqs), (rates, 'derivative of', self.rates)):
             for n, a in formulas.items():
@@ -3162,6 +3431,8 @@ class Lowering:
                 body[name] = plus((V(n), self.clean(change)))
                 self.sections['Timing'].append(name)
                 self.info[name] = {'description': f'{n} at the end of the period'}
+        for name, a in self.extra.items():
+            self.put(name, a, 'Random numbers', 'The draw of each period. Every agent multiplies it by a number of his own and keeps what is behind the point')
         if self.discrete:
             self.solve(body)
         else:
@@ -3346,6 +3617,7 @@ class Lowering:
         notes = {'Data': 'Series stored in this file, and their value in the current period.',
                  'Estimation': 'Least squares, worked out from the stored series when the model starts.',
                  'Timing': 'Values from earlier periods, closing balances and the clock.',
+                 'Random numbers': 'One large number for each period and each kind of chance. An agent multiplies it by a number of his own and keeps what is behind the point.',
                  'Solver': 'Finds the values that satisfy equations which depend on each other in the same period.'}
         if self.moved:
             notes['Estimation'] = 'Least squares. ' + ', '.join(e for e, f in self.fits.items() if 'forget' in f) + ' again every period, by adding the new period to the last estimate; any others once, when the model starts.'
@@ -3371,18 +3643,230 @@ def lower(spec, files=None):
     equations. A discrete model comes back as type stepped, in which a stock's name means its opening balance.
     """
     bad = Gather()
-    spec, _ = with_net_worth(with_payments(with_functions(repeat(spec), bad), bad))
+    spec, _ = with_net_worth(with_payments(with_functions(with_agents(repeat(spec)), bad), bad))
     bad.stop()
     return _lower(scenario_menu(spec, files or {})[0], files)[0]
 
 
 def _lower(spec, files):
     params, states = (dict(entries(k, spec)) for k in ('parameters', 'state_variables'))
-    formulas = any(isinstance(d.get('initial'), str) and not _is_number(d['initial']) and d['initial'] not in params for d in states.values())
+    formulas = bool(spec.get('agents')) or any(isinstance(d.get('initial'), str) and not _is_number(d['initial']) and d['initial'] not in params for d in states.values())
     if spec.get('type') != 'discrete' and not formulas and not any(spec.get(k) for k in ('data', 'sample', 'estimates')):
         return spec, None
     low = Lowering(spec, files or {})
     return low.result(), low
+
+
+# ── Agents ──────────────────────────────────────────────────────────────────
+# Each kind of agent is an axis, and a name with `each` holds a number for every agent of a kind. While evaluating, such names are numpy
+# arrays with one dimension for each kind, in the order of the agents section, of length 1 where they do not differ. So any two of them
+# combine as they do in Minsky, which matches axes by name.
+
+AXES = '\0axes'          # the key under which an env keeps {kind: number of agents}
+
+
+QUEUES = ('rank', 'ahead', 'match', 'turns')
+twin_of = lambda kind: f'{kind}_too'
+
+
+def in_table(label):
+    return f'{label}^T' if '^' not in label else f'{label}T'
+
+
+fn_size = lambda kind: ('fn', 'size', (('var', kind),))
+
+
+def luck_of(kinds, sizes):
+    """The name of the numbers by which the agents of one kind, or each pair of two kinds, draw."""
+    return 'luck_' + '_'.join(k for k in sizes if k in kinds)
+
+
+class Kinds(dict):
+    """The agents section, {kind: how many}, with the formulas behind opening values, which change with the settings they use."""
+    rules, made = {}, set()
+
+
+def with_agents(spec):
+    """
+    The agents section written out: a parameter that numbers the agents of each kind, and the opening values of everything with `each`, or
+    that adds up such things. Also the seed, where a formula asks for random numbers.
+    """
+    formulas = [d.get('formula') if isinstance(d, dict) else d for k in ('equations', 'derivatives', 'functions') for v in [spec.get(k) or []] for d in (v.values() if isinstance(v, dict) else v)]
+    if any(re.search(r'(?<!\w)(' + '|'.join((*DRAWS, 'turns')) + r')\s*\(', str(f)) for f in formulas) and 'seed' not in dict(entries('parameters', spec)):
+        spec = {**spec, 'parameters': {**dict(entries('parameters', spec)), 'seed': {'default': 1, 'range': [1, 100], 'short_description': 'Which random numbers',
+                                       'description': 'Each whole number gives another series of random numbers, the same one every time.'}}}
+    if not spec.get('agents') or isinstance(spec['agents'], Kinds):
+        return spec
+    import numpy as np
+    odd = [k for k, v in spec['agents'].items() if not _is_number(v) or int(v) != float(v) or int(v) < 2] if isinstance(spec['agents'], dict) else ['agents']
+    if odd:
+        raise MkyError(f'agents: {odd[0]} needs how many there are, 2 or more, such as agents: {{firms: 500, banks: 10}}')
+    kinds = Kinds({str(k): int(v) for k, v in spec['agents'].items()})
+    kinds.rules = {}
+    out = {**spec, **{k: {n: dict(d) for n, d in entries(k, spec)} for k in ('parameters', 'state_variables')}}
+    for k in [*kinds]:
+        if any(re.search(rf'(?<!\w)(rank|ahead)\s*\(.*,\s*{re.escape(k)}\s*\)', str(f), re.S) for f in formulas):
+            kinds[twin_of(k)] = kinds[k]
+    numbers = {k: {'default': 0, 'each': [k], 'values': list(range(v)), 'short_description': f'Number of each of the {k}', 'description': f'0 to {v - 1:,}'} for k, v in kinds.items()}
+    for k in [k for k in kinds if any(re.search(rf'(?<!\w)turns\s*\(.*,\s*{re.escape(k)}\s*[,)]', str(f), re.S) for f in formulas)]:
+        n = kinds[k]
+        hops = [a for a in range(1, n) if math.gcd(a, n) == 1]
+        pairs = [a for lo, hi in zip(hops, hops[::-1]) for a in (lo, hi)]      # each way and its mirror image equally often, so that no one is favoured
+        hops = [pairs[i % len(pairs)] for i in range(n)]
+        mix = np.random.default_rng([n, *map(ord, k)]).permutation(n)
+        numbers[f'mix_{k}'] = {'default': 0, 'each': [k], 'values': mix.tolist(), 'short_description': f'A fixed disorder of the {k}', 'description': 'Between two shuffles.'}
+        numbers[f'unmix_{k}'] = {'default': 0, 'each': [k], 'values': np.argsort(mix).tolist(), 'short_description': f'The way back from the disorder of the {k}', 'description': 'Between two shuffles.'}
+        numbers[f'hop_{k}'] = {'default': 0, 'each': [k], 'values': hops, 'short_description': f'Ways to shuffle the {k}', 'description': 'How far apart neighbours are put in line.'}
+        numbers[f'back_{k}'] = {'default': 0, 'each': [k], 'values': [pow(a, -1, n) for a in hops], 'short_description': f'Ways to find the {k} again', 'description': 'Who stands at a given place.'}
+    for call in {m[0] for f in formulas for m in re.finditer(r'(?<!\w)(?:' + '|'.join(DRAWS) + r')\s*\(([^()]*)\)', str(f))}:
+        whose = [k for k in kinds if re.search(rf'(?<!\w){k}(?!\w)', call)]
+        if whose:
+            size = math.prod(kinds[k] for k in whose)
+            numbers[luck_of(whose, kinds)] = {'default': 0, 'each': whose, 'values': np.random.default_rng([size, *map(ord, ''.join(whose))]).random(size).tolist(),
+                                              'short_description': f"Random numbers of the {' and '.join(whose)}", 'description': 'Each keeps the same one for the whole run.'}
+    kinds.made = {*numbers, 'seed'}
+    clash = [k for k in kinds if any(k in dict(entries(x, spec)) for x in ('parameters', 'state_variables', 'equations'))]
+    if clash:
+        raise MkyError(f'{clash[0]} is a kind of agents, so its name holds their numbers; give the other {clash[0]} another name')
+    out['parameters'], out['agents'] = {**numbers, **out['parameters']}, kinds
+    env = {AXES: kinds, None: 0.0}
+    for section, key in (('parameters', 'default'), ('state_variables', 'initial')):
+        for n, d in out[section].items():
+            given = d.get(key, 0)
+            if not d.get('each'):
+                if _is_number(given):
+                    env[n] = float(given)
+                elif key == 'initial' and isinstance(given, str) and given != 'data':
+                    a = parse(given)                    # an opening total over agents
+                    if all(x in env for x in names_in(a)) and any(np.size(env[x]) > 1 for x in names_in(a)):
+                        env[n] = d[key] = float(over_agents(a, env))
+                        kinds.rules[n] = a
+                continue
+            d['each'] = [d['each']] if isinstance(d['each'], str) else list(d['each'])
+            odd = [k for k in d['each'] if k not in kinds]
+            if odd:
+                raise MkyError(f"{n}: each names {', '.join(odd)}, which is not under agents")
+            if 'values' in d:
+                given = d['values']
+            shape = [v if k in d['each'] else 1 for k, v in kinds.items()]
+            if isinstance(given, (list, tuple)):
+                order = [kinds[k] for k in d['each']]
+                if len(np.ravel(given)) != math.prod(order):
+                    raise MkyError(f'{n} has {len(np.ravel(given))} values for {math.prod(order)} agents')
+                x = np.asarray(given, float).reshape(order).transpose([d['each'].index(k) for k in kinds if k in d['each']]).reshape(shape)
+            else:
+                a = ('num', float(given)) if _is_number(given) else parse(given)
+                lacks = [x for x in names_in(a) if x not in env]
+                if lacks:
+                    raise MkyError(f"the opening value of {n} uses {', '.join(lacks)}; it can use numbers, parameters and what stands above it")
+                x = np.broadcast_to(np.asarray(over_agents(a, env), float), shape)
+                kinds.rules[n] = a
+            d['each'] = [k for k in kinds if k in d['each']]
+            d['values'], d[key], env[n] = x.ravel().tolist(), 0, np.array(x)
+    return out
+
+
+def _by_agent(a, env):
+    """Whether a formula has anything to do with agents."""
+    return any(getattr(env.get(n), 'shape', None) for n in names_in(a)) or any(x[0] == 'fn' and ' ' in x[1] for x in throughout(a))
+
+
+def _settled(x):
+    """A plain number where nothing differs between agents."""
+    return float(x.reshape(-1)[0]) if getattr(x, 'size', 2) == 1 else x
+
+
+def over_agents(a, env):
+    """What a formula gives for every agent, by Minsky's rules: what has no value is left out of sums, and is nan rather than an error elsewhere."""
+    import numpy as np
+    with np.errstate(all='ignore'):
+        return _over(a, env, np, env[AXES], list(env[AXES]))
+
+
+def _over(a, env, np, sizes, kinds):
+    go = lambda x: _over(x, env, np, sizes, kinds)
+    kind = a[0]
+    if kind == 'num':
+        return a[1]
+    if kind == 'var':
+        x = env[a[1]]
+        return np.array([*x.values()]) if isinstance(x, dict) else x
+    if kind == 'time':
+        return env[None]
+    if kind == 'const':
+        return CONSTANTS[a[1]]
+    if kind == 'data':
+        return float(np.interp(env[None], [t for t, _ in a[2]], [v for _, v in a[2]]))
+    if kind == 'sum':
+        out = 0.0
+        for x in a[1]:
+            out = out + go(x)
+        for x in a[2]:
+            out = out - go(x)
+        return out
+    if kind == 'prod':
+        over, under = 1.0, 1.0
+        for x in a[1]:
+            over = over * go(x)
+        for x in a[2]:
+            under = under * go(x)
+        return _settled(np.divide(over, under)) if a[2] else over
+    if kind == 'if':
+        out = go(a[2])
+        for c, v in reversed(a[1]):
+            out = np.where(np.asarray(go(c)) >= 0.5, go(v), out)
+        return _settled(out)
+    if a[1] in DRAW:
+        return draw(a[1], *(go(x) for x in a[2]))
+    op, _, axis = a[1].partition(' ')
+    xs = [go(x) for x in a[2]]
+    if op == 'switch':
+        k = np.clip(np.floor(np.asarray(xs[0], float)), 0, len(xs) - 2).astype(int)
+        return _settled(np.choose(k, np.broadcast_arrays(*xs[1:])))
+    f = _ELEMENTWISE(np).get(op)
+    if f:
+        return _settled(np.asarray(f(*xs), float))
+    x = np.asarray(xs[0], float)
+    x = x if x.ndim else x.reshape([1] * len(kinds))
+    at = kinds.index(axis) if axis else None
+    if op == 'relabel':
+        here = [i for i, n in enumerate(x.shape) if n > 1]
+        if len(here) != 1 or x.shape[here[0]] != sizes[axis]:
+            raise MkyError(f'relabel(x, {axis}) needs one number for each of {sizes[axis]} agents')
+        return x.reshape([sizes[k] if k == axis else 1 for k in kinds])
+    if op == 'gather':
+        here = [i for i, n in enumerate(x.shape) if n > 1]
+        if len(here) != 1:
+            raise MkyError('gather(x, i) needs an x that differs over one kind of agent')
+        v, i = x.ravel(), np.asarray(xs[1], float)
+        ok = (i > -1) & (i <= len(v) - 1)
+        low = np.where(ok, np.trunc(i), 0).astype(int)
+        part = np.where(ok, i - low, 0)
+        return _settled(np.where(ok, v[low] + np.where(part == 0, 0, (v[np.minimum(low + 1, len(v) - 1)] - v[low]) * part), np.nan))
+    if op == 'size':
+        return float(x.size if at is None else x.shape[at])
+    if op in ('runningSum', 'runningProduct'):
+        f = np.cumsum if op == 'runningSum' else np.cumprod
+        return f(x, axis=at) if at is not None else f(x.ravel()).reshape(x.shape)
+    if op == 'index':
+        found = np.flatnonzero(x.ravel() > 0.5)
+        return np.concatenate([found, np.full(x.size - len(found), np.nan)]).reshape(x.shape)
+    how = {'sum': np.nansum, 'product': np.nanprod, 'mean': np.nanmean, 'supremum': np.nanmax, 'infimum': np.nanmin, 'median': np.nanmedian,
+           'stdDev': lambda v, **k: np.nanstd(v, ddof=1, **k), 'supIndex': np.nanargmax, 'infIndex': np.nanargmin,
+           'any': lambda v, **k: np.any(v > 0.5, **k), 'all': lambda v, **k: np.all(v > 0.5, **k)}.get(op)
+    if how is None:
+        raise NotImplementedError(op)
+    return float(how(x)) if at is None else _settled(np.asarray(how(x, axis=at, keepdims=True), float))
+
+
+def _ELEMENTWISE(np, kept={}):
+    if not kept:
+        many = lambda f: lambda *x: functools.reduce(f, x)
+        kept.update({n: getattr(np, n) for n in 'sqrt exp sin cos tan sinh cosh tanh abs floor'.split()})
+        kept.update(ln=np.log, asin=np.arcsin, acos=np.arccos, atan=np.arctan, frac=lambda x: x - np.floor(x), not_=lambda x: np.less_equal(x, 0.5), pow=np.power,
+                    log=lambda x, b: np.log(x) / np.log(b), lt=np.less, le=np.less_equal, eq=np.equal, min=many(np.fmin), max=many(np.fmax),
+                    and_=many(lambda x, y: np.greater(x, .5) & np.greater(y, .5)), or_=many(lambda x, y: np.greater(x, .5) | np.greater(y, .5)))
+    return kept
 
 
 # Series are held as {period: number} while evaluating.
@@ -3433,6 +3917,10 @@ TO_NUMBER = {'sum', 'product', 'infimum', 'supremum', 'any', 'all', 'infIndex', 
 
 def evaluate(a, env):
     """value(), for formulas in which some names hold a series."""
+    if AXES in env:
+        if _by_agent(a, env):
+            return over_agents(a, env)
+        env = {n: v for n, v in env.items() if n != AXES}
     if a[0] == 'sum':
         n = len(a[1])
         return on_series(lambda *v: sum(v[:n]) - sum(v[n:]), *(evaluate(x, env) for x in (*a[1], *a[2])))
@@ -3457,6 +3945,16 @@ def pack_series(series):
     raw = struct.pack(f'<Q{len(series)}d', len(series), *(math.nan if v is None else v for _, v in series))
     raw += struct.pack('<QQ', 0, 1)                                     # every value present; one axis
     raw += text(SERIES_AXIS) + struct.pack('<i', 0) + text('') + struct.pack('<Q', len(series)) + b''.join(text(k) for k, _ in series)
+    packed = zlib.compress(raw, 9)
+    return base64.a85encode(packed + b'\0' * (-len(packed) % 4)).decode().replace('z', '!!!!!').replace(']', '~')
+
+
+def pack_agents(values, axes):
+    """The same for a number for each agent. axes is [(kind, how many)], the first varying fastest. Text labels make Minsky look agents up at once."""
+    text = lambda s: struct.pack('<Q', len(s.encode())) + s.encode()
+    raw = struct.pack(f'<Q{len(values)}d', len(values), *values) + struct.pack('<QQ', 0, len(axes))
+    for kind, n in axes:
+        raw += text(kind) + struct.pack('<i', 0) + text('') + struct.pack('<Q', n) + b''.join(text(f'{kind} {i}') for i in range(n))      # Minsky takes two axes with the same labels for one, whatever their names
     packed = zlib.compress(raw, 9)
     return base64.a85encode(packed + b'\0' * (-len(packed) % 4)).decode().replace('z', '!!!!!').replace(']', '~')
 
@@ -3495,9 +3993,9 @@ _DOC = 'description short_description hover minsky_name unit category source'
 KEYS = {k: {*v.split()} for k, v in {
     '': ('name type description author metadata parameters state_variables equations derivatives data_sources '
          'godley_tables minsky_plots chain_config canvas simulation notes unsupported '
-         'data sample estimates for_each functions scenarios payments expect stress ' + ' '.join(ABOUT)),
-    'parameters': _DOC + ' default range series',
-    'state_variables': _DOC + ' initial',
+         'agents data sample estimates for_each functions scenarios payments expect stress ' + ' '.join(ABOUT)),
+    'parameters': _DOC + ' default range series each values',
+    'state_variables': _DOC + ' initial each values',
     'equations': _DOC + ' formula initial',
     'function': 'inputs formula description',
     'data': 'file series',
@@ -3624,7 +4122,7 @@ def parse_xml(text):
 def write_xml(root):
     def esc(s):
         s = s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
-        return re.sub(r'[ \t\r\n"\']', lambda m: f'&#{ord(m.group()):04d};', s)    # Minsky misreads bare quotes
+        return re.sub(r'[ \t\r\n"\']|=(?=&lt;)', lambda m: f'&#{ord(m.group()):04d};', s)    # Minsky misreads bare quotes, and takes the < of =<= for a tag
 
     out = []
 
@@ -3910,6 +4408,14 @@ class Drawer:
             if n not in self.filled:
                 self.filled.add(n)
                 put(e, 'tensorData', pack_series(m.params[n]['series']))
+        elif n in m.params and 'each' in m.params[n] or n in m.opens_each:
+            if n not in self.filled:
+                self.filled.add(n)
+                kinds, values = m.opens_each[n] if n in m.opens_each else (m.params[n]['each'], m.params[n]['values'])
+                if len(kinds) > 1:
+                    import numpy as np
+                    values = np.array(values).reshape([m.agents[k] for k in kinds]).ravel(order='F').tolist()
+                put(e, 'tensorData', pack_agents(values, [(k, m.agents[k]) for k in kinds]))
         elif n in m.params:
             put(e, 'init', number(m.opens_on if n == SCENARIO and m.opens_on is not None else m.params[n]['value']))
             slider(e, m.params[n])
@@ -3959,6 +4465,8 @@ class Drawer:
             return Node(f'Operation:{a[1]}', 34)
         if kind == 'data':
             return Node('DataOp', text_width(a[1]) + 10, [(1, Node('Operation:time', 30))], name=a[1], points=a[2])
+        if kind == 'if' and self.m.agents and len(self.m.kinds_of(a)) > 0:
+            return self.by_agent(a)
         if kind == 'if':
             result = a[2]
             for cond, val in reversed(a[1]):
@@ -3979,9 +4487,32 @@ class Drawer:
         op, args = a[1], a[2]
         if op == 'switch':
             return Node('SwitchIcon', 28 + switch_size(len(args) - 1), [(k, self.tree(x)) for k, x in enumerate(args, 1)])
+        op, _, axis = op.partition(' ')
+        if op in DRAW:                                      # a user function: Minsky works these out for single numbers only
+            n = number(args[0][1])
+            return Node('UserFunction', 52, [(1, Node('VarConstant', text_width('0'), init='0')), (2, self.tree(args[1]))], name=f'{op}_{n}(draw_x,draw_y)', expression=DRAW[op].format(k=n))
+        if op == 'relabel':
+            return self.relabelled(self.tree(args[0]), axis)
+        if op == 'gather' and self.m.agents:
+            node, to = self.binary(op, args[:1], args[1:]), self.m.kinds_of(args[1])
+            return self.relabelled(node, to[0]) if to else node
+        if self.m.agents and len(args) > 2 and op in MANY_ARG.values():
+            return self.tree(functools.reduce(lambda x, y: ('fn', op, (x, y)), args))
         if len(args) == 1:
-            return Node(f'Operation:{op}', 44, [(1, self.tree(args[0]))])
+            return Node(f'Operation:{op}', 44, [(1, self.tree(args[0]))], **{'axis': axis} if axis and len(self.m.kinds_of(args[0])) > 1 else {})
         return self.binary(op, args[:1], args[1:])
+
+    def relabelled(self, node, kind):
+        """Minsky lays what gather finds along the axis it looked in. A switch takes the axis of its first case and here always the second, so it moves the numbers to another axis."""
+        return Node('SwitchIcon', 28 + switch_size(2), [(1, Node('VarConstant', text_width('1'), init='1')), (2, Node('var', text_width(self.label(kind)), name=kind)), (3, node)])
+
+    def by_agent(self, a):
+        """A choice made by every agent. Minsky's switch takes its shape from the first case only, so this is written with products."""
+        out = a[2]
+        for cond, val in reversed(a[1]):
+            test = cond if cond[:2] in {('fn', b) for b in BOOLEAN} else ('fn', 'le', (ONE, cond))
+            out = total((ratio((test, val), ()), ratio((('fn', 'not_', (test,)), out), ())), ())
+        return self.tree(out)
 
     def binary(self, op, first, second):
         """Minsky lets several wires share one port of + - * / min max and or, but not when some carry a series."""
@@ -4152,6 +4683,11 @@ class Drawer:
         e, ports = self.item(k, x, y, 1 + inputs)
         if k == 'Operation:difference':
             put(e, 'arg', 1)
+        if 'axis' in d:
+            put(e, 'axis', d['axis'])
+        if 'expression' in d:
+            put(e, 'name', d['name'])
+            put(e, 'expression', d['expression'])
         return ports
 
     # other blocks ---------------------------------------------------------
@@ -4360,6 +4896,7 @@ def godley_cells(m, t, label):
 
     def opening(v):
         return label(v) if isinstance(v, str) else number(v)
+    label_of, label = label, lambda n: label_of(m.read.get(n, n))
     cols = [c for c, _ in t['cols']]
     flows = {}
     for name, flow in t['rows']:
@@ -6948,15 +7485,15 @@ class Runner:
         self.m = m = Model(spec, files)
         if 't' in m.info:
             raise MkyError('results are listed against t, so the model cannot have a variable called t; rename it')
-        self.names = list(m.states)
+        self.names, self.keep = list(m.states), set()           # keep: names whose numbers for every agent run reports too
         rates = {n: m.rate(n) for n in self.names}
         plain = {n: self._without_diff(a) for n, a in m.eqs.items()}
         self.rates = [self._without_diff(a) for a in rates.values()]
         m.eqs = plain
         m._order()                                      # a rate of change can bring in further variables
         for n, a in (*m.eqs.items(), *zip(self.names, self.rates)):
-            odd = sorted({op for op in _functions(a) if op not in MATH and op not in ON_SERIES and op != 'switch'})
-            if odd:
+            odd = sorted({op for op in _functions(a) if op not in MATH and op not in ON_SERIES and op not in DRAW and op != 'switch'})
+            if odd and not m.agents:
                 raise MkyError(f"{n} uses {', '.join(odd)}, an array operation that run does not cover")
         self.fixed = set()                              # worked out once: estimates, and anything else that never changes
         for n in m.order:
@@ -7061,6 +7598,8 @@ class Runner:
                 raise MkyError(f'{n} is calculated by the model, so it cannot be set; set a parameter it depends on')
             if 'series' in self.m.params.get(n, {}):
                 raise MkyError(f'{n} holds a whole series, so it cannot be set to a number')
+            if n in self.m.agents:
+                raise MkyError(f'{n} numbers the agents, so it cannot be set; change how many there are under agents')
             if n not in self.m.params and n not in self.m.states:
                 near = difflib.get_close_matches(str(n), [*self.m.params, *self.m.states], 1)
                 raise MkyError(f'{n} is not a parameter or stock' + (f' (did you mean {near[0]}?)' if near else ''))
@@ -7070,9 +7609,13 @@ class Runner:
 
     def opening(self, settings):
         settings = self.check_names(settings)
-        env = {n: v if isinstance(v, dict) else float(settings.get(n, v)) for n, v in self.m.start().items() if n in self.m.params}
+        start = self.m.start()
+        env = {n: v if isinstance(v, dict) or n in self.m.whole and n not in settings else float(settings.get(n, v)) for n, v in start.items() if n in self.m.params or n == AXES}
+        if self.m.agents:
+            import numpy as np
+            env.update({n: np.full(start[n].shape, float(settings[n])) for n in settings if n in self.m.whole and n in self.m.params})
         for n, v in self.m.states.items():
-            env[n] = float(settings[n]) if n in settings else env[v] if isinstance(v, str) else v
+            env[n] = (float(settings[n]) if n not in self.m.whole else 0 * start[n] + float(settings[n])) if n in settings else env[v] if isinstance(v, str) else start[n] if n in self.m.whole else v
         env[None] = float(self.m.sim['t0'])
         self.follow(env, settings)
         before = self.m.opening_gaps(self.m.start())
@@ -7084,11 +7627,15 @@ class Runner:
     def follow(self, env, settings):
         """Work out again every opening value that depends on others and is not set itself: net worths, and formulas under initial."""
         start = self.m.start()
+        for n, a in getattr(self.m.agents, 'rules', {}).items():
+            a = substitute(a, lambda x: ('var', self.m.bases.get(x, x)))
+            if n not in settings and any(_differs(env[x], start[x]) for x in names_in(a)):
+                env[n] = 0 * start[n] + over_agents(a, env)
         for _ in range(len(self.m.openings) + 1):       # a formula can use a net worth, and a net worth a formula
             self.net_worth(env, settings)
             for n, a in self.m.openings.items():
                 v = self.m.states[n]                    # a name only if its number was too long for a table
-                if n not in settings and v not in settings and any(env[x] != start[x] for x in names_in(a)):
+                if n not in settings and v not in settings and any(_differs(env[x], start[x]) for x in names_in(a)):
                     try:
                         env[n] = value(a, env)
                     except (ArithmeticError, ValueError, TypeError) as e:
@@ -7178,14 +7725,33 @@ class Runner:
                 raise self._unbounded(settings, end, t, {'t': times[:len(rows)], **{n: [row[n] for row in rows] for n in (rows or [()])[0]}}) from None
             for c in self.m.solved:
                 for n in c['by']:
-                    if abs(env[f'{n}_gap']) > 1e-6 * max(1.0, abs(env[n])):
+                    if abs(env[f'{n}_gap']) > 1e-6 * max(1.0, abs(env[n])) if n not in self.m.whole else (abs(env[f'{n}_gap']) > 1e-6 * (1 + abs(env[n]))).any():
                         raise MkyError(f"no solution found at t = {t:g} for {', '.join(c['circle'])}, which depend on each other")
-            rows.append({n: env[n] for n in self.m.info if not isinstance(env[n], dict)})
+            rows.append({n: env[n] for n in self.m.info if not isinstance(env[n], dict) and (n not in self.m.whole or n in self.keep)})
             try:
                 env.update([(n, env[n] + evaluate(a, env)) for n, a in zip(self.names, self.rates)])
             except (ArithmeticError, ValueError, TypeError) as e:
                 raise MkyError(f'the stocks cannot be updated at t = {t:g} ({e})') from None
         return {'t': times, **{n: [row[n] for row in rows] for n in rows[0]}}
+
+    def _in_line(self, values, like=None):
+        """The stocks as one row of numbers, with those of a kind of agent one after another."""
+        if not self.m.whole:
+            return [values[n] for n in self.names]
+        import numpy as np
+        return [v for n in self.names for v in np.broadcast_to(values[n], np.shape((like or values)[n])).ravel().tolist()]
+
+    def _by_name(self, y, like):
+        """The stocks by name, from one row of numbers."""
+        if not self.m.whole:
+            return dict(zip(self.names, y))
+        import numpy as np
+        out, at = {}, 0
+        for n in self.names:
+            size = np.size(like[n])
+            out[n] = np.reshape(y[at:at + size], np.shape(like[n])) if n in self.m.whole else y[at]
+            at += size
+        return out
 
     def run(self, settings=None, until=None, every=None):
         env = self._fill(self.opening(settings or {}), self.constant, self.idle)
@@ -7209,7 +7775,7 @@ class Runner:
             times.append(end)
         times[-1] = end
         self._fill(dict(env), self.moving)              # a stock that cannot even start is reported at the start
-        y, rows, stops, tiny = [env[n] for n in self.names], [], [start, *self._turns(env, start, end), end], 1e-12 * (end - start)
+        y, rows, stops, tiny = self._in_line(env), [], [start, *self._turns(env, start, end), end], 1e-12 * (end - start)
         calls = [0]
         quick, rest = (f([env[n] for n in self.still]) for f in (self._rates_of, self._rest_of)) if not self.m.whole else (None, None)
         for a, b in zip(stops, stops[1:]):
@@ -7223,10 +7789,10 @@ class Runner:
                         return quick(at, y)
                     except (ArithmeticError, ValueError, TypeError):
                         pass                            # what is wrong, and whether it matters, is found formula by formula
-                e = {**env, **dict(zip(self.names, y)), None: at}
+                e = {**env, **self._by_name(y, env), None: at}
                 self._fill(e, self.moving)
                 try:
-                    return [evaluate(x, e) if self.m.whole else value(x, e) for x in self.rates]
+                    return self._in_line({n: evaluate(x, e) for n, x in zip(self.names, self.rates)}, env) if self.m.whole else [value(x, e) for x in self.rates]
                 except (ArithmeticError, ValueError, TypeError) as err:
                     raise MkyError(f'the stocks cannot be updated at t = {t:g} ({err})') from None
             wanted = [t for t in times if a <= t < b or t == b == end]
@@ -7234,7 +7800,8 @@ class Runner:
                 with warnings.catch_warnings():
                     warnings.simplefilter('ignore')     # the outcome is checked below
                     try:
-                        s = solve_ivp(slope, (a, b), y, method='Radau', t_eval=[*wanted, b][:len(wanted) + (b != end)],
+                        s = solve_ivp(slope, (a, b), y, method='RK45' if self.m.whole else 'Radau',      # Minsky's own way, and thousands of stocks are too many for the other
+                                      t_eval=[*wanted, b][:len(wanted) + (b != end)],
                                       rtol=1e-8, atol=1e-10, max_step=(end - start) / 200)
                     except (ValueError, TooLarge):  # scipy refuses a slope that has become infinite
                         s = None
@@ -7245,9 +7812,9 @@ class Runner:
                 y = s.y[:, -1].tolist()
             else:
                 rows += [y] * len(wanted)
-        out = {'t': times, **{n: [] for n in self.m.info if n not in self.m.whole}}
+        out = {'t': times, **{n: [] for n in self.m.info if n not in self.m.whole or n in self.keep}}
         for t, y in zip(times, rows):
-            e = {**env, **dict(zip(self.names, y)), None: t}
+            e = {**env, **self._by_name(y, env), None: t}
             try:
                 e.update(zip(self.varying, rest(t, y))) if rest else self._fill(e, self.varying, self.idle)
             except (ArithmeticError, ValueError, TypeError):
@@ -7274,7 +7841,7 @@ class Runner:
         path = {'t': [], **{n: [] for n in self.m.info if n not in self.m.whole}}
         for t, y in dict([*points, *late]).items():
             try:
-                e = self._fill({**env, **dict(zip(self.names, y)), None: t}, self.varying, self.idle)
+                e = self._fill({**env, **self._by_name(y, env), None: t}, self.varying, self.idle)
             except MkyError:
                 break
             for n in path:
@@ -7316,7 +7883,7 @@ class Runner:
         """The settings closest to these with which a run gets to end, one changed at a time. Tries at most this many quick runs."""
         m, tried, found = self.m, [0], {}
         used = {x for a in (*self.rates, *(m.eqs[n] for n in m._needed(self.rates))) for x in names_in(a)}
-        own = {n: float(settings.get(n, p['value'])) for n, p in m.params.items() if n in used and n not in m.selectors and n != SCENARIO and 'series' not in p}
+        own = {n: float(settings.get(n, p['value'])) for n, p in m.params.items() if n in used and n not in m.whole and n not in m.selectors and n != SCENARIO and 'series' not in p}
         ends = {n: m.params[n]['range'] or sorted((0, 2 * v)) for n, v in own.items()}
 
         def holds(n, v):
@@ -7362,16 +7929,21 @@ class Runner:
                         return quick(t, y.tolist())
                     except (ArithmeticError, ValueError, TypeError):
                         pass
-                e = self._fill({**env, **dict(zip(self.names, y.tolist())), None: t}, self.moving)
-                return [evaluate(x, e) for x in self.rates]
+                e = self._fill({**env, **self._by_name(y.tolist(), env), None: t}, self.moving)
+                return self._in_line({n: evaluate(x, e) for n, x in zip(self.names, self.rates)}, env)
             with warnings.catch_warnings():
                 warnings.simplefilter('ignore')
-                solver = RK45(slope, env[None], [env[n] for n in self.names], end, rtol=1e-4, atol=1e-6, max_step=(end - env[None]) / 50)
+                solver = RK45(slope, env[None], self._in_line(env), end, rtol=1e-4, atol=1e-6, max_step=(end - env[None]) / 50)
                 while solver.status == 'running' and solver.nfev < 5000 and (solver.step_size or 1) > 1e-7 * (end - env[None]):
                     solver.step()
             return solver.status == 'finished' and all(map(math.isfinite, solver.y.tolist()))
         except (MkyError, ValueError, ArithmeticError):
             return False
+
+
+def _differs(x, y):
+    import numpy as np
+    return not np.array_equal(x, y)
 
 
 def _divisors(a):
