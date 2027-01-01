@@ -374,10 +374,14 @@ class Parser:
             return ('fn', 'ahead' if n == 1 else f'ahead {args[2][1]}', tuple(args[:2]))
         if name == 'turns' and n in (2, 3) and args[1][0] == 'var' and (n == 2 or args[2][0] == 'num'):
             return ('fn', f'turns {args[1][1]}', (args[0], *args[2:]))
+        if name == 'pick' and n in (3, 4) and args[1][0] == args[2][0] == 'var' and (n == 3 or args[3][0] == 'num'):
+            return ('fn', f'pick {args[1][1]} {args[2][1]}', (args[0], *args[3:]))
+        if name == 'survive' and n in (2, 3) and args[1][0] == 'var' and (n == 2 or args[2][0] == 'num'):
+            return ('fn', f'survive {args[1][1]}', (args[0], *args[2:]))
         if name == 'match' and n == 4:
             return ('fn', 'match', tuple(args))
-        if name in ('rank', 'ahead', 'match', 'turns') and not (name == 'rank' and n == 2 and args[1][0] == 'var'):
-            raise MkyError({'turns': 'turns(x, people) is how much x stands before each of the people when they line up in random order', 'rank': 'rank(x, firms) is the place of each firm by x, from 0 for the lowest', 'match': 'match(want, before, supply, ahead of it) takes four things: what each side has, and how much stands in line before it',
+        if name in ('rank', 'ahead', 'match', 'turns', 'pick', 'survive') and not (name == 'rank' and n == 2 and args[1][0] == 'var'):
+            raise MkyError({'survive': 'survive(weight, tries) fills the place of each try with the number of a try, so that each gets copies in proportion to its weight', 'pick': 'pick(weight, firms, people) gives each of the people the number of a firm, drawn with odds in proportion to weight', 'turns': 'turns(x, people) is how much x stands before each of the people when they line up in random order', 'rank': 'rank(x, firms) is the place of each firm by x, from 0 for the lowest', 'match': 'match(want, before, supply, ahead of it) takes four things: what each side has, and how much stands in line before it',
                             'ahead': 'ahead(x) is how much x stands before each in line, in order of their numbers, and ahead(x, price, sellers) in order of price'}[name] + f': {self.text}')
         if name == 'Piecewise':
             if not args or any(a[0] != 'pair' for a in args) or args[-1][2] != ('num', 1.0):
@@ -451,7 +455,7 @@ def show(a, level=0):
         return f'{show(args[0], 5)}**{show(args[1], 5)}' if level < 5 else f'({show(a)})'
     name = {'min': 'Min', 'max': 'Max', 'and_': 'And', 'or_': 'Or', 'not_': 'Not', 'differentiate': 'Diff', 'switch': 'Switch'}.get(op, op)
     name, *axis = name.split(' ')
-    return f"{name}({', '.join([*axis, *(show(x) for x in args[:1])] if name in (*DRAWS, 'draw') else [show(args[0]), *axis, *(show(x) for x in args[1:])] if name == 'turns' else [*(show(x) for x in args), *axis])})"
+    return f"{name}({', '.join([*axis, *(show(x) for x in args[:1])] if name in (*DRAWS, 'draw') else [show(args[0]), *axis, *(show(x) for x in args[1:])] if name in ('turns', 'pick', 'survive') else [*(show(x) for x in args), *axis])})"
 
 
 def ordered(a):
@@ -526,7 +530,10 @@ def written(a, label, level=0):
     if op.split(' ')[0] in DRAWS:
         return f"{op.split(' ')[0]} random number" + (f" for each of {' x '.join(op.split(' ')[1:])}" if ' ' in op else '')
     if ' ' in op:
-        name, axis = op.split(' ')
+        name, *axis = op.split(' ')
+        if name in ('turns', 'pick', 'survive'):
+            return f"{name}({', '.join([inner(args[0]), *axis])})"
+        axis = axis[0]
         return inner(args[0], level) if name == 'relabel' else f'{name} over {axis}({inner(args[0])})'
     return f"{ {'not_': 'not', 'differentiate': 'd/dt '}.get(op, op)}({', '.join(inner(x) for x in args)})"
 
@@ -1128,6 +1135,7 @@ class Model:
 
     def _agents(self):
         """Over which kinds of agents each name differs."""
+        self.sure = False                       # while the lags find their shapes, nothing is called wrong
         while True:
             self.over = {**{n: p['each'] for n, p in self.params.items() if 'each' in p}, **{n: k for n, (k, _) in self.opens_each.items()}}
             for n in self.order:
@@ -1141,8 +1149,9 @@ class Model:
                 kinds = self.kinds_of(self.derivs[n])
                 if {*kinds} - {*self.over.get(n, ())}:
                     self.opens_each[n], grown = (kinds, [float(self.states[n])] * math.prod(self.agents[k] for k in kinds)), True
-            if not grown:
+            if self.sure:
                 break
+            self.sure = not grown
         for n in self.states:
             has, gets = self.over.get(n, ()), self.kinds_of(self.rate(n))
             if gets != has and {*gets} < {*has} and n in self.derivs:       # the same change for all of them, which Minsky needs written out for each
@@ -1225,7 +1234,7 @@ class Model:
             if op == 'gather':
                 found = {*below[1]}
             elif axis and not op.startswith('running'):
-                if axis not in found:
+                if axis not in found and self.sure:
                     raise MkyError(f'{op}(..., {axis}): what is inside does not differ over {axis}')
                 found -= {axis}
             elif op in TO_NUMBER:
@@ -3302,7 +3311,7 @@ class Lowering:
             if n in self.states:
                 return self.lag(n, k) if k else V(self.closing(n)) if self.discrete else None
             if k and n not in self.eqs and n not in self.out:
-                raise MkyError(f'{n}(-{k}) is used, but {n} is not defined')
+                raise MkyError(f'{n}(-{k}) is used, but {n} is not defined' + (f'; the data have it, so add the equation {n}: observed({n})' if n in (self.spec.get('data') or {}).get('series', ()) else ''))
             return self.lag(n, k) if k else None
         return rewrite(a, f)
 
@@ -3314,6 +3323,8 @@ class Lowering:
             return fn('max', N(0), total((fn('min', plus((before, want)), plus((ahead, supply))),), (fn('max', before, ahead),)))
         if not kind:
             return total((fn('runningSum', xs[0]),), (xs[0],))
+        if what in ('pick', 'survive'):
+            return self.picked(what, *(kind.split(' ') * 2)[:2], *xs)
         if kind not in (self.spec.get('agents') or {}):
             raise MkyError(f"{what}(..., {kind}): {kind} is not under agents{near(kind, self.spec.get('agents') or {})}")
         if what == 'turns':
@@ -3352,6 +3363,29 @@ class Lowering:
             self.extra[line] = come(back[0], fn('gather', unmix, come(back[1], V(kind))))
         stood = fn('gather', x, V(line))
         return fn('gather', total((fn('runningSum', stood),), (stood,)), V(place))
+
+    def picked(self, what, among, kind, weight, *given):
+        """
+        One of `among` for each of `kind`: how many of the running totals of the weights stay below a random share of their sum. Survivors are
+        found with shares at even distances from one random start, which leaves less to luck.
+        """
+        sizes = self.spec.get('agents') or {}
+        for k in (among, kind):
+            if k not in sizes:
+                raise MkyError(f'{what}(...): {k} is not under agents{near(k, sizes)}')
+        fn = lambda op, *args: ('fn', op, args)
+        k = self.stream(given)
+        mark = self.drawn(['uniform', kind], (N(k),)) if what == 'pick' else ratio((plus((V(kind), self.drawn(['uniform'], (N(k),)))),), (fn_size(kind),))
+        axis = among
+        line = f'odds_{among}_{k}'
+        while line in self.names:
+            line += '_'
+        self.extra[line] = fn(f'runningSum {among}', weight)
+        below = V(line)
+        if among == kind:
+            axis = twin_of(kind)
+            below = fn(f'relabel {axis}', below)
+        return fn('min', fn(f'sum {axis}', fn('le', below, times((mark, fn(f'sum {among}', weight))))), plus((fn_size(among), N(-1))))
 
     def stream(self, given=()):
         if given:
@@ -3406,7 +3440,7 @@ class Lowering:
 
     def model(self):
         self.lagged, self.closed, self.guessed, self.from_data, self.ticking = {}, {}, set(), set(), False
-        self.streams, self.extra, self.numbered = 0, {}, {x[2][-1][1] for a in (*self.eqs.values(), *self.rates.values()) for x in throughout(a) if x[0] == 'fn' and (x[1].split(' ')[0] in DRAWS and x[2] or x[1].startswith('turns ') and len(x[2]) > 1)}
+        self.streams, self.extra, self.numbered = 0, {}, {x[2][-1][1] for a in (*self.eqs.values(), *self.rates.values()) for x in throughout(a) if x[0] == 'fn' and (x[1].split(' ')[0] in DRAWS and x[2] or x[1].startswith(('turns ', 'pick ', 'survive ')) and len(x[2]) > 1)}
         bad, body, rates = Gather(), {}, {}
         for into, what, formulas in ((body, 'equation', self.eqs), (rates, 'derivative of', self.rates)):
             for n, a in formulas.items():
@@ -3665,7 +3699,7 @@ def _lower(spec, files):
 AXES = '\0axes'          # the key under which an env keeps {kind: number of agents}
 
 
-QUEUES = ('rank', 'ahead', 'match', 'turns')
+QUEUES = ('rank', 'ahead', 'match', 'turns', 'pick', 'survive')
 twin_of = lambda kind: f'{kind}_too'
 
 
@@ -3681,6 +3715,19 @@ def luck_of(kinds, sizes):
     return 'luck_' + '_'.join(k for k in sizes if k in kinds)
 
 
+def opening_draws(a, name):
+    """Random numbers in an opening value are drawn once and written into the file: others for each name and each place in the formula."""
+    count = itertools.count()
+
+    def f(x):
+        if x[0] == 'fn' and x[1].split(' ')[0] in DRAWS:
+            if ' ' not in x[1]:
+                raise MkyError(f'the opening value of {name}: {x[1]}() names whom it is for, such as {x[1]}(firms)')
+            return ('fn', x[1].replace(' ', ' once ', 1), tuple(('num', float(v)) for v in (next(count), *map(ord, name))))
+        return None
+    return rewrite(a, f)
+
+
 class Kinds(dict):
     """The agents section, {kind: how many}, with the formulas behind opening values, which change with the settings they use."""
     rules, made = {}, set()
@@ -3692,7 +3739,7 @@ def with_agents(spec):
     that adds up such things. Also the seed, where a formula asks for random numbers.
     """
     formulas = [d.get('formula') if isinstance(d, dict) else d for k in ('equations', 'derivatives', 'functions') for v in [spec.get(k) or []] for d in (v.values() if isinstance(v, dict) else v)]
-    if any(re.search(r'(?<!\w)(' + '|'.join((*DRAWS, 'turns')) + r')\s*\(', str(f)) for f in formulas) and 'seed' not in dict(entries('parameters', spec)):
+    if any(re.search(r'(?<!\w)(' + '|'.join((*DRAWS, 'turns', 'pick', 'survive')) + r')\s*\(', str(f)) for f in formulas) and 'seed' not in dict(entries('parameters', spec)):
         spec = {**spec, 'parameters': {**dict(entries('parameters', spec)), 'seed': {'default': 1, 'range': [1, 100], 'short_description': 'Which random numbers',
                                        'description': 'Each whole number gives another series of random numbers, the same one every time.'}}}
     if not spec.get('agents') or isinstance(spec['agents'], Kinds):
@@ -3705,7 +3752,7 @@ def with_agents(spec):
     kinds.rules = {}
     out = {**spec, **{k: {n: dict(d) for n, d in entries(k, spec)} for k in ('parameters', 'state_variables')}}
     for k in [*kinds]:
-        if any(re.search(rf'(?<!\w)(rank|ahead)\s*\(.*,\s*{re.escape(k)}\s*\)', str(f), re.S) for f in formulas):
+        if any(re.search(rf'(?<!\w)(rank|ahead|survive)\s*\(.*,\s*{re.escape(k)}\s*\)|(?<!\w)pick\s*\(.*,\s*{re.escape(k)}\s*,\s*{re.escape(k)}\s*[,)]', str(f), re.S) for f in formulas):
             kinds[twin_of(k)] = kinds[k]
     numbers = {k: {'default': 0, 'each': [k], 'values': list(range(v)), 'short_description': f'Number of each of the {k}', 'description': f'0 to {v - 1:,}'} for k, v in kinds.items()}
     for k in [k for k in kinds if any(re.search(rf'(?<!\w)turns\s*\(.*,\s*{re.escape(k)}\s*[,)]', str(f), re.S) for f in formulas)]:
@@ -3718,7 +3765,7 @@ def with_agents(spec):
         numbers[f'unmix_{k}'] = {'default': 0, 'each': [k], 'values': np.argsort(mix).tolist(), 'short_description': f'The way back from the disorder of the {k}', 'description': 'Between two shuffles.'}
         numbers[f'hop_{k}'] = {'default': 0, 'each': [k], 'values': hops, 'short_description': f'Ways to shuffle the {k}', 'description': 'How far apart neighbours are put in line.'}
         numbers[f'back_{k}'] = {'default': 0, 'each': [k], 'values': [pow(a, -1, n) for a in hops], 'short_description': f'Ways to find the {k} again', 'description': 'Who stands at a given place.'}
-    for call in {m[0] for f in formulas for m in re.finditer(r'(?<!\w)(?:' + '|'.join(DRAWS) + r')\s*\(([^()]*)\)', str(f))}:
+    for call in {m[0] for f in formulas for m in re.finditer(r'(?<!\w)(?:' + '|'.join(DRAWS) + r')\s*\(([^()]*)\)', str(f))} | {f'uniform({k})' for k in kinds for f in formulas if re.search(rf'(?<!\w)pick\s*\(.*,\s*\w+\s*,\s*{re.escape(k)}\s*[,)]', str(f), re.S)}:
         whose = [k for k in kinds if re.search(rf'(?<!\w){k}(?!\w)', call)]
         if whose:
             size = math.prod(kinds[k] for k in whose)
@@ -3755,7 +3802,7 @@ def with_agents(spec):
                     raise MkyError(f'{n} has {len(np.ravel(given))} values for {math.prod(order)} agents')
                 x = np.asarray(given, float).reshape(order).transpose([d['each'].index(k) for k in kinds if k in d['each']]).reshape(shape)
             else:
-                a = ('num', float(given)) if _is_number(given) else parse(given)
+                a = ('num', float(given)) if _is_number(given) else opening_draws(parse(given), n)
                 lacks = [x for x in names_in(a) if x not in env]
                 if lacks:
                     raise MkyError(f"the opening value of {n} uses {', '.join(lacks)}; it can use numbers, parameters and what stands above it")
@@ -3816,6 +3863,10 @@ def _over(a, env, np, sizes, kinds):
         for c, v in reversed(a[1]):
             out = np.where(np.asarray(go(c)) >= 0.5, go(v), out)
         return _settled(out)
+    if ' once ' in a[1]:
+        what, _, *over = a[1].split(' ')
+        g = np.random.default_rng([int(x[1]) for x in a[2]])
+        return getattr(g, {'uniform': 'random', 'normal': 'standard_normal'}[what])([sizes[k] if k in over else 1 for k in kinds])
     if a[1] in DRAW:
         return draw(a[1], *(go(x) for x in a[2]))
     op, _, axis = a[1].partition(' ')

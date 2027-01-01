@@ -1,0 +1,58 @@
+name: How people form their view of inflation
+type: discrete
+description: >-
+  Each of 100 people either trusts an anchor or follows the inflation of the past year, and changes over when the other rule did better or when most
+  others use it. 1,000 such groups, each with settings of its own, live through US history side by side. Those whose guesses miss least tell
+  how strongly people copy each other, and how sure the data make us of that.
+agents: {tries: 1000, people: 100}
+data:
+  file: us_inflation.csv
+  series: [P, U, U_n]
+sample: {start: 1960Q1, frequency: 4}
+parameters:
+  anchor: {each: tries, default: "1 + 3 * uniform(tries)", short_description: Anchor of each try, description: "Inflation that those who trust expect, between 1 and 4"}
+  sharp:  {each: tries, default: "0.5 * uniform(tries)", short_description: Response to success in each try, description: "How much a smaller miss of one rule draws people to it, between 0 and 0.5"}
+  copy:   {each: tries, default: "4 * uniform(tries)", short_description: Copying in each try, description: "How much people do what most others do, between 0 and 4. Above 2 a group can get stuck in either rule"}
+  slope:  {each: tries, default: "0.6 * uniform(tries)", short_description: Weight of jobs in each try, description: "How much low unemployment adds to inflation, between 0 and 0.6"}
+  think:  {default: 0.25, range: [0.05, 1], short_description: Share who think again, description: Of all people in a quarter}
+  memory: {default: 0.8, range: [0, 0.98], short_description: Memory, description: Weight of the past in how well each rule did}
+  from:   {default: 1962, range: [1960, 2000], short_description: Counted from, description: The years before let the groups settle}
+equations:
+  P:       {formula: observed(P), short_description: Price level, description: "Deflator of US output, from FRED"}
+  U:       {formula: observed(U), short_description: Unemployment, description: "In percent, from FRED"}
+  U_n:     {formula: observed(U_n), short_description: Normal unemployment, description: "As the Congressional Budget Office sees it, from FRED"}
+  infl:    {formula: 400 * dlog(P), short_description: Inflation, description: "Of US output, in percent a year"}
+  slack:   {formula: U_n(-1) - U(-1), short_description: Tight labour market, description: "Last quarter, in points of unemployment below normal"}
+  trend:   {formula: 100 * (ln(P(-1)) - ln(P(-5))), initial: 2, short_description: Inflation of the past year, description: What those who follow expect to go on}
+  # how well each rule did
+  loss_F:  {formula: "memory * loss_F(-1) + (1 - memory) * (infl(-1) - trend(-1))**2", initial: 1, short_description: Misses of following, description: "Squared, with the past fading"}
+  loss_T:  {formula: "memory * loss_T(-1) + (1 - memory) * (infl(-1) - anchor)**2", initial: 1, short_description: Misses of trusting, description: "Squared, in each try"}
+  # the people
+  pull:    {formula: "sharp * (loss_T - loss_F) + copy * (2 * share(-1) - 1)", short_description: Pull towards following, description: "From success and from what the others do, in each try"}
+  chance:  {formula: "1 / (1 + exp(-pull))", short_description: Chance of following, description: "For those who think again, in each try"}
+  again:   {formula: uniform(people) < think, short_description: Who thinks again, description: 1 for each person who does}
+  mood:    {formula: uniform(people), short_description: Mood of each person, description: "Random, and the same in every try, so that tries differ only by their settings"}
+  follow:  {formula: "again * (mood < chance) + (1 - again) * follow(-1)", initial: 0, short_description: Who follows, description: 1 for each person who expects the inflation of the past year to go on}
+  share:   {formula: "mean(follow, people)", initial: 0, short_description: Share who follow, description: In each try}
+  # the guess and its score
+  guess:   {formula: "share * trend + (1 - share) * anchor + slope * slack", short_description: Guess of inflation, description: "Of each try, from what was known a quarter before"}
+  S:       {formula: "S(-1) + (infl - guess)**2 * (t >= from)", initial: 0, short_description: Squared misses so far, description: Of each try}
+  n:       {formula: "n(-1) + (t >= from)", initial: 1, short_description: Quarters counted, description: So far}
+  w_raw:   {formula: "exp(-0.5 * n * ln(Max(0.000001, S) / Max(0.000001, infimum(S))))", short_description: Likelihood of each try, description: Against the best one}
+  w:       {formula: "w_raw / sum(w_raw)", initial: 0.001, short_description: Weight of each try, description: How probable its settings are given the data so far}
+  # what the data say
+  copy_m:  {formula: "sum(w * copy)", short_description: Copying, description: Estimate so far}
+  copy_s:  {formula: "sqrt(Max(0, sum(w * copy**2) - copy_m**2))", short_description: Doubt about copying, description: One standard deviation}
+  sharp_m: {formula: "sum(w * sharp)", short_description: Response to success, description: Estimate so far}
+  sharp_s: {formula: "sqrt(Max(0, sum(w * sharp**2) - sharp_m**2))", short_description: Doubt about the response, description: One standard deviation}
+  anch_m:  {formula: "sum(w * anchor)", short_description: Anchor, description: Estimate so far}
+  anch_s:  {formula: "sqrt(Max(0, sum(w * anchor**2) - anch_m**2))", short_description: Doubt about the anchor, description: One standard deviation}
+  slope_m: {formula: "sum(w * slope)", short_description: Weight of jobs, description: Estimate so far}
+  slope_s: {formula: "sqrt(Max(0, sum(w * slope**2) - slope_m**2))", short_description: Doubt about the weight of jobs, description: One standard deviation}
+  share_m: {formula: "sum(w * share)", short_description: Share who follow, description: In the tries that fit best}
+  guess_m: {formula: "sum(w(-1) * guess)", initial: 0, short_description: Guess, description: "Of all tries together, weighted by how well each did before"}
+  alive:   {formula: "1 / sum(w**2)", short_description: Tries that count, description: How many share the weight}
+  miss:    {formula: "sqrt(infimum(S) / n)", short_description: Typical miss, description: "Of the best try, in points"}
+  naive:   {formula: "naive(-1) + (infl - trend)**2 * (t >= from)", initial: 0, short_description: Squared misses of the trend, description: So far}
+  miss_0:  {formula: "sqrt(naive / n)", short_description: Typical miss of the trend, description: "When inflation is taken to go on as in the past year"}
+simulation: {tmax: 2026.5}
