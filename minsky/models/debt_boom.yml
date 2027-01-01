@@ -2,7 +2,7 @@ name: Debt-driven boom and bust
 type: continuous
 description: >-
   Firms invest out of profit and borrow the rest. Growth tightens the labour market and raises wages, and debt
-  adds interest. Both eat into the profit that growth depends on.
+  adds interest. Both eat into the profit that growth depends on. What firms borrow is what households put in the bank.
 parameters:
   v:      {default: 3, range: [2, 5], short_description: Capital to output, description: Capital per unit of output}
   delta:  {default: 0.05, range: [0, 0.1], short_description: Depreciation rate, description: Share of capital that wears out each year}
@@ -17,7 +17,11 @@ parameters:
 state_variables:
   K: {initial: 300, short_description: Capital, description: Buildings and machines of firms}
   w: {initial: 0.72, short_description: Wage rate, description: What one worker earns in a year}
-  D: {initial: 267, short_description: Debt, description: What firms owe}
+  D: {initial: 267, short_description: Debt, description: What firms owe to banks}
+  Dep: {initial: 267, short_description: Deposits, description: What households have in the bank}
+  E_F: {short_description: Firms' net worth, description: Capital of firms less their debt}
+  E_B: {short_description: Banks' net worth, description: "Loans less deposits. Banks pay out all interest, so it stays at zero"}
+  E_H: {short_description: Household net worth, description: All of it is deposits}
   a: {initial: 1, short_description: Productivity, description: Output per worker}
   N: {initial: 107, short_description: Labour force, description: People who want work}
 equations:
@@ -29,14 +33,24 @@ equations:
   Prof:   {formula: Y - W - Int, short_description: Profit, description: Output less wages and interest}
   pi_s:   {formula: Prof / Y, short_description: Profit share, description: Part of output that is left as profit}
   Inv:    {formula: (k_0 + k_1 * (pi_s - pi_n)) * Y, short_description: Investment, description: "Spending on new capital, higher when the profit share is high"}
-  Borrow: {formula: Inv - Prof, short_description: New borrowing, description: Investment that profit does not cover}
+  Cons:   {formula: Y - Inv, short_description: Consumption, description: Output that is not invested. Households buy it and save the rest of their income}
+  Depr:   {formula: delta * K, short_description: Capital worn out, description: Value that capital loses each year}
   d_Y:    {formula: D / Y, short_description: Debt to output, description: Debt of firms in years of output}
 derivatives:
-  - {state_for: K, formula: Inv - delta * K}
   - {state_for: w, formula: w * (g_a + phi * (emp - emp_n))}
-  - {state_for: D, formula: Borrow}
   - {state_for: a, formula: g_a * a}
   - {state_for: N, formula: g_N * N}
+godley_tables:
+  tables:
+    - {name: Firms, description: "Firms pay from their loan account, so what they pay beyond their sales adds to debt.", account: D, asset_columns: [K], liability_columns: [D], equity_column: E_F}
+    - {name: Banks, description: Every loan to a firm is a deposit of a household., asset_columns: [D], liability_columns: [Dep], equity_column: E_B}
+    - {name: Households, description: Households earn wages and interest and own the deposits., account: Dep, asset_columns: [Dep], equity_column: E_H}
+payments:
+  - {label: Wages, from: Firms, to: Households, amount: W}
+  - {label: Interest, from: Firms, to: Households, amount: Int}
+  - {label: Consumption, from: Households, to: Firms, amount: Cons}
+  - {label: Investment, from: Firms, to: Firms, amount: Inv, for: K}
+  - {label: Depreciation, changes: {K: -Depr}}
 expect:
   - {behavior: {emp: growing swings}, says: Each round of the cycle is larger than the last}
   - {measure: min emp, until: 35, above: 0.9, says: The first two slumps are mild}
@@ -44,6 +58,7 @@ expect:
   - {measure: when_max emp, until: 15, between: [5, 7], says: Employment peaks first}
   - {measure: when_max d_Y, until: 15, between: [12, 14.5], says: "Debt to output peaks years later, in the slump"}
   - {set: {k_1: 0}, steady: emp, says: "If investment ignores profit, there is no cycle"}
+stress: {k_1: [1, 1.4], phi: [0.4, 0.8], r: [0.03, 0.05], v: [2.8, 3.2]}
 minsky_plots:
   widgets:
     - {title: Employment and wages, description: The profit share turns about four years before employment does.,
@@ -52,10 +67,14 @@ minsky_plots:
        ports: {y_left: [{variable: pi_s, label: Profit share}], x: emp}, options: {xlabel: Employment rate, ylabel: Profit share}}
     - {title: Debt to output, description: "Debt to output is highest in the slump, when employment is lowest.",
        ports: {y_left: [{variable: d_Y, label: Debt / output}]}}
+    - {title: Who owns what, description: "Firms' debt and households' deposits are the same money, seen from two sides.",
+       ports: {y_left: [{variable: Dep, label: Deposits of households}, {variable: E_F, label: Net worth of firms}]}}
 canvas:
   loops:
     - {title: Growth tightens the labour market, through: [K, Y, L, emp, w, W, Prof, pi_s, Inv],
        says: "More capital means more jobs. A tight labour market lifts wages, which cut into profit and slow the next round of investment."}
-    - {title: Debt feeds on itself, through: [D, Int, Prof, Borrow],
-       says: "Interest comes out of profit. The less profit is left, the more firms borrow, and the more interest they owe next year."}
+    - {title: Debt feeds on itself, through: [D, Int],
+       says: "Interest is paid from the loan account. Unless something else gives way, firms owe more next year, and more interest on it."}
+    - {title: Interest holds back investment, through: [D, Int, Prof, pi_s, Inv, Cons],
+       says: "Interest leaves less profit, so firms invest less. More of their output is sold to households, and that pays down debt."}
 simulation: {t0: 0, tmax: 80, time_unit: year}

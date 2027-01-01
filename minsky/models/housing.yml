@@ -2,7 +2,7 @@ name: House prices, credit and building
 type: continuous
 description: >-
   Rising house prices let people borrow more, which raises prices again. New building and the cost of servicing
-  the debt work the other way, but more slowly.
+  the debt work the other way, but more slowly. Homes are most of what households own, so a bust takes their net worth.
 parameters:
   ltv:    {default: 0.6, range: [0.3, 0.95], short_description: Loan limit, description: Loans allowed as a share of home value}
   tau_M:  {default: 1.5, range: [0.5, 5], short_description: Loan adjustment time, description: Years for loans to reach the limit}
@@ -15,11 +15,18 @@ parameters:
   cost:   {default: 1, range: [0.8, 1.2], short_description: Building cost, description: What it costs to build a home}
   s_0:    {default: 2, range: [0, 5], short_description: Basic building, description: Homes built each year when the building margin is zero}
   s_1:    {default: 10, range: [0, 50], short_description: Building response, description: Extra homes built each year for each unit of building margin}
+  tau_S:  {default: 0.2, range: [0.1, 0.5], short_description: Money kept, description: Years of spending that households keep in the bank}
   wear:   {default: 0.02, range: [0, 0.05], short_description: Homes worn out, description: Share of homes lost each year}
 state_variables:
   P: {initial: 1.05, short_description: House price, description: "Price of a home, where 1 is what it costs to build at the start"}
   M: {initial: 60, short_description: Mortgage debt, description: What households owe on their homes}
   H: {initial: 100, short_description: Homes, description: Number of homes there are}
+  Homes: {initial: 105, short_description: Homes owned, description: What households' homes are worth in their accounts}
+  Dep_H: {initial: 20, short_description: Household deposits, description: What households have in the bank}
+  Dep_F: {initial: 40, short_description: Company deposits, description: What companies have in the bank}
+  E_H: {short_description: Household net worth, description: Homes and deposits less mortgages}
+  E_F: {short_description: Companies' net worth, description: All of it is deposits}
+  E_B: {short_description: Banks' net worth, description: "Mortgages less deposits. Banks pay out what they earn, so it stays at zero"}
 equations:
   Value:  {formula: P * H, short_description: Home value, description: What all homes are worth at today's price}
   Limit:  {formula: ltv * Value, short_description: Borrowing limit, description: Most that banks lend against the homes}
@@ -30,22 +37,44 @@ equations:
   Gap:    {formula: Demand - H, short_description: Shortage, description: Homes wanted beyond those there are}
   Margin: {formula: P - cost, short_description: Building margin, description: Price of a home less what it costs to build}
   Starts: {formula: s_0 + s_1 * Margin, short_description: Homes built, description: New homes each year}
+  Buy:    {formula: P * Starts, short_description: New homes bought, description: What households pay builders for new homes}
+  Spend:  {formula: Dep_H / tau_S, short_description: Other spending, description: "What households spend on everything else, out of the money they have"}
+  Reval:  {formula: H * k_P * Gap, short_description: Gain on homes, description: Rise in the value of all homes because prices rise}
+  Worn:   {formula: P * wear * H, short_description: Value worn out, description: Value of the homes lost each year}
 derivatives:
   - {state_for: P, formula: k_P * Gap}
-  - {state_for: M, formula: Loans}
   - {state_for: H, formula: Starts - wear * H}
+godley_tables:
+  tables:
+    - {name: Households, description: "Households own the homes, and owe the mortgages on them.", account: Dep_H, asset_columns: [Homes, Dep_H], liability_columns: [M], equity_column: E_H}
+    - {name: Companies, description: Companies build homes and make everything else. They pay out all they earn from it as income., account: Dep_F, asset_columns: [Dep_F], equity_column: E_F}
+    - {name: Banks, description: Every new mortgage is a new deposit., asset_columns: [M], liability_columns: [Dep_H, Dep_F], equity_column: E_B}
+payments:
+  - {label: Income, from: Companies, to: Households, amount: income}
+  - {label: Other spending, from: Households, to: Companies, amount: Spend}
+  - {label: New homes, from: Households, to: Companies, amount: Buy, for: Homes}
+  - {label: New mortgages, from: Banks, to: Households, amount: Loans, for: M}
+  - {label: Interest, from: Households, to: Banks, amount: Serv}
+  - {label: Banks pay out, from: Banks, to: Households, amount: Serv}
+  - {label: Price of homes, changes: {Homes: Reval}}
+  - {label: Homes worn out, changes: {Homes: -Worn}}
 expect:
   - {behavior: {P: growing swings}, says: Each boom and bust in house prices is larger than the last}
   - {measure: min P, until: 30, above: 0.8, says: The first price falls are mild}
   - {measure: min P, below: 0.5, says: Later falls are far deeper}
+  - {measure: min E_H, below: 30, says: A deep bust takes more than half of what households own}
+  - {measure: min Dep_F, above: 0, says: Companies never run out of money}
   - {set: {a_cr: 0}, measure: min P, above: 0.95, says: Prices hardly swing if new loans do not bid for homes}
   - {set: {s_1: 0}, measure: min P, above: 1, says: "If builders ignore prices, there is no bust"}
+stress: {ltv: [0.55, 0.65], tau_M: [1.2, 1.8], a_cr: [0.4, 0.55], k_P: [0.01, 0.0125], s_1: [8, 11]}
 minsky_plots:
   widgets:
     - {title: House price and homes, description: "Homes peak three to four years after prices, and each swing is larger than the last.",
        ports: {y_left: [{variable: P, label: House price}], y_right: [{variable: H, label: Homes}]}}
     - {title: Mortgage debt, description: Debt follows house prices about two years later.,
        ports: {y_left: [{variable: M, label: Mortgage debt}]}}
+    - {title: What households own, description: "Each bust takes more of their net worth, because the debt does not fall as fast as the homes.",
+       ports: {y_left: [{variable: Homes, label: Homes}, {variable: M, label: Mortgages}, {variable: E_H, label: Net worth}]}}
 canvas:
   ratio: 1.5             # the dashboard above the loops, not beside them
   loops:

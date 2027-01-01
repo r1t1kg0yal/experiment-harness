@@ -1,0 +1,43 @@
+name: Two countries under one currency
+type: discrete
+description: >-
+  One set of equations written once and repeated for a northern and a southern country. What one imports the other exports, so
+  both incomes are found together in each period. The south spends more on imports, and its households end up with less money.
+for_each: {c: [N, S]}
+parameters:
+  mu_N:  {default: 0.18, range: [0, 0.5], short_description: Import share north, description: Imports of the north as a share of its income}
+  mu_S:  {default: 0.25, range: [0, 0.5], short_description: Import share south, description: Imports of the south as a share of its income}
+  G_0_N: {default: 20, range: [0, 40], short_description: Budget north, description: Public spending in the north each period}
+  G_0_S: {default: 25, range: [0, 40], short_description: Budget south, description: Public spending in the south each period}
+state_variables:
+  "H_{c}": {initial: 60, short_description: "Money, {c}", description: "Money held by households, {c}"}
+  "V_{c}": {short_description: "Household net worth, {c}", description: "All of it is money, {c}"}
+equations:
+  "G_{c}": {formula: "G_0_{c}", short_description: "Public spending, {c}", description: "What the government spends, {c}"}
+  "Y_{c}": {formula: "C_{c} + G_{c} + X_{c} - M_{c}", short_description: "Income, {c}", description: "Everything sold, {c}"}
+  "T_{c}": {formula: "0.2 * Y_{c}", short_description: "Taxes, {c}", description: "A fifth of income, {c}"}
+  "C_{c}": {formula: "0.7 * (Y_{c} - T_{c}) + 0.3 * H_{c}(-1)", short_description: "Consumption, {c}", description: "Out of income after tax and out of money, {c}"}
+  "M_{c}": {formula: "mu_{c} * Y_{c}", short_description: "Imports, {c}", description: "A share of income, {c}"}
+  X_N: {formula: M_S, short_description: "Exports, N", description: What the south imports}
+  X_S: {formula: M_N, short_description: "Exports, S", description: What the north imports}
+  Y_all: {formula: Y_N + Y_S, short_description: Income of both, description: Income of the two countries together}
+godley_tables:
+  tables:
+    - name: "Households {c}"
+      description: "What households in {c} earn, pay and keep."
+      asset_columns: [{name: "H_{c}"}]
+      equity_column: {name: "V_{c}"}
+      flows:
+        - {label: Spending, entries: {"H_{c}": "G_{c}", "V_{c}": "G_{c}"}}
+        - {label: Taxes, entries: {"H_{c}": "-T_{c}", "V_{c}": "-T_{c}"}}
+        - {label: Exports, entries: {"H_{c}": "X_{c}", "V_{c}": "X_{c}"}}
+        - {label: Imports, entries: {"H_{c}": "-M_{c}", "V_{c}": "-M_{c}"}}
+expect:
+  - {measure: last Y_all, between: [224.9, 225.1], says: "At rest taxes equal public spending, so income is 45 / 0.2 = 225"}
+  - {measure: last H_N, above: 95, says: The country that imports less ends up with more money}
+  - {set: {mu_S: 0.35}, measure: last H_S, below: 73, says: A south that imports even more ends up with less}
+minsky_plots:
+  widgets:
+    - {title: Income, description: "Both settle, at levels that trade decides.", ports: {y_left: [{variable: Y_N, label: North}, {variable: Y_S, label: South}]}}
+    - {title: Money of households, description: "The country with the trade surplus gathers money.", ports: {y_left: [{variable: H_N, label: North}, {variable: H_S, label: South}]}}
+simulation: {tmax: 60, time_unit: period}

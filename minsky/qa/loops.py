@@ -34,8 +34,8 @@ COLOURS = ('#c0392b', '#1f5fa8', '#2e8b57', '#b8860b', '#7d3c98', '#d35400', '#1
 
 
 def load(name):
-    path = HERE.parent / f'models/{name}.yml'
-    return yaml.safe_load((path if path.exists() else Path(name)).read_text(encoding='utf-8'))
+    kept = (HERE.parent / d / f'{name}.yml' for d in ('models', 'models/unit'))
+    return yaml.safe_load(next((p for p in kept if p.exists()), Path(name)).read_text(encoding='utf-8'))
 
 
 def table(head, rows):

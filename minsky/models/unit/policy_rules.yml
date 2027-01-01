@@ -1,0 +1,33 @@
+name: Policy regimes
+type: continuous
+description: >-
+  One economy under three rules for the interest rate, chosen with one setting. With a fixed rate inflation runs away, with
+  a rule that follows inflation it swings back to its target, and with one that also follows jobs it gets there without swings.
+parameters:
+  rule:  {default: 1, short_description: Policy rule, description: "0 fixed rate, 1 inflation, 2 inflation and jobs"}
+  r_fix: {default: 0.03, range: [0, 0.08], unit: 1/year, short_description: Fixed rate, description: Interest rate under rule 0}
+  a:     {default: 1.5, range: [0.5, 3], short_description: Response to inflation, description: Rise in the interest rate for each unit rise in inflation}
+state_variables:
+  emp:  {initial: 0.97, short_description: Employment rate, description: Share of the labour force in work. 0.95 is normal}
+  infl: {initial: 0.04, short_description: Inflation, description: Growth of prices each year. The target is 0.02}
+equations:
+  r_P: {formula: "Switch(rule, r_fix, 0.03 + a * (infl - 0.02), 0.03 + a * (infl - 0.02) + emp - 0.95)", short_description: Policy rate, description: Interest rate that the chosen rule sets}
+  gap: {formula: emp - 0.95, short_description: Jobs gap, description: Employment above normal}
+derivatives:
+  - {state_for: emp, formula: 0.02 - 2 * (r_P - infl) - 0.5 * gap}
+  - {state_for: infl, formula: 0.4 * gap}
+expect:
+  - {set: {rule: 0}, behavior: {infl: runs away}, says: "With a fixed rate, inflation makes borrowing cheaper and feeds itself"}
+  - {set: {rule: 1}, behavior: {infl: shrinking swings}, until: 40, says: "A rule that follows inflation brings it back, with swings"}
+  - {set: {rule: 2}, behavior: {infl: settles straight}, until: 40, says: "A rule that also follows jobs brings it back without swings"}
+stress: {a: [1.2, 3]}
+minsky_plots:
+  widgets:
+    - {title: Inflation, description: Which way it goes depends on the rule., ports: {y_left: [{variable: infl, label: Inflation}]}}
+    - {title: Inflation and jobs, description: "An inward spiral under rule 1, a line that leaves under rule 0.", ports: {y_left: [{variable: infl, label: Inflation}], x: emp}, options: {xlabel: Employment rate, ylabel: Inflation}}
+canvas:
+  controls: [rule, a, r_fix]
+  loops:
+    - {title: Inflation makes loans cheap, through: [infl, emp, gap], says: "At a given interest rate, higher inflation lowers the real cost of loans. More jobs follow, and they raise inflation again."}
+    - {title: The central bank answers, through: [infl, r_P, emp, gap], says: "Under rules 1 and 2 the rate rises by more than inflation, so loans get dearer and jobs fall."}
+simulation: {t0: 0, tmax: 20, time_unit: year}

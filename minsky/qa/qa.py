@@ -4,10 +4,10 @@
 """
 Before and after pictures and numbers for every change to mky.py, GUIDE.md or a model. Run without arguments for a menu.
 
-    qa.py quick                            the core models, last commit against the files as they are now
+    qa.py quick                            the large models, last commit against the files as they are now
     qa.py quick --before 9db4ed4           the same against an older commit
     qa.py quick --before 2130ed0 --same-models --draw-with after     today's models through an old compiler
-    qa.py full                             every model in models/, every page, the tests and the proof
+    qa.py full                             every model, large and unit, every page, the tests and the proof
     qa.py pair old.yml new.yml             two versions of one model, both with mky.py as it is now
     qa.py ask doom_loop --before 9db4ed4   folders in which fresh agents answer a question with the old and the new guide
     qa.py score runs/1228-1600-doom_loop   their answers side by side
@@ -36,11 +36,11 @@ sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent                                      # the minsky folder
 OUT, RUNS = HERE / 'out', HERE / 'runs'
-CORE = ('doom_loop', 'debt_boom', 'housing', 'credit_crunch', 'rate_hike')
-MODELS = (*CORE, *sorted({p.stem for p in (ROOT / 'models').glob('*.yml')} - {*CORE}))
+LARGE, UNIT = (tuple(sorted(p.stem for p in (ROOT / d).glob('*.yml'))) for d in ('models', 'models/unit'))      # one question each, and one part of the compiler each
+MODELS = (*LARGE, *UNIT)
 # Where each model was in commits from before models/ existed: a file, or the name of a model printed in GUIDE.md
 WAS = {**{n: f'mky/demo/{n}.yml' for n in ('doom_loop', 'debt_boom', 'housing')}, 'credit_crunch': 'mky/demo/scenarios.yml', 'rate_hike': 'mky/demo/model.yml',
-       'velocity': 'cases/velocity/model.yml', 'us_quarterly': 'proof/models/us_discrete.yml', 'us_continuous': 'proof/models/us_continuous.yml',
+       'velocity': 'cases/velocity/model.yml', 'us_quarterly': 'proof/models/us_discrete.yml',
        'euro_panel': 'proof/models/euro_panel.yml', 'us_annual': 'US national income, annual', 'sim': 'Model SIM', 'goodwin': 'Goodwin cycle', 'credit_economy': 'Credit economy'}
 NOW = 'now'
 WIDE = 1600                                             # pixels across in a picture for the chat
@@ -68,7 +68,7 @@ def content(ref, path):
 def model_at(ref, name):
     """The model.yml of a model at a commit, or as it is now; None if it was not there."""
     if ref == NOW or git('ls-tree', ref, './models/'):
-        return content(ref, f'models/{name}.yml')
+        return content(ref, f'models/{name}.yml') or content(ref, f'models/unit/{name}.yml')
     if name not in WAS:
         return None
     return content(ref, WAS[name]) if WAS[name].endswith('.yml') else printed(content(ref, 'mky/GUIDE.md')).get(WAS[name])
@@ -397,7 +397,7 @@ def quick(before='HEAD', after=NOW, models=None, draw_with='own', same_models=Fa
     if unknown:
         stop(f"no model called {', '.join(unknown)}; there are {', '.join(MODELS)}")
     codes, labels = versions(before, after)
-    chosen = {n: tuple(model_at(r, n) for r in ((after, after) if same_models else (before, after))) for n in models or CORE}
+    chosen = {n: tuple(model_at(r, n) for r in ((after, after) if same_models else (before, after))) for n in models or LARGE}
     return compare('quick', chosen, codes, series(), labels, draw_with, False)
 
 
@@ -536,7 +536,7 @@ def line(text, default=''):
 
 def interactive():
     while True:
-        print('\nModel QA\n  1  Quick: core models, before and after\n  2  Full: every model and page, the tests and the proof\n'
+        print('\nModel QA\n  1  Quick: the large models, before and after\n  2  Full: every model and page, the tests and the proof\n'
               '  3  Two versions of one model\n  4  Prepare a question for fresh agents\n  5  Score their answers\n  q  Quit')
         pick = input('> ').strip().lower()
         if pick in ('q', ''):
@@ -545,7 +545,7 @@ def interactive():
             if pick in ('1', '2'):
                 more = {'before': line('Commit to compare with', 'HEAD'), 'after': line('Commit after, or now', NOW), 'draw_with': line('Draw each version with its own render, or both with after: own or after', 'own')}
                 if pick == '1':
-                    quick(models=line(f"Models, from {', '.join(MODELS)}", ' '.join(CORE)).replace(',', ' ').split(),
+                    quick(models=line(f"Models, from {', '.join(MODELS)}", ' '.join(LARGE)).replace(',', ' ').split(),
                           same_models=line('Give both compilers the later model.yml, y or n', 'n') == 'y', **more)
                 else:
                     full(**more)
@@ -582,7 +582,7 @@ def main():
         if name != 'ask':
             p.add_argument('--draw-with', choices=('own', 'after'), default='own', help="after draws both with the later version's render")
         if name == 'quick':
-            p.add_argument('--models', nargs='+', help='the core models if left out')
+            p.add_argument('--models', nargs='+', help='the large models if left out')
             p.add_argument('--same-models', action='store_true', help='give both compilers the later model.yml, so that only the compiler differs')
     p = sub.add_parser('pair')
     p.add_argument('before')

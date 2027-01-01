@@ -65,7 +65,7 @@ print("RESULT" + json.dumps({"version": m.minskyVersion(), "rows": rows}))
 
 
 def spec(name):
-    return yaml.safe_load((MODELS / f'{name}.yml').read_text())
+    return yaml.safe_load(next(p for d in (MODELS, MODELS / 'unit', HERE) if (p := d / f'{name}.yml').exists()).read_text())
 
 
 def minsky(name, steps=10 ** 9, until=1e300, picture=None, **settings):

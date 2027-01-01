@@ -1,0 +1,31 @@
+name: Growth up to a limit
+type: continuous
+description: >-
+  Births feed growth and deaths from crowding end it. The path is known by hand: it starts at 10, passes 50 at t = ln 9 / r
+  and comes to rest at r / c = 100. It is the smallest model with two loops in which the lead passes from one to the other.
+reference: Verhulst (1838), the logistic equation
+parameters:
+  r: {default: 0.5, range: [0, 1], unit: 1/year, short_description: Birth rate, description: Births each year for each one alive}
+  c: {default: 0.005, range: [0.001, 0.02], short_description: Crowding, description: Rise in the death rate for each one alive}
+state_variables:
+  S: {initial: 10, short_description: Population, description: How many are alive}
+equations:
+  Birth: {formula: r * S, short_description: Births, description: More when there are more to give birth}
+  Death: {formula: c * S * S, short_description: Deaths, description: Rise faster than the population because it gets crowded}
+derivatives:
+  - {state_for: S, formula: Birth - Death}
+expect:
+  - {measure: last S, between: [99.9, 100.1], says: It comes to rest where births equal deaths}
+  - {measure: at 4.394449 S, between: [49.99, 50.01], says: It is halfway at the time worked out by hand}
+  - {behavior: {S: settles straight}, says: It never passes its limit}
+  - {set: {c: 0.01}, measure: last S, between: [49.9, 50.1], says: Twice the crowding halves the limit}
+minsky_plots:
+  widgets:
+    - {title: Population, description: "Fast at first, then slower as it gets crowded.", ports: {y_left: [{variable: S, label: Population}]}}
+    - {title: Births and deaths, description: Growth stops where the two lines meet., ports: {y_left: [{variable: Birth, label: Births}, {variable: Death, label: Deaths}]}}
+canvas:
+  loop_strength: true
+  loops:
+    - {title: More make more, through: [S, Birth], says: "Everyone alive adds births, so the population grows by itself."}
+    - {title: Crowding ends growth, through: [S, Death], says: "The more there are, the shorter each one lives. Past 50 this loop has the lead."}
+simulation: {t0: 0, tmax: 20, time_unit: year}

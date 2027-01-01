@@ -95,8 +95,8 @@ def prepare(name):
     if not apart(place)[1]:
         stop(f'{name} has nothing that main does not.')
     print('2/3  rebuilding the models', flush=True)
-    for model in sorted((place / 'minsky/models').glob('*.yml')):          # from the folder with the CSV files that some of them name
-        subprocess.run([sys.executable, str(place / 'minsky/mky/mky.py'), 'build', str(model), '-o', str(model.with_suffix('.mky'))], cwd=model.parent / 'data', check=True, stdout=subprocess.DEVNULL)
+    for model in sorted((place / 'minsky/models').rglob('*.yml')):          # from the folder with the CSV files that some of them name
+        subprocess.run([sys.executable, str(place / 'minsky/mky/mky.py'), 'build', str(model), '-o', str(model.with_suffix('.mky'))], cwd=place / 'minsky/models/data', check=True, stdout=subprocess.DEVNULL)
     print('3/3  qa.py full against main\n', flush=True)
     failed = subprocess.run([sys.executable, str(place / 'minsky/qa/qa.py'), 'full', '--before', 'main']).returncode
     if any(c.endswith('.mky') for c in changes(place)):

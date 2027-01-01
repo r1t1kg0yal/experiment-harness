@@ -1,0 +1,21 @@
+name: The logistic map
+type: discrete
+description: >-
+  One equation and one setting. As the setting a rises, the same model settles, then cycles over two and four periods, then
+  never repeats. The values at which it changes are known, so it tests how the shape of a path is told.
+reference: May (1976), Simple mathematical models with very complicated dynamics
+parameters:
+  a: {default: 3.2, range: [1, 4], short_description: Growth, description: "Below 3 it settles, up to about 3.57 it cycles, and above that it is mostly irregular"}
+equations:
+  Y: {formula: "a * Y(-1) * (1 - Y(-1))", initial: 0.3, short_description: Size, description: "Between 0 and 1. The larger it was last period, the less room there is to grow"}
+expect:
+  - {set: {a: 2.8}, behavior: {Y: shrinking swings}, says: Below 3 it settles with swings}
+  - {behavior: {Y: steady swings}, says: Just above 3 it goes back and forth between two values}
+  - {set: {a: 3.5}, behavior: {Y: steady swings}, says: At 3.5 it repeats every four periods}
+  - {set: {a: 3.9}, behavior: {Y: irregular}, says: At 3.9 no pattern repeats}
+minsky_plots:
+  widgets:
+    - {title: Size over time, description: Set a to 2.8 or 3.9 to see it settle or never repeat., ports: {y_left: [{variable: Y, label: Size}]}}
+canvas:
+  controls: [a]
+simulation: {tmax: 100, time_unit: period}

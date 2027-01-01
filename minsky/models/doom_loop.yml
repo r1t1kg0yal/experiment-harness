@@ -1,62 +1,92 @@
 name: Sovereign debt and the banks
 type: continuous
 description: >-
-  Banks hold government bonds. When public debt rises, yields rise, and the damage spreads two ways: through the
-  interest bill, and through the banks into lending and output.
+  Banks hold part of the public debt. When debt rises, yields rise, and the damage spreads two ways: through the
+  interest bill, and through losses on bonds that leave banks with less capital and the economy with fewer loans.
 parameters:
   r_n:   {default: 0.03, range: [0, 0.08], short_description: Normal bond yield, description: Yield when public debt equals a year of output}
   risk:  {default: 0.05, range: [0, 0.2], short_description: Risk premium, description: Rise in the yield for each unit of debt to output}
-  cap_n: {default: 10, range: [5, 20], short_description: Normal bank capital, description: What banks own beyond what they owe when the yield is normal}
-  dur:   {default: 120, range: [0, 300], short_description: Bond losses, description: Bank capital lost for each unit rise in the yield}
-  q:     {default: 0.005, range: [0, 0.02], short_description: Loan rate response, description: Rise in the loan rate for each unit of lost capital}
+  share: {default: 0.4, range: [0, 1], short_description: Bonds sold to banks, description: Share of new public debt that stays with the banks}
+  dur:   {default: 2.75, range: [0, 8], short_description: Bond losses, description: Share of a bond's value lost for each unit rise in the yield}
+  tau_V: {default: 0.5, range: [0.1, 3], short_description: Booking time, description: Years for banks to book a loss on their bonds}
+  cap_n: {default: 10, range: [5, 20], short_description: Normal bank capital, description: Bank capital at which the loan rate is normal}
+  q:     {default: 0.05, range: [0, 0.2], short_description: Loan rate response, description: Rise in the loan rate if banks lose all their normal capital}
   r_Ln:  {default: 0.05, range: [0.02, 0.1], short_description: Normal loan rate, description: Loan rate when bank capital is normal}
-  b_L:   {default: 250, range: [0, 600], short_description: Effect of the loan rate, description: Output lost for each unit rise in the loan rate}
+  L_n:   {default: 80, range: [50, 120], short_description: Normal loans, description: What people and firms borrow at the normal loan rate}
+  b_L:   {default: 500, range: [0, 1200], short_description: Effect of the loan rate, description: Loans given up for each unit rise in the loan rate}
+  tau_L: {default: 1, range: [0.25, 5], short_description: Loan adjustment time, description: Years for loans to reach what people want to borrow}
+  c_L:   {default: 0.5, range: [0, 1], short_description: Spending from loans, description: Yearly demand that goes with each unit of loans}
   m_G:   {default: 0.8, range: [0, 2], short_description: Spending multiplier, description: Change in demand for each unit of public spending}
   G_n:   {default: 37, range: [30, 45], short_description: Normal public spending, description: Public spending each year before any cuts}
   c_G:   {default: 0.5, range: [0, 2], short_description: Strength of cuts, description: Spending cut for each unit rise in the interest bill}
   tax:   {default: 0.4, range: [0.3, 0.5], short_description: Tax share, description: Taxes as a share of output}
   tau_Y: {default: 1, range: [0.25, 4], short_description: Output adjustment time, description: Years for output to follow demand}
 state_variables:
-  B: {initial: 110, short_description: Public debt, description: What the government owes}
-  Y: {initial: 100, short_description: Output, description: What the economy produces in a year}
+  Y:    {initial: 100, short_description: Output, description: What the economy produces in a year}
+  B_B:  {initial: 44, short_description: Bonds of banks, description: Public debt held by banks}
+  B_P:  {initial: 66, short_description: Bonds of others, description: Public debt held by people and firms}
+  L:    {initial: 80, short_description: Loans, description: What people and firms owe to banks}
+  Loss: {initial: 0.5, short_description: Losses on bonds, description: Value that the bonds of banks have lost because yields rose}
+  Dep:  {initial: 114, short_description: Deposits, description: What people and firms have in the bank}
+  Cap:  {short_description: Bank capital, description: "What banks own, less losses and deposits. It falls when bonds lose value"}
+  E_G:  {short_description: Government net worth, description: All public debt as a minus}
+  E_P:  {short_description: Private net worth, description: Deposits and bonds of people and firms less their loans}
 equations:
+  B:    {formula: B_B + B_P, short_description: Public debt, description: What the government owes}
   b_Y:  {formula: B / Y, short_description: Debt to output, description: Public debt in years of output}
   r_B:  {formula: r_n + risk * (b_Y - 1), short_description: Bond yield, description: Interest rate the government pays}
   Int:  {formula: r_B * B, short_description: Interest bill, description: Interest the government pays each year}
   Cuts: {formula: c_G * (Int - r_n * 100), short_description: Spending cuts, description: Public spending given up because interest is above normal}
   G:    {formula: G_n - Cuts, short_description: Public spending, description: "What the government spends each year, without interest"}
-  Def:  {formula: G + Int - tax * Y, short_description: Deficit, description: Public spending and interest less taxes}
-  Cap:  {formula: cap_n - dur * (r_B - r_n), short_description: Bank capital, description: What banks own beyond what they owe. It falls when bonds lose value}
-  r_L:  {formula: r_Ln + q * (cap_n - Cap), short_description: Loan rate, description: "Interest rate on bank loans, higher when banks are weak"}
-  Y_d:  {formula: 100 + m_G * (G - G_n) - b_L * (r_L - r_Ln), short_description: Demand, description: Output that would meet all spending}
+  Tax:  {formula: tax * Y, short_description: Taxes, description: A share of output}
+  Def:  {formula: G + Int - Tax, short_description: Deficit, description: Public spending and interest less taxes}
+  Fall: {formula: (dur * (r_B - r_n) * B_B - Loss) / tau_V, short_description: New losses on bonds, description: Losses that banks book this year}
+  r_L:  {formula: r_Ln + q * (1 - Cap / cap_n), short_description: Loan rate, description: "Interest rate on bank loans, higher when banks are weak"}
+  Lend: {formula: (L_n - b_L * (r_L - r_Ln) - L) / tau_L, short_description: New loans, description: "Loans each year less repayments. Below 0, loans are paid down"}
+  Y_d:  {formula: 100 + m_G * (G - G_n) + c_L * (L - L_n), short_description: Demand, description: Output that would meet all spending}
+  Int_P: {formula: r_B * B_P, short_description: Interest to others, description: Bond interest paid to people and firms}
+  Int_B: {formula: r_B * B_B, short_description: Interest to banks, description: Bond interest paid to banks}
+  Int_L: {formula: r_L * L, short_description: Loan interest, description: What people and firms pay banks on their loans}
+  Sold: {formula: (1 - share) * Def, short_description: Bonds sold on, description: New public debt that banks sell on to people and firms}
+godley_tables:
+  tables:
+    - {name: Government, description: "The government pays by issuing bonds to the banks, and taxes take bonds back.", account: B_B, liability_columns: [B_B, B_P], equity_column: E_G}
+    - {name: Banks, description: "Losses on bonds come straight out of capital. All other profit is paid out.", asset_columns: [L, B_B], liability_columns: [Loss, Dep], equity_column: Cap}
+    - {name: People and firms, description: They receive public spending and the profit of banks. They pay taxes and interest., account: Dep, asset_columns: [Dep, B_P], liability_columns: [L], equity_column: E_P}
+payments:
+  - {label: Public spending, from: Government, to: People and firms, amount: G}
+  - {label: Taxes, from: People and firms, to: Government, amount: Tax}
+  - {label: Interest to others, from: Government, to: People and firms, amount: Int_P}
+  - {label: Interest to banks, from: Government, to: Banks, amount: Int_B}
+  - {label: Bonds sold on, from: People and firms, to: Government, amount: Sold, for: B_P}
+  - {label: New loans, from: Banks, to: People and firms, amount: Lend, for: L}
+  - {label: Loan interest, from: People and firms, to: Banks, amount: Int_L}
+  - {label: Banks pay out, from: Banks, to: People and firms, amount: Int_L + Int_B}
+  - {label: Bonds lose value, changes: {Loss: Fall}}
 derivatives:
-  - {state_for: B, formula: Def}
   - {state_for: Y, formula: (Y_d - Y) / tau_Y}
 expect:
   - {behavior: {b_Y: runs away}, says: "Debt to output rises faster and faster, with nothing to stop it"}
   - {measure: last r_B, above: 0.07, says: The yield doubles in 20 years}
+  - {measure: last Cap, below: 4, says: Losses on bonds take almost two thirds of the capital of banks}
   - {measure: last Y, below: 92, says: Output falls by more than 8%}
   - {set: {dur: 0}, measure: last Y, above: 98, says: Output hardly falls if banks do not lose capital when yields rise}
   - {measure: last b_Y, below: 2, says: Spending cuts keep debt below twice output}
   - {set: {c_G: 0}, measure: last b_Y, above: 3, says: "Without cuts, debt passes three times output"}
-stress: {risk: [0.03, 0.08], dur: [0, 200], q: [0.002, 0.008], c_G: [0, 1], m_G: [0.5, 1.2]}
+stress: {risk: [0.03, 0.08], dur: [0, 4], q: [0.02, 0.08], c_G: [0, 1], m_G: [0.5, 1.2]}
 minsky_plots:
   widgets:
     - {title: Debt to output, description: "It rises year after year, and faster each year.", ports: {y_left: [{variable: b_Y, label: Debt / output}]}}
     - {title: Interest rates, description: "The yield doubles, and banks that lost capital on their bonds charge more for loans.",
        ports: {y_left: [{variable: r_B, label: Bond yield}, {variable: r_L, label: Loan rate}]}}
-    - {title: Output and bank capital, description: "Rising yields cost banks about half their capital, and output falls with it.",
+    - {title: Output and bank capital, description: "Rising yields cost banks almost two thirds of their capital, and output falls with it.",
        ports: {y_left: [{variable: Y, label: Output}], y_right: [{variable: Cap, label: Bank capital}]}}
 canvas:
   loops:
-    - {title: The interest snowball, through: [B, b_Y, r_B, Int, Def],
+    - {title: The interest snowball, through: [B, b_Y, r_B, Int, Def, Sold, B_P],
        says: "A higher yield adds to the deficit, which adds to the debt that raised the yield."}
-    - {title: The doom loop through banks, through: [Y, b_Y, r_B, Cap, r_L, Y_d],
-       says: "Higher yields lower the value of the bonds banks hold. Weaker banks charge more for loans, output falls, and debt looks heavier still."}
-    - {title: Cuts contain the deficit, through: [B, b_Y, r_B, Int, Cuts, G, Def],
+    - {title: The doom loop through banks, through: [Y, b_Y, r_B, Fall, Cap, r_L, Lend, L, Y_d],
+       says: "Higher yields lower the value of the bonds banks hold. Weaker banks charge more, lending and output fall, and debt looks heavier still."}
+    - {title: Cuts contain the deficit, through: [B, b_Y, r_B, Int, Cuts, G, Def, Sold, B_P],
        says: "Spending cuts offset part of the interest bill."}
-  boxes:
-    - r_B
-    - {title: Weak banks lend dearly, equations: [Cap, r_L]}
-    - {title: Austerity, equations: [Cuts, G]}
 simulation: {t0: 0, tmax: 20, time_unit: year}

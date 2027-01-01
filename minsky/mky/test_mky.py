@@ -34,13 +34,15 @@ import mky  # noqa: E402
 TEXT = (HERE / 'GUIDE.md').read_text(encoding='utf-8')
 BLOCKS = [yaml.safe_load(b) for b in re.findall(r'```yaml\n(.*?)```', TEXT, re.S)]
 MODELS = {b['name']: b for b in BLOCKS if 'name' in b and 'type' in b}
-KEPT = HERE.parent / 'models'               # every model we keep; those in CORE state what they show
-CORE = ('credit_crunch', 'debt_boom', 'doom_loop', 'housing', 'rate_hike')
+KEPT = HERE.parent / 'models'
+LARGE, UNIT = ({p.stem: p for p in folder.glob('*.yml')} for folder in (KEPT, KEPT / 'unit'))      # one economic question each, and one part of the compiler each
+PLACES = {**LARGE, **UNIT}
+CORE = ('boxes', 'credit_crunch', 'debt_boom', 'doom_loop', 'housing', 'rate_hike')                # the drawing and the shape of their paths are tested closely
 FILES = {p.name: p.read_text(encoding='utf-8') for p in (KEPT / 'data').glob('*.csv')}
 
 
 def kept(name):
-    return yaml.safe_load((KEPT / f'{name}.yml').read_text(encoding='utf-8'))
+    return yaml.safe_load(PLACES[name].read_text(encoding='utf-8'))
 
 
 SIM, US = MODELS['Model SIM'], MODELS['US national income, annual']
@@ -103,7 +105,7 @@ print("RESULT" + json.dumps([struct.unpack(">II", open(sys.argv[3], "rb").read()
 
 # One way to box each demo: what a box gives follows from what comes round the loop, so its plot is a curve
 BOXES = {'debt_boom': [{'title': 'Investment', 'equations': ['Inv']}, {'title': 'Wage bargaining', 'equations': ['w']}],
-         'doom_loop': ['r_B', {'title': 'Weak banks lend dearly', 'equations': ['Cap', 'r_L']}, {'title': 'Austerity', 'equations': ['Cuts', 'G']}],
+         'boxes': ['r_B', {'title': 'Weak banks lend dearly', 'equations': ['Cap', 'r_L']}, {'title': 'Austerity', 'equations': ['Cuts', 'G']}],
          'credit_crunch': [{'title': 'Central bank', 'equations': ['r_P', 'r_L']}, {'title': 'Investment plans', 'equations': ['inv_plan']}],
          'housing': [{'title': 'Lending limit', 'equations': ['Value', 'Limit']}, {'title': 'Builders', 'equations': ['Margin', 'Starts']}],
          'rate_hike': [{'title': 'Wage growth', 'equations': ['g_w']}, {'title': 'Debt finance', 'equations': ['debt_share'], 'plot': 'time'}]}
@@ -166,7 +168,7 @@ def changed(spec, f):
     return s
 
 
-DOOM = changed(kept('doom_loop'), lambda s: s['canvas'].pop('boxes'))      # its boxes have tests of their own
+DOOM = changed(kept('boxes'), lambda s: s['canvas'].pop('boxes'))      # its boxes have tests of their own
 
 
 def essence(m):
@@ -257,21 +259,28 @@ class Guide(unittest.TestCase):
             with self.subTest(message):
                 self.assertTrue(any(message in w for w in mky.check(changed(BANK, f))))
 
-    def test_core_models_show_what_they_claim(self):
-        for name in CORE:
+    def test_models_show_what_they_claim(self):
+        printed = {n for n in PLACES if kept(n)['name'] in MODELS and 'expect' not in kept(n)}
+        self.assertEqual(printed, {'goodwin', 'credit_economy', 'sim', 'us_annual'})      # set against results worked out by hand or by others elsewhere in this file
+        for name in PLACES.keys() - printed:
             with self.subTest(name):
-                report = mky.verify(kept(name))
+                report = mky.verify(kept(name), FILES)
                 self.assertTrue(report['expect'])
                 self.assertEqual((report['ok'], report['errors'], report['warnings']), (True, [], []))
 
+    def test_homes_in_the_accounts_are_worth_price_times_number(self):
+        got = mky.run(kept('housing'))
+        for booked, value in zip(got['Homes'], got['Value']):
+            self.assertAlmostEqual(booked / value, 1, 6)
+
     def test_every_mky_beside_a_model_is_up_to_date(self):
-        self.assertEqual({p.stem for p in KEPT.glob('*.yml')}, {p.stem for p in KEPT.glob('*.mky')})
-        for path in KEPT.glob('*.yml'):
+        self.assertEqual({p.with_suffix('') for p in PLACES.values()}, {p.with_suffix('') for p in KEPT.rglob('*.mky')})
+        for path in PLACES.values():
             with self.subTest(path.stem):
                 self.assertEqual(path.with_suffix('.mky').read_text(encoding='utf-8'), mky.build(kept(path.stem), FILES))
 
     def test_models_printed_in_the_guide_are_the_ones_we_keep(self):
-        files = {kept(p.stem)['name']: p.read_text(encoding='utf-8') for p in KEPT.glob('*.yml')}
+        files = {kept(p.stem)['name']: p.read_text(encoding='utf-8') for p in PLACES.values()}
         for text in re.findall(r'```yaml\n(.*?)```', TEXT, re.S):
             name = (yaml.safe_load(text) or {}).get('name')
             if name in MODELS and yaml.safe_load(text) == MODELS[name]:
@@ -495,7 +504,7 @@ class Layouts(unittest.TestCase):
 
     def test_every_wire_of_a_box_can_be_seen(self):
         """Minsky draws a wire only if one of its ends is outside every closed box."""
-        two = changed(kept('doom_loop'), lambda s: s['canvas'].update(boxes=['r_B', 'Int', {'title': 'Banks', 'equations': ['Cap', 'r_L']}, 'Y_d', {'title': 'Cuts', 'equations': ['Cuts', 'G']}, 'Def']))
+        two = changed(kept('boxes'), lambda s: s['canvas'].update(boxes=['r_B', 'Int', {'title': 'Banks', 'equations': ['Cap', 'r_L']}, 'Y_d', {'title': 'Cuts', 'equations': ['Cuts', 'G']}, 'Def']))
         apart = changed(two, lambda s: s['canvas'].update(join_loops=False))
         for name, spec in [(n, s) for n, _, s in self.boxed()] + [('side by side', two), ('side by side, loops apart', apart)]:
             with self.subTest(name):
@@ -548,7 +557,7 @@ class Layouts(unittest.TestCase):
                 self.assertTrue(a == b or name.get(a, 1) != name.get(b, 2), name.get(a))
 
     def test_what_a_box_can_hold(self):
-        box = lambda *b: changed(kept('doom_loop'), lambda s: s['canvas'].update(boxes=[*b]))
+        box = lambda *b: changed(kept('boxes'), lambda s: s['canvas'].update(boxes=[*b]))
         for boxes, says in ((['r_B', 'r_B'], 'r_B is already in a box'), (['nothing'], "'nothing' is not an equation"),
                             ([{'equations': ['Cap', 'Def']}], 'nothing else in the box uses Cap'), ([{'title': 'Banks'}], 'a box needs equations'),
                             ([{'equations': ['r_B'], 'plot': 'Y'}], "plot is 'Y'.*b_Y"), ([{'equations': ['r_B', 'Cap']}], 'goes through only part of it')):
@@ -618,7 +627,7 @@ class Layouts(unittest.TestCase):
         self.assertEqual(third('dkl'), (pair + 'leaves and comes back at the same place, d', [[1, 2]]))
         self.assertEqual(third('abcdklhituvw'), (pair + 'leaves at d and comes back at h, on another part of the figure', [[1, 2]]))
         self.assertEqual(third('abcdklefpqrs', join=False), ('canvas.join_loops is false', []))
-        for name, spec in {**MODELS, 'rate_hike': kept('rate_hike'), 'doom_loop': kept('doom_loop'), 'housing': kept('housing')}.items():
+        for name, spec in {**MODELS, 'rate_hike': kept('rate_hike'), 'boxes': kept('boxes'), 'housing': kept('housing')}.items():
             with self.subTest(name):
                 m = mky.Model(with_loops(spec), FILES)
                 joined = {k for f in m.figures for k in f['numbers']}
@@ -659,7 +668,7 @@ class Layouts(unittest.TestCase):
         self.assertEqual([m.loop_kind(x) for x, _ in m.loops], ['reinforcing', 'reinforcing', 'balancing'])
 
     def test_every_core_model_plays_to_its_end(self):
-        for p in (KEPT / f'{n}.yml' for n in CORE):
+        for p in (PLACES[n] for n in CORE):
             with self.subTest(p.stem):
                 spec = yaml.safe_load(p.read_text(encoding='utf-8'))
                 end, values = in_minsky(p.with_suffix('.mky').read_text(encoding='utf-8'), spec['simulation']['tmax'])
@@ -1637,7 +1646,7 @@ class Behavior(unittest.TestCase):
                 self.assertEqual((row['holds'], row['value'], row['verdict']), (True, want, 'supported'), row)
 
     def test_core_models_keep_their_shape_when_run_longer(self):
-        for path in (KEPT / f'{n}.yml' for n in CORE):
+        for path in (PLACES[n] for n in CORE):
             spec = yaml.safe_load(path.read_text(encoding='utf-8'))
             claims = [x for x in spec['expect'] if 'behavior' in x]
             self.assertTrue(claims, path.name)
@@ -2340,35 +2349,6 @@ class Baseline(unittest.TestCase):
             self.assertAlmostEqual(mky.run(made)['d_Y'][-1], 1, 6)
 
 
-TWO_COUNTRIES = '''
-name: Two countries under one currency
-type: discrete
-for_each: {c: [N, S]}
-parameters: {mu_N: 0.18, mu_S: 0.25, G_0_N: 20, G_0_S: 25}
-state_variables:
-  "H_{c}": {initial: 60}
-equations:
-  "G_{c}": "G_0_{c}"
-  "Y_{c}": "C_{c} + G_{c} + X_{c} - M_{c}"
-  "T_{c}": "0.2 * Y_{c}"
-  "C_{c}": "0.7 * (Y_{c} - T_{c}) + 0.3 * H_{c}(-1)"
-  "M_{c}": "mu_{c} * Y_{c}"
-  X_N: M_S
-  X_S: M_N
-godley_tables:
-  tables:
-    - name: "Households {c}"
-      asset_columns: [{name: "H_{c}"}]
-      equity_column: {name: "V_{c}"}
-      flows:
-        - {label: Spending, entries: {"H_{c}": "G_{c}", "V_{c}": "G_{c}"}}
-        - {label: Taxes, entries: {"H_{c}": "-T_{c}", "V_{c}": "-T_{c}"}}
-        - {label: Exports, entries: {"H_{c}": "X_{c}", "V_{c}": "X_{c}"}}
-        - {label: Imports, entries: {"H_{c}": "-M_{c}", "V_{c}": "-M_{c}"}}
-simulation: {tmax: 60}
-'''
-
-
 class Discrete(unittest.TestCase):
     def same_in_minsky(self, spec, files=None, tolerance=1e-9):
         """Run a model in Minsky and with run(), and compare every variable in the last period."""
@@ -2475,7 +2455,7 @@ class Discrete(unittest.TestCase):
 
     def test_two_countries_whose_incomes_depend_on_each_other(self):
         """Imports of one are exports of the other, so both incomes are found together. Set against the two equations solved by hand."""
-        spec = yaml.safe_load(TWO_COUNTRIES)
+        spec = kept('two_countries')
         self.assertEqual([c['exact'] for c in mky.Model(spec).solved], [True])
         got, (end, played) = mky.run(spec), in_minsky(mky.build(spec), 60)
         H, G, mu = [60.0, 60.0], (20, 25), (0.18, 0.25)
