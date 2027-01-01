@@ -4746,6 +4746,9 @@ class Drawer:
                 return self.binary('divide', a[1] or (('num', 1.0),), a[2])
             return self.binary('multiply', a[1][:1], a[1][1:])
         op, args = a[1], a[2]
+        if op == 'switch' and self.m.agents and len(self.m.kinds_of(a)) > 0:
+            *upto, last = args[1:]
+            return self.by_agent(('if', tuple((('fn', 'lt', (args[0], ('num', float(k)))), x) for k, x in enumerate(upto, 1)), last))
         if op == 'switch':
             return Node('SwitchIcon', 28 + switch_size(len(args) - 1), [(k, self.tree(x)) for k, x in enumerate(args, 1)])
         op, _, axis = op.partition(' ')
@@ -4769,7 +4772,7 @@ class Drawer:
         return Node('SwitchIcon', 28 + switch_size(2), [(1, Node('VarConstant', text_width('1'), init='1')), (2, Node('var', text_width(self.label(kind)), name=kind)), (3, node)])
 
     def by_agent(self, a):
-        """A choice made by every agent. Minsky's switch takes its shape from the first case only, so this is written with products."""
+        """A choice made by every agent. Minsky's switch takes its shape from the first case, and the whole app stops if another has more, so this is written with products."""
         out = a[2]
         for cond, val in reversed(a[1]):
             test = cond if cond[:2] in {('fn', b) for b in BOOLEAN} else ('fn', 'le', (ONE, cond))

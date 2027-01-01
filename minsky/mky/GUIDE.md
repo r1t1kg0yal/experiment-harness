@@ -2287,7 +2287,7 @@ simulation: {t0: 0, tmax: 120, time_unit: month}
 | `values: [0.1, 0.5, 0.9]` | In place of `default` or `initial`: one number for each agent, in order |
 
 Equations need no `each`. One that uses a value of each person gives a value for each person, and one that uses people and firms gives a value for each pair.
-Agents need `type: discrete` if anything about them is random or if they line up.
+In continuous time agents can differ and pull at each other, but they cannot line up or draw random numbers once the run has started. Those need `type: discrete`.
 
 ### Functions over agents
 

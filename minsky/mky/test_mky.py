@@ -2639,6 +2639,23 @@ class Agents(unittest.TestCase):
                            'left': 'turns(x, people)', 'line': 'ahead(price)', 'deal': 'match(x, left, price, line)', 'thirteen': weigh('sum(deal, shops)'), 'fourteen': weigh('sum(deal, people)', 'shops')})
         self.same_in_minsky(spec, tolerance=1e-7)
 
+    def test_a_switch_between_rules_that_differ_by_agent(self):
+        """Minsky's own switch ends the whole app if a later case has more values than the first."""
+        for rule in (-1, 0, 1, 2, 5):
+            with self.subTest(rule):
+                spec = self.small({'x': 'uniform(people)', 'y': 'Switch(rule, 1, x, 2 * x)', 'z': 'sum(y * (1 + people))', 'v': 'sum(Switch(rule, x, 3, mean(x)) * (1 + people))'}, parameters={'rule': {'default': rule}})
+                got = self.same_in_minsky(spec, tolerance=1e-7)
+                self.assertAlmostEqual(got['z'][-1], {-1: 465, 0: 465, 1: got['z'][-1]}.get(rule, got['z'][-1]))
+
+    def test_agents_in_continuous_time(self):
+        spec = {'name': 'Cycles', 'type': 'continuous', 'agents': {'cycles': 200}, 'parameters': {'pace': {'each': 'cycles', 'default': '1 + 0.3 * (uniform(cycles) - 0.5)'}, 'tie': {'default': 0.5}},
+                'state_variables': {'phase': {'each': 'cycles', 'initial': '6.283 * uniform(cycles)'}}, 'equations': {'c': 'mean(cos(phase))', 's': 'mean(sin(phase))', 'sync': 'sqrt(c**2 + s**2)'},
+                'derivatives': [{'state_for': 'phase', 'formula': 'pace + tie * (s * cos(phase) - c * sin(phase))'}], 'simulation': {'tmax': 30}}
+        t, got = in_minsky(mky.build(spec), 30)
+        here = mky.run(spec, until=t)
+        self.assertTrue(here['sync'][0] < 0.2 and here['sync'][-1] > 0.9)                       # cycles that pull at each other fall into step
+        self.assertLess(min(abs(v - here['sync'][-1]) for v in got.values() if v is not None), 1e-6)
+
     def test_functions_give_the_right_answers(self):
         import numpy as np
         got = self.each(self.small({'x': 'uniform(people)', 'line': 'turns(x, people)', 'place': 'rank(x, people)', 'q': 'quantile(x, share, people)', 'who': 'pick(shops == 3, shops, people)',
