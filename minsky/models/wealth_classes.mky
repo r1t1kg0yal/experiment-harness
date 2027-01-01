@@ -3,7 +3,7 @@
  <minskyVersion>3.4.0</minskyVersion>
  <author></author>
  <title>Wealth&#0032;classes,&#0032;interest&#0032;and&#0032;public&#0032;spending</title>
- <description>Three&#0032;classes&#0032;of&#0032;households&#0032;with&#0032;different&#0032;incomes,&#0032;debts&#0032;and&#0032;habits&#0032;of&#0032;spending,&#0032;one&#0032;government&#0032;and&#0032;its&#0032;banks.&#0032;It&#0032;shows&#0032;where&#0032;new&#0032;public&#0032;money&#0032;and&#0032;higher&#0032;interest&#0032;end&#0032;up.&#0032;Whoever&#0032;is&#0032;given&#0032;the&#0032;money&#0032;first,&#0032;most&#0032;of&#0032;it&#0032;ends&#0032;with&#0032;those&#0032;who&#0032;save.&#0010;time_unit:&#0032;year</description>
+ <description>Three&#0032;classes&#0032;of&#0032;households&#0032;with&#0032;different&#0032;incomes,&#0032;debts&#0032;and&#0032;habits&#0032;of&#0032;spending,&#0032;one&#0032;government&#0032;and&#0032;its&#0032;banks.&#0032;It&#0032;shows&#0032;where&#0032;new&#0032;public&#0032;money&#0032;and&#0032;higher&#0032;interest&#0032;end&#0032;up.&#0032;Whoever&#0032;is&#0032;given&#0032;the&#0032;money&#0032;first,&#0032;what&#0032;is&#0032;saved&#0032;of&#0032;it&#0032;ends&#0032;with&#0032;the&#0032;top&#0032;class.&#0010;time_unit:&#0032;year</description>
  <wires>
   <Wire>
    <id>180</id>
@@ -1815,7 +1815,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Wealth&#0032;classes,&#0032;interest&#0032;and&#0032;public&#0032;spending</detailedText>
-   <tooltip>Three&#0032;classes&#0032;of&#0032;households&#0032;with&#0032;different&#0032;incomes,&#0032;debts&#0032;&#0010;and&#0032;habits&#0032;of&#0032;spending,&#0032;one&#0032;government&#0032;and&#0032;its&#0032;banks.&#0032;It&#0032;&#0010;shows&#0032;where&#0032;new&#0032;public&#0032;money&#0032;and&#0032;higher&#0032;interest&#0032;end&#0032;up.&#0032;&#0010;Whoever&#0032;is&#0032;given&#0032;the&#0032;money&#0032;first,&#0032;most&#0032;of&#0032;it&#0032;ends&#0032;with&#0032;those&#0032;&#0010;who&#0032;save.</tooltip>
+   <tooltip>Three&#0032;classes&#0032;of&#0032;households&#0032;with&#0032;different&#0032;incomes,&#0032;debts&#0032;&#0010;and&#0032;habits&#0032;of&#0032;spending,&#0032;one&#0032;government&#0032;and&#0032;its&#0032;banks.&#0032;It&#0032;&#0010;shows&#0032;where&#0032;new&#0032;public&#0032;money&#0032;and&#0032;higher&#0032;interest&#0032;end&#0032;up.&#0032;&#0010;Whoever&#0032;is&#0032;given&#0032;the&#0032;money&#0032;first,&#0032;what&#0032;is&#0032;saved&#0032;of&#0032;it&#0032;ends&#0032;&#0010;with&#0032;the&#0032;top&#0032;class.</tooltip>
   </Item>
   <Item>
    <id>1</id>
@@ -2012,7 +2012,7 @@
    <height>120</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>Three&#0032;classes&#0032;of&#0032;households&#0032;with&#0032;different&#0010;incomes,&#0032;debts&#0032;and&#0032;habits&#0032;of&#0032;spending,&#0032;one&#0010;government&#0032;and&#0032;its&#0032;banks.&#0032;It&#0032;shows&#0032;where&#0010;new&#0032;public&#0032;money&#0032;and&#0032;higher&#0032;interest&#0032;end&#0010;up.&#0032;Whoever&#0032;is&#0032;given&#0032;the&#0032;money&#0032;first,&#0032;most&#0010;of&#0032;it&#0032;ends&#0032;with&#0032;those&#0032;who&#0032;save.</detailedText>
+   <detailedText>Three&#0032;classes&#0032;of&#0032;households&#0032;with&#0032;different&#0010;incomes,&#0032;debts&#0032;and&#0032;habits&#0032;of&#0032;spending,&#0032;one&#0010;government&#0032;and&#0032;its&#0032;banks.&#0032;It&#0032;shows&#0032;where&#0010;new&#0032;public&#0032;money&#0032;and&#0032;higher&#0032;interest&#0032;end&#0010;up.&#0032;Whoever&#0032;is&#0032;given&#0032;the&#0032;money&#0032;first,&#0032;what&#0010;is&#0032;saved&#0032;of&#0032;it&#0032;ends&#0032;with&#0032;the&#0032;top&#0032;class.</detailedText>
    <tooltip>What&#0032;this&#0032;model&#0032;is&#0032;about</tooltip>
   </Item>
   <Item>
@@ -9010,7 +9010,7 @@
    <height>100</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>Three&#0032;classes&#0032;of&#0032;households&#0032;with&#0032;different&#0032;incomes,&#0010;debts&#0032;and&#0032;habits&#0032;of&#0032;spending,&#0032;one&#0032;government&#0032;and&#0032;its&#0010;banks.&#0032;It&#0032;shows&#0032;where&#0032;new&#0032;public&#0032;money&#0032;and&#0032;higher&#0010;interest&#0032;end&#0032;up.&#0032;Whoever&#0032;is&#0032;given&#0032;the&#0032;money&#0032;first,&#0010;most&#0032;of&#0032;it&#0032;ends&#0032;with&#0032;those&#0032;who&#0032;save.</detailedText>
+   <detailedText>Three&#0032;classes&#0032;of&#0032;households&#0032;with&#0032;different&#0032;incomes,&#0010;debts&#0032;and&#0032;habits&#0032;of&#0032;spending,&#0032;one&#0032;government&#0032;and&#0032;its&#0010;banks.&#0032;It&#0032;shows&#0032;where&#0032;new&#0032;public&#0032;money&#0032;and&#0032;higher&#0010;interest&#0032;end&#0032;up.&#0032;Whoever&#0032;is&#0032;given&#0032;the&#0032;money&#0032;first,&#0010;what&#0032;is&#0032;saved&#0032;of&#0032;it&#0032;ends&#0032;with&#0032;the&#0032;top&#0032;class.</detailedText>
    <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;the&#0032;model&#0032;is&#0032;about</tooltip>
   </Item>
   <Item>

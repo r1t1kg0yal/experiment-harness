@@ -2,7 +2,7 @@ name: Wealth classes, interest and public spending
 type: continuous
 description: >-
   Three classes of households with different incomes, debts and habits of spending, one government and its banks. It shows
-  where new public money and higher interest end up. Whoever is given the money first, most of it ends with those who save.
+  where new public money and higher interest end up. Whoever is given the money first, what is saved of it ends with the top class.
 for_each: {q: [low, middle, top]}
 parameters:
   r_D:     {default: 0.02, range: [0, 0.08], short_description: Deposit rate, description: Yearly interest on deposits and public debt}
@@ -69,7 +69,7 @@ expect:
   - {scenario: baseline, steady: [Y, B, Dep_low, Dep_middle, Dep_top, Debt_low, Debt_middle], says: Nothing moves until the government does something}
   - {scenario: money for the low, measure: last C_low, minus: baseline, above: 3, says: The low class spends more for good}
   - {scenario: money for the low, measure: last E_low, minus: baseline, below: 0.5, says: But it ends with no more net worth than before}
-  - {scenario: money for the low, measure: last E_top, minus: baseline, above: 8, says: The top class ends with most of the money}
+  - {scenario: money for the low, measure: last E_top, minus: baseline, above: 8, says: What is saved of the money ends with the top class}
   - {scenario: money for the low, behavior: {Y: settles}, says: The gain in output is lasting and does not run away}
   - {scenario: more purchases, measure: last Y, minus: money for the low, between: [-1, 1], says: Buying things and giving money away raise output about as much}
   - {scenario: higher interest, measure: min YD_low, minus: baseline, below: -0.05, says: Higher interest at first takes income from the low class}
