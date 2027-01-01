@@ -8,3 +8,6 @@ minsky/test-engine/
 # Pictures and answers made by minsky/qa/qa.py
 minsky/qa/out/
 minsky/qa/runs/
+
+# Pages made by minsky/qa/page.py from minsky/qa/demos
+minsky/qa/pages/

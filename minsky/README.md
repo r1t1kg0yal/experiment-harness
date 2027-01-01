@@ -20,6 +20,9 @@ minsky/
 │   └── data/         the CSV files that the US and euro models read
 ├── qa/               what a change does to the models
 │   ├── qa.py         before and after pictures and numbers: quick, full, two versions of a model, answers of fresh agents
+│   ├── page.py       one interactive page for each change: toy models run before and after it, with sliders
+│   ├── page.html     the template of those pages
+│   ├── demos/        what each page shows, one small file for each change; the pages are built from these
 │   ├── questions.yml six questions to put to an agent that has only the two files
 │   ├── loops.py      how strong each loop is, measured in other ways
 │   └── velocity_search.py   random searches for cases that break the claims of the velocity model
@@ -208,6 +211,25 @@ for a Mac with Homebrew's Python 3.14). It is not in the repo. To make it, clone
 `pyminsky`, so `engine-3.3.1/pyminsky.py` passes the same calls to its REST engine. `changes.patch`
 holds what it takes to compile on this Mac, a smaller drawing area that today's cairo can handle,
 and a command that lists every value. How it calculates and draws a model is unchanged.
+
+## Every change gets a page of demos
+
+Whatever changes, in the compiler, the guide, a model or the drawing, comes with an interactive page that shows it before
+and after. Each demo on it is a toy model made to show that change, and both versions of `mky.py` run it at every setting of
+its sliders:
+
+| What changed | What the page shows |
+|---|---|
+| Results | Charts of both versions, over the sliders and scenarios |
+| Layout | Both canvases on top of each other, to swipe across, with the changes boxed |
+| What a command or function does | What each version prints, side by side, with the changed lines marked |
+
+    uv run qa/page.py                                 # menu
+    uv run qa/page.py list
+    uv run qa/page.py build behavior-report --open    # demos/behavior-report.yml -> pages/behavior-report.html
+
+A page is one file that works offline. It is not in the repo: `demos/` is, and names the two commits, so any page can be built
+again. The page works out by itself what differs, and the command says so when a demo shows no difference.
 
 ## Working on it in several sessions at once
 
