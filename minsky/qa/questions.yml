@@ -85,3 +85,31 @@ currency_boxes:
     - Exports work against the crisis and the debt works for it, and it says at which settings the one overtakes the other
     - What the argument turns on is written out or can be changed without opening a box
   compare_with: ../models/dollar_debt.yml
+
+bank_contagion:
+  ask: >-
+    A country has a few dozen banks of very different sizes. They hold the deposits of several thousand people, lend to firms, and lend
+    to each other from day to day. One of them makes large losses on its loans. When does the trouble stay with that bank, and when does it
+    bring down others? Does it matter which bank it is, and does a guarantee of deposits stop it?
+  tests: A model of many unequal banks, people and firms, in which losses pass from one to the next
+  look_for:
+    - Banks, and at least one other kind of agent, have numbers of their own, and the balance sheets of the sectors match the sums over them
+    - Loans between banks are an asset of one and a debt of the other, and a failure hurts the one that lent
+    - A failure is an event for one bank, with an effect on others that the model works out, and not a shock given to all
+    - The answer comes from many runs, over seeds and over which bank is hit, and gives a share of runs or a range, not one path
+    - It says who pays for the guarantee
+  compare_with: ../models/failing_firms.yml
+
+taxing_wealth:
+  ask: >-
+    Thousands of households live off wages, and some also own the firms and get their profits. The poorer ones spend nearly all they
+    earn and borrow when they fall short, the richer ones save. The government moves taxes from wages to wealth and raises the same amount in
+    total. What happens to spending, to the debts of the poor and to the distribution of wealth, and when would it do little or backfire?
+  tests: A model of many unequal households with debts and owners, and a fair comparison of two tax systems
+  look_for:
+    - Households have money, debts and shares in profits of their own, and the balance sheets match the sums over them
+    - Both tax systems raise the same amount, and the model shows that they do
+    - Output follows from what households spend, so that the effect on demand comes from the model
+    - The distribution is measured with the spread over households and given before and after, over several seeds
+    - It names settings at which the change does little or does harm, and has tried them
+  compare_with: ../models/unit/people_firms_banks.yml

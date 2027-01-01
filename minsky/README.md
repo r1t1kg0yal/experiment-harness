@@ -14,7 +14,7 @@ minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      all the agent reads: how to choose a model's parts, model.yml, every function and command, what each returns
-│   └── test_mky.py   217 tests, run in real Minsky
+│   └── test_mky.py   221 tests, run in real Minsky
 ├── models/           ten large models, one economic question each; every .yml has its .mky beside it
 │   ├── unit/         ten small models, one part of the compiler each
 │   └── data/         the CSV files that the US and euro models read
@@ -23,7 +23,7 @@ minsky/
 │   ├── page.py       one interactive page for each change: toy models run before and after it, with sliders
 │   ├── page.html     the template of those pages
 │   ├── demos/        what each page shows, one small file for each change; the pages are built from these
-│   ├── questions.yml six questions to put to an agent that has only the two files
+│   ├── questions.yml eight questions to put to an agent that has only the two files
 │   ├── loops.py      how strong each loop is, measured in other ways
 │   └── velocity_search.py   random searches for cases that break the claims of the velocity model
 ├── worktree.py       several sessions at once, each in its own folder and branch: new, prepare, land, remove
@@ -68,7 +68,7 @@ As of 2026-12-31 the tool works end to end, and the work on it is about making i
 
 | Question | Answer so far |
 |---|---|
-| Are the results right? | Yes, for what it covers: 217 tests against three versions of Minsky, and 59 checks of the discrete-time and estimated models against numpy and statsmodels |
+| Are the results right? | Yes, for what it covers: 221 tests against three versions of Minsky, and 59 checks of the discrete-time and estimated models against numpy and statsmodels |
 | Can an agent use it from the guide alone? | Yes: fresh agents answered five questions, and later the same five and a sixth. All eleven models balance and pass `verify`, after two to nine versions |
 | Do an agent's claims survive other settings? | Partly: in the later six models, claims held in 36% to 79% of the tests when every setting moved by up to a quarter |
 | Can a person read the canvas? | It is built around the feedback loops, with a dashboard, captions and hover texts. Large models are still wide |
@@ -106,7 +106,7 @@ Twelve large models for demos and regression. Each asks one question, has full b
 | `us_quarterly` | How far do four estimated equations follow the United States? Discrete time; in the proof |
 | `euro_panel` | How different are four euro countries under one set of equations? In the proof |
 
-Fifteen small ones in `models/unit/`, each for one part of the compiler:
+Sixteen small ones in `models/unit/`, each for one part of the compiler:
 
 | Model | Tests | Also |
 |---|---|---|
@@ -121,6 +121,7 @@ Fifteen small ones in `models/unit/`, each for one part of the compiler:
 | `logistic` | How the shape of a path is told, at known tipping points | |
 | `boxes` | Boxes on loops, and functions | |
 | `town` | Agents whose accounts match the tables | Printed in the guide |
+| `people_firms_banks` | A whole economy of agents: work, shops, loans, failures and owners | Printed in the guide |
 | `fair_coin` | Meetings at random, and `quantile`, with 2,000 households | |
 | `shoppers` | Choice among shops, with 2,000 shoppers | |
 | `inflation_views` | Estimation inside Minsky: 1,000 tries of 100 people each against US inflation | |

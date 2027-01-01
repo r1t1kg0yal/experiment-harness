@@ -54,7 +54,7 @@ demos:
     charts: true
   - title: One bank's loss is not everyone's loss
     look: >-
-      In month 12 the firms of bank 0 fail to pay back part of what they owe. On the left there is one pool of capital, which swallows the loss: even at 0.6 credit falls by half at most and
+      In month 12 the firms of bank 0 fail to pay back part of what they owe. On the left there is one pool of capital, which swallows the loss: even at 0.6 credit falls by about a third and
       soon returns. On the right the other clients of bank 0 lose over half of their credit at 0.2 and all of it, for good, from 0.3, while the clients of other banks notice nothing.
     before_model: |
       name: One pool of bank capital
