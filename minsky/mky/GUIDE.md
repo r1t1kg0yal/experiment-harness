@@ -66,7 +66,7 @@ not balance among them. `ok` is true when there are no errors and no expectation
 shows what it claims. Every other function raises `mky.MkyError`, whose text gives every reason.
 
 `mky.py` needs only the standard library and never touches the disk when called this way. PyYAML turns YAML text into a
-dict, scipy runs models in continuous time, and numpy makes a PNG.
+dict, scipy runs models in continuous time, numpy makes a PNG and everything with agents, and `fit` needs both.
 
 From a terminal, `python mky.py verify model.yml` is the check to run before handing a model over. Without arguments
 `mky.py` opens a menu. Section 15 lists every command; each does the same as the function of that name.

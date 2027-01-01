@@ -2836,6 +2836,11 @@ class Agents(unittest.TestCase):
             (Path(d) / 'm.yml').write_text(yaml.safe_dump({**self.TOWN, 'simulation': {'t0': 0, 'tmax': 12}}, sort_keys=False), encoding='utf-8')
             run = lambda *a, **k: subprocess.run([sys.executable, str(HERE / 'mky.py'), *a], cwd=d, capture_output=True, text=True, **k)
             number = {n: str(i) for i, (n, _) in enumerate(mky.MENU, 1)}
+            free = ('--free', 'c_Y=0.5:0.9', '--match', 'mean idle=0.07:0.01', '--cases', '20', '--rounds', '2', '--seeds', '1')
+            one, two = run('fit', 'm.yml', *free), run(input=choice('fit') + '\nm.yml\nc_Y=0.5:0.9\nmean idle=0.07:0.01\n\n20\n2\n1\n\n\n\n\nq\n')
+            self.assertEqual(one.returncode, 0, one.stderr)
+            self.assertRegex(one.stdout, r'(?s)c_Y.*mean idle')
+            self.assertIn(one.stdout.strip(), two.stdout, two.stderr)
             for typed, asked in ((('distribution', 'm.yml', '--show', 'M', '--at', '0', '12', '-o', 'a.mky'), f"{number['distribution']}\nm.yml\nM\n0 12\n\n\nb.mky\nq\n"),
                                  (('sweep', 'm.yml', '--vary', 'G=90,110', '--seeds', '2', '--measure', 'last idle', '-o', 'a.mky'), f"{number['sweep']}\nm.yml\nG=90,110\n2\n\nlast idle\n\n\nb.mky\nq\n")):
                 with self.subTest(typed[0]):
@@ -2852,6 +2857,22 @@ class Names(unittest.TestCase):
         for scope in (tree, *(x for x in ast.walk(tree) if isinstance(x, ast.ClassDef))):
             names = [x.name for x in scope.body if isinstance(x, (ast.FunctionDef, ast.ClassDef))]
             self.assertEqual({n for n in names if names.count(n) > 1}, set())
+
+    def test_no_variable_hides_a_function(self):
+        """A name that a function gives a value further down is a variable of its own from its first line, so calling the helper of that name above fails."""
+        tree = ast.parse(Path(mky.__file__).read_text(encoding='utf-8'))
+        helpers = {x.name for x in tree.body if isinstance(x, ast.FunctionDef)}
+        for f in (x for x in ast.walk(tree) if isinstance(x, ast.FunctionDef)):
+            own, rest = [], [*f.body]
+            while rest:
+                x = rest.pop()
+                own.append(x)
+                if not isinstance(x, (ast.FunctionDef, ast.ClassDef, ast.Lambda, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+                    rest += ast.iter_child_nodes(x)
+            made = {x.id: 0 for x in own if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Store) and x.id in helpers}
+            for n in made:
+                first = min(x.lineno for x in own if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Store) and x.id == n)
+                self.assertFalse([x.lineno for x in own if isinstance(x, ast.Call) and isinstance(x.func, ast.Name) and x.func.id == n and x.lineno < first], f'{f.name}: {n}')
 
 
 def drawn_in_minsky(text, until=None):

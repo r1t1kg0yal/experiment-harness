@@ -215,7 +215,7 @@ Models that name a CSV file are built from the folder it is in:
 Feedback loops are drawn as loops, with icons turned to follow them and curved wires.
 `canvas: {loops: false}` in a `model.yml` gives straight trees instead.
 
-Reading a `model.yml` needs PyYAML, running one in continuous time needs scipy, and a PNG needs numpy.
+Reading a `model.yml` needs PyYAML, running one in continuous time needs scipy, agents and a PNG need numpy, and `fit` needs both.
 The tests check the output in three versions of Minsky: 3.34.2, the installed Ravel app's
 3.18.0, and 3.3.1 from February 2024. Bookmarks, tabs and marker lines are only checked
 in the first two; the guide lists what 3.3.1 shows differently:

@@ -25,7 +25,7 @@ A model can be in continuous or discrete time, hold data series, and estimate it
 coefficients from them. Minsky then does all of that arithmetic itself.
 
 Nothing here touches the disk except the command line, so it runs in a sandbox.
-Standard library only, except that running a continuous model needs scipy, a PNG needs numpy, and YAML text needs PyYAML.
+Standard library only, except that running a continuous model needs scipy, agents and a PNG need numpy, fit needs both, and YAML text needs PyYAML.
 
 The same spec always gives the same bytes. Positions come from the spec alone:
 equations are drawn as trees, inputs on the left and result on the right, so
@@ -11886,8 +11886,8 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
     elif command == 'tipping':
         spec, files = load(source)
         found = tipping(spec, ranges(vary), claim, grid(along), settings(set), until, files, counted, workers)
-        what, wanted = _asked(runner := Runner(spec, files), x := runner.m.expected[claim - 1])
-        print(f"Claim {claim}: {x['scenario'] + ': ' if x.get('scenario') else ''}{what} {wanted}" + (f"  ({x['says']})" if x.get('says') else '') + '\n')
+        what, sought = _asked(runner := Runner(spec, files), x := runner.m.expected[claim - 1])
+        print(f"Claim {claim}: {x['scenario'] + ': ' if x.get('scenario') else ''}{what} {sought}" + (f"  ({x['says']})" if x.get('says') else '') + '\n')
         table([*(found[0]['along']), 'setting', 'the claim'], [[*f['along'].values(), f['setting'], tips_in_words(f)] for f in found])
         print('\nEverything else is at the values given. Two tips closer together than an eighth of the range can be missed.')
         if not all(t['lasts'] for f in found for t in f['tips']):
