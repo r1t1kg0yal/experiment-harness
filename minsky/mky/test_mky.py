@@ -2425,7 +2425,7 @@ class Baseline(unittest.TestCase):
             run = lambda *a, **k: subprocess.run([sys.executable, str(HERE / 'mky.py'), *a], cwd=d, capture_output=True, text=True, **k)
             typed = run('baseline', 'm.yml', '--steady', 'emp', 'pi_s', 'D / Y', '--free', 'N', 'w', 'D', 'k_0', '--target', 'emp=0.95', 'd_Y=1', '-o', 'a.yml')
             self.assertEqual(typed.returncode, 0, typed.stderr)
-            menu = run(input='14\nm.yml\nemp pi_s "D / Y"\nN w D k_0\nemp=0.95 d_Y=1\n\nb.yml\nq\n')
+            menu = run(input='15\nm.yml\nemp pi_s "D / Y"\nN w D k_0\nemp=0.95 d_Y=1\n\nb.yml\nq\n')
             self.assertIn(typed.stdout.replace('a.yml', 'b.yml'), menu.stdout)
             made = yaml.safe_load((Path(d) / 'b.yml').read_text())
             self.assertAlmostEqual(mky.run(made)['d_Y'][-1], 1, 6)
