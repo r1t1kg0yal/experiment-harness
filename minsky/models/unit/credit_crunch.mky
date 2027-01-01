@@ -5750,7 +5750,7 @@
  <lockGroups></lockGroups>
  <rungeKutta>
   <stepMin>0</stepMin>
-  <stepMax>0.01</stepMax>
+  <stepMax>0.002</stepMax>
   <nSteps>1</nSteps>
   <epsRel>0.01</epsRel>
   <epsAbs>0.001</epsAbs>

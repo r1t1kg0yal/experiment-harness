@@ -172,7 +172,7 @@ minsky_plots:
     - title: The cycle
       ports: {y_left: [{variable: omega, label: Wage share}], x: lambda}
 
-simulation: {tmax: 100}
+simulation: {tmax: 200}
 ```
 
 | | `continuous` | `discrete` |
@@ -1414,7 +1414,7 @@ canvas:
     - title: Output and spending
       equations: [Y, Wages, Cons, debt_ratio]
 
-simulation: {t0: 0, tmax: 60, time_unit: year}
+simulation: {t0: 0, tmax: 60, time_unit: year, step_max: 0.002}
 ```
 
 ### With scenarios
@@ -1555,7 +1555,7 @@ canvas:
     - title: Output and income
       equations: [Y, Wages, Int, Prof, YD, YD_e, Cons, debt_ratio]
 
-simulation: {t0: 0, tmax: 40, time_unit: year}
+simulation: {t0: 0, tmax: 40, time_unit: year, step_max: 0.002}
 ```
 
 ## 11. Common patterns
