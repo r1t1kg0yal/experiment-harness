@@ -1620,7 +1620,7 @@ class Model:
             if not self.keeps_boxes(loop, new, True) and not any(k in f['numbers'] for f in self.figures):
                 b = next(b for b in self.boxes if {*b['names']} & new and {*b['names']} & {*loop})
                 raise MkyError(f"canvas.boxes '{b['title']}': loop {k} ({' -> '.join(loop)}) goes through only part of it. Draw only {b['gives']} as a box, or list equations that the loop passes one after the other")
-        apart = [b for b in self.boxes if not any(b['gives'] in new for _, new in self.loops)]
+        apart = [b for b in self.boxes if b['gives'] not in self.added and not any(b['gives'] in new for _, new in self.loops)]
         self.warnings += [f"canvas.boxes '{b['title']}' is on no loop that is drawn, so what it does to the rest is hard to see. Box an equation of a loop, or list a loop through {b['gives']}" for b in apart]
 
     def connect(self, name):
@@ -1758,6 +1758,25 @@ class Model:
                     found[tuple(path[k:] + path[:k])] = True
         return [list(x) for x in found]
 
+    def takes(self, n):
+        """The names in the formula of an equation or in the change of a stock."""
+        return names_in(self.eqs[n] if n in self.eqs else self.rate(n))
+
+    def between(self, a, b, loop):
+        """What the compiler wrote between two names that the author links: lags, closing balances and totals over agents."""
+        came, todo = {b: None}, [b]
+        for n in todo:
+            for x in self.takes(n):
+                if x == a:
+                    path = [n]
+                    while path[-1] != b:
+                        path.append(came[path[-1]])
+                    return path[:-1]
+                if x in self.added and x not in came and x not in loop and (x in self.eqs or x in self.states):
+                    came[x] = n
+                    todo.append(x)
+        return []
+
     def chosen_loops(self):
         """The loops the author asked for, as [(loop, title)], each checked link by link."""
         out, place = [], {n: i for i, n in enumerate([*self.states, *self.eqs])}
@@ -1770,8 +1789,9 @@ class Model:
             if odd or len(loop) < 2 or len({*loop}) < len(loop):
                 wrong.found.append(f'{where}: ' + (f'{odd[0]!r} is not one of the stocks or equations{near(odd[0], place)}' if odd else 'name at least two variables, each once'))
                 continue
+            loop = x['through'] = [n for a, b in zip(loop, loop[1:] + loop[:1]) for n in [a, *self.between(a, b, loop)]]
             for a, b in zip(loop, loop[1:] + loop[:1]):
-                if a not in names_in(self.eqs[b] if b in self.eqs else self.rate(b)):
+                if a not in self.takes(b):
                     wrong.found.append(f'{where}: {b} does not use {a}, so there is no link from {a} to {b}; mky.loops(spec) lists the loops there are')
             k = loop.index(min(loop, key=place.get))
             out.append((loop[k:] + loop[:k], str(x.get('title') or '')))
@@ -1893,7 +1913,7 @@ class Model:
             if 'value' not in x:
                 raise MkyError(f"fit: {x['measure']} needs the value to match")
             for what in (x['measure'], *([] if _is_number(x['value']) else [x['value']])):
-                measured(what, names, self.dates(), self.sim['t0'], self.sim['tmax'])
+                measured(what, names, self.dates())
         for k in ('give', 'from'):
             if k in x and (not _is_number(x[k]) or k == 'give' and float(x[k]) < 0):
                 raise MkyError(f'fit: {k} is {x[k]!r}; write a number')
@@ -3398,7 +3418,19 @@ class Lowering:
             self.extra[place] = go(there[1], fn('gather', mix, go(there[0], V(kind))))
             self.extra[line] = come(back[0], fn('gather', unmix, come(back[1], V(kind))))
         stood = fn('gather', x, V(line))
-        return fn('gather', total((fn('runningSum', stood),), (stood,)), V(place))
+        before = f'before_{kind}_{k}'
+        for i in itertools.count(2):
+            if before not in self.extra:
+                break
+            before = f'before_{kind}_{k}_{i}'
+        self.extra[before] = fn('gather', total((fn('runningSum', stood),), (stood,)), V(place))
+        self.tips.update({before: f'What stands before each of the {kind}, who line up in random order', place: f'Place of each of the {kind} in line', line: f'Who stands at each place in the line of the {kind}'})
+        steps = [n for d in (f'draw_{k}', f'draw_{k}_2') for n in (d, f'hop_{kind}_{d[5:]}', f'back_{kind}_{d[5:]}')]
+        if k in self.queued_up:                             # two lines in the same order share their steps, which one box cannot hold for both
+            self.queued_up[k] = None
+        else:
+            self.queued_up[k] = {'title': f'Random line of {kind}' + (f' {k}' if len(self.queued_up) else ''), 'equations': [*steps, place, line, before], 'plot': False}
+        return V(before)
 
     def picked(self, what, among, kind, weight, *given):
         """
@@ -3476,6 +3508,7 @@ class Lowering:
 
     def model(self):
         self.lagged, self.closed, self.guessed, self.from_data, self.ticking = {}, {}, set(), set(), False
+        self.tips, self.queued_up = {}, {}
         self.streams, self.extra, self.numbered = 0, {}, {x[2][-1][1] for a in (*self.eqs.values(), *self.rates.values()) for x in throughout(a) if x[0] == 'fn' and (x[1].split(' ')[0] in DRAWS and x[2] or x[1].startswith(('turns ', 'pick ', 'survive ')) and len(x[2]) > 1)}
         bad, body, rates = Gather(), {}, {}
         for into, what, formulas in ((body, 'equation', self.eqs), (rates, 'derivative of', self.rates)):
@@ -3502,7 +3535,7 @@ class Lowering:
                 self.sections['Timing'].append(name)
                 self.info[name] = {'description': f'{n} at the end of the period'}
         for name, a in self.extra.items():
-            self.put(name, a, 'Random numbers', 'The draw of each period. Every agent multiplies it by a number of his own and keeps what is behind the point')
+            self.put(name, a, 'Random numbers', self.tips.get(name) or 'The draw of each period. Every agent multiplies it by a number of his own and keeps what is behind the point')
         if self.discrete:
             self.solve(body)
         else:
@@ -3704,6 +3737,9 @@ class Lowering:
             if any(rest.values()):
                 own.append({'title': 'Other' if own else 'Model', **rest})
             s['canvas'] = {**canvas_, 'sections': own + made}
+            lines = [b for b in self.queued_up.values() if b]
+            if lines:
+                s['canvas']['boxes'] = [*(canvas_.get('boxes') or []), *lines]
         return s
 
 
@@ -4579,7 +4615,8 @@ class Drawer:
         op, _, axis = op.partition(' ')
         if op in DRAW:                                      # a user function: Minsky works these out for single numbers only
             n = number(args[0][1])
-            return Node('UserFunction', 52, [(1, Node('VarConstant', text_width('0'), init='0')), (2, self.tree(args[1]))], name=f'{op}_{n}(draw_x,draw_y)', expression=DRAW[op].format(k=n))
+            name = f'{op}_{n}(draw_x,draw_y)'
+            return Node('UserFunction', text_width(name) + 10, [(1, Node('VarConstant', text_width('0'), init='0')), (2, self.tree(args[1]))], name=name, expression=DRAW[op].format(k=n))
         if op == 'relabel':
             return self.relabelled(self.tree(args[0]), axis)
         if op == 'gather' and self.m.agents:
@@ -6222,7 +6259,7 @@ def tab_page(d, tab, found):
     return page
 
 
-def fit(right, bottom):
+def zoom_to(right, bottom):
     """The zoom at which a tab that ends there fits the window, as far as it can still be read."""
     return max(math.floor(100 * min(1, WINDOW[0] / (right + EDGE), WINDOW[1] / (bottom + EDGE))) / 100, READABLE)
 
@@ -6238,7 +6275,7 @@ def write_tabs(root, pages):
         shelf = put(tab, 'items')
         for thing in page:
             on_tab(extra, shelf, thing)
-        zoom = fit(max(t['x'] + t['w'] / 2 + t['legend'] for t in page), max(t['y'] + t['h'] / 2 for t in page))
+        zoom = zoom_to(max(t['x'] + t['w'] / 2 + t['legend'] for t in page), max(t['y'] + t['h'] / 2 for t in page))
         for k, v in (('x', 0), ('y', 0), ('zoomFactor', zoom)):
             put(tab, k, v)
 
@@ -6535,6 +6572,10 @@ class Reader:
         if kind == 'SwitchIcon':
             sel, cases = self.one(p[1], i), [self.one(q, i) for q in p[2:]]
             return switch(sel, cases)
+        if kind == 'UserFunction':
+            drawn = re.match(r'(uniform|draw)_(\d+)\(', i.findtext('name') or '')
+            if drawn and len(p) == 3 and (i.findtext('expression') or '').startswith('var draw_n'):
+                return ('fn', drawn[1], (('num', float(drawn[2])), self.one(p[2], i), ('time',)))
         if kind == 'DataOp':
             data = i.find('dataOpData')
             pts = tuple(sorted((float(q.findtext('first')), float(q.findtext('second'))) for q in data)) if data is not None else ()
@@ -7312,7 +7353,7 @@ def edit_tabs(r, d, old, called):
             for block, x, y in placed:
                 block.draw(x, y)
                 right, low = max(right, x + block.width), max(low, y + block.height)
-            for k, v in (('x', 0), ('y', 0), ('zoomFactor', fit(right, low))):
+            for k, v in (('x', 0), ('y', 0), ('zoomFactor', zoom_to(right, low))):
                 replace(e, k, v)
     write_tabs(root, [(title, page) for title, page in want.items() if title not in [e.findtext('name') for e in tabs]])
 
@@ -9948,7 +9989,7 @@ class Picture:
     def draw(self, i, by_id):
         kind, cv = i['type'].text, self.cv
         how = {'Item': self.note, 'IntOp': self.integral, 'SwitchIcon': self.switch, 'GodleyIcon': self.godley, 'PlotWidget': self.plot,
-               'DataOp': self.data, 'VarConstant': self.variable}.get(kind)
+               'DataOp': self.data, 'UserFunction': self.data, 'VarConstant': self.variable}.get(kind)
         if how is None and kind.startswith('Variable:'):
             how = self.variable
         if how is None and kind.startswith('Operation:') and kind[10:] in {*TEXT_ICONS, *LINE_ICONS, 'differentiate', 'floor'}:
@@ -10106,7 +10147,7 @@ class Picture:
         cv.rotate(turn)
         cv.stroke(polygon((-w, -h), (-w, h), (w, h), (w + 2, 0), (w, -h)), BLUE)
         cv.restore()
-        self.place(i, [(w + 2, 0), (-w, 0)])
+        self.place(i, self.inputs(-w, h, len(self.port_ids(i)), turn, (w + 2, 0)))
 
     def integral(self, i, by_id):
         cv, turn = self.cv, self.num(i, 'rotation')

@@ -24,13 +24,13 @@ parameters:
   quit:    {default: 0.1, range: [0, 0.5], short_description: Workers who leave, description: Share of those with a job who go back to the line each quarter}
   wage:    {default: 1, short_description: Wage, description: "The same everywhere, and the measure of all prices"}
 state_variables:
-  M:    {each: people, initial: 1, short_description: Money of each person, description: In the bank}
-  F:    {each: firms, initial: 6, short_description: Money of each firm, description: In the bank}
-  L:    {each: firms, initial: 5, short_description: Loan of each firm, description: What it owes its bank}
+  M:    {each: people, initial: 1.7, short_description: Money of each person, description: In the bank}
+  F:    {each: firms, initial: 8, short_description: Money of each firm, description: In the bank}
+  L:    {each: firms, initial: 6, short_description: Loan of each firm, description: What it owes its bank}
   V:    {each: firms, initial: 1, short_description: Unsold goods of each firm, description: At the end of the quarter}
-  P:    {each: firms, initial: "1.1 + 0.1 * frac(0.618034 * firms)", short_description: Price of each firm, description: Set at the end of a quarter for the next}
-  S_e:  {each: firms, initial: 9, short_description: Expected sales of each firm, description: In goods}
-  E:    {each: banks, initial: "size(firms) / size(banks)", short_description: Capital of each bank, description: Its own money}
+  P:    {each: firms, initial: "1.35 + 0.1 * uniform(firms)", short_description: Price of each firm, description: Set at the end of a quarter for the next}
+  S_e:  {each: firms, initial: "7 + 3 * uniform(firms)", short_description: Expected sales of each firm, description: In goods}
+  E:    {each: banks, initial: "0.7 * size(firms) / size(banks)", short_description: Capital of each bank, description: Its own money}
   Loans:    {initial: "sum(L)", short_description: All loans, description: What firms owe to banks}
   Dep_P:    {initial: "sum(M)", short_description: Deposits of people, description: All money that people have}
   Dep_F:    {initial: "sum(F)", short_description: Deposits of firms, description: All money that firms have}
@@ -101,7 +101,9 @@ equations:
   # what to watch
   jobless: {formula: "1 - sum(work) / size(people)", short_description: Unemployment, description: Share of people without work}
   fails:   {formula: "sum(failed)", short_description: Firms that fail, description: In this quarter}
-  price:   {formula: "sum(sales) / Max(0.000001, sum(sold))", initial: 1.15, short_description: Average price, description: Weighted by sales}
+  price:   {formula: "sum(sales) / Max(0.000001, sum(sold))", initial: 1.4, short_description: Average price, description: Weighted by sales}
+  P_lo:    {formula: infimum(P), short_description: Lowest price, description: Of all firms}
+  P_hi:    {formula: supremum(P), short_description: Highest price, description: Of all firms}
   tight:   {formula: "(sum(ask) - Lend) / Max(1, sum(ask))", short_description: Loans refused, description: Share of what firms asked for}
   top:     {formula: "sum(M * (people < size(firms) + size(banks))) / Dep_P", short_description: Money of owners, description: "Share of all money held by those who own a firm or a bank. They are 11% of the people"}
   apart:   {formula: "Abs(Dep_P - sum(M)) + Abs(Dep_F - sum(F)) + Abs(Loans - sum(L)) + Abs(Goods - wage * sum(V)) + Abs(E_B - sum(E))", short_description: Accounts that differ, description: Totals in the balance sheets against the sums over everyone. It has to stay 0}
@@ -134,4 +136,51 @@ derivatives:
   - {state_for: P, formula: "failed * price(-1) + (1 - failed) * Max(wage, P(-1) * (1 + move)) - P(-1)"}
   - {state_for: S_e, formula: "failed * (0.5 * size(people) / size(firms) - S_e(-1)) + (1 - failed) * learn * (asked / P(-1) - S_e(-1))"}
   - {state_for: E, formula: net_b - div_b + rescue}
+scenarios:
+  baseline: {}
+  late bank rescues: {floor_E: 0, description: The government steps in only when a bank has lost all its capital}
+  low capital rule: {rule: 0.05, description: Banks may lend twice as much for the same capital}
+  firms keep nothing back: {payout: 1, description: Firms pay out all the money they do not need}
+  lower taxes: {tax: 0.15, description: The government takes 15% and not 25%}
+expect:
+  - {scenario: baseline, measure: max apart, below: 0.001, says: The balance sheets match the sums over everyone in every quarter}
+  - {scenario: baseline, measure: mean jobless from 50, between: [0.1, 0.25], says: Unemployment without any shock from outside}
+  - {scenario: baseline, measure: sd jobless from 50, above: 0.02, says: It goes up and down by itself}
+  - {scenario: late bank rescues, measure: mean jobless from 50, minus: baseline, between: [-0.03, 0.03], says: "Waiting until a bank is broke before rescuing it hardly changes unemployment"}
+  - {scenario: low capital rule, measure: mean tight from 50, minus: baseline, below: 0, says: Fewer loans are refused}
+  - {scenario: low capital rule, measure: mean fails from 50, minus: baseline, above: 0.3, says: "But more firms fail, as more of them borrow too much"}
+  - {scenario: low capital rule, measure: mean Rescue from 50, minus: baseline, above: 2, says: "And the government pays for it, by rescuing banks"}
+  - {scenario: firms keep nothing back, measure: mean jobless from 50, minus: baseline, above: 0.1, says: "Firms that keep no money depend on loans, and many get none"}
+  - {scenario: lower taxes, measure: mean jobless from 50, below: 0.05, says: Nearly everyone finds work}
+stress: {seed: [1, 1000], look: [0, 10], learn: [0.2, 1], quit: [0.02, 0.5], buffer: [0.05, 0.2]}
+fit:
+  free: {learn: [0.05, 1], payout: [0.1, 1], look: [0, 12]}
+  match:
+    - {measure: mean jobless from 50, value: 0.15, give: 0.01}
+    - {measure: sd jobless from 50, value: 0.03, give: 0.005}
+    - {measure: mean tight from 50, value: 0.25, give: 0.03}
+minsky_plots:
+  widgets:
+    - {title: Work and credit, description: "No shock comes from outside. The swings come from firms that plan, borrow and fail.", ports: {y_left: [{variable: jobless, label: Unemployment}, {variable: tight, label: Loans refused}]}}
+    - {title: Firms that fail, description: "Their banks lose the loans, and the government tops up banks that lose too much.", ports: {y_left: [{variable: fails, label: Firms that fail}], y_right: [{variable: Rescue, label: Bank rescues}]}}
+    - {title: Prices, description: "Each of the 40 firms sets its own.", ports: {y_left: [{variable: P_lo, label: Lowest}, {variable: price, label: Average}, {variable: P_hi, label: Highest}]}}
+    - {title: Who holds the money, description: "Totals over all people, firms and banks.", ports: {y_left: [{variable: Dep_P, label: People}, {variable: Dep_F, label: Firms}, {variable: Loans, label: Loans to firms}]}}
+canvas:
+  loops:
+    - {title: Jobs pay for what keeps jobs, through: [hire, staff, work, earned, income, want, asked, S_e, target], says: "Wages are spent, sales tell firms what to plan, and plans decide who works."}
+    - {title: Losses tighten credit, through: [E, room, grant, lend, L, failed, bad, net_b], says: "A failed firm takes capital from its bank, which then lends less to others."}
+  controls: [rule, floor_E, payout, tax, learn]
+  start_here:
+    - "Press Play. Unemployment moves between 10% and 30%, though nothing hits the economy from outside."
+    - "Set Capital rule to 0.05, then Reset and Play. Fewer loans are refused, but more firms fail and the government rescues more banks."
+    - "Set Share paid out to 1, then Reset and Play. Firms without money of their own depend on loans, and unemployment goes above 40%."
+    - "Accounts that differ must stay 0: what the balance sheets say is what all people, firms and banks have."
+  sections:
+    - {title: Firms plan and borrow, equations: [failed, start, target, ask, bank, client, L_b, room, grant, lend]}
+    - {title: The line for work, equations: [hire, staff, stay, line_W, work]}
+    - {title: Shopping, equations: [put_in, want, offer, pull, asked, sales, line_P, spend, sold]}
+    - {title: Paying, equations: [cash, int_f, back, bad, div_f, net_b, div_b, rescue, owned, earned, income]}
+    - {title: Prices and stocks, equations: [left, move]}
+    - {title: Totals for the balance sheets, equations: [Wages, Spend, Lend, Back, Int, Bad, Div_F, Div_B, Rescue, Start, Tax, Benefit, Made, Gone]}
+    - {title: What to watch, equations: [jobless, fails, price, P_lo, P_hi, tight, top, apart]}
 simulation: {t0: 0, tmax: 200, time_unit: quarter}
