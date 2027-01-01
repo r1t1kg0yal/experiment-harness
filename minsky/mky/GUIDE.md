@@ -24,6 +24,8 @@ model.yml ──> build() ──> model.mky ──> opens and runs in Minsky
     │
     ├──────> stress() ──> how often those results fail with random settings, and where (section 3)
     │
+    ├──────> tipping() ─> the value of a setting at which a result stops holding (section 3)
+    │
     ├──────> render() ──> a picture of the canvas, without Minsky (section 9)
     │
     └──────> run(), behavior(), sweep(), compare() ──> results as numbers and in words, without Minsky (section 15)
@@ -82,6 +84,7 @@ From a terminal, `python mky.py verify model.yml` is the check to run before han
 | `behavior(spec, set=None, until=None, names=None)` | `{name: {shape, evidence, first, last, low, high, turns}}`: what each variable does | 15 |
 | `sweep(spec, vary, measures=None, until=None, every=None)` | A list with one dict per case: its settings, then its measures, or `error` | 15 |
 | `stress(spec, vary=None, cases=300, only=None, set=None, seed=1, until=None, workers=1)` | A list with one dict per expectation: how often it held and broke, and where | 3 |
+| `tipping(spec, vary, claim=1, along=None, set=None, until=None, workers=1)` | A list with one dict per search: the values of a setting at which a claim tips | 3 |
 | `baseline(spec, steady, free, targets=None, set=None)` | `{values, drift, spec}`: the settings at which a model starts at rest | 14 |
 | `compare(spec, scenarios=None, set=None, until=None, every=None)` | `{scenario: what run returns}` | 15 |
 | `measure(result, 'min Y')` | One number from what `run` returned | 15 |
@@ -94,7 +97,7 @@ From a terminal, `python mky.py verify model.yml` is the check to run before han
 
 - **`files`:** every function that takes a `spec` also takes `files={'us.csv': text}`, for a model that names CSV files.
 - **A `.mky`:** `read` it first. Only `render` takes the text of one as it is.
-- **`progress`:** `verify`, `sweep`, `stress`, `compare` and `render` take a function of your own, called as `progress(done, total)`.
+- **`progress`:** `verify`, `sweep`, `stress`, `tipping`, `compare` and `render` take a function of your own, called as `progress(done, total)`.
 
 What `verify` returns:
 
@@ -475,6 +478,10 @@ The values shown are the defaults, apart from `tmax` and `time_unit`. **Always g
 
 **Let Play run for 30 seconds to a minute**, so the user can think through each behavior as it appears: set `tmax` in the hundreds, not at 10 or 20, or lower `step_max` if a run that long would squeeze the main event into a corner of the plots.
 
+**A model that runs away needs a shorter run.** Beside a blowup Minsky's steps shrink to almost nothing and Play seems to hang. `run` says at what time that
+is: end `tmax` a little before it, and lower `step_max` to make up for the length. Long runs of such a model are also slow to calculate, so in claims
+give an `until` only as long as it takes to tell.
+
 ### notes
 
 ```yaml
@@ -519,6 +526,8 @@ scenario ─┬─→ scenario_from ──┬─→ scenario_now ──┬──
   and in every call it stays `r_bar`. Setting it in `run`, `sweep`, `expect` or `stress` sets the baseline, so a scenario that gives `r_bar` a
   value of its own is not affected. If the reader should be able to move that value, let the scenario read a second parameter, `cut: cut_size`.
 - A parameter that gives a stock its opening value cannot be changed by a scenario, because a stock opens before anything acts on it.
+  Give the change a parameter of its own. If mortgages open at `ltv * Value`, keep `ltv` for that, add `ltv_cut` with default 0, write
+  `(ltv - ltv_cut) * Value` in the equations, and let the scenario set `ltv_cut: 0.2`.
 - The names `scenario`, `scenario_now`, `scenario_from` and `scenario_until` are taken, and so are `from`, `until` and `description`.
 
 Section 15 shows how to run scenarios side by side. Section 10 ends with a complete model that has four.
@@ -667,12 +676,35 @@ It returns one dict per expectation:
   compare versions behind a `Switch`, run `stress` once for each. `until` applies to expectations that give none.
 - **A run that grows without limit counts where it settles the matter.** `last b_Y, below: 2` is broken once `b_Y` has run away, and
   `last b_Y, minus: no rescue, below: 0` holds if only the run without the rescue does so. If it settles nothing, the case has no result.
-- **To find where one behavior turns into another,** claim one of the two shapes and vary the settings that could decide it. `tips` gives the value
-  that divides them. Near it everything is slow, so give a longer `until` if many cases are `untested`.
 - With few broken or few held cases, a setting can look `apart` by chance. Draw more, or use another `seed`.
 - **It can take minutes,** most of all with a long `until`: start with 50 cases. `workers=8` shares the work among eight processes, with the
   same numbers. Give as many as the machine has cores to spare, and leave it out in
   a sandbox that does not let a script start processes.
+
+### Finding where a result tips
+
+`tipping` finds the value of a setting at which a claim stops holding, such as how long a scare must last to become a crisis. `along` repeats the search
+for other values of a second setting:
+
+```python
+found = mky.tipping(spec, {'len_scare': (0.5, 12)}, {'scenario': 'scare', 'behavior': {'b_Y': 'runs away'}}, along={'b_0': [0.7, 0.8, 0.9]}, until=200)
+found[0]      # {'setting': 'len_scare', 'along': {'b_0': 0.7}, 'tips': [{'held': 8.961, 'broken': 8.9607, 'lasts': True}], 'seen': [(0.5, False), ...]}
+```
+
+    python mky.py tipping model.yml --claim 2 --vary len_scare=0.5:12 --along b_0=0.7:0.9:3 --until 200
+
+The claim is an entry as under `expect`, or the number of one that is there. It returns one dict per search:
+
+| Key | Holds |
+|---|---|
+| `setting`, `along` | What was searched, and the values of the other settings |
+| `tips` | Each `{held, broken, lasts}`: two values close together between which the claim tips. Empty if it never does |
+| `seen` | The nine evenly spaced values tried first, each with whether the claim held, `None` if it could not be told |
+
+- **`lasts` is False if the run is too short to place the tip.** Close to one everything is slow, and a path that will come back can still look as if it
+  runs away. Each behavior is therefore judged again with a run four times as long, which must give the same tip to a thousandth of the range. Give a longer `until`, in the claim if it has one, until `lasts` is True.
+- Two tips closer together than an eighth of the range can be missed. Narrow the range to look more closely.
+- Report the tip with what it depends on: "a scare of over 5.1 years, or 2.2 if debt starts at 0.9".
 
 ## 4. Names
 
@@ -1739,6 +1771,7 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
 | `run model.yml` | `--set`, `--show`, `--until`, `--every` | A CSV of every variable, with `-o` |
 | `sweep model.yml` | `--vary`, `--measure`, `--until`, `--every` | A CSV of the cases, with `-o` |
 | `stress model.yml` | `--vary NAME=LOW:HIGH`, the ranges under `stress` if left out, `--only` for some expectations by number, `--cases`, `--seed`, `--set`, `--until`, `--workers` | A CSV of every case, with `-o` |
+| `tipping model.yml` | `--vary NAME=LOW:HIGH`, `--claim` for the expectation by number, `--along NAME=VALUES`, `--set`, `--until`, `--workers` | A CSV of the tips, with `-o` |
 | `compare model.yml` | `--only` for some scenarios, `--set`, `--show`, `--measure`, `--until`, `--every` | A CSV of every variable, with `-o` |
 | `baseline model.yml` | `--steady`, `--free`, `--target`, `--set` | The changed `model.yml`, with `-o` |
 | `estimates model.yml` | | A CSV of the coefficients, with `-o` |
@@ -1748,7 +1781,7 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
 
 - `-o`, or `--out`, names the file to write. Without it, `build`, `read`, `edit` and `render` write the file shown, beside the source, and replace one
   that is already there.
-- `check`, `verify`, `run`, `sweep`, `baseline`, `estimates`, `loops` and `render` also take a `.mky`. `compare`, `stress` and `render --compare` need the
+- `check`, `verify`, `run`, `sweep`, `baseline`, `estimates`, `loops` and `render` also take a `.mky`. `compare`, `stress`, `tipping` and `render --compare` need the
   `model.yml`.
 - `--every` is the time between results, except in `layouts`. `--measure` can be repeated.
 - Scenarios are named as in `--only baseline "credit crunch"` and `--vary "scenario=baseline,credit crunch"`.
@@ -1762,7 +1795,7 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
 4. **Look at the paths, not only the measures.** Two runs can end at the same value after very different routes.
 5. **Run long enough.** Double `until`; if the conclusion changes, the model had not settled.
 6. **Try to break the conclusion.** Write it under `expect` and run `stress` (section 3).
-7. **Look for thresholds.** If neighbouring cases differ sharply, or one returns an `error`, sweep more finely between them.
+7. **Look for thresholds.** If neighbouring cases differ sharply, or one returns an `error`, let `tipping` find the value between them (section 3).
 
 ### Limits
 

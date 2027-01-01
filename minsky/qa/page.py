@@ -42,6 +42,7 @@ import itertools
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -208,7 +209,8 @@ def printed(mky, command, spec, files):
         finally:
             os.chdir(kept)
             sys.argv = args
-    return {'text': said.getvalue().rstrip(), 'failed': failed}
+    text = '\n'.join(x for x in said.getvalue().splitlines() if not re.fullmatch(r'  [\d,]+ of [\d,]+ \w+', x))      # without how far it has got
+    return {'text': text.rstrip(), 'failed': failed}
 
 
 def snippet(mky, code, spec):

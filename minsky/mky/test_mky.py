@@ -323,6 +323,8 @@ class Guide(unittest.TestCase):
         self.told('shapes', {*mky.SHAPES, 'at rest', 'too short to tell', 'no value'})
         self.told('behavior: keys', {k for s in (BANK, kept('doom_loop'), {**GOODWIN, 'simulation': {'tmax': 8}}) for x in mky.behavior(s).values() for k in x})
         some, none = mky.stress({**small('a * x', a=1), 'expect': [{'measure': 'last x', 'below': 1}, {'measure': 'at 999 x', 'below': 1}]}, {'a': (-1, 1)}, 20)
+        tipped = mky.tipping({**small('a * x', a=1)}, {'a': (-1, 1)}, {'measure': 'last x', 'below': 1})[0]
+        self.told('tipping: keys', {*tipped, *tipped['tips'][0]})
         self.told('stress: keys', {*some, *some['separates']['a'], *some['cases'][0], *none['cases'][0]})
 
     def test_every_key_option_and_function_name_is_in_the_guide(self):
@@ -1748,6 +1750,27 @@ class Behavior(unittest.TestCase):
         late = {**small('Piecewise((1, t < 20), ((5 - x) / 2, True))'), 'simulation': {'tmax': 60}}                 # up past 5 until t = 20, then back to it
         self.assertEqual([self.judged(late, {'x': 'settles'}, **{'from': t})['expect'][0]['evidence'].split(' after ')[-1].split(' without ')[-1] for t in (0, 20)], ['passing it once', 'passing it'])
         self.assertEqual([self.judged(late, {'x': 'settles straight'}, **{'from': t})['expect'][0]['holds'] for t in (0, 20)], [False, True])
+
+    def test_tipping_finds_a_value_known_by_hand(self):
+        """P' = crowd P^2 - cool P from P = 2 runs away if crowd is above cool / 2, and dies out below."""
+        spec = {**small('crowd * x ** 2 - cool * x', x=2, crowd=0.04, cool=0.05), 'simulation': {'tmax': 30}}
+        claim, search = {'behavior': {'x': 'runs away'}}, {'crowd': (0.001, 0.1)}
+        found = mky.tipping(spec, search, claim, {'cool': [0.06, 0.1, 0.3]}, until=240)
+        self.assertEqual([f['along'] for f in found], [{'cool': 0.06}, {'cool': 0.1}, {'cool': 0.3}])
+        for f, known in zip(found, (0.03, 0.05)):
+            [tip] = f['tips']
+            self.assertTrue(tip['broken'] < known < tip['held'] < tip['broken'] + 1e-5 and tip['lasts'], tip)
+        self.assertEqual((found[2]['tips'], {h for _, h in found[2]['seen']}), ([], {False}))
+        self.assertEqual([t['lasts'] for t in mky.tipping(spec, search, claim, {'cool': [0.06]})[0]['tips']], [False])      # 30 is too short to tell it
+        numbered = {**spec, 'expect': [{'measure': 'first x', 'above': 1}, {'measure': 'last x', 'above': 2}]}
+        self.assertAlmostEqual(mky.tipping(numbered, search, 2, {'cool': [0.06]}, workers=2)[0]['tips'][0]['held'], 0.03, 4)
+        for wrong, said in (({'claim': 3}, 'numbered 1 to 2'), ({'claim': {**claim, 'set': {'crowd': 1}}}, 'sets crowd itself'), ({'along': {'crowd': [1]}}, 'both varied and under along'), ({'vary': {'crowds': (0, 1)}}, 'did you mean crowd')):
+            with self.assertRaisesRegex(mky.MkyError, said):
+                mky.tipping(**{'spec': numbered, 'vary': search, **wrong})
+        fixed = {**numbered, 'scenarios': {'baseline': {}, 'rush': {'crowd': 0.08}}}
+        with self.assertRaisesRegex(mky.MkyError, 'gives crowd a value of its own'):
+            mky.tipping(fixed, search, {'scenario': 'rush', **claim})
+        self.assertRegex(mky.tips_in_words(found[0]), r'^breaks up to 0\.02\d+, holds from 0\.030\d*$')
 
     def test_stress_finds_what_divides_two_shapes(self):
         """The debt ratio of the doom loop runs away with cuts below 1.9285, found apart from this by runs of 20,000 years."""
