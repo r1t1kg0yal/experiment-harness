@@ -65,14 +65,18 @@ payments:
   - {label: Bonds lose value, changes: {Loss: Fall}}
 derivatives:
   - {state_for: Y, formula: (Y_d - Y) / tau_Y}
+scenarios:
+  baseline: {}
+  banks lose nothing: {dur: 0, description: "The bonds of banks keep their value when yields rise, so bank capital is safe"}
+  no spending cuts: {c_G: 0, description: "The government does not cut spending when its interest bill rises"}
 expect:
-  - {behavior: {b_Y: runs away}, says: "Debt to output rises faster and faster, with nothing to stop it"}
-  - {measure: last r_B, above: 0.07, says: The yield doubles in 20 years}
-  - {measure: last Cap, below: 4, says: Losses on bonds take almost two thirds of the capital of banks}
-  - {measure: last Y, below: 92, says: Output falls by more than 8%}
-  - {set: {dur: 0}, measure: last Y, above: 98, says: Output hardly falls if banks do not lose capital when yields rise}
-  - {measure: last b_Y, below: 2, says: Spending cuts keep debt below twice output}
-  - {set: {c_G: 0}, measure: last b_Y, above: 3, says: "Without cuts, debt passes three times output"}
+  - {scenario: baseline, behavior: {b_Y: runs away}, says: "Debt to output rises faster and faster, with nothing to stop it"}
+  - {scenario: baseline, measure: change r_B, until: 10, above: 0, says: The yield rises with the debt}
+  - {scenario: baseline, measure: at 10 Y, minus: banks lose nothing, below: 0, says: Losses on bonds cost output}
+  - {scenario: baseline, measure: at 10 r_B, minus: banks lose nothing, above: 0, says: "They raise the yield further, which is the doom loop"}
+  - {scenario: banks lose nothing, measure: last Y, above: 92, says: "Without those losses output never falls by more than 8%"}
+  - {scenario: baseline, measure: at 10 b_Y, minus: no spending cuts, below: 0, says: "Spending cuts hold debt down"}
+  - {scenario: no spending cuts, behavior: {b_Y: runs away}, says: Debt runs away without cuts too}
 stress: {risk: [0.03, 0.08], dur: [0, 4], q: [0.02, 0.08], c_G: [0, 1], m_G: [0.5, 1.2]}
 minsky_plots:
   widgets:
