@@ -20562,8 +20562,8 @@
     <max>100</max>
     <step>0.99</step>
    </slider>
-   <detailedText>Each&#0032;whole&#0032;number&#0032;gives&#0032;another&#0032;series&#0032;of&#0032;random&#0032;numbers,&#0032;the&#0032;same&#0032;one&#0032;every&#0032;time.</detailedText>
-   <tooltip>Which&#0032;random&#0032;numbers:&#0032;Each&#0032;whole&#0032;number&#0032;gives&#0032;another&#0032;series&#0032;&#0010;of&#0032;random&#0032;numbers,&#0032;the&#0032;same&#0032;one&#0032;every&#0032;time.</tooltip>
+   <detailedText>Each&#0032;whole&#0032;number&#0032;gives&#0032;another&#0032;series&#0032;of&#0032;random&#0032;numbers,&#0032;the&#0032;same&#0032;one&#0032;every&#0032;time.&#0032;What&#0032;agents&#0032;open&#0032;with&#0032;is&#0032;drawn&#0032;when&#0032;the&#0032;file&#0032;is&#0032;built,&#0032;and&#0032;stays&#0032;as&#0032;it&#0032;is&#0032;in&#0032;Minsky.</detailedText>
+   <tooltip>Which&#0032;random&#0032;numbers:&#0032;Each&#0032;whole&#0032;number&#0032;gives&#0032;another&#0032;series&#0032;&#0010;of&#0032;random&#0032;numbers,&#0032;the&#0032;same&#0032;one&#0032;every&#0032;time.&#0032;What&#0032;agents&#0032;open&#0032;&#0010;with&#0032;is&#0032;drawn&#0032;when&#0032;the&#0032;file&#0032;is&#0032;built,&#0032;and&#0032;stays&#0032;as&#0032;it&#0032;is&#0032;in&#0032;&#0010;Minsky.</tooltip>
   </Item>
   <Item>
    <id>2702</id>

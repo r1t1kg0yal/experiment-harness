@@ -608,6 +608,19 @@ class Layouts(unittest.TestCase):
                 self.assertEqual(again.get('notes'), spec.get('notes'))
                 self.assertEqual(mky.edit(text, again), text)
 
+    def test_loops_that_minsky_would_stop_at_are_drawn_apart(self):
+        """Minsky passes a wire three times at most when it checks units, and loops joined through several stocks can need a fourth."""
+        whole = MODELS['People, firms and banks']
+        spec = {**whole, 'canvas': {k: v for k, v in whole['canvas'].items() if k != 'loops'}}
+        with self.assertRaisesRegex(AssertionError, 'wiring loop detected'):
+            in_minsky(mky.write_xml(mky.whole_file(spec)), 1)
+        for version in VERSIONS:
+            in_minsky(mky.build(spec), 1, version)
+        self.assertTrue(any('each loop is drawn on its own' in w for w in mky.verify(spec)['warnings']))
+        self.assertTrue(all('wiring loop' in x['apart'] for x in mky.loops(spec) if x['drawn']))
+        for spec in (*MODELS.values(), kept('rate_hike'), kept('agent_economy')):       # and no others are
+            self.assertIsNone(mky.file_of(spec, FILES)[1])
+
     def test_which_loops_are_drawn(self):
         found = mky.loops(GOODWIN)
         self.assertEqual([(set(x['loop']), x['kind'], x['drawn']) for x in found], [({'omega', 'pi_s', 'g', 'lambda', 'g_wage'}, 'balancing', 1)])
@@ -650,7 +663,7 @@ class Layouts(unittest.TestCase):
         for name, spec in {**MODELS, 'rate_hike': kept('rate_hike'), 'boxes': kept('boxes'), 'housing': kept('housing')}.items():
             with self.subTest(name):
                 m = mky.Model(with_loops(spec), FILES)
-                joined = {k for f in m.figures for k in f['numbers']}
+                joined = {k for f in m.figures for k in f['numbers']} if mky.file_of(with_loops(spec), FILES)[1] is None else set()
                 for x in mky.loops(with_loops(spec), FILES):
                     self.assertEqual(x['apart'] is None, x['drawn'] is None or x['drawn'] in joined)
 
@@ -2258,12 +2271,12 @@ class Running(unittest.TestCase):
             with self.subTest(name):
                 text = mky.build(spec, FILES)
                 t, got = in_minsky(text, 24 if stop(spec) == 30 else stop(spec))
-                shown = {plain(k): v for k, v in got.items()}
+                shown, late = {plain(k): v for k, v in got.items()}, {*mky.Model(spec, FILES).read.values()}        # copies for the tables, which Minsky shows a step late
                 for source in (spec, mky.read(text)):
                     result = mky.run(source, until=t, files=FILES)
                     m = mky.Model(source, FILES)
                     for n, d in m.info.items():
-                        if n in m.whole:
+                        if n in m.whole or n in late:
                             continue
                         want = shown[plain(d['label'])]
                         self.assertLess(abs(result[n][-1] - want), 1e-5 * max(1, abs(want)), n)
@@ -2774,6 +2787,39 @@ class Agents(unittest.TestCase):
             got = mky.run({**spec, 'parameters': {'drift': {'default': drift}, 'noise': {'default': 0.5}}})
             self.assertLess(abs(got['b_m'][99] - 1), 0.2)
             self.assertTrue(misses(abs(sum(got['b_m'][130:]) / len(got['b_m'][130:]) - 2)), drift)
+
+    def test_opening_values_follow_the_seed(self):
+        """Another seed is another set of people, in run as in a file built with it. Look-ups work there as they do in equations."""
+        each = lambda f, kind='people': {'each': kind, 'default': f}
+        spec = self.small({'first': 'sum(home == 0)', 'gap': 'sum(Abs(place - rank(x, people)))', 'gap_2': 'sum(Abs(before - ahead(x)))', 'top': 'sum(x > high)', 'queue': 'sum(line)', 'alike': 'sum(Abs(a - b))',
+                           'pairs': 'sum(link)', 'total': 'sum(M)'}, {'people': 300, 'shops': 5},
+                          parameters={'size': each('1 / (1 + shops)', 'shops'), 'home': each('pick(size, shops, people)'), 'x': each('exp(normal(people))'), 'place': each('rank(x, people)'),
+                                      'before': each('ahead(x)'), 'high': each('quantile(x, 0.9, people)'), 'line': each('turns(1, people)'), 'a': each('uniform(people, 7)'), 'b': each('uniform(people, 7)'),
+                                      'link': each('uniform(people, shops)', ['people', 'shops'])},
+                          state_variables={'M': {'each': 'people', 'initial': 'x * (1 + a)'}}, derivatives=[{'state_for': 'M', 'formula': '0 * M'}])
+        self.assertEqual(mky.check(spec), [])
+        seen = set()
+        for seed in (1, 2, 3):
+            at = {**spec, 'parameters': {'seed': {'default': seed}, **spec['parameters']}}
+            got, built = mky.run(spec, {'seed': seed}), self.same_in_minsky(at, tolerance=1e-7)
+            for n in spec['equations']:
+                self.assertAlmostEqual(got[n][-1], built[n][-1], 9, n)
+            self.assertEqual([got[n][-1] for n in ('gap', 'gap_2', 'top', 'queue', 'alike')], [0, 0, 30, 300 * 299 / 2, 0])
+            self.assertTrue(100 < got['first'][-1] < 160)               # its odds are 0.44
+            seen.add((got['total'][-1], got['pairs'][-1]))
+        self.assertEqual(len(seen), 3)
+        for formula, message in (('match(x, x, x, x)', 'works in equations only'), ('survive(x, people)', 'works in equations only'), ('uniform()', 'names whom it is for')):
+            with self.subTest(formula), self.assertRaisesRegex(mky.MkyError, message):
+                mky.build({**spec, 'parameters': {**spec['parameters'], 'z': each(formula)}})
+
+    def test_loans_between_banks(self):
+        """The recipe in the guide: what banks lent adds up to what they owe, and a failure costs those who lent to it."""
+        spec = self.small({'failed': 'And(banks == 2, t == 1)', 'lent': 'sum(X(-1), peers)', 'owes': 'relabel(sum(X(-1), banks), banks)', 'lost': 'sum(X(-1) * relabel(failed, peers), peers)',
+                           'gap': 'sum(lent) - sum(owes)', 'all': 'sum(lost)', 'due': 'sum(owes * failed)', 'own': 'sum(lost * failed)'}, {'banks': 9, 'peers': 9}, 3,
+                          state_variables={'X': {'each': ['banks', 'peers'], 'initial': 'uniform(banks, peers) * (banks != peers)'}}, derivatives=[{'state_for': 'X', 'formula': '-X(-1) * relabel(failed, peers)'}])
+        got = self.same_in_minsky(spec, tolerance=1e-7)
+        self.assertTrue(got['all'][1] > 1 and abs(got['all'][1] - got['due'][1]) < 1e-9 and max(map(abs, got['gap'])) < 1e-9 and got['own'][1] == 0)
+        self.assertEqual(got['all'][2], 0)
 
     def test_what_is_read_back_runs_the_same(self):
         for name in ('fair_coin', 'shoppers', 'failing_firms', 'agent_economy', 'inflation_views', 'inflation_learning', 'town', 'people_firms_banks'):

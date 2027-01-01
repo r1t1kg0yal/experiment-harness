@@ -1617,6 +1617,7 @@ mistakes, such as an algebraic loop, can only be looked for once the names are r
 | `expectations do not hold` | The model compiles but does not show what you said it would. Find out why before changing either |
 | `is TOO CLOSE to call` | The value is within the `margin`. Say so in your answer, or claim something the model shows more clearly |
 | `canvas.loops ... there is no link from A to B` | The formula of B does not use A. Correct the order under `through`, or name the step between them |
+| `each loop is drawn on its own` | Minsky follows wires back to check units and gives up after the third time round, which joined loops through several stocks can need. Nothing is wrong with the model. List the two or three loops that matter most, and they may fit in one figure |
 | `canvas.loops ... is left out` | Its equations are already drawn on the loops the message names. Move it up the list or drop it. If it has an equation of its own, `join_loops: false` draws it too |
 | `canvas section ... is not drawn` | Loops carry all its equations to other sections. Leave the section out, or list most of a loop's equations in it, which puts the loop there |
 | `is not one of the model's` | A canvas section names something that does not exist, or a stock drawn in its table |
@@ -2283,7 +2284,7 @@ simulation: {t0: 0, tmax: 120, time_unit: month}
 |---|---|
 | `agents: {people: 500, firms: 40}` | The kinds of agents, and how many of each there are. `people` is then also their numbers, 0 to 499, in a formula |
 | `each: people` | On a parameter or stock: every one of them has a value of its own. `each: [people, firms]` has one for each pair |
-| `default`, `initial` | The same number for all, or a formula such as `"1 + uniform(people)"`, drawn once and saved in the file |
+| `default`, `initial` | The same number for all, or a formula such as `"1 + uniform(people)"`, worked out once and saved in the file. It can use every function below but `match` and `survive`, and what stands above it. A parameter without `each` is always a plain number |
 | `values: [0.1, 0.5, 0.9]` | In place of `default` or `initial`: one number for each agent, in order |
 
 Equations need no `each`. One that uses a value of each person gives a value for each person, and one that uses people and firms gives a value for each pair.
@@ -2298,9 +2299,9 @@ In continuous time agents can differ and pull at each other, but they cannot lin
 | `size(people)` | How many there are |
 | `gather(price, shop)` | For each person, the price of the shop whose number is in `shop`. It must be from 0 to the number of shops less 1 |
 | `bank == banks` | 1 where the number of a firm's bank is that of the bank, and 0 elsewhere: who belongs to whom |
-| `uniform(people)`, `normal(people)` | A random number for each person in each period, even between 0 and 1, or with mean 0 and standard deviation 1. `uniform()` is one for all |
+| `uniform(people)`, `normal(people)` | A random number for each person in each period, even between 0 and 1, or with mean 0 and standard deviation 1. `uniform()` is one for all, and `uniform(banks, firms)` one for each pair |
 | `uniform(people, 7)` | The same numbers wherever 7 is written. Without it every call draws others |
-| `turns(x, people)` | How much `x` stands before each person if they line up in random order, drawn anew each period |
+| `turns(x, people)` | How much `x` stands before each person if they line up in random order, drawn anew each period. `turns(1, people)` is how many people |
 | `ahead(x)`, `ahead(x, price, shops)` | The same in the order of their numbers, or from the lowest price to the highest |
 | `match(want, before, supply, ahead_of_it)` | What each pair trades if buyers and sellers stand in two lines. Sum it over one side to get what the other got |
 | `pick(weight, shops, people)` | For each person the number of a shop, drawn with odds in proportion to `weight` |
@@ -2322,7 +2323,8 @@ In continuous time agents can differ and pull at each other, but they cannot lin
 | Losses that spread | A loan written off takes capital from the bank, and its other firms find less `room`. Or the bank raises its rate: `r_b: r_0 + react * Max(0, rule - E(-1) / L_b)`, and firms pay `gather(r_b, bank)` | `economy` |
 | Shoppers who compare prices | `pull: exp(-look * P(-1) / mean(P(-1)))`, and each firm gets `sum(want) * pull / sum(pull)`. To send each person to one shop use `pick(pull, shops, people)` | `economy` |
 | Owners | `owner: {each: firms, default: "floor(size(people) * uniform(firms))"}`, and each person gets `sum(div_f * (owner == people), firms)` | `economy` |
-| Who knows whom | In the same way each agent holds the number of a friend: `gather(x(-1), friend)` is what the friend did. Two friends take two parameters | |
+| Loans between banks | The other side needs a name of its own: `agents: {banks: 30, peers: 30}` and a stock `X: {each: [banks, peers]}`, lent by the first to the second. Each bank lent `sum(X(-1), peers)` and owes `relabel(sum(X(-1), banks), banks)`. With `failed` at 1 for banks that fail, each loses `sum(X(-1) * relabel(failed, peers), peers)` | |
+| Who knows whom | As with owners, each agent holds the number of a friend: `gather(x(-1), friend)` is what the friend did. Two friends take two parameters | |
 
 **Entry and exit:** Minsky cannot change how many agents there are, so a new firm takes the place of one that fails. With `failed` at 1 for those:
 
@@ -2337,7 +2339,7 @@ Tables hold one number in each cell, so they get totals, which can stand in the 
 by `derivatives`, and the totals by `payments`. Both must tell the same story, so go through them side by side: each payment is a `sum` of something that
 also stands in the derivative of the one who pays and of the one who is paid. One equation and one claim keep it true: `apart: Abs(Dep - sum(M))`, and `max apart`
 close to 0 under `expect`. If it is not, run the first period alone and see which
-total moved by something else than the sum of its agents.
+total moved by something else than the sum of its agents. A random number in an amount is drawn once for the whole payment.
 
 ### A complete economy
 
@@ -2479,9 +2481,13 @@ averages over several seeds before you explain anything.
 
 ### Random numbers
 
-A model with random numbers gets a parameter `seed`. Each whole number gives another history, the same one every time, here and in Minsky.
+A model with random numbers gets a parameter `seed`. Each whole number gives another history, the same one every time.
 
 - **One run is one draw of luck.** Claims must hold for other seeds: put `seed: [1, 1000]` under `stress`. `sweep` with `seeds` gives averages.
+- **What agents open with is drawn by `seed` too**, so other seeds are other people and not only other luck. This goes for `run`, `sweep`, `stress` and `fit`. In Minsky the
+  opening values are those in the file: moving `seed` there changes what is drawn in each period, and for other people you set `seed` in `model.yml` and build again.
+- The same is true of every setting that only shapes the opening values, such as how unequal banks are at the start. Leave those out of `controls`, and say in a note that they
+  take a new build.
 - Scenarios with the same seed share their luck, so the difference between two runs is the effect of what you changed.
 
 ### Plots and distributions

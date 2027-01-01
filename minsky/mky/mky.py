@@ -38,6 +38,7 @@ GUIDE.md, beside this file, is the full guide to writing model.yml.
 import argparse
 import base64
 import bisect
+import collections
 import csv
 import datetime
 import difflib
@@ -3873,16 +3874,49 @@ def luck_of(kinds, sizes):
 
 
 def opening_draws(a, name):
-    """Random numbers in an opening value are drawn once and written into the file: others for each name and each place in the formula."""
+    """
+    Random numbers in an opening value are drawn by seed and written into the file: others for each name and each place in the formula. Places in
+    line and picks are worked out here as well, where a formula for Minsky would take equations.
+    """
     count = itertools.count()
 
     def f(x):
-        if x[0] == 'fn' and x[1].split(' ')[0] in DRAWS:
-            if ' ' not in x[1]:
-                raise MkyError(f'the opening value of {name}: {x[1]}() names whom it is for, such as {x[1]}(firms)')
-            return ('fn', x[1].replace(' ', ' once ', 1), tuple(('num', float(v)) for v in (next(count), *map(ord, name))))
-        return None
+        op, _, axis = x[1].partition(' ') if x[0] == 'fn' else ('', '', '')
+        if op in ('match', 'survive'):
+            raise MkyError(f'the opening value of {name} uses {op}(), which works in equations only')
+        if op not in (*DRAWS, *QUEUES):
+            return None
+        if op in DRAWS and not axis:
+            raise MkyError(f'the opening value of {name}: {op}() names whom it is for, such as {op}(firms)')
+        need = {'quantile': 2, 'ahead': 1 + bool(axis)}.get(op, 0 if op in DRAWS else 1)
+        args, stream = tuple(rewrite(y, f) for y in x[2][:need]), x[2][need:]                   # a number given last stands for the same draw wherever it is written
+        draw = ((*stream, *[('num', 0.0)] * 2) if stream else tuple(('num', float(v)) for v in (next(count), *map(ord, name)))) + (('var', 'seed'),)
+        return ('fn', f'{op} once {axis}'.rstrip(), (('num', float(len(args))), *args, *(draw if op in (*DRAWS, 'turns', 'pick') else ())))
     return rewrite(a, f)
+
+
+def _once(op, whose, args, luck, sizes, kinds, np):
+    """A function of opening_draws. luck is what its random numbers start from."""
+    *name, seed = [int(round(v)) for v in luck] or [0]
+    rng = np.random.default_rng(name + [seed] * (seed != 1))
+    flat = lambda x, k: np.broadcast_to(x, [sizes[k] if k == kind else 1 for kind in kinds]).ravel()
+    laid = lambda x, k: np.asarray(x, float).reshape([sizes[k] if k == kind else 1 for kind in kinds])
+    if op in DRAWS:
+        order = [k for k in kinds if k in whose]
+        x = getattr(rng, {'uniform': 'random', 'normal': 'standard_normal'}[op])([sizes[k] for k in order])
+        return x.reshape([sizes[k] if k in order else 1 for k in kinds])
+    if op == 'pick':
+        among, kind = whose
+        odds = np.cumsum(flat(args[0], among))
+        return laid(np.minimum(np.searchsorted(odds, rng.random(sizes[kind]) * odds[-1], 'right'), sizes[among] - 1), kind)
+    kind = whose[0] if whose else next(k for k, n in zip(kinds, np.shape(args[0])) if n > 1)
+    x = flat(args[0], kind)
+    if op == 'quantile':
+        return float(np.sort(x)[max(0, math.ceil(float(np.ravel(args[1])[0]) * len(x) - 1e-9) - 1)])
+    line = rng.permutation(len(x)) if op == 'turns' else np.argsort(x if op == 'rank' else flat(args[1], kind), kind='stable') if len(args) > 1 or op == 'rank' else np.arange(len(x))
+    out = np.empty(len(x))
+    out[line] = np.arange(len(x)) if op == 'rank' else np.cumsum(x[line]) - x[line]
+    return laid(out, kind)
 
 
 def with_plotted_agents(spec):
@@ -3935,10 +3969,14 @@ def with_agents(spec):
     """
     formulas = [d.get('formula') if isinstance(d, dict) else d for k in ('equations', 'derivatives', 'functions') for v in [spec.get(k) or []] for d in (v.values() if isinstance(v, dict) else v)]
     formulas += [p.get('amount') for p in spec.get('payments') or [] if isinstance(p, dict)]
-    formulas += [a for t in (spec.get('godley_tables') or {}).get('tables') or [] for f in t.get('flows') or [] for a in (f.get('entries') or {}).values()]
-    if any(re.search(r'(?<!\w)(' + '|'.join((*DRAWS, 'turns', 'pick', 'survive')) + r')\s*\(', str(f)) for f in formulas) and 'seed' not in dict(entries('parameters', spec)):
+    books = spec.get('godley_tables')                    # a mistake in its shape is told later
+    formulas += re.findall(r"[^'\"]+", str(books)) if books else []
+    opens = [d.get(key) for part, key in (('parameters', 'default'), ('state_variables', 'initial'), ('equations', 'initial')) for _, d in entries(part, spec) if isinstance(d, dict)]
+    lots = re.compile(r'(?<!\w)(' + '|'.join((*DRAWS, 'turns', 'pick', 'survive')) + r')\s*\(')
+    if any(lots.search(str(f)) for f in [*formulas, *opens]) and 'seed' not in dict(entries('parameters', spec)):
         spec = {**spec, 'parameters': {**dict(entries('parameters', spec)), 'seed': {'default': 1, 'range': [1, 100], 'short_description': 'Which random numbers',
-                                       'description': 'Each whole number gives another series of random numbers, the same one every time.'}}}
+                                       'description': 'Each whole number gives another series of random numbers, the same one every time.'
+                                       + ' What agents open with is drawn when the file is built, and stays as it is in Minsky.' * any(lots.search(str(f)) for f in opens)}}}
     if not spec.get('agents') or isinstance(spec['agents'], Kinds):
         return spec
     import numpy as np
@@ -3979,7 +4017,7 @@ def with_agents(spec):
     if clash:
         raise MkyError(f'{clash[0]} is a kind of agents, so its name holds their numbers; give the other {clash[0]} another name')
     out['parameters'], out['agents'] = {**numbers, **out['parameters']}, kinds
-    env = {AXES: kinds, None: 0.0}
+    env = {AXES: kinds, None: 0.0, 'seed': float((out['parameters'].get('seed') or {}).get('default') or 0)}
     for section, key in (('parameters', 'default'), ('state_variables', 'initial')):
         for n, d in out[section].items():
             given = d.get(key, 0)
@@ -4077,10 +4115,10 @@ def _over(a, env, np, sizes, kinds):
         for c, v in reversed(a[1]):
             out = np.where(np.asarray(go(c)) >= 0.5, go(v), out)
         return _settled(out)
-    if ' once ' in a[1]:
-        what, _, *over = a[1].split(' ')
-        g = np.random.default_rng([int(x[1]) for x in a[2]])
-        return getattr(g, {'uniform': 'random', 'normal': 'standard_normal'}[what])([sizes[k] if k in over else 1 for k in kinds])
+    if a[1].split(' ')[1:2] == ['once']:
+        what, _, *whose = a[1].split(' ')
+        n, *xs = [go(x) for x in a[2]]
+        return _once(what, whose, xs[:int(n)], xs[int(n):], sizes, kinds, np)
     if a[1] in DRAW:
         return draw(a[1], *(go(x) for x in a[2]))
     op, _, axis = a[1].partition(' ')
@@ -6159,11 +6197,110 @@ def group_marks(root):
             put(e, k, v)
 
 
+def wires_run_out(root):
+    """
+    Whether Minsky would stop with 'wiring loop detected'. To check units it walks back from every variable, along wires and from a name to where
+    that is worked out, and passes a wire three times at most before it is done with it. Each stock on the way lets it go round once more, so
+    loops that share wires and go through several stocks can need a fourth. This is the same walk, now and then stricter than Minsky's.
+    """
+    kind, owner, into, control, leaves, nodes = {}, {}, {}, {}, set(), [i for i in root.iter('Item') if i.find('ports') is not None]
+    ports = {i: [p.text for p in i.iterfind('ports/int')] for i in nodes}
+    by_id = {i.findtext('id'): i for i in nodes}
+    for i in sorted(nodes, key=lambda i: i.findtext('type') != 'IntOp'):      # a stock owns the port it shares with its integral
+        kind[i] = i.findtext('type')
+        owner.update(dict.fromkeys(ports[i], i))
+        if kind[i] == 'IntOp' and i.findtext('intVar') in by_id:
+            control[by_id[i.findtext('intVar')]] = i
+    for w in root.iter('Wire'):
+        into.setdefault(w.findtext('to'), []).append((w, owner.get(w.findtext('from'))))
+        leaves.add(w.findtext('from'))
+    variable = {i: (i.findtext('name') or '').lstrip(':') for i in nodes if kind[i].startswith('Variable:')}
+    stocks = {i for i in variable if kind[i] in ('Variable:integral', 'Variable:stock')}
+    wired = lambda i: into.get(ports[i][1], []) if len(ports[i]) > 1 else []
+    home = {}
+    for i, n in variable.items():
+        if wired(i) or i in control:
+            home.setdefault(n, i)
+    times, known, passed = collections.Counter(), set(), [0]
+
+    def along(wires):
+        for w, source in wires:
+            if times[w] > 2:
+                yield None                              # Minsky stops here
+            times[w] += 1
+            yield source
+            times[w] -= 1
+
+    def back(i):
+        if i in variable:
+            if times[i] > passed[0] or variable[i] in known:
+                return
+            times[i] += 1
+            if i in stocks:
+                if times[i] == 1 and i in control:
+                    passed[0] += 1
+                    yield from along(wired(control[i])[:1])
+                    passed[0] -= 1
+            elif wired(i):
+                yield from along(wired(i)[:1])
+            elif home.get(variable[i], i) is not i:
+                yield home[variable[i]]
+            times[i] -= 1
+            known.add(variable[i])
+        elif kind[i] not in ('GodleyIcon', 'PlotWidget'):
+            for p in ports[i][2 if kind[i] == 'SwitchIcon' else 1:]:
+                yield from along(into.get(p, []))
+
+    def starts():
+        for i in nodes:
+            if i in stocks:
+                if wired(i) or i in control:
+                    yield i
+            elif kind[i] == 'PlotWidget':
+                for p in ports[i]:
+                    yield from along(into.get(p, [])[:1])
+            elif ports[i] and ports[i][0] not in leaves and kind[i] != 'GodleyIcon':
+                yield i
+    way = [starts()]
+    while way:
+        try:
+            i = next(way[-1])
+        except StopIteration:
+            way.pop()
+            continue
+        if i is None:
+            return True
+        way.append(back(i))
+    return False
+
+
+def file_of(spec, files=None, chains=None):
+    """(root, said): the XML of a model's file, and what there is to say about its loops. They are drawn each on its own where Minsky would stop at them joined."""
+    root, canvas = whole_file(spec, files, chains), spec.get('canvas') or {}
+    if not wires_run_out(root):
+        return root, None
+    if canvas.get('join_loops', True):
+        root = whole_file({**spec, 'canvas': {**canvas, 'join_loops': False}}, files, chains)
+        if not wires_run_out(root):
+            return root, LOOPS_APART
+    return root, LOOPS_TOO_MANY
+
+
+LOOPS_APART = ("canvas.loops: each loop is drawn on its own, because joined they go through so many stocks that Minsky would stop with 'wiring loop detected'. "
+               'To see some of them joined, list only the two or three that matter most')
+LOOPS_TOO_MANY = "canvas.loops: the loops go through so many stocks that Minsky may stop with 'wiring loop detected'. List fewer of them"
+
+
 def build(spec, files=None, chains=None):
     """
     Compile a model spec to .mky text. files holds the text of any CSVs the spec names;
     chains names a way of connecting equations to use instead of the spec's own default.
     """
+    return write_xml(file_of(spec, files, chains)[0])
+
+
+def whole_file(spec, files=None, chains=None):
+    """Everything in the file of a model, with its loops drawn as the spec says."""
     m = Model(spec, files)
     if m.canvas['loop_strength'] and m.loops:
         by = m.canvas['loop_strength']
@@ -6205,7 +6342,7 @@ def build(spec, files=None, chains=None):
         show_views(root, m)
     check_bookmarks(root)
     put_in_words(root)
-    return write_xml(root)
+    return root
 
 
 # ── Bookmarks and tabs ──────────────────────────────────────────────────────
@@ -6508,6 +6645,11 @@ def loops(spec, files=None, strength=False):
     drawn = m.drawn_loops(found)
     shown = [loop for loop, _ in drawn]
     out = [{'loop': x, 'kind': m.loop_kind(x), 'drawn': k, 'apart': m.apart(drawn, k)} for k, x in enumerate(shown, 1)]
+    if m.figures and file_of(spec, files)[1] == LOOPS_APART:
+        m.canvas['join_loops'] = False
+        drawn = m.drawn_loops(found)
+        shown = [loop for loop, _ in drawn]
+        out = [{'loop': x, 'kind': m.loop_kind(x), 'drawn': k, 'apart': "Minsky would stop with 'wiring loop detected' if they were joined"} for k, x in enumerate(shown, 1)]
     out += [{'loop': x, 'kind': m.loop_kind(x), 'drawn': None, 'apart': None} for x in found if x not in shown]
     if strength:
         got = weigh(spec, files, None if strength is True else strength)
@@ -7592,7 +7734,9 @@ def unused_parameters(spec, known):
             return {w for v in x for w in words(v)}
         return {*re.findall(r'[^\W\d]\w*', x)} if isinstance(x, str) else set()
     given = spec.get('scenarios') if isinstance(spec.get('scenarios'), dict) else {}     # a scenario's formulas count; the parameter it sets does not
-    used = words([[d for _, d in entries(k, spec)] for k in ('state_variables', 'equations')]
+    kinds = spec.get('agents')                          # the formulas behind what agents open with
+    opens = {n for a in (*kinds.rules.values(), *(a for a, *_ in kinds.before.values())) for n in names_in(a)} if isinstance(kinds, Kinds) else set()
+    used = opens | words([[d for _, d in entries(k, spec)] for k in ('state_variables', 'equations')]
                  + [spec.get(k) for k in ('derivatives', 'godley_tables', 'payments', 'data', 'estimates', 'minsky_plots')]
                  + [v for c in given.values() if isinstance(c, dict) for k, v in c.items() if k != 'description'])
     return [f'parameter {n} is not used by anything' for n, _ in entries('parameters', spec) if n in known and n not in used]
@@ -8377,9 +8521,9 @@ def verify(spec, files=None, progress=None):
     """
     out = {'errors': [], 'warnings': [], 'net_worth': {}, 'behavior': {}, 'expect': [], 'untested': [], 'ok': False}
     try:
-        build(spec, files)
+        said = file_of(spec, files)[1]
         m = Model(spec, files)
-        out['errors'], out['warnings'] = list(m.unbalanced), [w for w in m.warnings if w not in m.unbalanced]
+        out['errors'], out['warnings'] = list(m.unbalanced), [w for w in m.warnings if w not in m.unbalanced] + [said] * bool(said)
         env = m.start()
         out['net_worth'] = {n: env[n] for n in m.worked_out if n in env}
         runner, seen = Runner(spec, files), {}
@@ -11715,7 +11859,10 @@ def act(command, source, changes=None, out=None, chains=None, every=None, set=No
         spec = load_yaml(source)
         files = csv_files(spec)
         warn(spec, files)
-        save(build(spec, files, chains), out or str(Path(source).with_suffix('.mky')))
+        root, said = file_of(spec, files, chains)
+        if said:
+            print(f'warning: {said}')
+        save(write_xml(root), out or str(Path(source).with_suffix('.mky')))
     elif command == 'read':
         spec = read(load_mky(source))
         for u in spec.get('unsupported', []):
