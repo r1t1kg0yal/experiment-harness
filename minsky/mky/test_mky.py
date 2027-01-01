@@ -179,6 +179,11 @@ def essence(m):
             [(t['title'], t['cols'], t['rows']) for t in m.tables], sorted(((p['title'], p['left'], p['right'], p['x']) for p in m.plots), key=lambda p: p[0]))
 
 
+def choice(command):
+    """What to type in the menu for a command."""
+    return str([n for n, _ in mky.MENU].index(command) + 1)
+
+
 class Guide(unittest.TestCase):
     def test_models_compile_without_warnings(self):
         self.assertEqual(len(MODELS), 6)
@@ -1098,12 +1103,12 @@ class Scenarios(unittest.TestCase):
             saved = [line.split(',') for line in (Path(d) / 'a.csv').read_text().splitlines()]
             self.assertEqual((len(saved), len({*saved[0]}), len(saved[0])), (403, len(saved[1]), len(saved[1])))       # no name twice
             self.assertEqual((saved[0][0], {row[0] for row in saved[1:]}), ('scenario', {'baseline', 'rate rise'}))
-            menu = run(input='11\nmodel.yml\n\n\nbaseline, rate rise\nmin Y\n10\n\nb.csv\nq\n')
+            menu = run(input=choice('compare') + '\nmodel.yml\n\n\nbaseline, rate rise\nmin Y\n10\n\nb.csv\nq\n')
             self.assertEqual((Path(d) / 'b.csv').read_bytes(), (Path(d) / 'a.csv').read_bytes(), menu.stdout + menu.stderr)
             self.assertEqual(run('run', 'model.yml', '--set', 'scenario=rate rise', '--until', '10').returncode, 0)
             self.assertIn('credit crunch', run('sweep', 'model.yml', '--vary', 'scenario=baseline,credit crunch', '--until', '10').stdout)
             self.assertEqual(run('render', 'model.yml', '-o', 'a.svg', '--compare', '--until', '10').returncode, 0)
-            asked = run(input='8\nmodel.yml\n\n\n\ny\ny\n\n10\nb.svg\nq\n')
+            asked = run(input=choice('render') + '\nmodel.yml\n\n\n\ny\ny\n\n10\nb.svg\nq\n')
             self.assertEqual((Path(d) / 'b.svg').read_bytes(), (Path(d) / 'a.svg').read_bytes(), asked.stdout + asked.stderr)
 
 
@@ -1571,7 +1576,7 @@ except ImportError as e:
             self.assertRegex(typed.stdout, r'(?s)20 random cases, seed 3.*last x below 1  .x shrinks.*Broken closest.*with a=0\.0.*not a proof')
             rows = (Path(d) / 'c.csv').read_text().splitlines()
             self.assertEqual((rows[0], len(rows)), ('expectation,says,a,value,outcome', 21))
-            menu = run(input='13\nm.yml\na=-0.1:0.1\nb=2\n1\n20\n3\n4\n2\nc2.csv\nq\n')
+            menu = run(input=choice('stress') + '\nm.yml\na=-0.1:0.1\nb=2\n1\n20\n3\n4\n2\nc2.csv\nq\n')
             self.assertIn(typed.stdout.replace('c.csv', 'c2.csv'), menu.stdout)
             self.assertEqual((Path(d) / 'c2.csv').read_text().splitlines(), rows)
             self.assertIn('write name=lowest:highest', run('stress', 'm.yml', '--vary', 'a=1,2').stderr)
@@ -1597,7 +1602,7 @@ except ImportError as e:
             typed = run('verify', 'good.yml')
             self.assertEqual(typed.returncode, 0, typed.stderr)
             self.assertIn('opening net worth: E_B 5, E_F -40, E_H 35', typed.stdout)
-            self.assertIn(typed.stdout, run(input='12\ngood.yml\nq\n').stdout)
+            self.assertIn(typed.stdout, run(input=choice('verify') + '\ngood.yml\nq\n').stdout)
             typed = run('verify', 'bad.yml')
             self.assertEqual(typed.returncode, 1)
             self.assertRegex(typed.stdout, r'FAILS  last Y is 17.5697, wanted above 100  .Output doubles')
@@ -2098,7 +2103,7 @@ class ViewsAndTabs(unittest.TestCase):
                 with self.subTest(typed):
                     p = run('render', 'model.yml', '-o', 'a.svg', *typed)
                     self.assertEqual(p.returncode, 0, p.stderr)
-                    menu = run(input=f'8\nmodel.yml\n\n{asked}\n\nb.svg\nq\n')
+                    menu = run(input=choice('render') + f'\nmodel.yml\n\n{asked}\n\nb.svg\nq\n')
                     self.assertEqual((Path(d) / 'b.svg').read_bytes(), (Path(d) / 'a.svg').read_bytes(), menu.stdout + menu.stderr)
                     (Path(d) / 'b.svg').unlink()
 
@@ -2427,7 +2432,7 @@ class Baseline(unittest.TestCase):
             run = lambda *a, **k: subprocess.run([sys.executable, str(HERE / 'mky.py'), *a], cwd=d, capture_output=True, text=True, **k)
             typed = run('baseline', 'm.yml', '--steady', 'emp', 'pi_s', 'D / Y', '--free', 'N', 'w', 'D', 'k_0', '--target', 'emp=0.95', 'd_Y=1', '-o', 'a.yml')
             self.assertEqual(typed.returncode, 0, typed.stderr)
-            menu = run(input=f'{[n for n, _ in mky.MENU].index("baseline") + 1}\nm.yml\nemp pi_s "D / Y"\nN w D k_0\nemp=0.95 d_Y=1\n\nb.yml\nq\n')
+            menu = run(input=choice('baseline') + '\nm.yml\nemp pi_s "D / Y"\nN w D k_0\nemp=0.95 d_Y=1\n\nb.yml\nq\n')
             self.assertIn(typed.stdout.replace('a.yml', 'b.yml'), menu.stdout)
             made = yaml.safe_load((Path(d) / 'b.yml').read_text())
             self.assertAlmostEqual(mky.run(made)['d_Y'][-1], 1, 6)
@@ -3301,10 +3306,10 @@ class Drawing(unittest.TestCase):
             self.assertEqual(run('render', 'model.yml', '--scale', '0.5').returncode, 0)
             self.assertEqual(run('render', 'model.yml', '-o', 'part.svg', '--area', '0', '0', '300', '200', '--no-values').returncode, 0)
             self.assertEqual(run('render', 'model.yml', '-o', 'ran.png', '--scale', '0.5', '--run', '--set', 'r_L=0.04', '--until', '20').returncode, 0)
-            self.assertIn('wrote menu2.png', run(input='8\nmodel.yml\n0.5\n\n\ny\nr_L=0.04\n20\nmenu2.png\nq\n').stdout)
+            self.assertIn('wrote menu2.png', run(input=choice('render') + '\nmodel.yml\n0.5\n\n\ny\nr_L=0.04\n20\nmenu2.png\nq\n').stdout)
             self.assertEqual((Path(d) / 'menu2.png').read_bytes(), (Path(d) / 'ran.png').read_bytes())
             self.assertIn('add --run', run('render', 'model.yml', '--until', '20').stderr)
-            self.assertIn('wrote menu.png', run(input='8\nmodel.yml\n0.5\n\n\n\nmenu.png\nq\n').stdout)
+            self.assertIn('wrote menu.png', run(input=choice('render') + '\nmodel.yml\n0.5\n\n\n\nmenu.png\nq\n').stdout)
             self.assertEqual((Path(d) / 'menu.png').read_bytes(), (Path(d) / 'model.png').read_bytes())
 
 
