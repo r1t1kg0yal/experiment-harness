@@ -14,12 +14,12 @@ minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      all the agent reads: how to choose a model's parts, model.yml, every function and command, what each returns
-│   └── test_mky.py   192 tests, run in real Minsky
+│   └── test_mky.py   197 tests, run in real Minsky
 ├── models/           ten large models, one economic question each; every .yml has its .mky beside it
 │   ├── unit/         ten small models, one part of the compiler each
 │   └── data/         the CSV files that the US and euro models read
 ├── qa/               what a change does to the models
-│   ├── qa.py         before and after pictures and numbers: quick, full, two versions of a model, answers of fresh agents
+│   ├── qa.py         before and after pictures, exported by Minsky, and numbers: quick, full, two versions of a model, answers of fresh agents
 │   ├── page.py       one interactive page for each change: toy models run before and after it, with sliders
 │   ├── page.html     the template of those pages
 │   ├── demos/        what each page shows, one small file for each change; the pages are built from these
@@ -43,6 +43,7 @@ An agent with `mky.py`, `GUIDE.md` and Python can do all of this without Minsky:
           ▼                            ┌─→ build       a .mky that opens in Minsky
    writes model.yml ───┐               ├─→ verify      every mistake, and whether the results are the ones expected
                        │               ├─→ stress      which of those results break with random settings, and where
+                       │               ├─→ tipping     the value of a setting at which a result changes, alone or along a second one
                        │               ├─→ run, sweep  results as numbers or CSV
                        │               ├─→ compare     every scenario, side by side
                        ├──→  mky.py  ──┼─→ render      a picture of the canvas, as Minsky lays it out
@@ -55,7 +56,7 @@ An agent with `mky.py`, `GUIDE.md` and Python can do all of this without Minsky:
 |---|---|---|
 | Models | SFC with Godley tables, filled in from a list of payments written once each, system dynamics; continuous or discrete time; conditions, switches between versions of a model, and named scenarios with a start and an end | Agent-based models, arrays |
 | Data | CSV series inside the model, history then forecast, scenarios, one set of equations for several countries | Fetching data |
-| Checking | Every mistake in one message; books, opening balances, units, unused parameters, accounts that run out; results the model must show, listed under `expect` for all or part of a run, tested at one set of values or at hundreds drawn at random, only where a condition holds if the claim has one; how a variable behaves, such as settling, swinging or running away, and the setting that divides two behaviors; a baseline at rest worked out from what must hold still | Whether the economics is right |
+| Checking | Every mistake in one message; books, opening balances, units, unused parameters, accounts that run out; results the model must show, listed under `expect` for all or part of a run, tested at one set of values or at hundreds drawn at random, only where a condition holds if the claim has one; how a variable behaves, such as settling, swinging or running away, and the value of a setting that divides two behaviors; what each variable does in a run and on which loop, with a warning if one runs away or swings wider with no claim about it; a baseline at rest worked out from what must hold still | Whether the economics is right |
 | Estimation | Ordinary least squares, once or again every period with `forget` or `window` | Instruments, systems, Bayesian methods |
 | Drawing | Positions, sections, plots, joined equations, feedback loops and how strong each is, equations of a loop in one box with a plot on it, functions written once and used many times, a Start here panel, main settings, each equation written out beside its wiring, a canvas shaped like a screen or to any ratio; bookmarks for each section and for views you name; tabs, with every plot, the settings and the scenarios on one Dashboard | Changing the layout of an existing file |
 | Pictures | The canvas, a tab or a bookmark as Minsky shows it before or after a run, with the plots filled in, as PNG or SVG; several runs or scenarios in the same plots | Bar plots after a run; log axes, groups inside groups, sheets, ravels, tables shown as icons |
@@ -67,7 +68,7 @@ As of 2026-12-31 the tool works end to end, and the work on it is about making i
 
 | Question | Answer so far |
 |---|---|
-| Are the results right? | Yes, for what it covers: 192 tests against three versions of Minsky, and 59 checks of the discrete-time and estimated models against numpy and statsmodels |
+| Are the results right? | Yes, for what it covers: 197 tests against three versions of Minsky, and 59 checks of the discrete-time and estimated models against numpy and statsmodels |
 | Can an agent use it from the guide alone? | Yes: fresh agents answered five questions, and later the same five and a sixth. All eleven models balance and pass `verify`, after two to nine versions |
 | Do an agent's claims survive other settings? | Partly: in the later six models, claims held in 36% to 79% of the tests when every setting moved by up to a quarter |
 | Can a person read the canvas? | It is built around the feedback loops, with a dashboard, captions and hover texts. Large models are still wide |
@@ -118,7 +119,9 @@ Ten small ones in `models/unit/`, each for one part of the compiler:
 
 `qa.py quick` compares the large models, `qa.py full` all twenty. A model added to either folder is picked up by itself. The
 tests check that every `.mky` is up to date, that every model shows what it claims, and that what the guide prints is the same
-as the file here.
+as the file here. Every picture is exported by Minsky 3.34.2 from the built files: the canvas and its bookmarks as the file opens,
+the tabs after a run. Two versions that build the same file get no pictures. `quick` takes about 10 seconds, or 50 if every
+model is drawn differently, most of it for the two estimated models.
 
 Models that name a CSV file are built from the folder it is in:
 
@@ -172,6 +175,7 @@ Models that name a CSV file are built from the folder it is in:
 | 2026-12-31 | The claims of `doom_loop`, `dollar_debt`, `wealth_classes`, `shadow_banks`, `housing` and `debt_boom` say what each force does, by comparing runs with and without it, in place of exact levels that held only at the models' own settings. In 300 random cases for each model, 38 of 44 claims never broke; before, 16 of 44. The ranges of `shadow_banks` are twice as wide. `doom_loop`, `shadow_banks` and `housing` have scenarios, so each case can be picked in Minsky. No equation changed and all results are the same. Found on the way: in `debt_boom` the swings stay the same size if debt costs nothing, so it is interest that makes them grow; in `wealth_classes` higher interest takes income from the low class only for some months; in `shadow_banks` the cycle dies out if fright is weak and comes early |
 | 2026-12-31 | In `housing` the price can no longer fall below 0, and builders can no longer build less than nothing. The price moves in percent of itself, building follows the price as a power, and people want a few fewer homes when homes are dear. The swings grow more and more slowly and in the long run keep their size, where before they grew until the numbers made no sense. The results of this model are new: in 60 years the price moves between 0.72 and 1.20, before between 0.37 and 1.44. The cycle dies out when new loans bid for fewer than about 0.41 homes per unit |
 | 2026-12-31 | `GUIDE.md` asks for runs that play for 30 seconds to a minute, so that whoever presses Play has time to think through what each part shows: `tmax` in the hundreds, or a smaller `step_max`. The length has not been timed in the app. `mky.py` and all models unchanged |
+| 2026-12-31 | The guide puts running a model and explaining what it does at its center: a section on reading a run against the feedback loops, and `verify` and `run` say what each variable does and on which loop. `verify` warns when something runs away or swings wider with no claim about it, but not of swings that are a rounding error. Four fresh agents, one with the old and one with the new guide on each of two questions, came to the same conclusions. Their claims survived random settings in 67% with the old guide and 72% with the new one for the doom loop, and 68% and 58% for housing, so one agent on each side shows no gain. They did show what was missing: `tipping` finds the value at which a result changes, alone or along a second setting, and says when the run was too short to be sure; the guide covers the run length of a model that runs away and a policy that changes an opening value. Every change now gets an interactive page of toy demos (`qa/page.py`). All charts and canvases on it, and all pictures of `qa.py`, are exported by Minsky. Before, `qa.py` used our own drawing and stopped with an error at a log axis |
 
 ## Using the compiler
 
@@ -180,6 +184,7 @@ Models that name a CSV file are built from the folder it is in:
     python mky/mky.py verify model.yml                           # is it right, and does it show what it should?
     python mky/mky.py stress model.yml                           # do those results survive random settings?
     python mky/mky.py stress model.yml --workers 8               # the same, shared among eight processes
+    python mky/mky.py tipping model.yml --vary hike=0:0.1          # where does its first result stop holding?
     python mky/mky.py baseline model.yml --steady debt_ratio --free alpha -o steady.yml    # settings at which it starts at rest
     python mky/mky.py run model.yml --set hike=0.05
     python mky/mky.py sweep model.yml --vary hike=0:0.05:6
@@ -227,6 +232,7 @@ to download: open it, press Play, and the same chart appears.
 | Results | Minsky's plots from both versions, over the sliders and scenarios |
 | Layout | Both canvases, as Minsky draws them, on top of each other, to swipe across, with the changes boxed |
 | What a command or function does | What each version prints, side by side, with the changed lines marked |
+| `qa.py` | The pictures each version of it makes of the same two models |
 
     uv run qa/page.py                                 # menu
     uv run qa/page.py list
