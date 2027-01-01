@@ -14,7 +14,7 @@ minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      all the agent reads: how to choose a model's parts, model.yml, every function and command, what each returns
-│   └── test_mky.py   215 tests, run in real Minsky
+│   └── test_mky.py   217 tests, run in real Minsky
 ├── models/           ten large models, one economic question each; every .yml has its .mky beside it
 │   ├── unit/         ten small models, one part of the compiler each
 │   └── data/         the CSV files that the US and euro models read
@@ -68,7 +68,7 @@ As of 2026-12-31 the tool works end to end, and the work on it is about making i
 
 | Question | Answer so far |
 |---|---|
-| Are the results right? | Yes, for what it covers: 215 tests against three versions of Minsky, and 59 checks of the discrete-time and estimated models against numpy and statsmodels |
+| Are the results right? | Yes, for what it covers: 217 tests against three versions of Minsky, and 59 checks of the discrete-time and estimated models against numpy and statsmodels |
 | Can an agent use it from the guide alone? | Yes: fresh agents answered five questions, and later the same five and a sixth. All eleven models balance and pass `verify`, after two to nine versions |
 | Do an agent's claims survive other settings? | Partly: in the later six models, claims held in 36% to 79% of the tests when every setting moved by up to a quarter |
 | Can a person read the canvas? | It is built around the feedback loops, with a dashboard, captions and hover texts. Large models are still wide |

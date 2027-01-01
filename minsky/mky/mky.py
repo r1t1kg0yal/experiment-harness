@@ -4656,6 +4656,22 @@ class Drawer:
         put(w, 'to', b)
         self.wires.append(w)
 
+    def opens_each(self, n):
+        """The numbers with which each agent opens, as Minsky keeps them, or None if all have the same."""
+        m = self.m
+        if n not in m.opens_each and 'each' not in m.params.get(n, ()):
+            return None
+        kinds, values = m.opens_each[n] if n in m.opens_each else (m.params[n]['each'], m.params[n]['values'])
+        if len(kinds) > 1:
+            import numpy as np
+            values = np.array(values).reshape([m.agents[k] for k in kinds]).ravel(order='F').tolist()
+        return pack_agents(values, [(k, m.agents[k]) for k in kinds])
+
+    def opening(self, n):
+        m = self.m
+        v = m.opens_on if n == SCENARIO and m.opens_on is not None else m.params[n]['value'] if n in m.params else m.states[n]
+        return self.label(v) if isinstance(v, str) else number(v)
+
     def variable(self, n, x, y, ports=None, describe=False):
         m = self.m
         if self.inside and n in self.inside['takes']:       # a name of the box's own, which the wire into the box gives its value
@@ -4669,20 +4685,15 @@ class Drawer:
             if n not in self.filled:
                 self.filled.add(n)
                 put(e, 'tensorData', pack_series(m.params[n]['series'], m.params[n].get('along')))
-        elif n in m.params and 'each' in m.params[n] or n in m.opens_each:
+        elif each := self.opens_each(n):
             if n not in self.filled:
                 self.filled.add(n)
-                kinds, values = m.opens_each[n] if n in m.opens_each else (m.params[n]['each'], m.params[n]['values'])
-                if len(kinds) > 1:
-                    import numpy as np
-                    values = np.array(values).reshape([m.agents[k] for k in kinds]).ravel(order='F').tolist()
-                put(e, 'tensorData', pack_agents(values, [(k, m.agents[k]) for k in kinds]))
+                put(e, 'tensorData', each)
         elif n in m.params:
-            put(e, 'init', number(m.opens_on if n == SCENARIO and m.opens_on is not None else m.params[n]['value']))
+            put(e, 'init', self.opening(n))
             slider(e, m.params[n])
         elif n in m.states:
-            v = m.states[n]
-            put(e, 'init', self.label(v) if isinstance(v, str) else number(v))
+            put(e, 'init', self.opening(n))
         if (describe or n not in m.eqs) and n not in self.described:
             self.described.add(n)
             for tag, key in (('detailedText', 'text'), ('tooltip', 'hover')):
@@ -6554,9 +6565,10 @@ CELL = re.compile(r'\s*([+-]?)\s*(\d*\.?\d*(?:[eE][+-]?\d+)?)\s*(.*?)\s*$', re.S
 
 
 class Reader:
-    """Walks wires backwards from every variable to recover its formula."""
+    """Walks wires backwards from every variable to recover its formula. known gives names for the labels that Minsky shows, where there is a choice."""
 
-    def __init__(self, text):
+    def __init__(self, text, known=None):
+        self.known = known or {}
         self.root = parse_xml(text)
         for i in notes_of(self.root):
             replace(i, 'tooltip', in_words(i.findtext('tooltip'), back=True))
@@ -6650,15 +6662,21 @@ class Reader:
     def _names(self):
         self.variables = [i for i in self.items if (i.findtext('type') or '').startswith('Variable:')]
         self.local = {(self.group.get(i.findtext('id')), i.findtext('name') or '') for i in self.variables}
+        here = {as_shown(name) for _, name in self.local}
+        self.known = {label: n for label, n in self.known.items() if label in here}
         self._passed_in()
         self.ids, self.copies = {}, {}
         for i in self.variables:
             key = self.scope(i.findtext('id'), i.findtext('name') or '')
             if key not in self.ids:
                 base = key[1] if key[0] is None or (None, key[1]) not in self.local else f'{key[1]}_{self.title[key[0]]}'
-                self.ids[key] = identifier(base, {*self.ids.values(), *CONSTANTS, 't', 'time'})
+                self.ids[key] = self._called(key, base)
             self.copies.setdefault(self.ids[key], []).append(i)
         self.keys = {v: k for k, v in self.ids.items()}
+
+    def _called(self, key, base):
+        known = self.known.get(as_shown(key[1])) if key[0] is None else None
+        return known if known and known not in self.ids.values() else identifier(base, {*self.ids.values(), *self.known.values(), *CONSTANTS, 't', 'time'})
 
     def var(self, i):
         return self.ids[self.scope(i.findtext('id'), i.findtext('name') or '')]
@@ -7050,7 +7068,7 @@ class Reader:
             def ref(text):
                 key = self.scope(iid, text)
                 if key not in self.ids:
-                    self.ids[key] = identifier(key[1], {*self.ids.values(), *CONSTANTS, 't', 'time'})
+                    self.ids[key] = self._called(key, key[1])
                     self.keys[self.ids[key]] = key
                     self.copies[self.ids[key]] = [_stub(text)]
                 return self.ids[key]
@@ -7205,13 +7223,24 @@ def edit(text, spec, files=None):
     Apply a changed spec to an existing .mky file. Start from read(text), change it, pass it back.
     Values change in place. Rewritten or new equations, tables and plots are drawn below the model.
     """
-    r = Reader(text)
-    old, new = Model(r.spec()), Model(spec, files)
+    new = Model(spec, files)
+    r = Reader(text, {as_shown(d['label']): n for n, d in new.info.items()})
+    old = Model(r.spec())
     new.boxed = {}                                      # what is drawn again is written out
     root = r.root
     # an edit leaves the notes of older files as they are
     before_words = {i.findtext('id') for i in notes_of(parse_xml(text)) if in_words(i.findtext('tooltip')) != i.findtext('tooltip')}
     kinds = lambda m, n: ('p' if n in m.params else 's' if n in m.stocks else 'i' if n in m.states else 'f' if n in m.eqs else '')
+
+    def meant(m, n):
+        """What is worked out, without an axis that goes without saying because there is no other."""
+        def plain(a):
+            if not isinstance(a, tuple) or not a or a[0] == 'data':
+                return a
+            op, _, axis = a[1].partition(' ') if a[0] == 'fn' else ('', '', '')
+            short = axis and op in {*TO_NUMBER, 'runningSum', 'runningProduct'} and m.kinds_of(a[2][0]) == (axis,)
+            return tuple(op if short and k == 1 else plain(x) for k, x in enumerate(a))
+        return ordered(plain(m.eqs.get(n) or m.derivs.get(n)))
 
     def label(n):
         if n in r.keys and r.keys[n][0] is not None:
@@ -7219,7 +7248,7 @@ def edit(text, spec, files=None):
         return new.info[n]['label'] if n in new.info else n
     everything = [n for n in dict.fromkeys([*old.info, *new.info])]
     changed = [n for n in everything if kinds(old, n) in ('i', 'f', '') and kinds(new, n) in ('i', 'f')
-               and (kinds(old, n) != kinds(new, n) or ordered(new.eqs.get(n) or new.derivs.get(n)) != ordered(old.eqs.get(n) or old.derivs.get(n)))]
+               and (kinds(old, n) != kinds(new, n) or meant(new, n) != meant(old, n))]
     retyped = [n for n in everything if kinds(old, n) and kinds(new, n) and kinds(old, n) != kinds(new, n)]
     if retyped:
         raise MkyError(f"{', '.join(retyped)}: an edit cannot turn one kind of variable into another; rename it or rebuild the file")
@@ -7304,9 +7333,8 @@ def edit(text, spec, files=None):
         if n in old.info:
             before, after = (old.params.get(n), new.params.get(n)) if n in new.params else (old.states.get(n), new.states.get(n))
             for i in r.copies.get(n, []):
-                if before != after and not (n in new.params and 'series' in after):
-                    v = after['value'] if n in new.params else after
-                    replace(i, 'init', d.label(v) if isinstance(v, str) else number(v))
+                if before != after and not (n in new.params and 'series' in after) and not d.opens_each(n):
+                    replace(i, 'init', d.opening(n))
                     if n in new.params and tuple(slider_ends(before)) != tuple(slider_ends(after)):
                         for s in i.findall('slider'):
                             i.remove(s)
@@ -7415,6 +7443,16 @@ def edit(text, spec, files=None):
             held = [i for i in copies if i.findtext('tensorData')]
             if copies and (not held or p['series'] != old.params[n].get('series')):
                 replace((held or copies)[0], 'tensorData', pack_series(p['series'], p.get('along')))
+    for n in [*new.params, *new.states]:                # and one copy carries the numbers of each agent
+        want, had = d.opens_each(n), n in old.opens_each or 'each' in old.params.get(n, ())
+        if n in old.info and (want or had):
+            copies = [i for i in r.items if i in r.copies.get(n, ()) or i in d.items and i.findtext('name') == d.label(n) and (i.findtext('type') or '').startswith('Variable:')]
+            held = [i for i in copies if i.findtext('tensorData')]
+            for i in copies:
+                for e in [e for tag in ('init', 'slider') if want for e in i.findall(tag)] + [e for e in i.findall('tensorData') if not want or i is not (held or copies)[0]]:
+                    i.remove(e)
+            if want and copies and (held or copies)[0].findtext('tensorData') != want:
+                replace((held or copies)[0], 'tensorData', want)
     for tag, f in (('author', lambda m: m.author), ('title', lambda m: m.name), ('description', about_text)):
         if f(new) != f(old):
             replace(root, tag, f(new))
@@ -11482,7 +11520,7 @@ def render(source, kind='png', files=None, scale=1.0, area=None, values=True, pr
                      lambda name: [x for f in each for x in f.marks(name)], page, **more).cv
     else:
         shown = Shown(source, text, files, result) if values or result is not None else None
-        cv = Picture(root, shown if values else None, shown.lines if result is not None or shown.at_once() else None, (), shown.marks if result is not None else None, page, **more).cv
+        cv = Picture(root, shown if values else None, shown.lines if result is not None or shown and shown.at_once() else None, (), shown.marks if result is not None else None, page, **more).cv
     if area is None:
         left, top, right, bottom = cv.whole()
         area = left, top, right - left, bottom - top

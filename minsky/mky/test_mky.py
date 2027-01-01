@@ -24,9 +24,11 @@ import unicodedata
 import unittest
 from unittest import mock
 import xml.etree.ElementTree as ET
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import numpy as np
 import yaml
 
 HERE = Path(__file__).parent
@@ -596,7 +598,8 @@ class Layouts(unittest.TestCase):
                 text = mky.build(with_loops(spec), FILES)
                 self.assertIn('<rotation>180</rotation>', text)
                 (t, got), (_, want) = in_minsky(text, stop(spec)), in_minsky(mky.build(spec, FILES), stop(spec))
-                self.assertEqual({k for k in got if 'constant' not in k}, {k for k in want if 'constant' not in k})
+                got, want = ({re.sub(r'^\d+(?=:)', '', k): v for k, v in found.items() if 'constant' not in k} for found in (got, want))       # what belongs to a box has the address of the box before it
+                self.assertEqual(got.keys(), want.keys())
                 for k, v in want.items():
                     if 'constant' not in k and v == v:
                         self.assertLess(abs(got[k] - v), 1e-9 * max(1, abs(v)), k)
@@ -2114,6 +2117,11 @@ class RoundTrip(unittest.TestCase):
             with self.subTest(name):
                 again = mky.read(mky.build(spec, FILES))
                 self.assertNotIn('unsupported', again)
+                if spec.get('agents'):                      # openings by agent and axes that go without saying are written in another way
+                    here, there = mky.run(spec, files=FILES), mky.run(again)
+                    self.assertEqual({n: v for n, v in here.items() if n in there and not np.allclose(v, there[n], equal_nan=True)}, {})
+                    self.assertGreater(len(here.keys() & there.keys()), .9 * len(here))
+                    continue
                 a, b = mky.Model(spec, FILES), mky.Model(again)
                 self.assertEqual(essence(a), essence(b))
 
@@ -2661,6 +2669,30 @@ class Agents(unittest.TestCase):
         self.assertTrue(here['sync'][0] < 0.2 and here['sync'][-1] > 0.9)                       # cycles that pull at each other fall into step
         self.assertLess(min(abs(v - here['sync'][-1]) for v in got.values() if v is not None), 1e-6)
 
+    def test_an_edit_reaches_every_agent(self):
+        """What opens with a number for each agent is changed in place, and nothing else moves."""
+        town = kept('town')
+        text = mky.build(town)
+        places = lambda x: Counter((i.findtext('type'), i.findtext('x'), i.findtext('y')) for i in mky.parse_xml(x).iterfind('items/Item'))
+        for what, change in {'nothing': lambda s: None, 'a setting': lambda s: s['parameters']['hours'].update(default='2 + uniform(people)'),
+                             'an opening that now differs': lambda s: s['state_variables']['M'].update(initial='2 * uniform(people)'),
+                             'an opening before the first period': lambda s: s['equations']['income'].update(initial=3), 'how many': lambda s: s['agents'].update(people=300)}.items():
+            with self.subTest(what):
+                spec = changed(town, change)
+                edited = mky.edit(text, spec)
+                self.assertFalse(places(text) - places(edited))
+                t, got = in_minsky(edited, 20)
+                here = mky.run(spec, until=t)
+                for n in ('Dep', 'Y', 'apart'):
+                    self.assertAlmostEqual(got[':' + n], here[n][-1], delta=1e-6 * (1 + abs(here[n][-1])))
+
+    def test_an_edit_keeps_what_every_model_opens_with(self):
+        for name in ('dollar_debt', 'velocity', 'agent_economy', 'inflation_learning'):
+            with self.subTest(name):
+                opens = lambda x: sorted((i.findtext('name'), i.findtext('x'), i.findtext('y'), i.findtext('init') or '') for i in mky.parse_xml(x).iterfind('items/Item') if (i.findtext('type') or '').startswith('Variable:'))
+                text = mky.build(kept(name), FILES)
+                self.assertEqual(opens(mky.edit(text, kept(name), FILES)), opens(text))
+
     def test_functions_give_the_right_answers(self):
         import numpy as np
         got = self.each(self.small({'x': 'uniform(people)', 'line': 'turns(x, people)', 'place': 'rank(x, people)', 'q': 'quantile(x, share, people)', 'who': 'pick(shops == 3, shops, people)',
@@ -3195,13 +3227,13 @@ class Drawing(unittest.TestCase):
         root = mky.parse_xml(text)
         ours = mky.Picture(root, mky.Shown(text, text) if values else None)
         theirs = {(kind, round(x, 1), round(y, 1)): ports for kind, x, y, ports in items}
-        pairs = []
+        pairs, closed = [], {e.text for e in root.iterfind('groups/Group/items/int')}                     # Minsky lists what is in a box with the box
         for i in root.iterfind('items/Item'):
             mine = [p.text for p in i.find('ports')]
-            if ours.ports.keys() & {*mine} and i.findtext('type') != 'Variable:integral':       # an integral shares ports with its variable
+            if i.findtext('id') not in closed and ours.ports.keys() & {*mine} and i.findtext('type') != 'Variable:integral':       # an integral shares ports with its variable
                 at = theirs[i.findtext('type'), round(float(i.findtext('x')), 1), round(float(i.findtext('y')), 1)]
                 pairs += [(ours.ports[p], q) for p, q in zip(mine, at)]
-        self.assertGreater(len(pairs), len(ours.ports) / 2)
+        self.assertGreater(len(pairs), (len(ours.ports) - sum(len(i.find('ports')) for i in root.iterfind('items/Item') if i.findtext('id') in closed)) / 2)
         self.assertLess(max(math.dist(a, b) for a, b in pairs), .02)
         left, top, right, bottom = ours.cv.whole()
         self.assertLessEqual(max(abs(right - left - size[0]), abs(bottom - top - size[1])), 3)        # the outermost letters differ slightly
