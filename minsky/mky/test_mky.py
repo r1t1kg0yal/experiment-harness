@@ -2687,7 +2687,7 @@ class Agents(unittest.TestCase):
                     self.assertAlmostEqual(got[':' + n], here[n][-1], delta=1e-6 * (1 + abs(here[n][-1])))
 
     def test_an_edit_keeps_what_every_model_opens_with(self):
-        for name in ('dollar_debt', 'velocity', 'agent_economy', 'inflation_learning'):
+        for name in ('dollar_debt', 'velocity', 'agent_economy', 'inflation_learning', 'fair_coin'):
             with self.subTest(name):
                 opens = lambda x: sorted((i.findtext('name'), i.findtext('x'), i.findtext('y'), i.findtext('init') or '') for i in mky.parse_xml(x).iterfind('items/Item') if (i.findtext('type') or '').startswith('Variable:'))
                 text = mky.build(kept(name), FILES)

@@ -6662,7 +6662,7 @@ class Reader:
     def _names(self):
         self.variables = [i for i in self.items if (i.findtext('type') or '').startswith('Variable:')]
         self.local = {(self.group.get(i.findtext('id')), i.findtext('name') or '') for i in self.variables}
-        here = {as_shown(name) for _, name in self.local}
+        here = {as_shown(name.lstrip(':')) for _, name in self.local}
         self.known = {label: n for label, n in self.known.items() if label in here}
         self._passed_in()
         self.ids, self.copies = {}, {}
