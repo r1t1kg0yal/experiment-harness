@@ -131,4 +131,4 @@ canvas:
     - title: Output and income
       equations: [Y, Wages, Int, Prof, YD, YD_e, Cons, debt_ratio]
 
-simulation: {t0: 0, tmax: 40, time_unit: year}
+simulation: {t0: 0, tmax: 40, time_unit: year, step_max: 0.002}

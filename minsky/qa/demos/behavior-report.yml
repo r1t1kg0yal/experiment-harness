@@ -1,0 +1,123 @@
+title: Every run now says what each variable does
+why: >-
+  A model could compile, balance and pass verify while its debt exploded, and a cycle could hide between the rows of a table.
+  verify and run now name what each variable does, and the loop behind a runaway or a widening swing. The numbers are the same as before.
+before: c0d10ad
+after: 2953ca3
+demos:
+  - title: Debt that snowballs with nobody saying so
+    look: >-
+      Raise fear, the rise in the interest rate for each unit of debt to income. Above some value debt to income no longer levels off but runs away. Before, verify
+      said "compiles" at every setting. Now it warns, and names the loop.
+    model: |
+      name: Debt snowball
+      type: continuous
+      parameters:
+        fear: {default: 0.06, range: [0, 0.1], description: Rise in the interest rate for each unit of debt to income}
+        r_0:  {default: 0.01, range: [0, 0.1], description: Interest rate without debt}
+        g:    {default: 0.05, range: [0, 0.1], description: Growth of income}
+        gap:  {default: 0.02, range: [0, 0.1], description: Spending above income before interest}
+      state_variables:
+        Debt: {initial: 50, short_description: Debt}
+        Inc:  {initial: 100, short_description: Income}
+      equations:
+        ratio: {formula: Debt / Inc, short_description: Debt to income}
+        r:     {formula: r_0 + fear * ratio, short_description: Interest rate}
+        Int:   {formula: r * Debt, short_description: Interest}
+      derivatives:
+        - {state_for: Debt, formula: Int + gap * Inc}
+        - {state_for: Inc, formula: g * Inc}
+      minsky_plots:
+        widgets:
+          - {title: Debt to income, ports: {y_left: [ratio]}}
+          - {title: Interest rate, ports: {y_left: [r]}}
+      simulation: {tmax: 40, time_unit: year}
+    try: {fear: [0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06]}
+    charts: true
+    commands: [verify model.yml]
+
+  - title: A cycle that the table hides
+    look: >-
+      run prints 11 rows, one for each line of the grid and halfway between. Set period to 10 and every row reads the same, although the plot swings
+      from top to bottom each time. Before, those rows were all there was. Now the lines below them give the shape and the turning points.
+    model: |
+      name: A plain cycle
+      type: continuous
+      parameters:
+        period: {default: 10, range: [5, 40], description: Years from one peak to the next}
+      state_variables:
+        Jobs:  {initial: 1, short_description: Jobs above normal}
+        Wages: {initial: 0, short_description: Wages above normal}
+      equations:
+        speed: {formula: 2 * pi / period, short_description: Speed of the cycle}
+      derivatives:
+        - {state_for: Jobs, formula: -speed * Wages}
+        - {state_for: Wages, formula: speed * Jobs}
+      minsky_plots:
+        widgets:
+          - {title: Jobs and wages, ports: {y_left: [Jobs, Wages]}}
+      simulation: {tmax: 100, time_unit: year}
+    try: {period: [5, 10, 13, 20, 40]}
+    charts: true
+    commands: [run model.yml]
+
+  - title: Do the swings die out, last or grow?
+    look: >-
+      A shop hires when its stock is low. Panic is how strongly it also follows its last move. Move it through 0.15: the swings shrink, then last, then
+      grow. The new function behavior says which in one line, for any setting. Before there was no such function.
+    model: |
+      name: Hiring to fill the shelves
+      type: continuous
+      parameters:
+        panic: {default: 0.15, range: [0, 0.3], description: How strongly hiring follows its last move}
+        calm:  {default: 0.15, range: [0, 0.3], description: How strongly hiring goes back to normal}
+        pull:  {default: 0.3, range: [0, 1], description: Hiring for each unit missing on the shelves}
+        goal:  {default: 10, range: [0, 20], description: Goods wanted on the shelves}
+      state_variables:
+        Stock: {initial: 9, short_description: Goods on the shelves}
+        Extra: {initial: 0, short_description: Output above sales}
+      derivatives:
+        - {state_for: Stock, formula: Extra}
+        - {state_for: Extra, formula: pull * (goal - Stock) + (panic - calm) * Extra}
+      minsky_plots:
+        widgets:
+          - {title: Goods on the shelves, ports: {y_left: [Stock]}}
+      simulation: {tmax: 80, time_unit: week}
+    try: {panic: [0, 0.05, 0.1, 0.15, 0.17, 0.19, 0.21]}
+    charts: true
+    code: |
+      for name, x in mky.behavior(spec).items():
+          print(name, '|', x['shape'], '|', x['evidence'])
+          print('   highs and lows:', [(round(t, 1), round(v, 2)) for t, v in x['turns'][:5]])
+
+  - title: A run that blows up still tells its story
+    look: >-
+      Raise crowd until the price blows up before the run ends: a wall in the plot, which has a log scale. Before, run gave only the error. Now it first says what each variable did on the way there.
+    model: |
+      name: A price bubble
+      type: continuous
+      parameters:
+        crowd: {default: 0.04, range: [0, 0.1], description: How fast buyers come for each unit the price is up}
+        cool:  {default: 0.05, range: [0, 0.2], description: Share of the rise that fades each month}
+      state_variables:
+        Price: {initial: 2, short_description: Price}
+      equations:
+        Buyers: {formula: crowd * Price, short_description: Buyers drawn in}
+      derivatives:
+        - {state_for: Price, formula: Buyers * Price - cool * Price}
+      minsky_plots:
+        widgets:
+          - {title: Price, ports: {y_left: [Price]}, options: {logy: true}}
+      simulation: {tmax: 30, time_unit: month}
+    try: {crowd: [0.01, 0.02, 0.026, 0.03, 0.035, 0.04, 0.05]}
+    charts: true
+    commands: [run model.yml]
+
+  - title: The mistake it found in our own doom loop
+    look: >-
+      Pick the scenario "banks lose nothing" and lengthen the run. We had claimed that output then never falls by more than 8%. At 20 years that is true. Run
+      on, and debt runs away there too. The claim now says so, and verify holds it to it.
+    model: models/doom_loop.yml
+    try: {tmax: [20, 27, 35, 44]}
+    charts: [Debt to output, Output and bank capital]
+    commands: [verify model.yml]

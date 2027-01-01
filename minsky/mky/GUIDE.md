@@ -8,7 +8,7 @@ same `model.yml` always gives the same file.
 
 | Sections | Read them |
 |---|---|
-| 1 to 7 | Always: what a model is made of and what it must show |
+| 1 to 7 | Always: what a model is made of and what it must show. **The core is "Run it, read it, explain it", before section 3** |
 | 8 and 9 | Always, if people will look at the canvas |
 | 10 | As an example to start from: two complete models |
 | 11 to 13 | To look something up: patterns, limits, messages |
@@ -20,13 +20,15 @@ model.yml ──> build() ──> model.mky ──> opens and runs in Minsky
     │          │
     │          └── stops with every reason it finds if the model is wrong
     │
-    ├──────> verify() ──> what is wrong, what looks wrong, and whether the results are the ones you expect (section 3)
+    ├──────> verify() ──> what is wrong, what each variable does, and whether the results are the ones you expect (section 3)
     │
     ├──────> stress() ──> how often those results fail with random settings, and where (section 3)
     │
+    ├──────> tipping() ─> the value of a setting at which a result stops holding (section 3)
+    │
     ├──────> render() ──> a picture of the canvas, without Minsky (section 9)
     │
-    └──────> run(), sweep(), compare() ──> results as numbers, without Minsky (section 15)
+    └──────> run(), behavior(), sweep(), compare() ──> results as numbers and in words, without Minsky (section 15)
 ```
 
 ## 1. Compiling
@@ -46,10 +48,13 @@ for problem in report['errors'] + report['warnings']:
     print(problem)
 for x in report['expect']:
     print({True: 'holds', False: 'FAILS', None: 'NOT TESTED'}[x['holds']], x['what'], x['value'], x['wanted'], x['says'], x.get('why') or x.get('error', ''))
+for case, did in report['behavior'].items():         # what each variable does: does it make sense, and which loop is behind it?
+    for n, x in did.items():
+        print(case, n, x['shape'], x.get('first'), x.get('last'), x.get('loop', ''))
 
 if report['ok']:
     Path('model.mky').write_text(mky.build(spec), encoding='utf-8')       # build returns the whole file as text
-    Path('model.png').write_bytes(mky.render(spec))                       # render returns the bytes of a PNG
+    Path('model.png').write_bytes(mky.render(spec, result=mky.run(spec)))      # render returns the bytes of a PNG, here with the plots filled in
 ```
 
 **`verify` does not raise an error when the model is wrong.** It puts the reasons in `report['errors']`, books that do
@@ -70,14 +75,16 @@ From a terminal, `python mky.py verify model.yml` is the check to run before han
 | Call | Returns | Section |
 |---|---|---|
 | `check(spec)` | A list of warnings. Quicker than `verify`, because it runs nothing | 13 |
-| `verify(spec)` | `{errors, warnings, net_worth, expect, untested, ok}`, described below | 3 |
+| `verify(spec)` | `{errors, warnings, net_worth, behavior, expect, untested, ok}`, described below | 3 |
 | `build(spec, chains=None)` | The `.mky`, as text | 8 |
 | `read(mky_text)` | A spec | 1 |
 | `edit(mky_text, spec)` | The changed `.mky`, as text | 1 |
 | `lower(spec)` | A spec with lags, data, estimates and scenarios written out as plain equations | 1 |
 | `run(spec, set=None, until=None, every=None)` | `{'t': [...], 'Y': [...], ...}`: the times, then every parameter, stock and equation | 15 |
+| `behavior(spec, set=None, until=None, names=None)` | `{name: {shape, evidence, first, last, low, high, turns}}`: what each variable does | 15 |
 | `sweep(spec, vary, measures=None, until=None, every=None)` | A list with one dict per case: its settings, then its measures, or `error` | 15 |
 | `stress(spec, vary=None, cases=300, only=None, set=None, seed=1, until=None, workers=1)` | A list with one dict per expectation: how often it held and broke, and where | 3 |
+| `tipping(spec, vary, claim=1, along=None, set=None, until=None, workers=1)` | A list with one dict per search: the values of a setting at which a claim tips | 3 |
 | `baseline(spec, steady, free, targets=None, set=None)` | `{values, drift, spec}`: the settings at which a model starts at rest | 14 |
 | `compare(spec, scenarios=None, set=None, until=None, every=None)` | `{scenario: what run returns}` | 15 |
 | `measure(result, 'min Y')` | One number from what `run` returned | 15 |
@@ -90,7 +97,7 @@ From a terminal, `python mky.py verify model.yml` is the check to run before han
 
 - **`files`:** every function that takes a `spec` also takes `files={'us.csv': text}`, for a model that names CSV files.
 - **A `.mky`:** `read` it first. Only `render` takes the text of one as it is.
-- **`progress`:** `verify`, `sweep`, `stress`, `compare` and `render` take a function of your own, called as `progress(done, total)`.
+- **`progress`:** `verify`, `sweep`, `stress`, `tipping`, `compare` and `render` take a function of your own, called as `progress(done, total)`.
 
 What `verify` returns:
 
@@ -99,6 +106,7 @@ What `verify` returns:
 | `errors` | Why the model cannot be compiled or run, and every table that does not balance. If it does not compile, the other keys stay empty |
 | `warnings` | What looks wrong |
 | `net_worth` | The opening net worth it worked out, as `{E_B: 5.0}` |
+| `behavior` | `{scenario: what behavior returns}`, or `{'the run': ...}` in a model without scenarios (section 15) |
 | `expect` | One dict per expectation, described below |
 | `untested` | Each expectation that was not tested, and why: the run is too short, its condition is not met, or it is too close to call. They are among the `warnings` too |
 | `ok` | True if there are no errors and no expectation fails. `untested` ones do not make it false |
@@ -164,7 +172,7 @@ minsky_plots:
     - title: The cycle
       ports: {y_left: [{variable: omega, label: Wage share}], x: lambda}
 
-simulation: {tmax: 100}
+simulation: {tmax: 200}
 ```
 
 | | `continuous` | `discrete` |
@@ -284,6 +292,60 @@ for x in mky.stress(spec, {'r_L': (0.01, 0.12), 'tau_repay': (3, 25), 'omega': (
 - If none do, it held in those cases and ranges, which is no proof. Say how many cases and which ranges, and how many had no result.
 - Run it again with a longer `until`. Some claims only need more time.
 - Balanced books rule out money from nowhere. They do not make the behavior true.
+
+## Run it, read it, explain it
+
+**A model that compiles and balances has shown nothing yet.** What it says is in its paths. Run it after every change, and explain what you see
+before you make the next one:
+
+```
+predict ──→ run ──→ read ──→ explain ──→ does it make sense? ──→ yes: claim it under expect, and go on
+   ↑                                              │
+   └───── correct the model, or what you ─────────┘ no
+          thought it would do
+```
+
+1. **Predict.** `mky.loops(spec)` lists what reinforces and what balances. Before you run, write down what each main variable should do, and which
+   loop should win.
+2. **Run** every scenario, then other settings. `verify` does the first and `behavior` the second:
+
+   ```python
+   for case, did in mky.verify(spec)['behavior'].items():
+       for n, x in did.items():
+           print(case, n, x['shape'], x.get('first'), x.get('last'), x['evidence'], x.get('loop', ''))
+
+   for r in (0.01, 0.05, 0.1, 0.15):                       # where does the behavior change?
+       x = mky.behavior(spec, {'r_L': r})['debt_ratio']
+       print(r, x['shape'], x['last'], x['turns'][:4])     # turns: each high and low, as (time, value)
+   ```
+
+3. **Read** the paths and not only where they end: the order in which things turn, how large each move is, and how long it takes.
+4. **Explain** each behavior by a loop, then test that explanation: set the parameter that drives the loop to 0 and run again. If the behavior is still
+   there, something else causes it.
+5. **Tell the user** what each main variable does, which loop is behind it and whether that makes sense, also where it does not: "Debt runs away
+   because higher yields raise the interest bill. With that response at 0 it settles. Nothing in the model stops it, where in life there would be a default."
+
+| You see | Ask |
+|---|---|
+| `runs away` | Which reinforcing loop feeds it? What would stop it in life, such as default, a limit on lending or a change of policy, and is that missing? |
+| `growing swings` | Which loop overshoots, and which delay makes it? What would bound the swings, such as full employment or prices that cannot fall below 0? |
+| `steady swings` | Does it last over three times the length? Is it the model's own cycle, or does something outside push it? |
+| `settles`, `overshoots`, `shrinking swings` | Which balancing loop wins? Is the resting place the one you expect, and can it exist, such as employment below 1? |
+| `steady growth` | Does everything grow at the rate you put in? Do ratios such as debt to output stay put? |
+| `at rest` | Is that the baseline you meant, or is the shock off or a loop cut by a switch? |
+| `too short to tell` | Run it to the time under `run_to` |
+| A share above 1, or a price, a stock of goods or a bank's capital below 0 | Which equation lets it, and what would people do before it came to that? |
+| The opposite of what you predicted | Is a sign wrong, or is the model right and your reasoning wrong? Follow the loop one step at a time |
+
+- **An explosion or a cycle is no mistake in itself, and a calm path is no proof.** Both need a reason. Do not tune one away before you have it.
+- **A run can stop just before it goes wrong.** Try two or three times the length. If the model is only meant for the first 20 years, say so.
+- `verify` warns about whatever runs away or swings wider and wider in a scenario for which no `behavior` under `expect` says so. It leaves out
+  swings that are too small to see, and those that grow only because the level does, as prices do in a growing economy. For a cycle in such an
+  economy, plot and claim the ratio, such as price to income.
+- **The numbers are those of Minsky.** With `order: 4`, Minsky uses a Runge-Kutta method that chooses its own steps, up to `step_max`, and allows an error
+  of 1% (`rtol`). `run` solves the same equations more strictly. Along the whole path of every stock in ten models the two were at most 1% of its size apart,
+  and 0.001% once `rtol` and `atol` were 1e-8 in Minsky. So do not write a solver of your own to copy Minsky's steps. If a path in Minsky looks
+  different, lower `rtol` and `atol` under `simulation`.
 
 ## 3. Sections
 
@@ -414,6 +476,12 @@ simulation:
 The values shown are the defaults, apart from `tmax` and `time_unit`. **Always give `tmax`, unless data set it.** A discrete model uses only
 `t0`, `tmax` and `time_unit`. Order 1 needs `implicit: true`; without it Minsky adds each flow once per step, which is what `type: discrete` is for.
 
+**Let Play run for 30 seconds to a minute**, so the user can think through each behavior as it appears: set `tmax` in the hundreds, not at 10 or 20, or lower `step_max` if a run that long would squeeze the main event into a corner of the plots.
+
+**A model that runs away needs a shorter run.** Beside a blowup Minsky's steps shrink to almost nothing and Play seems to hang. `run` says at what time that
+is: end `tmax` a little before it, and lower `step_max` to make up for the length. Long runs of such a model are also slow to calculate, so in claims
+give an `until` only as long as it takes to tell.
+
 ### notes
 
 ```yaml
@@ -458,6 +526,8 @@ scenario ─┬─→ scenario_from ──┬─→ scenario_now ──┬──
   and in every call it stays `r_bar`. Setting it in `run`, `sweep`, `expect` or `stress` sets the baseline, so a scenario that gives `r_bar` a
   value of its own is not affected. If the reader should be able to move that value, let the scenario read a second parameter, `cut: cut_size`.
 - A parameter that gives a stock its opening value cannot be changed by a scenario, because a stock opens before anything acts on it.
+  Give the change a parameter of its own. If mortgages open at `ltv * Value`, keep `ltv` for that, add `ltv_cut` with default 0, write
+  `(ltv - ltv_cut) * Value` in the equations, and let the scenario set `ltv_cut: 0.2`.
 - The names `scenario`, `scenario_now`, `scenario_from` and `scenario_until` are taken, and so are `from`, `until` and `description`.
 
 Section 15 shows how to run scenarios side by side. Section 10 ends with a complete model that has four.
@@ -606,12 +676,35 @@ It returns one dict per expectation:
   compare versions behind a `Switch`, run `stress` once for each. `until` applies to expectations that give none.
 - **A run that grows without limit counts where it settles the matter.** `last b_Y, below: 2` is broken once `b_Y` has run away, and
   `last b_Y, minus: no rescue, below: 0` holds if only the run without the rescue does so. If it settles nothing, the case has no result.
-- **To find where one behavior turns into another,** claim one of the two shapes and vary the settings that could decide it. `tips` gives the value
-  that divides them. Near it everything is slow, so give a longer `until` if many cases are `untested`.
 - With few broken or few held cases, a setting can look `apart` by chance. Draw more, or use another `seed`.
 - **It can take minutes,** most of all with a long `until`: start with 50 cases. `workers=8` shares the work among eight processes, with the
   same numbers. Give as many as the machine has cores to spare, and leave it out in
   a sandbox that does not let a script start processes.
+
+### Finding where a result tips
+
+`tipping` finds the value of a setting at which a claim stops holding, such as how long a scare must last to become a crisis. `along` repeats the search
+for other values of a second setting:
+
+```python
+found = mky.tipping(spec, {'len_scare': (0.5, 12)}, {'scenario': 'scare', 'behavior': {'b_Y': 'runs away'}}, along={'b_0': [0.7, 0.8, 0.9]}, until=200)
+found[0]      # {'setting': 'len_scare', 'along': {'b_0': 0.7}, 'tips': [{'held': 8.961, 'broken': 8.9607, 'lasts': True}], 'seen': [(0.5, False), ...]}
+```
+
+    python mky.py tipping model.yml --claim 2 --vary len_scare=0.5:12 --along b_0=0.7:0.9:3 --until 200
+
+The claim is an entry as under `expect`, or the number of one that is there. It returns one dict per search:
+
+| Key | Holds |
+|---|---|
+| `setting`, `along` | What was searched, and the values of the other settings |
+| `tips` | Each `{held, broken, lasts}`: two values close together between which the claim tips. Empty if it never does |
+| `seen` | The nine evenly spaced values tried first, each with whether the claim held, `None` if it could not be told |
+
+- **`lasts` is False if the run is too short to place the tip.** Close to one everything is slow, and a path that will come back can still look as if it
+  runs away. Each behavior is therefore judged again with a run four times as long, which must give the same tip to a thousandth of the range. Give a longer `until`, in the claim if it has one, until `lasts` is True.
+- Two tips closer together than an eighth of the range can be missed. Narrow the range to look more closely.
+- Report the tip with what it depends on: "a scare of over 5.1 years, or 2.2 if debt starts at 0.9".
 
 ## 4. Names
 
@@ -1321,7 +1414,7 @@ canvas:
     - title: Output and spending
       equations: [Y, Wages, Cons, debt_ratio]
 
-simulation: {t0: 0, tmax: 60, time_unit: year}
+simulation: {t0: 0, tmax: 60, time_unit: year, step_max: 0.002}
 ```
 
 ### With scenarios
@@ -1462,7 +1555,7 @@ canvas:
     - title: Output and income
       equations: [Y, Wages, Int, Prof, YD, YD_e, Cons, debt_ratio]
 
-simulation: {t0: 0, tmax: 40, time_unit: year}
+simulation: {t0: 0, tmax: 40, time_unit: year, step_max: 0.002}
 ```
 
 ## 11. Common patterns
@@ -1537,6 +1630,7 @@ Warnings do not stop it, but each one means something is probably wrong:
 | `parameter ... is not used by anything` | A forgotten term in a formula, or a parameter to delete |
 | `the run stops, as expectation N says it does` | You claimed `runs away`, and it does. Shorten `tmax` if the plots should be filled in |
 | `... falls below 0 at t = N` | Deposits, loans or another account ran out in that scenario. Usually something keeps spending what it does not have |
+| `... runs away, and nothing under expect says so`, `... swings wider and wider, and ...` | Explain it by its loop first. Then claim it, or add what would stop it |
 | `chooses between cases 0 to N, but is ...` | The setting is not one of the cases, so it is rounded or held at the last |
 | `... is not used` | A key that is misspelled or does not exist. It has no effect until corrected |
 | `could not confirm that every definition of X agrees` | X appears twice in a form that cannot be compared. Check it by eye |
@@ -1588,11 +1682,30 @@ The result holds a list of times under `t`, and a list of the same length for ev
 
 - Settings can be parameters or opening stocks. To change a calculated variable, change a parameter it depends on. Net worth and opening values
   written as formulas follow what you set. If a table then no longer balances, the message says by how much: set another of its stocks too.
+- `mky.behavior(spec, {'g_slump': 0.02})` says what the variables do in such a run, as described below.
 - `until=40` stops at t = 40. It is required if the model has no `tmax`.
 - `every=0.25` sets the time between results; the default is a 200th of the run. It does not affect accuracy, but a peak between two reported times is
   missed. Leave it out for a discrete model.
 - A discrete model is stepped exactly as Minsky does it. In continuous time the solver keeps its own error far below what a plot can show, and ignores
   `step_max`, `order`, `rtol` and the other solver settings, which are Minsky's.
+
+### What the variables do
+
+`behavior` makes one run and returns a dict for each stock and plotted variable, or for those under `names`:
+
+| Key | Holds |
+|---|---|
+| `shape` | One of the shapes in section 3, `at rest` if it does not move, `too short to tell`, or `no value` if it cannot be calculated at some times |
+| `evidence` | The numbers behind it, in words |
+| `first`, `last`, `low`, `high` | Where the path starts and ends, and its lowest and highest value |
+| `turns` | Its highs and lows, as `(time, value)`, without moves under 1% of the whole |
+| `loop` | For what `runs away` or has `growing swings`: the loop it is on, one of yours if there is one. It is where to look first and no proof |
+| `run_to` | If it is too short to tell: the time to run to |
+| `mild` | If swings grow but there is nothing to warn of: why. Either they are tiny, a rounding error that drifts away from a resting point on a knife edge, or the level itself grows and they keep their size as a share of it |
+
+- With a scenario, `set={'scenario': 'dear loans'}`, a path is judged from when that last acts.
+- **It also works where `run` raises an error** because something grew without limit: each variable is then judged up to there.
+- `python mky.py run model.yml` prints it below the numbers, and `verify` in short for every scenario.
 
 ### Sweeps
 
@@ -1658,6 +1771,7 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
 | `run model.yml` | `--set`, `--show`, `--until`, `--every` | A CSV of every variable, with `-o` |
 | `sweep model.yml` | `--vary`, `--measure`, `--until`, `--every` | A CSV of the cases, with `-o` |
 | `stress model.yml` | `--vary NAME=LOW:HIGH`, the ranges under `stress` if left out, `--only` for some expectations by number, `--cases`, `--seed`, `--set`, `--until`, `--workers` | A CSV of every case, with `-o` |
+| `tipping model.yml` | `--vary NAME=LOW:HIGH`, `--claim` for the expectation by number, `--along NAME=VALUES`, `--set`, `--until`, `--workers` | A CSV of the tips, with `-o` |
 | `compare model.yml` | `--only` for some scenarios, `--set`, `--show`, `--measure`, `--until`, `--every` | A CSV of every variable, with `-o` |
 | `baseline model.yml` | `--steady`, `--free`, `--target`, `--set` | The changed `model.yml`, with `-o` |
 | `estimates model.yml` | | A CSV of the coefficients, with `-o` |
@@ -1667,7 +1781,7 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
 
 - `-o`, or `--out`, names the file to write. Without it, `build`, `read`, `edit` and `render` write the file shown, beside the source, and replace one
   that is already there.
-- `check`, `verify`, `run`, `sweep`, `baseline`, `estimates`, `loops` and `render` also take a `.mky`. `compare`, `stress` and `render --compare` need the
+- `check`, `verify`, `run`, `sweep`, `baseline`, `estimates`, `loops` and `render` also take a `.mky`. `compare`, `stress`, `tipping` and `render --compare` need the
   `model.yml`.
 - `--every` is the time between results, except in `layouts`. `--measure` can be repeated.
 - Scenarios are named as in `--only baseline "credit crunch"` and `--vary "scenario=baseline,credit crunch"`.
@@ -1681,7 +1795,7 @@ python mky.py sweep model.yml --vary g_slump=0:0.1:6 omega=0.5,0.7 --measure "mi
 4. **Look at the paths, not only the measures.** Two runs can end at the same value after very different routes.
 5. **Run long enough.** Double `until`; if the conclusion changes, the model had not settled.
 6. **Try to break the conclusion.** Write it under `expect` and run `stress` (section 3).
-7. **Look for thresholds.** If neighbouring cases differ sharply, or one returns an `error`, sweep more finely between them.
+7. **Look for thresholds.** If neighbouring cases differ sharply, or one returns an `error`, let `tipping` find the value between them (section 3).
 
 ### Limits
 
@@ -1710,7 +1824,8 @@ What is left is what only you can judge:
    cycle, a crisis or a recovery, a `behavior` says so, and it was tested.
 2. `mky.stress` has tried to break the claims the argument rests on, over ranges you find believable. If some cases break one, the description says
    under what condition it holds.
-3. The results make economic sense, not only the ones you expected. Look at the paths.
+3. You can say of every main variable what it does in each scenario, which loop is behind it and why that makes sense in life, and you tested it by
+   switching that loop off ("Run it, read it, explain it"). Your answer to the user says so, and says what does not make sense.
 4. Rates and time constants use the same unit of time, and so do data. In a discrete model, stocks that should be opening balances are written `(-1)`.
 5. The model says who wrote it and what it is based on, and every parameter, stock and equation has a `short_description` and a `description`.
 6. Large models have canvas sections. The loops that carry the argument are under `canvas.loops`, each with a `title` and a `says`, and each equation in

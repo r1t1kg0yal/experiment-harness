@@ -74,7 +74,8 @@ expect:
   - {scenario: baseline, measure: change r_B, until: 10, above: 0, says: The yield rises with the debt}
   - {scenario: baseline, measure: at 10 Y, minus: banks lose nothing, below: 0, says: Losses on bonds cost output}
   - {scenario: baseline, measure: at 10 r_B, minus: banks lose nothing, above: 0, says: "They raise the yield further, which is the doom loop"}
-  - {scenario: banks lose nothing, measure: last Y, above: 92, says: "Without those losses output never falls by more than 8%"}
+  - {scenario: banks lose nothing, measure: last Y, above: 92, says: "Without those losses output falls by less than 8% in these 20 years"}
+  - {scenario: banks lose nothing, behavior: {b_Y: runs away}, says: "The interest bill alone also makes debt run away, only later"}
   - {scenario: baseline, measure: at 10 b_Y, minus: no spending cuts, below: 0, says: "Spending cuts hold debt down"}
   - {scenario: no spending cuts, behavior: {b_Y: runs away}, says: Debt runs away without cuts too}
 stress: {risk: [0.03, 0.08], dur: [0, 4], q: [0.02, 0.08], c_G: [0, 1], m_G: [0.5, 1.2]}

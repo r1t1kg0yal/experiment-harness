@@ -1,0 +1,124 @@
+title: Where exactly does it tip?
+why: >-
+  Two of two agents asked about a debt crisis wrote their own search for the value at which it tips. tipping now finds it, repeats the search along a
+  second setting, and says when the run was too short to be sure. The error for a scenario that changes an opening value now gives the way round it.
+before: 9b3b6aa
+after: 542e4d1
+demos:
+  - title: How many buyers make a bubble?
+    look: >-
+      By hand, this price runs away if crowd is above half of cool. crowd is 0.032 here, so move cool through 0.064: the plot turns from a wall into a slow
+      fall. The table finds that line for four values of cool at once.
+    model: |
+      name: A price bubble
+      type: continuous
+      parameters:
+        crowd: {default: 0.032, range: [0, 0.1], description: How fast buyers come for each unit the price is up}
+        cool:  {default: 0.04, range: [0, 0.2], description: Share of the rise that fades each month}
+      state_variables:
+        Price: {initial: 2, short_description: Price}
+      equations:
+        Buyers: {formula: crowd * Price, short_description: Buyers drawn in}
+      derivatives:
+        - {state_for: Price, formula: Buyers * Price - cool * Price}
+      minsky_plots:
+        widgets:
+          - {title: Price, ports: {y_left: [Price]}, options: {logy: true}}
+      expect:
+        - {behavior: {Price: runs away}, says: The price runs away}
+      simulation: {tmax: 60, time_unit: month}
+    try: {cool: [0.04, 0.05, 0.06, 0.07, 0.08]}
+    charts: true
+    commands: ["tipping model.yml --vary crowd=0.001:0.1 --along cool=0.04,0.06,0.08,0.1 --until 240"]
+
+  - title: How long a scare can a government stand?
+    look: >-
+      Investors want a higher rate until len_scare is over. Pick the scenario with the scare and lengthen it: debt comes back down, until it does not. The
+      table gives the longest scare that can be survived for each opening debt.
+    model: &scare |
+      name: A scare about public debt
+      type: continuous
+      parameters:
+        b_0:       {default: 0.8, range: [0.5, 0.95], description: Public debt to income at the start}
+        len_scare: {default: 2, range: [0.5, 12], description: Years the scare lasts}
+        extra:     {default: 0.05, range: [0, 0.1], description: Extra interest in the scare}
+        fear:      {default: 0.06, range: [0, 0.1], description: Rise in the interest rate for each unit of debt to income}
+        r_0:       {default: 0.02, range: [0, 0.1], description: Interest rate without debt}
+        g:         {default: 0.08, range: [0, 0.1], description: Growth of income}
+        scare:     {default: 0, range: [0, 1], description: 1 while investors are scared}
+      state_variables:
+        b: {initial: b_0, short_description: Public debt to income}
+      equations:
+        r: {formula: r_0 + fear * b + extra * scare, short_description: Interest rate}
+      derivatives:
+        - {state_for: b, formula: (r - g) * b}
+      scenarios:
+        calm: {}
+        scare: {scare: 1, until: len_scare}
+      expect:
+        - {scenario: scare, behavior: {b: runs away}, says: The scare becomes a crisis}
+      minsky_plots:
+        widgets:
+          - {title: Public debt to income, ports: {y_left: [b]}}
+      simulation: {tmax: 40, time_unit: year}
+    try: {len_scare: [1, 2, 4, 5, 6, 7]}
+    charts: true
+    commands: ["tipping model.yml --vary len_scare=0.5:12 --along b_0=0.6,0.7,0.8,0.9 --until 200"]
+
+  - title: When the run is too short to tell
+    look: >-
+      The same search with other run lengths. At 30 months a price that will fall back still looks as if it runs away, so the value is wrong, and the output
+      says it does not last in a longer run. At 240 it is 0.03, as by hand.
+    model: |
+      name: A price bubble
+      type: continuous
+      parameters:
+        crowd: {default: 0.0295, range: [0, 0.1], description: How fast buyers come for each unit the price is up}
+        cool:  {default: 0.06, range: [0, 0.2], description: Share of the rise that fades each month}
+      state_variables:
+        Price: {initial: 2, short_description: Price}
+      equations:
+        Buyers: {formula: crowd * Price, short_description: Buyers drawn in}
+      derivatives:
+        - {state_for: Price, formula: Buyers * Price - cool * Price}
+      minsky_plots:
+        widgets:
+          - {title: Price, ports: {y_left: [Price]}}
+      expect:
+        - {behavior: {Price: runs away}, says: The price runs away}
+      simulation: {tmax: 30, time_unit: month}
+    try: {tmax: [30, 60, 120, 240]}
+    charts: true
+    commands: ["tipping model.yml --vary crowd=0.001:0.1"]
+
+  - title: A policy that changes an opening value
+    look: >-
+      Mortgages open at ltv times the value of homes, so a scenario cannot change ltv. Both agents asked about housing ran into this. The error now says what
+      to write, and this model is written that way: pick the scenario "stricter" and move ltv_cut.
+    model: |
+      name: Mortgage market
+      type: continuous
+      parameters:
+        ltv:      {default: 0.9, range: [0.5, 1], description: Largest loan for each unit of home value}
+        ltv_cut:  {default: 0, range: [0, 0.5], description: How much lower the limit is}
+        cut_size: {default: 0.2, range: [0, 0.5], description: How much the policy lowers it}
+        Value:    {default: 100, range: [50, 200], description: Value of homes}
+        tau:      {default: 5, range: [1, 10], description: Years until loans follow the limit}
+      state_variables:
+        Loans: {initial: ltv * Value, short_description: Mortgages}
+      equations:
+        Limit: {formula: (ltv - ltv_cut) * Value, short_description: Limit on mortgages}
+      derivatives:
+        - {state_for: Loans, formula: (Limit - Loans) / tau}
+      scenarios:
+        no change: {}
+        stricter: {ltv_cut: cut_size, from: 10}
+      minsky_plots:
+        widgets:
+          - {title: Mortgages and their limit, ports: {y_left: [Loans, Limit]}}
+      simulation: {tmax: 60, time_unit: year}
+    try: {cut_size: [0.1, 0.2, 0.3]}
+    charts: true
+    code: |
+      direct = {**spec, 'scenarios': {'no change': {}, 'stricter': {'ltv': 0.7, 'from': 10}}}
+      mky.check(direct)

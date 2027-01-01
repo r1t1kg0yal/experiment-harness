@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Before and after</title>
+<style>
+:root { --ink:#1b1f24; --soft:#5d6672; --line:#d9dee4; --back:#f5f6f8; --card:#fff; --before:#8b5a2b; --after:#14783c; --bad:#fbe9e4; --good:#e3f4e8 }
+* { box-sizing:border-box }
+body { margin:0; background:var(--back); color:var(--ink); font:15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif }
+header { background:var(--card); border-bottom:1px solid var(--line); padding:26px 32px 18px }
+h1 { margin:0 0 6px; font-size:25px } h2 { margin:0 0 4px; font-size:19px }
+header p { margin:0 0 12px; max-width:900px }
+.versions { color:var(--soft); font-size:13px } .versions b { display:inline-block; width:54px }
+.b { color:var(--before) } .a { color:var(--after) }
+nav { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); padding:9px 32px; display:flex; gap:22px; align-items:center; flex-wrap:wrap }
+nav a { color:var(--ink); text-decoration:none; font-size:13px } nav a:hover { text-decoration:underline }
+.pick { display:inline-flex; border:1px solid var(--line); border-radius:7px; overflow:hidden }
+.pick button { border:0; background:var(--card); padding:6px 14px; font:inherit; font-size:13px; cursor:pointer; border-right:1px solid var(--line) }
+.pick button:last-child { border-right:0 } .pick button.on { background:var(--ink); color:#fff }
+main { padding:22px 32px 60px; max-width:1560px; margin:auto }
+section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px 22px; margin-bottom:24px; scroll-margin-top:60px }
+.look { margin:0 0 12px; max-width:950px }
+.tags span { display:inline-block; font-size:12px; border-radius:20px; padding:2px 11px; margin:0 6px 8px 0; background:#eceff2; color:var(--soft) }
+.tags span.yes { background:var(--good); color:var(--after); font-weight:600 }
+.tools { display:flex; gap:26px; align-items:flex-end; flex-wrap:wrap; padding:10px 14px; background:var(--back); border-radius:8px; margin-bottom:14px }
+.tools label { font-size:13px; display:block } .tools small { color:var(--soft); display:block; max-width:340px }
+.tools input[type=range] { width:250px; display:block; accent-color:var(--ink) } .tools b { font-variant-numeric:tabular-nums }
+.tools button, .tools select { font:inherit; font-size:13px; padding:5px 13px; border:1px solid var(--line); border-radius:6px; background:var(--card); cursor:pointer }
+.charts, .chart { display:flex; flex-wrap:wrap; gap:18px } .chart figure { margin:0; width:420px; max-width:100% } .chart img { width:100%; display:block }
+.wide .chart, .wide { width:100% } .wide .chart figure { width:calc(50% - 9px); flex-grow:1 } .chart figcaption { font-size:12.5px; font-weight:600; margin-bottom:6px } .get { display:inline-block; font-size:13px; margin-top:10px; color:var(--ink) }
+.stop { font-size:12.5px; color:#a33a22; margin:4px 0 0 }
+.what { font:12.5px/1.5 ui-monospace, Menlo, monospace; background:#20252b; color:#e7ebef; border-radius:7px; padding:8px 12px; margin:16px 0 8px; white-space:pre-wrap }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:14px } .two.one { grid-template-columns:1fr }
+.out { border:1px solid var(--line); border-radius:7px; overflow:hidden; min-width:0 } .out h4 { margin:0; font-size:12px; padding:5px 12px; border-bottom:1px solid var(--line); background:var(--back) }
+.out pre { margin:0; padding:9px 0; font:12px/1.5 ui-monospace, Menlo, monospace; white-space:pre-wrap; overflow-wrap:anywhere; max-height:430px; overflow:auto } .out pre div { padding:0 12px; min-height:18px }
+.new { background:var(--good) } .gone { background:var(--bad) }
+details { margin-top:14px } summary { cursor:pointer; font-size:13px; color:var(--soft) }
+.swipe { position:relative; border:1px solid var(--line); overflow:hidden; margin-top:14px; cursor:ew-resize; touch-action:none; user-select:none } .swipe img { display:block; width:100%; pointer-events:none }
+.swipe .top { position:absolute; inset:0; background:#fff } .swipe .bar { position:absolute; top:0; bottom:0; width:3px; margin-left:-1px; background:var(--after) }
+.sides { display:flex; justify-content:space-between; margin:14px 0 -8px } .sides em { font:600 12px sans-serif; padding:3px 9px; border-radius:4px; color:#fff } .swipe .box { position:absolute; border:2px solid #d63c28; border-radius:3px }
+@media (max-width:900px) { .two { grid-template-columns:1fr } main, header, nav { padding-left:14px; padding-right:14px } }
+</style>
+<header><h1></h1><p></p><div class="versions"></div></header>
+<nav><span class="pick" id="view"><button data-v="both">Both</button><button data-v="before">Before</button><button data-v="after">After</button></span></nav>
+<main></main>
+<script>
+const DATA = /*DATA*/null;
+const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e };
+let view = 'both';
+const redraw = [];
+
+document.querySelector('h1').textContent = DATA.title;
+document.title = DATA.title;
+document.querySelector('header p').textContent = DATA.why;
+DATA.labels.forEach((l, i) => { const d = make('div'); d.append(make('b', i ? 'a' : 'b', i ? 'After' : 'Before'), l); document.querySelector('.versions').append(d) });
+
+function chart(n, pair) {                                // one plot, as Minsky exported it
+  const box = make('div', 'chart'), have = pair.map(r => r && r.plots[n]), same = have[0] && have[1] && have[0][1] === have[1][1] && pair[0].stop === pair[1].stop;
+  have.forEach((p, i) => { if (!p || (view === 'both' ? same && !i : view !== ['before', 'after'][i])) return;
+    const f = make('figure'), img = make('img'); img.src = DATA.pictures[p[1]]; img.alt = p[0];
+    f.append(make('figcaption', same ? '' : i ? 'a' : 'b', same ? 'Before and after: the same' : i ? 'After' : 'Before'), img);
+    if (pair[i].stop) f.append(make('p', 'stop', pair[i].stop)); box.append(f) });
+  return box;
+}
+
+function outputs(pair) {
+  const out = make('div', 'two' + (view === 'both' ? '' : ' one')), lines = pair.map(p => p.text.split('\n'));
+  pair.forEach((p, i) => { if (view !== 'both' && view !== ['before', 'after'][i]) return;
+    const o = make('div', 'out'), pre = make('pre'), other = new Set(lines[1 - i]); o.append(make('h4', i ? 'a' : 'b', (i ? 'After' : 'Before') + (p.failed ? '  (ends with an error)' : '')), pre);
+    lines[i].forEach(l => pre.append(make('div', other.has(l) || !l.trim() ? '' : i ? 'new' : 'gone', l)));
+    out.append(o) });
+  return out;
+}
+
+function swipe(c) {
+  const s = make('div', 'swipe'), img = (src, cls) => { const e = make('img', cls); e.src = src; e.draggable = false; return e };
+  if (view !== 'both') { s.style.cursor = 'default'; s.append(img(c[view])); return s }
+  const w = Math.max(c.sizes[0][0], c.sizes[1][0]), h = Math.max(c.sizes[0][1], c.sizes[1][1]), top = make('div', 'top'), bar = make('div', 'bar'), a = img(c.after), b = img(c.before);
+  s.style.aspectRatio = `${w} / ${h}`; a.style.width = c.sizes[1][0] / w * 100 + '%'; b.style.width = c.sizes[0][0] / w * 100 + '%';
+  s.append(a);
+  c.boxes.forEach(x => { const e = make('div', 'box'); e.style.cssText = `left:${x[0]/w*100}%;top:${x[1]/h*100}%;width:${(x[2]-x[0])/w*100}%;height:${(x[3]-x[1])/h*100}%`; s.append(e) });
+  top.append(b); s.append(top, bar);
+  const all = make('div'), tags = make('div', 'sides');  const one = make('em', '', 'BEFORE'), two = make('em', '', 'AFTER'); one.style.background = 'var(--before)'; two.style.background = 'var(--after)'; tags.append(one, two); all.append(tags, s);
+  const to = k => { k = Math.min(1, Math.max(0, k)); top.style.clipPath = `inset(0 ${(1 - k) * 100}% 0 0)`; bar.style.left = k * 100 + '%' };
+  const move = e => { const r = s.getBoundingClientRect(); to((e.clientX - r.left) / r.width) };
+  s.onpointerdown = e => { s.setPointerCapture(e.pointerId); move(e) }; s.onpointermove = e => { if (e.pointerType === 'mouse' || e.buttons) move(e) };
+  to(.5); return all;
+}
+
+DATA.demos.forEach((d, k) => {
+  const sec = make('section'), tools = make('div', 'tools'), body = make('div'), now = [...d.start]; sec.id = 'demo' + k;
+  const link = make('a', '', `${k + 1}. ${d.title}`); link.href = '#demo' + k; document.querySelector('nav').append(link);
+  const tags = make('div', 'tags'); d.differs.forEach(([what, yes, how]) => tags.append(make('span', yes ? 'yes' : '', `${what}: ${how}`)));
+  sec.append(make('h2', '', `${k + 1}. ${d.title}`), make('p', 'look', d.look), tags);
+  let scene = '', timer = null;
+  const draw = () => { const pair = d.grid[now.join(',')]; body.replaceChildren();
+    if (d.charts) { const c = make('div', d.wide ? 'charts wide' : 'charts'), runs = pair.map(p => p.runs[scene]); for (let n = 0; n < Math.max(...runs.map(r => r ? r.plots.length : 0)); n++) c.append(chart(n, runs)); body.append(c) }
+    pair[1].said.forEach((x, i) => body.append(make('div', 'what', x.what), outputs(pair.map(p => p.said[i]))));
+    if (d.canvas) body.append(swipe(d.canvas)) };
+  d.try.forEach((s, i) => { const l = make('label'), v = make('b'), r = make('input'); r.type = 'range'; r.min = 0; r.max = s.values.length - 1; r.value = now[i]; r.setAttribute('aria-label', s.name); v.textContent = s.values[now[i]];
+    r.oninput = () => { now[i] = +r.value; v.textContent = s.values[now[i]]; draw() }; l.append(s.name + ' = ', v, r, make('small', '', s.about)); tools.append(l) });
+  if (d.charts) {
+    const scenes = Object.keys(d.grid[now.join(',')][1].runs); scene = scenes[0];
+    if (scenes.length > 1) { const p = make('select'); p.setAttribute('aria-label', d.wide ? 'Picture' : 'Scenario'); scenes.forEach(x => p.append(new Option(x, x))); p.onchange = () => { scene = p.value; draw() }; tools.append(p) } }
+  if (d.try.length) {                                   // Play moves the first slider from end to end
+    const play = make('button', '', 'Play'), r = tools.querySelector('input'); play.onclick = () => { clearInterval(timer); r.value = 0; r.oninput(); timer = setInterval(() => { if (+r.value >= +r.max) return clearInterval(timer); r.value = +r.value + 1; r.oninput() }, 900) };
+    tools.append(play) }
+  if (tools.children.length) sec.append(tools);
+  sec.append(body);
+  const more = make('details'); more.append(make('summary', '', d.models.length > 1 ? 'The model before and after' : 'The model'));
+  const m = make('div', 'two' + (d.models.length > 1 ? '' : ' one')); more.append(m);
+  d.models.forEach((text, i) => { const o = make('div', 'out'), pre = make('pre'), other = d.models.length > 1 ? new Set(d.models[1 - i].split('\n')) : null; if (other) o.append(make('h4', i ? 'a' : 'b', i ? 'After' : 'Before'));
+    text.split('\n').forEach(l => pre.append(make('div', !other || other.has(l) || !l.trim() ? '' : i ? 'new' : 'gone', l))); o.append(pre); m.append(o) });
+  const get = make('a', 'get', 'Download this model for Minsky (.mky)'); get.href = URL.createObjectURL(new Blob([d.file], {type: 'application/xml'})); get.download = d.title.replace(/\W+/g, '_') + '.mky';
+  sec.append(more, get); document.querySelector('main').append(sec); redraw.push(draw); draw();
+});
+
+const buttons = [...document.querySelectorAll('#view button')];
+const set = v => { view = v; buttons.forEach(b => b.classList.toggle('on', b.dataset.v === v)); redraw.forEach(f => f()) };
+buttons.forEach(b => b.onclick = () => set(b.dataset.v)); set('both');
+</script>
+</html>
