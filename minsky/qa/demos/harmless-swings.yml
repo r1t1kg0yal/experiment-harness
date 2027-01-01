@@ -3,6 +3,7 @@ why: >-
   Two models by fresh agents drew a warning that something "swings wider and wider" when nothing was wrong: a rounding error around a resting point,
   and a steady cycle in a growing economy. Now run says why such swings are harmless, and verify warns only of swings that really widen.
 before: 2953ca3
+after: c49060f
 demos:
   - title: A steady cycle in a growing economy
     look: >-
