@@ -3,6 +3,7 @@ why: >-
   qa.py drew its before and after pictures with our own Python drawing. It now opens both files in Minsky, runs them and exports what Minsky shows, so a
   picture in chat is what anyone sees who opens the file and presses Play.
 before: 9aae92f
+after: 52665bd
 demos:
   - title: A setting changes the results
     look: >-
