@@ -14,7 +14,7 @@ minsky/
 ├── mky/              what the agent gets, plus its tests
 │   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      all the agent reads: how to choose a model's parts, model.yml, every function and command, what each returns
-│   └── test_mky.py   197 tests, run in real Minsky
+│   └── test_mky.py   215 tests, run in real Minsky
 ├── models/           ten large models, one economic question each; every .yml has its .mky beside it
 │   ├── unit/         ten small models, one part of the compiler each
 │   └── data/         the CSV files that the US and euro models read
@@ -68,10 +68,11 @@ As of 2026-12-31 the tool works end to end, and the work on it is about making i
 
 | Question | Answer so far |
 |---|---|
-| Are the results right? | Yes, for what it covers: 197 tests against three versions of Minsky, and 59 checks of the discrete-time and estimated models against numpy and statsmodels |
+| Are the results right? | Yes, for what it covers: 215 tests against three versions of Minsky, and 59 checks of the discrete-time and estimated models against numpy and statsmodels |
 | Can an agent use it from the guide alone? | Yes: fresh agents answered five questions, and later the same five and a sixth. All eleven models balance and pass `verify`, after two to nine versions |
 | Do an agent's claims survive other settings? | Partly: in the later six models, claims held in 36% to 79% of the tests when every setting moved by up to a quarter |
 | Can a person read the canvas? | It is built around the feedback loops, with a dashboard, captions and hover texts. Large models are still wide |
+| Can it do models of many agents? | Yes: matching, queues, failure and replacement, and learning from real data run in unmodified Minsky and agree with numpy to about six digits. `fit` finds settings that it hid itself, and says when the data cannot tell |
 | Does an agent do useful work with it? | Not tested: the five experiments at the end of this file have not been run |
 
 Still open:
@@ -82,6 +83,7 @@ Still open:
 | Canvas | `rate_hike` and `velocity` have wide gaps, and `wealth_classes` is long because each class has its own equations. A section is left nearly bare when loops take most of its equations. A payment reaches its stock by a dashed arrow, not a wire |
 | Guide | The shorter version has not been tried by a fresh agent. It has no patterns for exchange rates and foreign debt, though `dollar_debt` now shows one way. `Sum` has not been tried by a fresh agent either |
 | Checking | `growing swings` can depend on where the run stops. About 1 in 20 runs cut short gets a wrong shape. `rate_hike` and `velocity` have no ranges for `stress` |
+| Agents | The guide's section on them has not been tried by a fresh agent. The number of agents is fixed, so a new firm takes the place of a failed one. A network is a full table of who deals with whom, which limits it to some hundreds of agents. Tables of accounts show totals over agents one step late, though the model uses them in time |
 | Models | `baseline` and loop strength work in continuous time only. In `housing` companies can run out of money in a deep bust, because they pay out the same income whatever they sell. In `wealth_classes` the opening values rest only at the model's own settings |
 | Not yet tried by hand in the Minsky app | Zooming into a box, the bookmarks and tabs, and the latest drawing of loop 2 in `doom_loop` |
 
@@ -184,6 +186,7 @@ Models that name a CSV file are built from the folder it is in:
 | 2026-12-31 | `GUIDE.md` asks for runs that play for 30 seconds to a minute, so that whoever presses Play has time to think through what each part shows: `tmax` in the hundreds, or a smaller `step_max`. The length has not been timed in the app. `mky.py` and all models unchanged |
 | 2026-12-31 | The examples in `GUIDE.md` play longer, since agents copy them. Goodwin runs for 200 years in place of 100, and the two credit models take steps a fifth as large over the same years, so Play takes 2,900 to 4,300 screen updates in place of 570 to 1,430. Model SIM keeps its 60 periods: it has settled by then, and more would only add a flat line. Equations and claims unchanged |
 | 2026-12-31 | The guide puts running a model and explaining what it does at its center: a section on reading a run against the feedback loops, and `verify` and `run` say what each variable does and on which loop. `verify` warns when something runs away or swings wider with no claim about it, but not of swings that are a rounding error. Four fresh agents, one with the old and one with the new guide on each of two questions, came to the same conclusions. Their claims survived random settings in 67% with the old guide and 72% with the new one for the doom loop, and 68% and 58% for housing, so one agent on each side shows no gain. They did show what was missing: `tipping` finds the value at which a result changes, alone or along a second setting, and says when the run was too short to be sure; the guide covers the run length of a model that runs away and a policy that changes an opening value. Every change now gets an interactive page of toy demos (`qa/page.py`). All charts and canvases on it, and all pictures of `qa.py`, are exported by Minsky. Before, `qa.py` used our own drawing and stopped with an error at a log axis |
+| 2026-12-31 | Models of many agents: every person, firm or bank can have numbers of its own, with matching, random draws, failure and replacement, inside accounts that balance. They build, run, verify, sweep, draw and read back like other models. `fit` finds the settings that match data and how sure that makes us, `distribution` shows how something is spread over agents, and `sweep` averages over seeds. Seven new models, two of which estimate from US data inside Minsky. Results of the earlier models are unchanged |
 
 ## Using the compiler
 
