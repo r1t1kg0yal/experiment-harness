@@ -1,0 +1,161 @@
+title: Models of many agents
+why: >-
+  mky.py now takes models in which every person, firm or bank has numbers of its own. Minsky runs them as they are. Each demo sets the old way,
+  with one number for everyone, beside the new one.
+before: 7d6320b
+demos:
+  - title: A fair coin makes a few people rich
+    look: >-
+      On the left everyone is the average, so nothing ever happens. On the right 500 people win or lose part of what they have, on a fair coin. The average stays
+      at 1, but the one in the middle gets poor and the richest tenth end up with nearly everything. Raise tax and that stops.
+    before_model: |
+      name: A fair coin, on average
+      type: discrete
+      parameters:
+        part: {default: 0.2, range: [0, 0.4], description: Share of wealth at stake}
+        tax:  {default: 0, range: [0, 0.1], description: Share of wealth taken and given back in equal parts}
+      state_variables:
+        W: {initial: 1, short_description: Average wealth}
+      equations:
+        win: {formula: part * W(-1) * 0, short_description: Win, description: Heads and tails cancel out on average}
+      derivatives:
+        - {state_for: W, formula: win + tax * (W(-1) - W(-1))}
+      minsky_plots:
+        widgets:
+          - {title: Wealth, ports: {y_left: [W]}, options: {ymin: 0, ymax: 1.5}}
+      simulation: {tmax: 200, time_unit: round}
+    model: |
+      name: A fair coin
+      type: discrete
+      agents: {people: 500}
+      parameters:
+        part: {default: 0.2, range: [0, 0.4], description: Share of wealth at stake}
+        tax:  {default: 0, range: [0, 0.1], description: Share of wealth taken and given back in equal parts}
+      state_variables:
+        W: {each: people, initial: 1, short_description: Wealth}
+      equations:
+        win:    {formula: part * W(-1) * (2 * (uniform(people) < 0.5) - 1), short_description: Win}
+        avg:    {formula: mean(W), short_description: Average}
+        middle: {formula: "quantile(W, 0.5, people)", short_description: In the middle}
+        top:    {formula: "sum(W * (W > quantile(W, 0.9, people))) / sum(W)", short_description: Share of the richest tenth}
+      derivatives:
+        - {state_for: W, formula: (W(-1) + win) * sum(W(-1)) / sum(W(-1) + win) - W(-1) + tax * (mean(W(-1)) - W(-1))}
+      minsky_plots:
+        widgets:
+          - {title: Wealth, ports: {y_left: [avg, middle, top]}, options: {ymin: 0, ymax: 1.5}}
+      simulation: {tmax: 200, time_unit: round}
+    try: {tax: [0, 0.02, 0.05], part: [0.1, 0.2]}
+    charts: true
+
+  - title: When does a rumour empty a bank?
+    look: >-
+      Each person leaves once more people have left than he can bear. On the left all bear the average, so a small rumour never spreads. On the right some are more
+      nervous than others. Move scared from 0.02 to 0.06: the nervous set off the next, and then nearly everyone leaves.
+    before_model: |
+      name: A bank run, on average
+      type: discrete
+      parameters:
+        scared: {default: 0.02, range: [0, 0.2], description: Share who leave whatever others do}
+        bear:   {default: 0.25, range: [0, 1], description: Share of leavers that people can bear}
+      equations:
+        gone: {formula: "Max(scared, gone(-1) > bear)", initial: 0, short_description: Share who have left}
+      minsky_plots:
+        widgets:
+          - {title: Share who have left, ports: {y_left: [gone]}, options: {ymin: 0, ymax: 1}}
+      simulation: {tmax: 40, time_unit: day}
+    model: |
+      name: A bank run
+      type: discrete
+      agents: {people: 2000}
+      parameters:
+        scared: {default: 0.02, range: [0, 0.2], description: Share who leave whatever others do}
+        bear:   {default: 0.25, range: [0, 1], description: Share of leavers that people can bear on average}
+        nerve:  {each: people, default: "normal(people)", description: How much calmer or more nervous than the average}
+      equations:
+        leaves: {formula: "Or(people < scared * size(people), gone(-1) > bear + 0.12 * nerve)", short_description: Who leaves}
+        gone:   {formula: mean(leaves), initial: 0, short_description: Share who have left}
+      minsky_plots:
+        widgets:
+          - {title: Share who have left, ports: {y_left: [gone]}, options: {ymin: 0, ymax: 1}}
+      simulation: {tmax: 40, time_unit: day}
+    try: {scared: [0.01, 0.02, 0.04, 0.06, 0.1], bear: [0.2, 0.25, 0.3]}
+    charts: true
+
+  - title: A thousand tries find the setting behind the data
+    look: >-
+      The data were made with habit at 0.7, which the model is not told. On the left one guess of habit misses by a fixed amount. On the right 1,000 tries, each with a
+      habit of its own, live through the same data, and the weight moves to those that miss least. The estimate closes in on 0.7 and the doubt shrinks. With more noise it takes longer.
+    before_model: |
+      name: One guess
+      type: discrete
+      parameters:
+        noise: {default: 1, range: [0.1, 3], description: Size of surprises}
+        habit: {default: 0.5, range: [0, 1], description: The guess}
+      equations:
+        hit:  {formula: sin(7.3 * t) + cos(4.1 * t * t), short_description: Surprise}
+        data: {formula: 0.7 * data(-1) + noise * hit, initial: 1, short_description: Data}
+        miss: {formula: data - habit * data(-1), short_description: Miss}
+      minsky_plots:
+        widgets:
+          - {title: Estimate of habit, ports: {y_left: [{variable: habit, label: Guess}]}, options: {ymin: 0, ymax: 1}}
+      simulation: {tmax: 100, time_unit: quarter}
+    model: |
+      name: A thousand tries
+      type: discrete
+      agents: {tries: 1000}
+      parameters:
+        noise: {default: 1, range: [0.1, 3], description: Size of surprises}
+        habit: {each: tries, default: uniform(tries), description: Of each try}
+      equations:
+        data:  {formula: 0.7 * data(-1) + noise * normal(), initial: 1, short_description: Data}
+        S:     {formula: S(-1) + (data - habit * data(-1))**2, initial: 0, short_description: Squared misses of each try}
+        w:     {formula: exp(-0.5 * (S - infimum(S)) / noise**2), short_description: Weight of each try}
+        found: {formula: sum(w * habit) / sum(w), short_description: Estimate}
+        doubt: {formula: "sqrt(Max(0, sum(w * habit**2) / sum(w) - found**2))", short_description: Doubt}
+      minsky_plots:
+        widgets:
+          - {title: Estimate of habit, ports: {y_left: [found, doubt]}, options: {ymin: 0, ymax: 1}}
+      simulation: {tmax: 100, time_unit: quarter}
+    try: {noise: [0.5, 1, 2]}
+    charts: true
+
+  - title: How it is spread, and what luck does
+    look: >-
+      Two new commands, so the old version answers with an error. distribution shows who has how much at three dates, and sweep runs each tax with 8 seeds and gives the average and how far luck moves one run.
+      Saved as .mky, Minsky draws both as soon as it opens the file.
+    before_model: |
+      name: Saving and luck, on average
+      type: discrete
+      parameters:
+        tax:  {default: 0.1, range: [0, 0.5], description: Share of income taken and given back in equal parts}
+        save: {default: 0.1, range: [0, 0.5], description: Share of money that is not spent}
+      state_variables:
+        M: {initial: 1, short_description: Money}
+      equations:
+        earn: {formula: (1 - save) * M(-1), short_description: Earnings}
+      derivatives:
+        - {state_for: M, formula: "(1 - tax) * earn + tax * earn - (1 - save) * M(-1)"}
+      minsky_plots:
+        widgets:
+          - {title: Money, ports: {y_left: [M]}}
+      simulation: {tmax: 60, time_unit: month}
+    model: |
+      name: Saving and luck
+      type: discrete
+      agents: {people: 1000}
+      parameters:
+        tax:  {default: 0.1, range: [0, 0.5], description: Share of income taken and given back in equal parts}
+        save: {default: 0.1, range: [0, 0.5], description: Share of money that is not spent}
+      state_variables:
+        M: {each: people, initial: 1, short_description: Money}
+      equations:
+        luck: {formula: exp(normal(people)), short_description: Luck}
+        earn: {formula: luck * sum(M(-1)) * (1 - save) / sum(luck), short_description: Earnings}
+        rich: {formula: "sum(M * (M > quantile(M, 0.9, people))) / sum(M)", short_description: Share of the richest tenth}
+      derivatives:
+        - {state_for: M, formula: "(1 - tax) * earn + tax * mean(earn) - (1 - save) * M(-1)"}
+      minsky_plots:
+        widgets:
+          - {title: Share of the richest tenth, ports: {y_left: [rich]}}
+      simulation: {tmax: 60, time_unit: month}
+    commands: ["distribution model.yml --show M --at 0 5 60", "sweep model.yml --vary tax=0,0.2,0.4 --seeds 8"]

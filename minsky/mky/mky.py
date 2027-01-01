@@ -3782,7 +3782,7 @@ class Lowering:
                  'Solver': 'Finds the values that satisfy equations which depend on each other in the same period.'}
         if self.moved:
             notes['Estimation'] = 'Least squares. ' + ', '.join(e for e, f in self.fits.items() if 'forget' in f) + ' again every period, by adding the new period to the last estimate; any others once, when the model starts.'
-        made = [{'title': k, 'note': notes[k], 'equations': v} for k, v in self.sections.items() if v]
+        made = [{'title': k, 'note': notes[k], 'equations': v, 'rest': True} for k, v in self.sections.items() if v]
         if made:
             canvas_ = dict(self.spec.get('canvas') or {})
             given = [dict(x) for x in canvas_.get('sections') or []]
