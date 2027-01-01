@@ -1,76 +1,64 @@
 name: Two thousand shoppers and fifty shops
-type: stepped
+type: discrete
 description: >-
   Each shopper has a shop. Now and then a shopper looks at one other shop, picked at random, and moves there if it is cheaper. Shops edge
   their prices up, and cut them when customers leave. Nobody sets the market price. How often shoppers look around decides it.
-agents: {idx: iota(2000), one_s: one(2000), shop_no: iota(50), one_f: one(50), P: 1.5one_f}
+agents: {people: 2000, shops: 50}
 parameters:
-  idx:     {default: 1, short_description: Shopper number, description: "0 to 1,999"}
-  one_s:   {default: 1, short_description: One for each shopper, description: Used to count}
-  shop_no: {default: 1, short_description: Shop number, description: 0 to 49}
-  one_f:   {default: 1, short_description: One for each shop, description: Used to count}
-  look:    {default: 0.2, range: [0, 1], short_description: Shoppers who look around, description: Share of shoppers who look at another shop each period}
-  up:      {default: 0.01, range: [0, 0.05], short_description: Speed of raises, description: Share of the way to the highest price that shops go each period}
-  cut:     {default: 0.3, range: [0, 1], short_description: Size of cuts, description: How hard a shop with few customers cuts its price}
-  P_top:   {default: 2, range: [1.5, 3], short_description: Highest price, description: What shoppers would pay at most}
+  look:  {default: 0.2, range: [0, 1], short_description: Shoppers who look around, description: Share of shoppers who look at another shop each period}
+  up:    {default: 0.01, range: [0, 0.05], short_description: Speed of raises, description: Share of the way to the highest price that shops go each period}
+  cut:   {default: 0.3, range: [0, 1], short_description: Size of cuts, description: How hard a shop with few customers cuts its price}
+  P_top: {default: 2, range: [1.5, 3], short_description: Highest price, description: What shoppers would pay at most}
+  cost:  {each: shops, default: "1 + 0.3 * uniform(shops)", short_description: Cost, description: Differs from shop to shop}
+  eager: {each: shops, default: "0.5 + uniform(shops)", short_description: Eagerness, description: Some shops raise prices faster than others}
 state_variables:
-  P:    {initial: one_f, short_description: Price, description: The price of each of the 50 shops}
-  mine: {initial: idx, short_description: Usual shop, description: Number of the shop each shopper goes to}
-  u:    {initial: idx, short_description: Last first number, description: The next one is worked out from it}
-  v:    {initial: idx, short_description: Last second number, description: The next one is worked out from it}
+  P: {each: shops, initial: 1.5, short_description: Price, description: Of each shop}
 equations:
-  M:       {formula: size(shop_no), short_description: Number of shops, description: Counted from the shop numbers}
-  fair:    {formula: size(idx) / M, short_description: Fair share, description: Customers of each shop if all had the same}
-  home:    {formula: mine - M * floor(mine / M), short_description: Shop I use, description: Number from 0 to 49}
-  draw_u:  {formula: frac(97.1234567 * u + 0.317), short_description: First random number, description: Between 0 and 1 for each shopper every period}
-  draw_v:  {formula: frac(89.7654321 * v + 0.591), short_description: Second random number, description: Between 0 and 1 for each shopper every period}
-  visit:   {formula: floor(M * draw_u), short_description: Shop I look at, description: Picked at random}
-  looks:   {formula: draw_v < look, short_description: Do I look, description: 1 for those who look around this period}
-  offer:   {formula: "innerProduct(at_visit, P)", short_description: Price there, description: Each row of the table picks out one price}
-  paid:    {formula: "innerProduct(at_home, P)", short_description: Price I pay, description: Price at my own shop}
+  # what a shopper does
+  visit:   {formula: "floor(size(shops) * uniform(people))", short_description: Shop I look at, description: Picked at random}
+  looks:   {formula: uniform(people) < look, short_description: Do I look, description: 1 for those who look around this period}
+  offer:   {formula: "gather(P(-1), visit)", short_description: Price there, description: At the shop I look at}
+  paid:    {formula: "gather(P(-1), home(-1))", short_description: Price I pay, description: At my own shop}
   moves:   {formula: looks * (offer < paid), short_description: Do I move, description: 1 if I look and it is cheaper there}
-  stays:   {formula: 1 - moves, short_description: Do I stay, description: 1 for all the others}
-  goes:    {formula: home + moves * (visit - home), short_description: Shop I go to, description: The new one for those who move}
-  rows_h:  {formula: "outerProduct(home, one_f)", short_description: My shop laid out, description: A row for each shopper and a column for each shop}
-  rows_v:  {formula: "outerProduct(visit, one_f)", short_description: Other shop laid out, description: The same shape}
-  columns: {formula: "outerProduct(one_s, shop_no)", short_description: Shops laid out, description: The same shape}
-  at_home: {formula: rows_h == columns, short_description: Who shops where, description: "100,000 cells. 1 where a shopper has that shop"}
-  at_visit: {formula: rows_v == columns, short_description: Who looks where, description: "100,000 cells. 1 where a shopper looks at that shop"}
-  kept:    {formula: "innerProduct(stays, at_home)", short_description: Customers kept, description: Each shop adds up its own column}
-  came:    {formula: "innerProduct(moves, at_visit)", short_description: Customers won, description: Each shop adds up its own column}
-  cust:    {formula: kept + came, short_description: Customers, description: Of each shop this period}
-  cost:    {formula: 1 + 0.3 * frac(0.618034 * shop_no), short_description: Cost, description: Differs from shop to shop}
-  empty:   {formula: "Max(1 - cust / fair, 0)", short_description: Missing customers, description: How far a shop is below its fair share}
-  eager:   {formula: 0.5 + frac(0.754878 * shop_no), short_description: Eagerness, description: Some shops raise prices faster than others}
-  dP:      {formula: up * eager * (P_top - P) - cut * (P - cost) * empty, short_description: Change in price, description: Up a little for all and down for those with few customers}
-  bill:    {formula: P * cust, short_description: Sales, description: Of each shop}
-  P_avg:   {formula: sum(bill) / sum(cust), short_description: Average price paid, description: Over all shoppers}
-  C_avg:   {formula: mean(cost), short_description: Average cost, description: Over all shops}
-  largest: {formula: supremum(cust), short_description: Largest shop, description: Customers of the busiest shop}
+  home:    {formula: "home(-1) + moves * (visit - home(-1))", initial: "people - size(shops) * floor(people / size(shops))", short_description: My shop, description: The new one for those who move}
+  # the shops
+  cust:    {formula: "sum(home == shops, people)", short_description: Customers, description: Of each shop this period}
+  empty:   {formula: "Max(1 - cust * size(shops) / size(people), 0)", short_description: Missing customers, description: How far a shop is below its fair share}
+  raise:   {formula: "up * eager * (P_top - P(-1))", short_description: Raise, description: A little every period}
+  lower:   {formula: "cut * (P(-1) - cost) * empty", short_description: Cut, description: By those with few customers}
+  # counting
+  P_avg:    {formula: "sum(P(-1) * cust) / size(people)", initial: 1.5, short_description: Average price paid, description: Over all shoppers}
+  C_avg:    {formula: mean(cost), short_description: Average cost, description: Over all shops}
+  largest:  {formula: supremum(cust), short_description: Largest shop, description: Customers of the busiest shop}
   smallest: {formula: infimum(cust), short_description: Smallest shop, description: Customers of the quietest shop}
-  movers:  {formula: mean(moves), short_description: Shoppers who move, description: Share of all shoppers this period}
+  movers:   {formula: mean(moves), short_description: Shoppers who move, description: Share of all shoppers this period}
 derivatives:
-  - {state_for: P, formula: dP}
-  - {state_for: mine, formula: goes - mine}
-  - {state_for: u, formula: draw_u - u}
-  - {state_for: v, formula: draw_v - v}
+  - {state_for: P, formula: raise - lower}
+scenarios:
+  some look: {}
+  nobody looks: {look: 0, description: No shopper compares prices}
+  all look: {look: 1, description: Every shopper looks at another shop each period}
+expect:
+  - {scenario: nobody looks, measure: last P_avg, above: 1.9, says: Prices climb to the highest that shoppers would pay}
+  - {scenario: all look, measure: last P_avg, minus: some look, below: -0.03, says: The more of them compare the lower the price}
+  - {scenario: some look, measure: last P_avg, minus: nobody looks, below: -0.3, says: A fifth of them looking around is enough to bring prices far down}
+stress: {seed: [1, 1000], up: [0.005, 0.02], cut: [0.2, 0.5]}
 minsky_plots:
   widgets:
     - {title: Price and cost, description: The gap is what shops earn on each sale., ports: {y_left: [{variable: P_avg, label: Average price}, {variable: C_avg, label: Average cost}]}}
     - {title: Customers per shop, description: A fair share would be 40., ports: {y_left: [{variable: largest, label: Busiest shop}, {variable: smallest, label: Quietest shop}]}}
-    - {title: Prices of ten shops, description: Minsky draws the first ten of the 50., ports: {y_left: [{variable: P, label: Price}]}, options: {legend: false}}
+    - {title: Prices of four shops, description: Out of the 50., ports: {y_left: [{variable: P, label: Shop, agents: [0, 1, 2, 3]}]}}
     - {title: Shoppers who move, description: Share of all shoppers each period., ports: {y_left: [{variable: movers, label: Share who move}]}}
 canvas:
   controls: [look, cut, up]
   loops:
-    - {title: Shops that lose customers cut prices, through: [P, paid, moves, stays, kept, cust, empty, dP],
+    - {title: Shops that lose customers cut prices, through: [P, paid, moves, home, cust, empty, lower],
        says: "A dear shop loses shoppers to cheaper ones. It cuts its price, and that holds the rest of them."}
   start_here:
-    - "Set look to 0, then Reset and Play. Nobody compares, and prices climb to the highest that shoppers would pay."
-    - "Set look to 1. Everyone compares every period, and prices fall close to cost."
+    - "Set Shoppers who look around to 0, then Reset and Play. Nobody compares, and prices climb to the highest that shoppers would pay."
+    - "Set it to 1. Everyone compares every period, and prices fall close to cost."
   sections:
-    - {title: What a shopper does, equations: [draw_u, draw_v, home, visit, looks, goes, mine, u, v]}
-    - {title: Who shops where, equations: [rows_h, rows_v, columns, at_home, at_visit]}
-    - {title: The market, equations: [P, paid, offer, moves, stays, kept, came, cust, empty, dP, eager, cost, M, fair]}
-    - {title: Counting, equations: [bill, P_avg, C_avg, largest, smallest, movers]}
-simulation: {t0: 0, tmax: 300, step_max: 1, time_unit: period}
+    - {title: What a shopper does, equations: [visit, looks, offer, paid, moves, home]}
+    - {title: The shops, equations: [cust, empty, raise, lower]}
+    - {title: Counting, equations: [P_avg, C_avg, largest, smallest, movers]}
+simulation: {t0: 0, tmax: 300, time_unit: period}

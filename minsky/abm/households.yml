@@ -1,58 +1,57 @@
 name: Two thousand households and a fair coin
-type: stepped
+type: discrete
 description: >-
   Every household starts with the same wealth. Each period it meets another one at random, and a fair coin decides who gets a small
-  part of the poorer one's wealth. Nobody is smarter or luckier than anyone else, yet wealth gathers in a few hands. A small wealth
+  part of the poorer one's wealth. Nobody is smarter than anyone else, yet wealth gathers in a few hands. A small wealth
   tax, shared out equally, stops it.
-agents: {idx: iota(2000), W: one(2000), u: iota(2000)}
+agents: {people: 2000, rungs: 4}
 parameters:
-  idx:  {default: 1, short_description: Household number, description: "0 to 1,999. One number for each household"}
   part: {default: 0.2, range: [0, 0.4], short_description: Part at stake, description: Share of the poorer household's wealth that changes hands at a meeting}
   tax:  {default: 0, range: [0, 0.05], short_description: Wealth tax, description: "Share of wealth taken each period and given back in equal parts"}
+  mark: {each: rungs, values: [0.1, 0.5, 0.9, 0.99], short_description: Rungs of the ladder, description: Share of households with less wealth}
 state_variables:
-  W: {initial: 1, short_description: Wealth, description: "Wealth of each of the 2,000 households"}
-  u: {initial: 0, short_description: Draw, description: A new random number between 0 and 1 for each household every period}
-  z: {initial: 0.377, short_description: Draw for the meetings, description: One random number that decides who meets whom}
+  W: {each: people, initial: 1, short_description: Wealth, description: Of each household}
 equations:
-  N:      {formula: size(idx), short_description: Number of households, description: Counted from the household numbers}
-  shift:  {formula: 1 + floor(z * (N - 1)), short_description: Distance, description: How far down the list everyone looks this period}
-  ahead:  {formula: idx + shift, short_description: Place on the list, description: Before going back to the start of the list}
-  meets:  {formula: ahead - N * floor(ahead / N), short_description: Whom I meet, description: Number of the household this one meets}
-  metby:  {formula: idx - shift + N * (idx < shift), short_description: Who meets me, description: Number of the household that comes to this one}
-  theirs: {formula: "gather(W, meets)", short_description: Wealth of the other, description: Looked up by number}
-  stake:  {formula: "part * Min(W, theirs)", short_description: Stake, description: Part of the poorer one's wealth}
-  coin:   {formula: 2 * (u < 0.5) - 1, short_description: Coin, description: 1 for heads and -1 for tails}
+  # who meets whom
+  shift:  {formula: "1 + floor(uniform() * (size(people) - 1))", short_description: Distance, description: How far down the list everyone looks this period}
+  meets:  {formula: "people + shift - size(people) * (people + shift >= size(people))", short_description: Whom I meet, description: Number of the household this one meets}
+  met_by: {formula: "people - shift + size(people) * (people < shift)", short_description: Who meets me, description: Number of the household that comes to this one}
+  # the coin
+  theirs: {formula: "gather(W(-1), meets)", short_description: Wealth of the other, description: Looked up by number}
+  stake:  {formula: "part * Min(W(-1), theirs)", short_description: Stake, description: Part of the poorer one's wealth}
+  coin:   {formula: 2 * (uniform(people) < 0.5) - 1, short_description: Coin, description: 1 for heads and -1 for tails}
   won:    {formula: stake * coin, short_description: Won, description: What each household wins from the one it meets}
-  lost:   {formula: "gather(won, metby)", short_description: Lost, description: What it loses to the one that comes to it}
-  avg:    {formula: mean(W), short_description: Average wealth, description: Stays the same if no money is lost}
-  back:   {formula: tax * (avg - W), short_description: Tax and share, description: Tax paid less the equal share given back}
-  dW:     {formula: won - lost + back, short_description: Change in wealth, description: For each household}
-  rich:   {formula: W > 10 * avg, short_description: Is it rich, description: 1 if it has more than ten times the average}
-  held:   {formula: W * rich, short_description: Wealth of the rich, description: 0 for everyone else}
-  all:    {formula: sum(W), short_description: All wealth, description: Of all households}
-  top:    {formula: sum(held) / all, short_description: Share of the rich, description: Share of all wealth held by households with more than ten times the average}
-  poor:   {formula: W < 0.1 * avg, short_description: Is it poor, description: 1 if it has less than a tenth of the average}
-  poor_n: {formula: sum(poor) / N, short_description: Share who are poor, description: Share of households with less than a tenth of the average}
-  most:   {formula: supremum(W) / avg, short_description: The richest, description: Wealth of the richest household in averages}
+  lost:   {formula: "gather(won, met_by)", short_description: Lost, description: What it loses to the one that comes to it}
+  avg:    {formula: "mean(W(-1))", short_description: Average wealth, description: Stays the same if no money is lost}
+  back:   {formula: "tax * (avg - W(-1))", short_description: Tax and share, description: Tax paid less the equal share given back}
+  # what to watch
+  ladder: {formula: "quantile(W, mark, people) / mean(W)", short_description: Four households on the ladder, description: "Wealth in averages of those at 10%, 50%, 90% and 99% from the bottom"}
+  top:    {formula: "sum(W * (W > quantile(W, 0.99, people))) / sum(W)", short_description: Share of the richest, description: Share of all wealth held by the richest 20 of the 2000}
+  poor:   {formula: "mean(W < 0.1 * mean(W))", short_description: Share who are poor, description: Households with less than a tenth of the average}
 derivatives:
-  - {state_for: W, formula: dW}
-  - {state_for: u, formula: frac(97.1234567 * u + 0.317) - u}
-  - {state_for: z, formula: frac(83.7654321 * z + 0.271) - z}
+  - {state_for: W, formula: won - lost + back}
+scenarios:
+  no tax: {}
+  wealth tax: {tax: 0.02, description: "2% of wealth is taken each period and shared out equally"}
+expect:
+  - {scenario: no tax, measure: last avg, between: [0.999999, 1.000001], says: No money is lost or made}
+  - {scenario: no tax, measure: last top, above: 0.3, says: "The richest 1% end up with a third or more of all wealth, though the coin is fair"}
+  - {scenario: wealth tax, measure: last top, below: 0.1, says: A small tax keeps them from it}
+stress: {seed: [1, 1000], part: [0.15, 0.3]}
 minsky_plots:
   widgets:
-    - {title: Who owns the wealth, description: "Everyone starts equal, and the coin is fair.", ports: {y_left: [{variable: top, label: Wealth held by the rich}, {variable: poor_n, label: Households that are poor}]}}
-    - {title: The richest household, description: Its wealth in averages., ports: {y_left: [{variable: most, label: Times the average}]}}
-    - {title: Ten of the households, description: "Minsky draws the first ten of the 2,000.", ports: {y_left: [{variable: W, label: Wealth}]}, options: {legend: false}}
+    - {title: The ladder, description: "Wealth of four households, in averages. Everyone starts at 1.", ports: {y_left: [{variable: ladder, agents: [0, 1, 2, 3], labels: [Poorest tenth ends here, The one in the middle, Richest tenth starts here, Richest hundredth]}]}}
+    - {title: Who owns the wealth, description: "The richest 1%, and those with less than a tenth of the average.", ports: {y_left: [{variable: top, label: Held by the richest 1%}, {variable: poor, label: Households that are poor}]}}
 canvas:
   loops:
-    - {title: Wealth limits what you can win, through: [W, theirs, stake, won, dW], says: "The stake is part of the poorer one's wealth. Who is poor can only win a little, and who is rich is rarely hurt much."}
-    - {title: The tax pulls wealth together, through: [W, avg, back, dW], says: "Everyone pays a share of their wealth and gets back an equal part."}
+    - {title: Wealth limits what you can win, through: [W, theirs, stake, won], says: "The stake is part of the poorer one's wealth. Who is poor can only win a little, and who is rich is rarely hurt much."}
+    - {title: The tax pulls wealth together, through: [W, avg, back], says: "Everyone pays a share of their wealth and gets back an equal part."}
   controls: [tax, part]
   start_here:
-    - "Press Play. By period 400 a few households own most of the wealth."
-    - "Set tax to 0.02, then Reset and Play. Nobody gets far ahead."
+    - "Press Play. The ladder falls apart: most households lose nearly everything to a few."
+    - "Set Wealth tax to 0.02, then Reset and Play. The ladder keeps its rungs."
   sections:
-    - {title: Who meets whom, equations: [N, shift, ahead, meets, metby, z, u]}
-    - {title: The coin toss, equations: [theirs, stake, coin, won, lost, back, dW, W, avg]}
-    - {title: Counting, equations: [rich, held, all, top, poor, poor_n, most]}
-simulation: {t0: 0, tmax: 400, step_max: 1, time_unit: period}
+    - {title: Who meets whom, equations: [shift, meets, met_by]}
+    - {title: The coin toss, equations: [theirs, stake, coin, won, lost, avg, back]}
+    - {title: What to watch, equations: [ladder, top, poor]}
+simulation: {t0: 0, tmax: 1000, time_unit: period}

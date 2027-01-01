@@ -1,80 +1,72 @@
 name: Two thousand firms and twenty banks
-type: stepped
+type: discrete
 description: >-
   Each firm owes money to one of twenty banks. In period 100 business is bad for three periods and many firms fail. Their banks lose money and
-  raise rates, and dearer loans make more firms fail. If banks react mildly it passes. If they react strongly, some never get out of it.
-agents: {idx: iota(2000), one_f: one(2000), bank_no: iota(20), one_b: one(20), E: 40one_b}
+  raise rates, and dearer loans make more firms fail. If banks react mildly all of them recover. If they react a little more strongly, or if the
+  spell is a little worse, most of them never do.
+agents: {firms: 2000, banks: 20}
 parameters:
-  idx:     {default: 1, short_description: Firm number, description: "0 to 1,999"}
-  one_f:   {default: 1, short_description: One for each firm, description: Used to count}
-  bank_no: {default: 1, short_description: Bank number, description: 0 to 19}
-  one_b:   {default: 1, short_description: One for each bank, description: Used to count}
-  react:   {default: 2, range: [0, 4], short_description: How banks react, description: Rise in a bank's loan rate for each unit its capital ratio is below target}
-  slump:   {default: 0.1, range: [0, 0.2], short_description: Size of the bad spell, description: Fall in the return of every firm in periods 100 to 102}
-  lev:     {default: 4, range: [2, 5], short_description: Debt of firms, description: Loans for each unit of a firm's own money}
-  ret:     {default: 0.03, range: [0.01, 0.06], short_description: Normal return, description: Profit on capital before interest}
-  risk:    {default: 0.08, range: [0, 0.2], short_description: Luck, description: Most that luck adds to a firm's return or takes from it}
-  r_0:     {default: 0.03, range: [0, 0.06], short_description: Normal loan rate, description: Rate of a bank with enough capital}
-  target:  {default: 0.1, range: [0.05, 0.2], short_description: Capital target, description: Bank capital for each unit of loans}
-  lose:    {default: 0.6, range: [0, 1], short_description: Loss in a failure, description: Share of a failed firm's loan that the bank loses}
-  div:     {default: 0.1, range: [0, 0.3], short_description: Dividend share, description: Share of a firm's own money above 1 that it pays out}
-  r_D:     {default: 0.02, range: [0, 0.03], short_description: Cost of funds, description: What banks pay depositors for each unit of loans}
+  react:  {default: 2, range: [0, 4], short_description: How banks react, description: Rise in a bank's loan rate for each unit its capital ratio is below target}
+  slump:  {default: 0.12, range: [0, 0.2], short_description: Size of the bad spell, description: Fall in the return of every firm in periods 100 to 102}
+  lev:    {default: 4, range: [2, 5], short_description: Debt of firms, description: Loans for each unit of a firm's own money}
+  ret:    {default: 0.03, range: [0.01, 0.06], short_description: Normal return, description: Profit on capital before interest}
+  risk:   {default: 0.08, range: [0, 0.2], short_description: Luck, description: Most that luck adds to a firm's return or takes from it}
+  r_0:    {default: 0.03, range: [0, 0.06], short_description: Normal loan rate, description: Rate of a bank with enough capital}
+  target: {default: 0.1, range: [0.05, 0.2], short_description: Capital target, description: Bank capital for each unit of loans}
+  lose:   {default: 0.6, range: [0, 1], short_description: Loss in a failure, description: Share of a failed firm's loan that the bank loses}
+  div:    {default: 0.1, range: [0, 0.3], short_description: Dividend share, description: Share of the money a firm does not need that it pays out}
+  A_ok:   {default: 1, range: [0.5, 2], short_description: Own money a firm needs, description: It pays dividends from what it has above this}
+  A_new:  {default: 0.5, range: [0.2, 1], short_description: Own money of a new firm, description: Put up by households}
+  A_min:  {default: 0.1, range: [0, 0.3], short_description: Least own money, description: A firm with less than this fails}
+  r_D:    {default: 0.02, range: [0, 0.03], short_description: Cost of funds, description: What banks pay depositors for each unit of loans}
+  bank:   {each: firms, default: "firms - size(banks) * floor(firms / size(banks))", short_description: My bank, description: Number of the bank of each firm}
 state_variables:
-  A:     {initial: one_f, short_description: Firm's own money, description: "Net worth of each of the 2,000 firms"}
-  E:     {initial: one_b, short_description: Bank capital, description: Net worth of each of the 20 banks}
-  u:     {initial: idx, short_description: Last random number, description: The next one is worked out from it}
-  clock: {initial: 0, short_description: Period, description: Counts the periods}
-  Loans: {initial: 8000, short_description: All loans, description: What firms owe to banks}
-  Dep:   {initial: 7200, short_description: Deposits, description: What households have in banks}
-  K:     {initial: 10000, short_description: All capital, description: What firms own}
+  A:     {each: firms, initial: A_ok, short_description: Firm's own money, description: Net worth of each firm}
+  E:     {each: banks, initial: "target * lev * size(firms) / size(banks)", short_description: Bank capital, description: Net worth of each bank}
+  Loans: {initial: "lev * sum(A)", short_description: All loans, description: What firms owe to banks}
+  Dep:   {initial: "lev * sum(A) - sum(E)", short_description: Deposits, description: What households have in banks}
+  K:     {initial: "(1 + lev) * sum(A)", short_description: All capital, description: What firms own}
   E_B:   {short_description: Net worth of banks, description: Loans less deposits}
   E_F:   {short_description: Net worth of firms, description: Capital less loans}
   E_H:   {short_description: Net worth of households, description: Their deposits}
 equations:
-  B:      {formula: size(bank_no), short_description: Number of banks, description: Counted from the bank numbers}
-  bank:   {formula: idx - B * floor(idx / B), short_description: My bank, description: Number of the bank of each firm}
-  rows:   {formula: "outerProduct(bank, one_b)", short_description: Banks of firms laid out, description: A row for each firm and a column for each bank}
-  columns: {formula: "outerProduct(one_f, bank_no)", short_description: Banks laid out, description: The same shape}
-  grid:   {formula: rows == columns, short_description: Who owes whom, description: "40,000 cells. 1 where a firm owes money to a bank"}
-  L:      {formula: lev * A, short_description: Loan, description: What each firm owes}
-  bad:    {formula: slump * (clock >= 100) * (clock < 103), short_description: Bad spell, description: Taken off the return of every firm}
-  normal: {formula: ret - bad, short_description: Return before luck, description: The same for every firm}
-  draw:   {formula: frac(97.1234567 * u + 0.317), short_description: Random number, description: A new one between 0 and 1 for each firm every period}
-  luck:   {formula: risk * (2 * draw - 1), short_description: Luck this period, description: Good for some firms and bad for others}
-  earn:   {formula: (A + L) * (normal + luck), short_description: Earnings, description: Of each firm before interest}
-  r_f:    {formula: "innerProduct(grid, r_b)", short_description: Rate I pay, description: The rate of my bank}
-  int_f:  {formula: r_f * L, short_description: Interest I pay, description: Of each firm}
-  div_f:  {formula: "div * Max(A - 1, 0)", short_description: Dividend, description: Only firms with more than 1 pay any}
-  next:   {formula: A + earn - int_f - div_f, short_description: Money left, description: Of each firm after interest and dividends}
-  fails:  {formula: next < 0.1, short_description: Does it fail, description: 1 for a firm that has almost nothing left}
-  fresh:  {formula: fails * (0.5 - next), short_description: New owners' money, description: A new firm takes the place of each that failed}
-  dA:     {formula: next + fresh - A, short_description: Change in own money, description: Of each firm}
-  loss_f: {formula: lose * L * fails, short_description: Loan lost, description: 0 for firms that do not fail}
-  loss_b: {formula: "innerProduct(loss_f, grid)", short_description: Losses of a bank, description: Each bank adds up its own firms}
-  int_b:  {formula: "innerProduct(int_f, grid)", short_description: Interest of a bank, description: Each bank adds up its own firms}
-  L_b:    {formula: "innerProduct(L, grid)", short_description: Loans of a bank, description: Each bank adds up its own firms}
-  left_b: {formula: E + int_b - loss_b - r_D * L_b, short_description: Capital left, description: Of each bank after losses and the cost of funds}
-  pay_b:  {formula: "0.3 * Max(left_b - target * L_b, 0)", short_description: Bank dividend, description: Paid only from capital above target}
-  save_b: {formula: "Max(0.01 * L_b - left_b, 0)", short_description: Rescue, description: Households put money in when a bank has almost no capital left}
-  dE:     {formula: left_b - pay_b + save_b - E, short_description: Change in bank capital, description: Of each bank}
-  cap:    {formula: E / L_b, short_description: Capital ratio, description: Of each bank}
-  r_b:    {formula: "r_0 + react * Max(target - cap, 0)", short_description: Loan rate, description: Of each bank. Higher when its capital is short}
-  Failed: {formula: sum(fails), short_description: Firms that fail, description: This period}
-  r_avg:  {formula: mean(r_b), short_description: Average loan rate, description: Over all banks}
-  Earn:   {formula: sum(earn), short_description: Earnings of firms, description: Sales to households less wages}
-  Int:    {formula: sum(int_f), short_description: Interest, description: Paid by all firms}
-  Div:    {formula: sum(div_f), short_description: Dividends, description: Paid by all firms}
-  Fresh:  {formula: sum(fresh), short_description: Money for new firms, description: From households}
-  Loss:   {formula: sum(loss_f), short_description: Loans written off, description: And capital lost with them}
-  Grow:   {formula: sum(dA), short_description: Growth of own money, description: Of all firms}
-  Inv:    {formula: (1 + lev) * Grow + Loss, short_description: Investment, description: Capital that firms buy. It follows their own money and what they can borrow}
-  Pay:    {formula: r_D * sum(L_b) + sum(pay_b), short_description: Paid to households, description: Interest on deposits and dividends of banks}
-  Save:   {formula: sum(save_b), short_description: Rescues, description: Money that households put into banks}
+  # banks
+  L:       {formula: "lev * A(-1)", short_description: Loan, description: What each firm owes}
+  client:  {formula: bank == banks, short_description: Who owes whom, description: 1 where a firm is a client of a bank}
+  L_b:     {formula: "sum(L * client, firms)", short_description: Loans of a bank, description: To all its firms}
+  cap:     {formula: "E(-1) / L_b", short_description: Capital ratio, description: Of each bank}
+  r_b:     {formula: "r_0 + react * Max(target - cap, 0)", short_description: Loan rate, description: Of each bank. Higher when its capital is short}
+  # firms
+  bad:     {formula: slump * (t >= 100) * (t < 103), short_description: Bad spell, description: Taken off the return of every firm}
+  luck:    {formula: risk * (2 * uniform(firms) - 1), short_description: Luck this period, description: Good for some firms and bad for others}
+  earn:    {formula: "(1 + lev) * A(-1) * (ret - bad + luck)", short_description: Earnings, description: Of each firm before interest}
+  int_f:   {formula: "gather(r_b, bank) * L", short_description: Interest I pay, description: At the rate of my bank}
+  div_f:   {formula: "div * Max(A(-1) - A_ok, 0)", short_description: Dividend, description: Only firms with more than they need pay any}
+  next:    {formula: "A(-1) + earn - int_f - div_f", short_description: Money left, description: Of each firm after interest and dividends}
+  fails:   {formula: next < A_min, short_description: Does it fail, description: 1 for a firm that has almost nothing left}
+  fresh:   {formula: fails * (A_new - next), short_description: New owners' money, description: A new firm takes the place of each that failed}
+  # what it does to banks
+  loss_f:  {formula: lose * L * fails, short_description: Loan lost, description: 0 for firms that do not fail}
+  left_b:  {formula: "E(-1) + sum((int_f - loss_f) * client, firms) - r_D * L_b", short_description: Capital left, description: Of each bank after losses and the cost of funds}
+  pay_b:   {formula: "0.3 * Max(left_b - target * L_b, 0)", short_description: Bank dividend, description: Paid only from capital above target}
+  save_b:  {formula: "Max(0.01 * L_b - left_b, 0)", short_description: Rescue, description: Households put money in when a bank has almost no capital left}
+  # totals
+  Earn:    {formula: sum(earn), short_description: Earnings of firms, description: Sales to households less wages}
+  Int:     {formula: sum(int_f), short_description: Interest, description: Paid by all firms}
+  Div:     {formula: sum(div_f), short_description: Dividends, description: Paid by all firms}
+  Fresh:   {formula: sum(fresh), short_description: Money for new firms, description: From households}
+  Loss:    {formula: sum(loss_f), short_description: Loans written off, description: And capital lost with them}
+  Inv:     {formula: "(1 + lev) * (Earn - Int - Div + Fresh) + Loss", short_description: Investment, description: Capital that firms buy. It follows their own money and what they can borrow}
+  Pay:     {formula: "r_D * sum(L_b) + sum(pay_b)", short_description: Paid to households, description: Interest on deposits and dividends of banks}
+  Save:    {formula: sum(save_b), short_description: Rescues, description: Money that households put into banks}
+  # what to watch
+  Failed:  {formula: sum(fails), short_description: Firms that fail, description: This period}
+  r_avg:   {formula: mean(r_b), short_description: Average loan rate, description: Over all banks}
+  trapped: {formula: "sum(cap < 0.5 * target)", short_description: Banks in trouble, description: With less than half the capital they want}
+  apart:   {formula: "Abs(Loans - lev * sum(A)) + Abs(E_B - sum(E)) + Abs(E_F - sum(A))", short_description: Accounts that differ, description: Totals in the balance sheets against the sums over everyone. It has to stay 0}
 derivatives:
-  - {state_for: A, formula: dA}
-  - {state_for: E, formula: dE}
-  - {state_for: u, formula: draw - u}
-  - {state_for: clock, formula: "1"}
+  - {state_for: A, formula: "next + fresh - A(-1)"}
+  - {state_for: E, formula: "left_b - pay_b + save_b - E(-1)"}
 godley_tables:
   tables:
     - {name: Banks, description: All twenty banks together., asset_columns: [Loans], liability_columns: [Dep], equity_column: E_B}
@@ -89,25 +81,36 @@ payments:
   - {label: New firms, from: Households, to: Firms, amount: Fresh}
   - {label: Banks pay out, from: Banks, to: Households, amount: Pay}
   - {label: Rescues, from: Households, to: Banks, amount: Save}
+scenarios:
+  strong reaction: {}
+  milder reaction: {react: 1.5, description: Banks raise their rates by three quarters as much}
+  milder spell: {slump: 0.08, description: The bad spell is a third smaller}
+expect:
+  - {scenario: strong reaction, measure: max apart, below: 0.001, says: The balance sheets match the sums over everyone}
+  - {scenario: strong reaction, measure: last trapped, above: 10, says: Most banks are still in trouble 200 periods after the spell}
+  - {scenario: milder reaction, measure: max trapped, above: 10, says: Banks that react less are hit as hard at first}
+  - {scenario: milder reaction, measure: last trapped, below: 1, says: But all of them recover}
+  - {scenario: milder spell, measure: max trapped, below: 5, says: "A spell a third smaller hardly troubles any bank, however strongly they react"}
+stress: {seed: [1, 1000]}
 minsky_plots:
   widgets:
     - {title: Firms that fail, description: "Out of 2,000, each period. The bad spell lasts three periods.", ports: {y_left: [{variable: Failed, label: Failures}]}}
     - {title: Average loan rate, description: It rises when banks are short of capital., ports: {y_left: [{variable: r_avg, label: Loan rate}]}}
-    - {title: Capital ratio of ten banks, description: "Some recover, and some may not. Minsky draws the first ten of the 20.", ports: {y_left: [{variable: cap, label: Capital ratio}]}, options: {legend: false}}
+    - {title: Capital of four banks, description: "For each unit of loans. Out of the 20 banks, a few recover.", ports: {y_left: [{variable: cap, label: Bank, agents: [0, 1, 2, 3]}]}}
     - {title: Loans and deposits, description: From the balance sheets., ports: {y_left: [{variable: Loans, label: Loans}, {variable: Dep, label: Deposits}]}}
 canvas:
   controls: [react, slump, lose, lev]
   loops:
-    - {title: Failures spread through banks, through: [E, cap, r_b, r_f, int_f, next, fails, loss_f, loss_b, left_b, dE],
+    - {title: Failures spread through banks, through: [E, cap, r_b, int_f, next, fails, loss_f, left_b],
        says: "A failed firm costs its bank capital. The bank raises its rate, and the dearer loans push more of its firms under."}
   start_here:
-    - "Press Play. Failures jump in period 100 and stay high, because some banks are stuck."
-    - "Set react to 0, then Reset and Play. The same bad spell is over in a few periods."
-    - "Set slump to 0.08 with react at 2. A slightly milder spell traps no bank at all."
+    - "Press Play. Failures jump in period 100 and stay high, because most banks are stuck with too little capital."
+    - "Set How banks react to 1.5, then Reset and Play. The same bad spell passes, and every bank recovers."
+    - "Set it back to 2 and Size of the bad spell to 0.08. Nothing much happens."
   sections:
     - {title: Balance sheets of the whole economy, tables: [Banks, Firms, Households]}
-    - {title: The chain of failures, equations: [E, cap, r_b, r_f, int_f, next, fails, loss_f, loss_b, left_b, dE]}
-    - {title: What a firm does, equations: [A, L, bad, normal, draw, luck, earn, div_f, fresh, dA, u, clock]}
-    - {title: Who owes whom, equations: [B, bank, rows, columns, grid, int_b, L_b, pay_b, save_b]}
-    - {title: From firms to totals, equations: [Failed, r_avg, Earn, Int, Div, Fresh, Loss, Grow, Inv, Pay, Save]}
-simulation: {t0: 0, tmax: 300, step_max: 1, time_unit: period}
+    - {title: The chain of failures, equations: [L, client, L_b, cap, r_b, int_f, next, fails, loss_f, left_b, pay_b, save_b]}
+    - {title: What a firm does, equations: [bad, luck, earn, div_f, fresh]}
+    - {title: From firms to totals, equations: [Earn, Int, Div, Fresh, Loss, Inv, Pay, Save]}
+    - {title: What to watch, equations: [Failed, r_avg, trapped, apart]}
+simulation: {t0: 0, tmax: 300, time_unit: period}

@@ -382,8 +382,10 @@ class Parser:
             return ('fn', f'survive {args[1][1]}', (args[0], *args[2:]))
         if name == 'match' and n == 4:
             return ('fn', 'match', tuple(args))
-        if name in ('rank', 'ahead', 'match', 'turns', 'pick', 'survive') and not (name == 'rank' and n == 2 and args[1][0] == 'var'):
-            raise MkyError({'survive': 'survive(weight, tries) fills the place of each try with the number of a try, so that each gets copies in proportion to its weight', 'pick': 'pick(weight, firms, people) gives each of the people the number of a firm, drawn with odds in proportion to weight', 'turns': 'turns(x, people) is how much x stands before each of the people when they line up in random order', 'rank': 'rank(x, firms) is the place of each firm by x, from 0 for the lowest', 'match': 'match(want, before, supply, ahead of it) takes four things: what each side has, and how much stands in line before it',
+        if name == 'quantile' and n == 3 and args[2][0] == 'var':
+            return ('fn', f'quantile {args[2][1]}', tuple(args[:2]))
+        if name in QUEUES and not (name == 'rank' and n == 2 and args[1][0] == 'var'):
+            raise MkyError({'quantile': 'quantile(x, 0.5, people) is the value of x that this share of the people do not go above', 'survive': 'survive(weight, tries) fills the place of each try with the number of a try, so that each gets copies in proportion to its weight', 'pick': 'pick(weight, firms, people) gives each of the people the number of a firm, drawn with odds in proportion to weight', 'turns': 'turns(x, people) is how much x stands before each of the people when they line up in random order', 'rank': 'rank(x, firms) is the place of each firm by x, from 0 for the lowest', 'match': 'match(want, before, supply, ahead of it) takes four things: what each side has, and how much stands in line before it',
                             'ahead': 'ahead(x) is how much x stands before each in line, in order of their numbers, and ahead(x, price, sellers) in order of price'}[name] + f': {self.text}')
         if name == 'Piecewise':
             if not args or any(a[0] != 'pair' for a in args) or args[-1][2] != ('num', 1.0):
@@ -533,8 +535,8 @@ def written(a, label, level=0):
         return f"{op.split(' ')[0]} random number" + (f" for each of {' x '.join(op.split(' ')[1:])}" if ' ' in op else '')
     if ' ' in op:
         name, *axis = op.split(' ')
-        if name in ('turns', 'pick', 'survive'):
-            return f"{name}({', '.join([inner(args[0]), *axis])})"
+        if name in ('turns', 'pick', 'survive', 'quantile'):
+            return f"{name}({', '.join([*(inner(x) for x in args), *axis])})"
         axis = axis[0]
         return inner(args[0], level) if name == 'relabel' else f'{name} over {axis}({inner(args[0])})'
     return f"{ {'not_': 'not', 'differentiate': 'd/dt '}.get(op, op)}({', '.join(inner(x) for x in args)})"
@@ -1151,7 +1153,10 @@ class Model:
             for n in self.added & {*self.derivs} if not self.bad.found else ():           # a lag that the compiler wrote has the shape of what it remembers
                 kinds = self.kinds_of(self.derivs[n])
                 if {*kinds} - {*self.over.get(n, ())}:
-                    self.opens_each[n], grown = (kinds, [float(self.states[n])] * math.prod(self.agents[k] for k in kinds)), True
+                    import numpy as np
+                    has, values = self.opens_each.get(n, ((), [float(self.states[n])]))
+                    now = np.broadcast_to(np.reshape(values, [c if k in has else 1 for k, c in self.agents.items()]), [c if k in kinds else 1 for k, c in self.agents.items()])
+                    self.opens_each[n], grown = (kinds, now.ravel().tolist()), True
             if self.sure:
                 break
             self.sure = not grown
@@ -1362,6 +1367,8 @@ class Model:
                     raise MkyError(f"plot '{title or i + 1}': colour {style['color']!r} should look like \"#1f77b4\"")
                 if style.get('dash', 'solid') not in DASHES:
                     raise MkyError(f"plot '{title or i + 1}': dash is {style['dash']!r}; use {', '.join(DASHES)}")
+                if self.over.get(p['variable']):
+                    self.warnings.append(f"plot '{title or i + 1}' draws {p['variable']} for the first ten of the {self.over[p['variable']][0]} in one look, and their numbers spoil the time axis; name up to {PER_SIDE} of them, such as {{variable: {p['variable']}, agents: [0, 1, 2]}}")
                 name = str(p.get('label') or '')
                 return p['variable'], '' if name == self.legend(p['variable']) else name, tuple(sorted(style.items()))
             x = ports.get('x')
@@ -1482,7 +1489,7 @@ class Model:
         known = {'equations': set(self.nodes), 'tables': {t['name'] for t in self.tables}, 'plots': {p['title'] for p in self.plots}}
         for s in [*(c.get('sections') or []), *([{'title': 'For the balance sheets', 'made': True, 'equations': [*self.read.values()],
                                                   'note': 'Copies of totals over agents, which the tables read in place of the totals themselves. Nothing else uses them.'}] if self.read else [])]:
-            section = {'title': str(s.get('title') or ''), 'note': str(s.get('note') or '').strip(), 'made': bool(s.get('made'))}
+            section = {'title': str(s.get('title') or ''), 'note': str(s.get('note') or '').strip(), 'made': bool(s.get('made')), 'rest': bool(s.get('rest'))}
             for kind, names in known.items():
                 section[kind] = [x for n in s.get(kind) or [] for x in [*([t for t, user in self.totals.items() if user == n] if kind == 'equations' else ()), n]]
                 for n in section[kind]:
@@ -1569,6 +1576,8 @@ class Model:
             b = {'equations': [b]} if isinstance(b, str) else b
             names = b.get('equations')
             names = [names] if isinstance(names, str) else names
+            if isinstance(names, list):
+                names = [x for n in names for x in (*(t for t, user in self.totals.items() if user == n and t not in names), n)]
             with self.bad:
                 if not isinstance(names, list) or not names:
                     raise MkyError('canvas.boxes: a box needs equations, such as {title: Investment plan, equations: [inv_target, inv_rate]}')
@@ -2153,7 +2162,7 @@ class Model:
         rings = joined + [new for k, (_, new) in enumerate(self.loops, 1) if not any(k in f['numbers'] for f in self.figures)]
         homes = {n: self.loop_home(new) for new in rings for n in new}
         for i, s in enumerate(self.sections):
-            if s['title'] and not s['made'] and s['equations'] and not s['tables'] and not s['plots'] and i not in homes.values() and all(n in homes for n in s['equations']):
+            if s['title'] and not s['made'] and not s.get('rest') and s['equations'] and not s['tables'] and not s['plots'] and i not in homes.values() and all(n in homes for n in s['equations']):
                 to = ', '.join(f"'{self.sections[k]['title']}'" for k in sorted({homes[n] for n in s['equations']}))
                 self.warnings.append(f"canvas section '{s['title']}' is not drawn: all its equations are on loops drawn in {to}. Leave it out, or list more of a loop's equations in it")
 
@@ -2894,6 +2903,9 @@ class Lowering:
         self.params = {n: dict(d) for n, d in entries('parameters', spec)}
         self.states = {n: dict(d) for n, d in entries('state_variables', spec)}
         given = dict(entries('equations', spec))
+        odd = [n for n, d in given.items() if d.get('initial') is not None and not _is_number(d['initial'])]
+        if odd:
+            raise MkyError(f"equation {odd[0]}: initial is {given[odd[0]]['initial']!r}; write a number, or a formula in a model with agents")
         self.before = {n: float(d['initial']) for n, d in given.items() if d.get('initial') is not None}
         self.info = {n: {k: v for k, v in d.items() if k not in ('formula', 'initial')} for n, d in given.items()}
         data, wanted = spec.get('data') or {}, spec.get('estimates') or {}
@@ -2920,7 +2932,7 @@ class Lowering:
         if self.discrete and spec.get('data_sources'):
             raise MkyError('data_sources are read in continuous time; in a discrete model use data, or Piecewise with t')
         self.clock = identifier('clock', self.names)
-        self.sections = {'Data': [], 'Estimation': [], 'Timing': [], 'Solver': [], 'Random numbers': []}
+        self.sections = {'Data': [], 'Estimation': [], 'Timing': [], 'Solver': [], 'Random numbers': [], 'Quantiles': []}
         self.out, self.solved, self.fits = {}, [], {}
         self.moved = {b for d in wanted.values() if isinstance(d, dict) and (d.get('forget') or d.get('window')) for b in d.get('x') or {}}
         self.load(data, names)
@@ -3387,6 +3399,8 @@ class Lowering:
             raise MkyError(f"{what}(..., {kind}): {kind} is not under agents{near(kind, self.spec.get('agents') or {})}")
         if what == 'turns':
             return self.shuffled(kind, *xs)
+        if what == 'quantile':
+            return self.quantile(kind, *xs)
         x, key, twin = xs[0], xs[-1], twin_of(kind)
         other = fn(f'relabel {twin}', key)
         first = plus((fn('lt', other, key), times((fn('eq', other, key), fn('lt', V(twin), V(kind))))))         # equals in order of their numbers
@@ -3433,6 +3447,32 @@ class Lowering:
         else:
             self.queued_up[k] = {'title': f'Random line of {kind}' + (f' {k}' if len(self.queued_up) else ''), 'equations': [*steps, place, line, before], 'plot': False}
         return V(before)
+
+    def quantile(self, kind, x, share):
+        """
+        The lowest x that at least this share of agents do not go above. Minsky cannot sort, so the range is halved 18 times, each time
+        keeping the half in which the share is reached, and then the next agent's own x is taken. Agents closer together than a 260,000th of
+        the range are not told apart. Ranking them would take as many comparisons for each agent as there are agents.
+        """
+        fn, k, steps = lambda op, *args: ('fn', op, args), len(self.sorted) + 1, []
+        name = lambda what: f'{what}_{kind}_{k}'
+
+        def put(n, a):
+            self.free(n)
+            self.extra[n] = a
+            steps.append(n)
+            return V(n)
+        if x[0] != 'var':
+            x = put(name('of'), x)
+        span = put(name('span'), times((N(1 + 2 ** -17), plus((fn(f'supremum {kind}', x),), (fn(f'infimum {kind}', x),)))))
+        at = put(name('from'), plus((fn(f'infimum {kind}', x),), (times((N(2 ** -18), span)),)))
+        for i in range(1, 19):
+            half = times((N(2.0 ** -i), span))
+            at = put(name(f'at{i}'), plus((at, times((half, fn('lt', fn(f'sum {kind}', fn('le', x, plus((at, half)))), times((share, fn_size(kind)))))))))
+        found = put(name('found'), fn(f'infimum {kind}', plus((x, times((N(2), span, fn('le', x, at)))))))
+        self.tips.update(dict.fromkeys(steps, f'A step in finding the value that a given share of the {kind} do not go above'))
+        self.sorted.append({'title': f'Quantiles of {kind}' + (f' {k}' if k > 1 else ''), 'equations': steps, 'plot': False})
+        return found
 
     def picked(self, what, among, kind, weight, *given):
         """
@@ -3510,7 +3550,7 @@ class Lowering:
 
     def model(self):
         self.lagged, self.closed, self.guessed, self.from_data, self.ticking = {}, {}, set(), set(), False
-        self.tips, self.queued_up = {}, {}
+        self.tips, self.queued_up, self.sorted = {}, {}, []
         self.streams, self.extra, self.numbered = 0, {}, {x[2][-1][1] for a in (*self.eqs.values(), *self.rates.values()) for x in throughout(a) if x[0] == 'fn' and (x[1].split(' ')[0] in DRAWS and x[2] or x[1].startswith(('turns ', 'pick ', 'survive ')) and len(x[2]) > 1)}
         bad, body, rates = Gather(), {}, {}
         for into, what, formulas in ((body, 'equation', self.eqs), (rates, 'derivative of', self.rates)):
@@ -3536,8 +3576,9 @@ class Lowering:
                 body[name] = plus((V(n), self.clean(change)))
                 self.sections['Timing'].append(name)
                 self.info[name] = {'description': f'{n} at the end of the period'}
+        sorting = {n for b in self.sorted for n in b['equations']}
         for name, a in self.extra.items():
-            self.put(name, a, 'Random numbers', self.tips.get(name) or 'The draw of each period. Every agent multiplies it by a number of his own and keeps what is behind the point')
+            self.put(name, a, 'Quantiles' if name in sorting else 'Random numbers', self.tips.get(name) or 'The draw of each period. Every agent multiplies it by a number of his own and keeps what is behind the point')
         if self.discrete:
             self.solve(body)
         else:
@@ -3548,6 +3589,14 @@ class Lowering:
             before = self.lag(n, k - 1) if k > 1 else V(n)
             rates[name] = total((before,), (V(name),))
             self.states[name] = {'initial': self.opening(n, k), 'description': f'{n}, {k} period{"s" * (k > 1)} earlier'}
+            agents = self.spec.get('agents') or {}
+            rule, each, values = agents.before[n] if n in getattr(agents, 'before', {}) else (getattr(agents, 'rules', {}).get(n), *(self.states.get(n, {}).get(x) for x in ('each', 'values')))
+            if rule is not None:
+                agents.rules[name] = rule
+            if each:
+                self.states[name].update(each=each, values=values)
+            elif values:
+                self.states[name]['initial'] = values[0]
             if n in self.openings:
                 self.openings[name] = self.openings[n]
             self.sections['Timing'].append(name)
@@ -3723,6 +3772,7 @@ class Lowering:
                  'Estimation': 'Least squares, worked out from the stored series when the model starts.',
                  'Timing': 'Values from earlier periods, closing balances and the clock.',
                  'Random numbers': 'One large number for each period and each kind of chance. An agent multiplies it by a number of his own and keeps what is behind the point.',
+                 'Quantiles': 'Minsky cannot sort, so each box narrows the range down to the value that the given share of agents do not go above.',
                  'Solver': 'Finds the values that satisfy equations which depend on each other in the same period.'}
         if self.moved:
             notes['Estimation'] = 'Least squares. ' + ', '.join(e for e, f in self.fits.items() if 'forget' in f) + ' again every period, by adding the new period to the last estimate; any others once, when the model starts.'
@@ -3737,9 +3787,9 @@ class Lowering:
                       if canvas_.get('plots') not in (None, 'dashboard') else []}
             rest = {k: [n for n in v if not any(n in (x.get(k) or []) for x in (*own, *made))] for k, v in things.items()}
             if any(rest.values()):
-                own.append({'title': 'Other' if own else 'Model', **rest})
+                own.append({'title': 'Other' if own else 'Model', 'rest': True, **rest})
             s['canvas'] = {**canvas_, 'sections': own + made}
-            lines = [b for b in self.queued_up.values() if b]
+            lines = [*(b for b in self.queued_up.values() if b), *self.sorted]
             if lines:
                 s['canvas']['boxes'] = [*(canvas_.get('boxes') or []), *lines]
         return s
@@ -3773,7 +3823,7 @@ def _lower(spec, files):
 AXES = '\0axes'          # the key under which an env keeps {kind: number of agents}
 
 
-QUEUES = ('rank', 'ahead', 'match', 'turns', 'pick', 'survive')
+QUEUES = ('rank', 'ahead', 'match', 'turns', 'pick', 'survive', 'quantile')
 twin_of = lambda kind: f'{kind}_too'
 
 
@@ -3802,9 +3852,47 @@ def opening_draws(a, name):
     return rewrite(a, f)
 
 
+def with_plotted_agents(spec):
+    """
+    A plot line with `agents` becomes one line for each agent named, from an equation that looks him up. Given a whole vector, Minsky first
+    draws it across agents and then adds time to the same lines, which spoils the axis, and it gives all of them the same look.
+    """
+    widgets = (spec.get('minsky_plots') or {}).get('widgets') or []
+    if not any(isinstance(p, dict) and 'agents' in p for w in widgets for side in ('y_left', 'y_right') for p in (w.get('ports') or {}).get(side) or []):
+        return spec
+    made, have, out = {}, dict(entries('equations', spec)), []
+    for w in widgets:
+        ports = dict(w.get('ports') or {})
+        for side in ('y_left', 'y_right'):
+            lines = []
+            for p in ports.get(side) or []:
+                if not isinstance(p, dict) or 'agents' not in p:
+                    lines.append(p)
+                    continue
+                v, who, said = p.get('variable'), p['agents'], p.get('labels')
+                who = who if isinstance(who, list) else [who]
+                if not who or not all(isinstance(k, int) and not isinstance(k, bool) and k >= 0 for k in who):
+                    raise MkyError(f"plot {w.get('title')!r}: agents is {p['agents']!r}; list their numbers, such as [0, 1, 2]")
+                if said is not None and (not isinstance(said, list) or len(said) != len(who)):
+                    raise MkyError(f"plot {w.get('title')!r}: labels has to name each of the {len(who)} agents of {v}")
+                name = have.get(v, {}).get('short_description') or dict(entries('state_variables', spec)).get(v, {}).get('short_description') or str(v)
+                for i, k in enumerate(who):
+                    n, label = f'{v}_{k}', str(said[i]) if said else f"{p.get('label') or name} {k}"
+                    if n in have:
+                        raise MkyError(f"plot {w.get('title')!r} needs the name {n} for agent {k} of {v}; give your own {n} another name")
+                    made.setdefault(n, {'formula': f'gather({v}, {k})', 'short_description': label, 'description': f'Number {k} of {v}'})
+                    lines.append({**{x: y for x, y in p.items() if x not in ('agents', 'labels')}, 'variable': n, 'label': label})
+            if side in ports:
+                ports[side] = lines
+        out.append({**w, 'ports': ports})
+    canvas = dict(spec.get('canvas') or {})
+    canvas['sections'] = [*(canvas.get('sections') or []), {'title': 'For the plots', 'made': True, 'note': 'Single agents, looked up by number.', 'equations': [*made]}]
+    return {**spec, 'equations': {**have, **made}, 'minsky_plots': {**spec['minsky_plots'], 'widgets': out}, 'canvas': canvas}
+
+
 class Kinds(dict):
     """The agents section, {kind: how many}, with the formulas behind opening values, which change with the settings they use."""
-    rules, made = {}, set()
+    rules, before, made = {}, {}, set()
 
 
 def with_agents(spec):
@@ -3819,16 +3907,22 @@ def with_agents(spec):
     if not spec.get('agents') or isinstance(spec['agents'], Kinds):
         return spec
     import numpy as np
+    spec = with_plotted_agents(spec)
     odd = [k for k, v in spec['agents'].items() if not _is_number(v) or int(v) != float(v) or int(v) < 2] if isinstance(spec['agents'], dict) else ['agents']
     if odd:
         raise MkyError(f'agents: {odd[0]} needs how many there are, 2 or more, such as agents: {{firms: 500, banks: 10}}')
     kinds = Kinds({str(k): int(v) for k, v in spec['agents'].items()})
-    kinds.rules = {}
-    out = {**spec, **{k: {n: dict(d) for n, d in entries(k, spec)} for k in ('parameters', 'state_variables')}}
+    kinds.rules, kinds.before = {}, {}
+    out = {**spec, **{k: {n: dict(d) for n, d in entries(k, spec)} for k in ('parameters', 'state_variables', 'equations')}}
     for k in [*kinds]:
         if any(re.search(rf'(?<!\w)(rank|ahead|survive)\s*\(.*,\s*{re.escape(k)}\s*\)|(?<!\w)pick\s*\(.*,\s*{re.escape(k)}\s*,\s*{re.escape(k)}\s*[,)]', str(f), re.S) for f in formulas):
             kinds[twin_of(k)] = kinds[k]
-    numbers = {k: {'default': 0, 'each': [k], 'values': list(range(v)), 'short_description': f'Number of each of the {k}', 'description': f'0 to {v - 1:,}'} for k, v in kinds.items()}
+    used = {}                                           # the kinds whose numbers a formula asks for; the others are axes only
+    for f in [*formulas, *(d.get(key) for part, key in (('parameters', 'default'), ('state_variables', 'initial'), ('equations', 'initial')) for _, d in entries(part, spec))]:
+        for k in spec['agents'] if isinstance(f, str) else ():
+            if re.search(rf'(?<!\w){re.escape(k)}(?!\w)', re.sub(rf'(?<!\w)({"|".join(DRAWS)})\s*\([^()]*\)|,\s*{re.escape(k)}\s*(?=[,)])', '', f)) or re.search(rf'(?<!\w)({"|".join(QUEUES)})\s*\(', f):
+                used[k] = True
+    numbers = {k: {'default': 0, 'each': [k], 'values': list(range(v)), 'short_description': f'Number of each of the {k}', 'description': f'0 to {v - 1:,}'} for k, v in kinds.items() if k not in spec['agents'] or k in used}
     for k in [k for k in kinds if any(re.search(rf'(?<!\w)turns\s*\(.*,\s*{re.escape(k)}\s*[,)]', str(f), re.S) for f in formulas)]:
         n = kinds[k]
         hops = [a for a in range(1, n) if math.gcd(a, n) == 1]
@@ -3884,6 +3978,17 @@ def with_agents(spec):
                 kinds.rules[n] = a
             d['each'] = [k for k in kinds if k in d['each']]
             d['values'], d[key], env[n] = x.ravel().tolist(), 0, np.array(x)
+    for n, d in out['equations'].items():               # what an equation gave before the first period
+        given = d.get('initial')
+        if isinstance(given, str) and not _is_number(given):
+            a = opening_draws(parse(given), n)
+            lacks = [x for x in names_in(a) if x not in env]
+            if lacks:
+                raise MkyError(f"the opening value of {n} uses {', '.join(lacks)}; it can use numbers, parameters and state variables")
+            x = np.asarray(over_agents(a, env), float)
+            shape = x.shape or (1,) * len(kinds)
+            kinds.before[n] = a, [k for k, size in zip(kinds, shape) if size > 1], x.ravel().tolist()
+            d['initial'] = 0
     return out
 
 
@@ -4140,7 +4245,7 @@ KEYS = {k: {*v.split()} for k, v in {
     'plot': 'title ports width height options description hover markers',
     'ports': 'y_left y_right x',
     'plot options': ' '.join(PLOT_OPTIONS),
-    'pen': 'variable label color width dash',
+    'pen': 'variable label color width dash agents labels',
     'chain_config': 'default named_configurations',
     'chain': 'label description chains',
     'canvas': 'tables plots spacing arrange ratio columns bookmarks loops join_loops loop_strength captions start_here controls opens_with sections views tabs boxes',
@@ -4208,7 +4313,7 @@ def unused_keys(spec):
         look(f'chain {n}: ', 'chain', c)
     look('canvas: ', 'canvas', spec.get('canvas'))
     for c in (spec.get('canvas') or {}).get('sections') or []:
-        look(f"canvas section {c.get('title')!r}: ", 'section', {k: v for k, v in c.items() if k != 'made'})        # made: written by lower()
+        look(f"canvas section {c.get('title')!r}: ", 'section', {k: v for k, v in c.items() if k not in ('made', 'rest')})        # both written by lower()
     for key, kind in (('loops', 'loop'), ('views', 'view'), ('tabs', 'tab'), ('boxes', 'box')):
         for c in given if isinstance(given := (spec.get('canvas') or {}).get(key), list) else []:
             look(f"canvas.{key} {c.get('title')!r}: " if isinstance(c, dict) else '', kind, c)
@@ -4249,7 +4354,7 @@ def parse_xml(text):
 def write_xml(root):
     def esc(s):
         s = s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
-        return re.sub(r'[ \t\r\n"\']|=(?=&lt;)', lambda m: f'&#{ord(m.group()):04d};', s)    # Minsky misreads bare quotes, and takes the < of =<= for a tag
+        return re.sub(r'[ \t\r\n"\']|=(?=&lt;=)', lambda m: f'&#{ord(m.group()):04d};', s)    # Minsky misreads bare quotes, and takes the < of =<= for a tag
 
     out = []
 

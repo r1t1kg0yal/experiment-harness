@@ -1,10 +1,10 @@
 name: Learning how people form their view of inflation
 type: discrete
 description: >-
-  300 tries each hold a guess of how people work and of their mood, which no one can see. After every quarter of US history the tries that
+  500 tries each hold a guess of how people work and of their mood, which no one can see. After every quarter of US history the tries that
   missed inflation die out and copies of the good ones take their place, with small changes. What the survivors share is what the data say by
   then, so settings and mood can both drift over 66 years.
-agents: {tries: 300}
+agents: {tries: 500}
 data:
   file: us_inflation.csv
   series: [P, U, U_n]
@@ -13,7 +13,8 @@ parameters:
   people: {default: 100, range: [10, 1000], short_description: Number of people, description: "In each try. Fewer of them make the mood jump more by chance"}
   think:  {default: 0.25, range: [0.05, 1], short_description: Share who think again, description: Of all people in a quarter}
   memory: {default: 0.8, range: [0, 0.98], short_description: Memory, description: Weight of the past in how well each rule did}
-  fresh:  {default: 0.02, range: [0, 0.2], short_description: Change in copies, description: "How far settings may drift. At 0 they are taken to be the same for ever"}
+  fresh:  {default: 0.02, range: [0.01, 0.2], short_description: Change in copies, description: "Keeps copies apart without widening the doubt"}
+  drift:  {default: 0.15, range: [0, 0.3], short_description: Drift, description: "How far people's ways may have changed at each renewal, as a share of the doubt at the start. At 0 they are taken to be the same for ever, and the tries cannot open up again after a shock"}
 state_variables:
   anchor: {each: tries, initial: "1 + 3 * uniform(tries)", short_description: Anchor of each try, description: Inflation that those who trust expect}
   sharp:  {each: tries, initial: "0.5 * uniform(tries)", short_description: Response to success in each try, description: How much a smaller miss of one rule draws people to it}
@@ -39,11 +40,11 @@ equations:
   from_:   {formula: "renew * survive(w(-1), tries) + (1 - renew) * tries", short_description: Which try lives on here, description: "Itself, or a try that did well. Each gets copies in proportion to its weight"}
   hold:    {formula: "(3 * (1 - fresh) - 1) / (2 * (1 - fresh))", short_description: Pull to the middle, description: "Makes up for the changes, so that they do not widen the doubt"}
   jump:    {formula: "sqrt(1 - hold**2)", short_description: Size of changes, description: As a share of the doubt}
-  anchor_: {formula: "gather(anchor(-1), from_) + renew * ((1 - hold) * (anch_m(-1) - gather(anchor(-1), from_)) + jump * anch_s(-1) * normal(tries))", short_description: Anchor this quarter, description: A copy with a small change}
-  sharp_:  {formula: "Max(0, gather(sharp(-1), from_) + renew * ((1 - hold) * (sharp_m(-1) - gather(sharp(-1), from_)) + jump * sharp_s(-1) * normal(tries)))", short_description: Response this quarter, description: A copy with a small change}
-  copy_:   {formula: "Max(0, gather(copy(-1), from_) + renew * ((1 - hold) * (copy_m(-1) - gather(copy(-1), from_)) + jump * copy_s(-1) * normal(tries)))", short_description: Copying this quarter, description: A copy with a small change}
-  slope_:  {formula: "gather(slope(-1), from_) + renew * ((1 - hold) * (slope_m(-1) - gather(slope(-1), from_)) + jump * slope_s(-1) * normal(tries))", short_description: Weight of jobs this quarter, description: A copy with a small change}
-  noise_:  {formula: "Max(0.1, gather(noise(-1), from_) + renew * ((1 - hold) * (noise_m(-1) - gather(noise(-1), from_)) + jump * noise_s(-1) * normal(tries)))", short_description: Usual surprise this quarter, description: A copy with a small change}
+  anchor_: {formula: "gather(anchor(-1), from_) + renew * ((1 - hold) * (anch_m(-1) - gather(anchor(-1), from_)) + sqrt((jump * anch_s(-1))**2 + (drift * 0.87)**2) * normal(tries))", short_description: Anchor this quarter, description: A copy with a small change}
+  sharp_:  {formula: "Max(0, gather(sharp(-1), from_) + renew * ((1 - hold) * (sharp_m(-1) - gather(sharp(-1), from_)) + sqrt((jump * sharp_s(-1))**2 + (drift * 0.14)**2) * normal(tries)))", short_description: Response this quarter, description: A copy with a small change}
+  copy_:   {formula: "Max(0, gather(copy(-1), from_) + renew * ((1 - hold) * (copy_m(-1) - gather(copy(-1), from_)) + sqrt((jump * copy_s(-1))**2 + (drift * 1.15)**2) * normal(tries)))", short_description: Copying this quarter, description: A copy with a small change}
+  slope_:  {formula: "gather(slope(-1), from_) + renew * ((1 - hold) * (slope_m(-1) - gather(slope(-1), from_)) + sqrt((jump * slope_s(-1))**2 + (drift * 0.17)**2) * normal(tries))", short_description: Weight of jobs this quarter, description: A copy with a small change}
+  noise_:  {formula: "Max(0.1, gather(noise(-1), from_) + renew * ((1 - hold) * (noise_m(-1) - gather(noise(-1), from_)) + sqrt((jump * noise_s(-1))**2 + (drift * 0.35)**2) * normal(tries)))", short_description: Usual surprise this quarter, description: A copy with a small change}
   # the people of each try
   bad_F:   {formula: "memory * loss_F(-1) + (1 - memory) * (infl(-1) - trend(-1))**2", short_description: How badly following did, description: Up to last quarter}
   bad_T:   {formula: "memory * gather(loss_T(-1), from_) + (1 - memory) * (infl(-1) - anchor_)**2", short_description: How badly trusting did, description: "Up to last quarter, in each try"}
@@ -52,7 +53,7 @@ equations:
   mood:    {formula: "Max(0, Min(1, (1 - think) * was + think * chance + sqrt(think * chance * (1 - chance) / people) * normal(tries)))", short_description: Share who follow now, description: "In each try, with the luck of a group this small"}
   # the guess
   guess:   {formula: "mood * trend + (1 - mood) * anchor_ + slope_ * slack", short_description: Guess of inflation, description: "Of each try, from what was known a quarter before"}
-  fit:     {formula: "exp(-0.5 * ((infl - guess) / noise_)**2) / noise_ + 0.000001", short_description: How well each try did, description: Likelihood of what happened}
+  fit:     {formula: "(1 + 0.25 * ((infl - guess) / noise_)**2)**(-2.5) / noise_ + 0.000001", short_description: How well each try did, description: "Likelihood of what happened, with room for the odd large surprise"}
   w:       {formula: "(renew + (1 - renew) * w(-1) / mean(w(-1))) * fit", initial: 1, short_description: Weight of each try, description: How well it did since the last renewal}
   guess_m: {formula: "sum(guess * (renew + (1 - renew) * w(-1))) / sum(renew + (1 - renew) * w(-1))", short_description: Guess of all tries, description: "Made a quarter ahead, with nothing from later"}
   copy_m:  {formula: "sum(w * copy_) / sum(w)", initial: 2, short_description: Copying, description: What the survivors say}
@@ -80,4 +81,37 @@ derivatives:
   - {state_for: score, formula: "(infl - guess_m)**2 * (t >= 1962)"}
   - {state_for: plain, formula: "(infl - trend)**2 * (t >= 1962)"}
   - {state_for: n, formula: t >= 1962}
+scenarios:
+  ways drift: {}
+  ways stay the same: {drift: 0, description: People are taken to have behaved alike for 66 years}
+  ways drift fast: {drift: 0.3, description: The estimates may follow the latest years}
+expect:
+  - {scenario: ways drift, measure: mean alive from 1962, above: 150, says: Enough tries stay alive}
+  - {scenario: ways stay the same, measure: mean copy_s from 1990, minus: ways drift, below: -0.1, says: "Without drift the doubt all but vanishes, though another seed gives another answer"}
+  - {scenario: ways drift fast, measure: last miss, minus: ways drift, below: -0.01, says: "Letting ways drift faster makes the guesses miss by less"}
+stress: {seed: [1, 1000]}
+minsky_plots:
+  widgets:
+    - {title: Inflation and the guess, description: "In percent a year. The guess of each quarter uses only what was known before.", ports: {y_left: [{variable: infl, label: Inflation}, {variable: guess_m, label: Guess}]}}
+    - {title: How many follow the trend, description: "The mood that nobody sees, as the survivors have it.", ports: {y_left: [{variable: share_m, label: Share who follow}]}}
+    - {title: How strongly people copy each other, description: "The estimate after each quarter, and one standard deviation of doubt.", ports: {y_left: [{variable: copy_m, label: Estimate}, {variable: copy_s, label: Doubt}]}}
+    - {title: The anchor, description: "Inflation that those who trust expect, and the doubt about it.", ports: {y_left: [{variable: anch_m, label: Estimate}, {variable: anch_s, label: Doubt}]}}
+    - {title: Typical miss, description: "Of guesses a quarter ahead, in points, since 1962.", ports: {y_left: [{variable: miss, label: These tries}, {variable: miss_0, label: The trend goes on}]}}
+    - {title: Usual surprise, description: "How far off the survivors expect to be, in points.", ports: {y_left: [{variable: noise_m, label: Usual surprise}]}}
+canvas:
+  loops:
+    - {title: What most do more people do, through: [share, was, chance, mood], says: "When many follow the trend, those who think again are more likely to follow it too. How strong this is nobody can see, so the tries find out."}
+  controls: [drift, people, think, memory]
+  start_here:
+    - "Press Play. Tries that miss die out, and copies of the good ones take their place."
+    - "Set Drift to 0, then Reset and Play. The doubt all but vanishes, though another seed would give another answer. That is false confidence."
+    - "Set it to 0.3. The estimates follow the latest years, doubt stays larger, and the guesses miss by less."
+  sections:
+    - {title: The data, equations: [P, U, U_n, infl, trend, slack]}
+    - {title: Who survives, equations: [alive, renew, from_]}
+    - {title: Small changes, equations: [hold, jump, anchor_, sharp_, copy_, slope_, noise_]}
+    - {title: The people of each try, equations: [bad_F, bad_T, was, chance, mood]}
+    - {title: The guess and its score, equations: [guess, fit, w, guess_m]}
+    - {title: What the survivors say, equations: [copy_m, copy_s, sharp_m, sharp_s, anch_m, anch_s, slope_m, slope_s, noise_m, noise_s, share_m]}
+    - {title: How good it is, equations: [miss, miss_0]}
 simulation: {tmax: 2026.5}

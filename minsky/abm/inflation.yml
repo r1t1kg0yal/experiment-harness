@@ -55,4 +55,31 @@ equations:
   miss:    {formula: "sqrt(infimum(S) / n)", short_description: Typical miss, description: "Of the best try, in points"}
   naive:   {formula: "naive(-1) + (infl - trend)**2 * (t >= from)", initial: 0, short_description: Squared misses of the trend, description: So far}
   miss_0:  {formula: "sqrt(naive / n)", short_description: Typical miss of the trend, description: "When inflation is taken to go on as in the past year"}
+expect:
+  - {measure: mean alive from 1980, above: 15, says: Enough tries share the weight for the estimates to mean something}
+  - {measure: last slope_m, between: [0.02, 0.3], says: Low unemployment adds a little to inflation}
+  - {measure: last anch_m, between: [2.5, 4], says: "Those who trust an anchor expect about 3 percent"}
+  - {measure: last anch_s, below: 0.6, says: The data tell a good deal about the anchor}
+minsky_plots:
+  widgets:
+    - {title: Inflation and the guess, description: "In percent a year. The guess of each quarter uses only what was known before.", ports: {y_left: [{variable: infl, label: Inflation}, {variable: guess_m, label: Guess}]}}
+    - {title: How many follow the trend, description: "Nobody sees it in the data. This is what the tries that fit best say.", ports: {y_left: [{variable: share_m, label: Share who follow}]}}
+    - {title: How strongly people copy each other, description: "The estimate after each quarter, and one standard deviation of doubt.", ports: {y_left: [{variable: copy_m, label: Estimate}, {variable: copy_s, label: Doubt}]}}
+    - {title: The anchor, description: "Inflation that those who trust expect, and the doubt about it.", ports: {y_left: [{variable: anch_m, label: Estimate}, {variable: anch_s, label: Doubt}]}}
+    - {title: Typical miss, description: "In points, since the count began.", ports: {y_left: [{variable: miss, label: Best try}, {variable: miss_0, label: The trend goes on}]}}
+canvas:
+  loops:
+    - {title: What most do more people do, through: [share, pull, chance, follow], says: "When many follow the trend, those who think again are more likely to follow it too. How strong this is nobody can see, so the tries find out."}
+  controls: [think, memory, from]
+  start_here:
+    - "Press Play. Every quarter the data rule out some of the 1,000 tries, and the doubt shrinks."
+    - "Look at 2021. The estimates jump, because inflation rose faster than any of the tries had guessed."
+  sections:
+    - {title: The data, equations: [P, U, U_n, infl, slack, trend]}
+    - {title: How well each rule did, equations: [loss_F, loss_T]}
+    - {title: The people, equations: [pull, chance, again, mood, follow, share]}
+    - {title: The guess and its score, equations: [guess, S, n, w_raw, w]}
+    - {title: What the data say, equations: [copy_m, copy_s, sharp_m, sharp_s, anch_m, anch_s, slope_m, slope_s, share_m, guess_m]}
+    - {title: How good it is, equations: [alive, miss, naive, miss_0]}
+stress: {seed: [1, 1000]}
 simulation: {tmax: 2026.5}
