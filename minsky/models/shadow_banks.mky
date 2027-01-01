@@ -6,1235 +6,1285 @@
  <description>Three&#0032;loops&#0032;that&#0032;act&#0032;on&#0032;each&#0032;other.&#0032;Bank&#0032;credit&#0032;feeds&#0032;itself&#0032;through&#0032;spending.&#0032;It&#0032;also&#0032;feeds&#0032;shadow&#0032;banks,&#0032;which&#0032;lend&#0032;the&#0032;same&#0032;money&#0032;again&#0032;until&#0032;lenders&#0032;take&#0032;fright.&#0032;In&#0032;the&#0032;slump&#0032;public&#0032;deficits&#0032;put&#0032;safe&#0032;money&#0032;back,&#0032;and&#0032;that&#0032;starts&#0032;the&#0032;next&#0032;boom.&#0010;time_unit:&#0032;year</description>
  <wires>
   <Wire>
-   <id>129</id>
-   <from>39</from>
-   <to>37</to>
-   <coords>
-    <float>1569.07</float>
-    <float>514</float>
-    <float>1584.03</float>
-    <float>508.22</float>
-    <float>1591.07</float>
-    <float>495.5</float>
-    <float>1598.12</float>
-    <float>482.78</float>
-    <float>1613.07</float>
-    <float>477</float>
-   </coords>
-  </Wire>
-  <Wire>
-   <id>130</id>
-   <from>46</from>
-   <to>44</to>
-   <coords>
-    <float>1645.64</float>
-    <float>514</float>
-    <float>1660.6</float>
-    <float>508.22</float>
-    <float>1667.64</float>
-    <float>495.5</float>
-    <float>1674.68</float>
-    <float>482.78</float>
-    <float>1689.64</float>
-    <float>477</float>
-   </coords>
-  </Wire>
-  <Wire>
-   <id>131</id>
-   <from>58</from>
-   <to>55</to>
-   <coords>
-    <float>1864.3</float>
-    <float>422</float>
-    <float>1879.26</float>
-    <float>427.78</float>
-    <float>1886.3</float>
-    <float>440.5</float>
-    <float>1893.34</float>
-    <float>453.22</float>
-    <float>1908.3</float>
-    <float>459</float>
-   </coords>
-  </Wire>
-  <Wire>
-   <id>132</id>
-   <from>60</from>
-   <to>56</to>
-   <coords>
-    <float>1862.3</float>
-    <float>541</float>
-    <float>1880.57</float>
-    <float>531</float>
-    <float>1885.3</float>
-    <float>509</float>
-    <float>1890.03</float>
-    <float>487</float>
-    <float>1908.3</float>
-    <float>477</float>
-   </coords>
-  </Wire>
-  <Wire>
-   <id>133</id>
-   <from>64</from>
-   <to>61</to>
-   <coords>
-    <float>1810.3</float>
-    <float>514</float>
-    <float>1820.46</float>
-    <float>516.81</float>
-    <float>1826.3</float>
-    <float>523</float>
-    <float>1832.14</float>
-    <float>529.19</float>
-    <float>1842.3</float>
-    <float>532</float>
-   </coords>
-  </Wire>
-  <Wire>
-   <id>134</id>
-   <from>66</from>
-   <to>62</to>
-   <coords>
-    <float>1808.3</float>
-    <float>568</float>
-    <float>1819.02</float>
-    <float>565.19</float>
-    <float>1825.3</float>
-    <float>559</float>
-    <float>1831.58</float>
-    <float>552.81</float>
-    <float>1842.3</float>
-    <float>550</float>
-   </coords>
-  </Wire>
-  <Wire>
    <id>135</id>
-   <from>70</from>
-   <to>67</to>
+   <from>45</from>
+   <to>43</to>
    <coords>
-    <float>1748.3</float>
-    <float>550</float>
-    <float>1760.31</float>
-    <float>551.41</float>
-    <float>1768.3</float>
-    <float>554.5</float>
-    <float>1776.28</float>
-    <float>557.59</float>
-    <float>1788.3</float>
-    <float>559</float>
+    <float>1589.07</float>
+    <float>560.4</float>
+    <float>1604.03</float>
+    <float>554.62</float>
+    <float>1611.07</float>
+    <float>541.9</float>
+    <float>1618.12</float>
+    <float>529.18</float>
+    <float>1633.07</float>
+    <float>523.4</float>
    </coords>
   </Wire>
   <Wire>
    <id>136</id>
-   <from>72</from>
-   <to>68</to>
+   <from>52</from>
+   <to>50</to>
    <coords>
-    <float>1748.3</float>
-    <float>586</float>
-    <float>1760.31</float>
-    <float>584.59</float>
-    <float>1768.3</float>
-    <float>581.5</float>
-    <float>1776.28</float>
-    <float>578.41</float>
-    <float>1788.3</float>
-    <float>577</float>
+    <float>1665.64</float>
+    <float>560.4</float>
+    <float>1680.6</float>
+    <float>554.62</float>
+    <float>1687.64</float>
+    <float>541.9</float>
+    <float>1694.68</float>
+    <float>529.18</float>
+    <float>1709.64</float>
+    <float>523.4</float>
    </coords>
   </Wire>
   <Wire>
    <id>137</id>
-   <from>82</from>
-   <to>80</to>
+   <from>64</from>
+   <to>61</to>
    <coords>
-    <float>1897.44</float>
-    <float>878</float>
-    <float>1882.48</float>
-    <float>872.22</float>
-    <float>1875.44</float>
-    <float>859.5</float>
-    <float>1868.4</float>
-    <float>846.78</float>
-    <float>1853.44</float>
-    <float>841</float>
+    <float>1884.3</float>
+    <float>468.4</float>
+    <float>1899.26</float>
+    <float>474.18</float>
+    <float>1906.3</float>
+    <float>486.9</float>
+    <float>1913.34</float>
+    <float>499.62</float>
+    <float>1928.3</float>
+    <float>505.4</float>
    </coords>
   </Wire>
   <Wire>
    <id>138</id>
-   <from>88</from>
-   <to>86</to>
+   <from>66</from>
+   <to>62</to>
    <coords>
-    <float>1830.98</float>
-    <float>878</float>
-    <float>1816.02</float>
-    <float>872.22</float>
-    <float>1808.98</float>
-    <float>859.5</float>
-    <float>1801.94</float>
-    <float>846.78</float>
-    <float>1786.98</float>
-    <float>841</float>
+    <float>1882.3</float>
+    <float>587.4</float>
+    <float>1900.57</float>
+    <float>577.4</float>
+    <float>1905.3</float>
+    <float>555.4</float>
+    <float>1910.03</float>
+    <float>533.4</float>
+    <float>1928.3</float>
+    <float>523.4</float>
    </coords>
   </Wire>
   <Wire>
    <id>139</id>
-   <from>97</from>
-   <to>94</to>
+   <from>70</from>
+   <to>67</to>
    <coords>
-    <float>1671.56</float>
-    <float>732</float>
-    <float>1650.47</float>
-    <float>746.22</float>
-    <float>1649.56</float>
-    <float>777.5</float>
-    <float>1648.64</float>
-    <float>808.78</float>
-    <float>1627.56</float>
-    <float>823</float>
+    <float>1830.3</float>
+    <float>560.4</float>
+    <float>1840.46</float>
+    <float>563.21</float>
+    <float>1846.3</float>
+    <float>569.4</float>
+    <float>1852.14</float>
+    <float>575.59</float>
+    <float>1862.3</float>
+    <float>578.4</float>
    </coords>
   </Wire>
   <Wire>
    <id>140</id>
-   <from>100</from>
-   <to>98</to>
+   <from>72</from>
+   <to>68</to>
+   <coords>
+    <float>1828.3</float>
+    <float>614.4</float>
+    <float>1839.02</float>
+    <float>611.59</float>
+    <float>1845.3</float>
+    <float>605.4</float>
+    <float>1851.58</float>
+    <float>599.21</float>
+    <float>1862.3</float>
+    <float>596.4</float>
+   </coords>
   </Wire>
   <Wire>
    <id>141</id>
-   <from>104</from>
-   <to>101</to>
+   <from>76</from>
+   <to>73</to>
    <coords>
-    <float>1814.56</float>
-    <float>696</float>
-    <float>1803.14</float>
-    <float>700.22</float>
-    <float>1797.56</float>
-    <float>709.5</float>
-    <float>1791.97</float>
-    <float>718.78</float>
-    <float>1780.56</float>
-    <float>723</float>
+    <float>1768.3</float>
+    <float>596.4</float>
+    <float>1780.31</float>
+    <float>597.81</float>
+    <float>1788.3</float>
+    <float>600.9</float>
+    <float>1796.28</float>
+    <float>603.99</float>
+    <float>1808.3</float>
+    <float>605.4</float>
    </coords>
   </Wire>
   <Wire>
    <id>142</id>
-   <from>108</from>
-   <to>105</to>
+   <from>78</from>
+   <to>74</to>
    <coords>
-    <float>1866.56</float>
-    <float>678</float>
-    <float>1856.88</float>
-    <float>679.41</float>
-    <float>1850.56</float>
-    <float>682.5</float>
-    <float>1844.23</float>
-    <float>685.59</float>
-    <float>1834.56</float>
-    <float>687</float>
+    <float>1768.3</float>
+    <float>632.4</float>
+    <float>1780.31</float>
+    <float>630.99</float>
+    <float>1788.3</float>
+    <float>627.9</float>
+    <float>1796.28</float>
+    <float>624.81</float>
+    <float>1808.3</float>
+    <float>623.4</float>
    </coords>
   </Wire>
   <Wire>
    <id>143</id>
-   <from>110</from>
-   <to>106</to>
+   <from>88</from>
+   <to>86</to>
    <coords>
-    <float>1866.56</float>
-    <float>714</float>
-    <float>1856.88</float>
-    <float>712.59</float>
-    <float>1850.56</float>
-    <float>709.5</float>
-    <float>1844.23</float>
-    <float>706.41</float>
-    <float>1834.56</float>
-    <float>705</float>
+    <float>1917.44</float>
+    <float>924.4</float>
+    <float>1902.48</float>
+    <float>918.62</float>
+    <float>1895.44</float>
+    <float>905.9</float>
+    <float>1888.4</float>
+    <float>893.18</float>
+    <float>1873.44</float>
+    <float>887.4</float>
    </coords>
   </Wire>
   <Wire>
    <id>144</id>
-   <from>113</from>
-   <to>102</to>
+   <from>94</from>
+   <to>92</to>
    <coords>
-    <float>1814.56</float>
-    <float>768</float>
-    <float>1803.14</float>
-    <float>763.78</float>
-    <float>1797.56</float>
-    <float>754.5</float>
-    <float>1791.97</float>
-    <float>745.22</float>
-    <float>1780.56</float>
-    <float>741</float>
+    <float>1850.98</float>
+    <float>924.4</float>
+    <float>1836.02</float>
+    <float>918.62</float>
+    <float>1828.98</float>
+    <float>905.9</float>
+    <float>1821.94</float>
+    <float>893.18</float>
+    <float>1806.98</float>
+    <float>887.4</float>
    </coords>
   </Wire>
   <Wire>
    <id>145</id>
-   <from>117</from>
-   <to>114</to>
+   <from>103</from>
+   <to>100</to>
    <coords>
-    <float>1866.56</float>
-    <float>750</float>
-    <float>1856.88</float>
-    <float>751.41</float>
-    <float>1850.56</float>
-    <float>754.5</float>
-    <float>1844.23</float>
-    <float>757.59</float>
-    <float>1834.56</float>
-    <float>759</float>
+    <float>1691.56</float>
+    <float>778.4</float>
+    <float>1670.47</float>
+    <float>792.62</float>
+    <float>1669.56</float>
+    <float>823.9</float>
+    <float>1668.64</float>
+    <float>855.18</float>
+    <float>1647.56</float>
+    <float>869.4</float>
    </coords>
   </Wire>
   <Wire>
    <id>146</id>
-   <from>119</from>
-   <to>115</to>
-   <coords>
-    <float>1866.56</float>
-    <float>786</float>
-    <float>1856.88</float>
-    <float>784.59</float>
-    <float>1850.56</float>
-    <float>781.5</float>
-    <float>1844.23</float>
-    <float>778.41</float>
-    <float>1834.56</float>
-    <float>777</float>
-   </coords>
+   <from>106</from>
+   <to>104</to>
   </Wire>
   <Wire>
    <id>147</id>
-   <from>121</from>
-   <to>95</to>
+   <from>110</from>
+   <to>107</to>
    <coords>
-    <float>1671.56</float>
-    <float>878</float>
-    <float>1656.6</float>
-    <float>872.22</float>
-    <float>1649.56</float>
-    <float>859.5</float>
-    <float>1642.51</float>
-    <float>846.78</float>
-    <float>1627.56</float>
-    <float>841</float>
+    <float>1834.56</float>
+    <float>742.4</float>
+    <float>1823.14</float>
+    <float>746.62</float>
+    <float>1817.56</float>
+    <float>755.9</float>
+    <float>1811.97</float>
+    <float>765.18</float>
+    <float>1800.56</float>
+    <float>769.4</float>
    </coords>
   </Wire>
   <Wire>
    <id>148</id>
-   <from>124</from>
-   <to>95</to>
+   <from>114</from>
+   <to>111</to>
    <coords>
-    <float>1671.56</float>
-    <float>914</float>
-    <float>1652.69</float>
-    <float>902.59</float>
-    <float>1649.56</float>
-    <float>877.5</float>
-    <float>1646.42</float>
-    <float>852.41</float>
-    <float>1627.56</float>
-    <float>841</float>
+    <float>1886.56</float>
+    <float>724.4</float>
+    <float>1876.88</float>
+    <float>725.81</float>
+    <float>1870.56</float>
+    <float>728.9</float>
+    <float>1864.23</float>
+    <float>731.99</float>
+    <float>1854.56</float>
+    <float>733.4</float>
    </coords>
   </Wire>
   <Wire>
    <id>149</id>
-   <from>127</from>
-   <to>36</to>
+   <from>116</from>
+   <to>112</to>
    <coords>
-    <float>1525.96</float>
-    <float>832</float>
-    <float>1445.35</float>
-    <float>815.97</float>
-    <float>1388.85</float>
-    <float>773.72</float>
-    <float>1357.46</float>
-    <float>713.98</float>
-    <float>1352.22</float>
-    <float>645.5</float>
-    <float>1374.13</float>
-    <float>577.02</float>
-    <float>1424.24</float>
-    <float>517.28</float>
-    <float>1503.54</float>
-    <float>475.03</float>
-    <float>1613.07</float>
-    <float>459</float>
+    <float>1886.56</float>
+    <float>760.4</float>
+    <float>1876.88</float>
+    <float>758.99</float>
+    <float>1870.56</float>
+    <float>755.9</float>
+    <float>1864.23</float>
+    <float>752.81</float>
+    <float>1854.56</float>
+    <float>751.4</float>
    </coords>
   </Wire>
   <Wire>
    <id>150</id>
-   <from>35</from>
-   <to>43</to>
+   <from>119</from>
+   <to>108</to>
    <coords>
-    <float>1633.07</float>
-    <float>468</float>
-    <float>1649.97</float>
-    <float>466.59</float>
-    <float>1661.36</float>
-    <float>463.5</float>
-    <float>1672.75</float>
-    <float>460.41</float>
-    <float>1689.64</float>
-    <float>459</float>
+    <float>1834.56</float>
+    <float>814.4</float>
+    <float>1823.14</float>
+    <float>810.18</float>
+    <float>1817.56</float>
+    <float>800.9</float>
+    <float>1811.97</float>
+    <float>791.62</float>
+    <float>1800.56</float>
+    <float>787.4</float>
    </coords>
   </Wire>
   <Wire>
    <id>151</id>
-   <from>42</from>
-   <to>50</to>
+   <from>123</from>
+   <to>120</to>
    <coords>
-    <float>1709.64</float>
-    <float>468</float>
-    <float>1725.73</float>
-    <float>466.59</float>
-    <float>1736.56</float>
-    <float>463.5</float>
-    <float>1747.39</float>
-    <float>460.41</float>
-    <float>1763.47</float>
-    <float>459</float>
+    <float>1886.56</float>
+    <float>796.4</float>
+    <float>1876.88</float>
+    <float>797.81</float>
+    <float>1870.56</float>
+    <float>800.9</float>
+    <float>1864.23</float>
+    <float>803.99</float>
+    <float>1854.56</float>
+    <float>805.4</float>
    </coords>
   </Wire>
   <Wire>
    <id>152</id>
-   <from>48</from>
-   <to>56</to>
+   <from>125</from>
+   <to>121</to>
    <coords>
-    <float>1826.47</float>
-    <float>468</float>
-    <float>1850.83</float>
-    <float>469.41</float>
-    <float>1867.38</float>
-    <float>472.5</float>
-    <float>1883.94</float>
-    <float>475.59</float>
-    <float>1908.3</float>
-    <float>477</float>
+    <float>1886.56</float>
+    <float>832.4</float>
+    <float>1876.88</float>
+    <float>830.99</float>
+    <float>1870.56</float>
+    <float>827.9</float>
+    <float>1864.23</float>
+    <float>824.81</float>
+    <float>1854.56</float>
+    <float>823.4</float>
    </coords>
   </Wire>
   <Wire>
    <id>153</id>
-   <from>54</from>
-   <to>76</to>
+   <from>127</from>
+   <to>101</to>
    <coords>
-    <float>1928.3</float>
-    <float>468</float>
-    <float>2007.55</float>
-    <float>483.64</float>
-    <float>2064.18</float>
-    <float>524.88</float>
-    <float>2098.2</float>
-    <float>583.17</float>
-    <float>2109.61</float>
-    <float>650</float>
-    <float>2098.44</float>
-    <float>716.83</float>
-    <float>2064.71</float>
-    <float>775.12</float>
-    <float>2008.42</float>
-    <float>816.36</float>
-    <float>1929.59</float>
-    <float>832</float>
+    <float>1691.56</float>
+    <float>924.4</float>
+    <float>1676.6</float>
+    <float>918.62</float>
+    <float>1669.56</float>
+    <float>905.9</float>
+    <float>1662.51</float>
+    <float>893.18</float>
+    <float>1647.56</float>
+    <float>887.4</float>
    </coords>
   </Wire>
   <Wire>
    <id>154</id>
-   <from>75</from>
-   <to>79</to>
+   <from>130</from>
+   <to>101</to>
    <coords>
-    <float>1895.15</float>
-    <float>832</float>
-    <float>1882.63</float>
-    <float>830.59</float>
-    <float>1874.3</float>
-    <float>827.5</float>
-    <float>1865.96</float>
-    <float>824.41</float>
-    <float>1853.44</float>
-    <float>823</float>
+    <float>1691.56</float>
+    <float>960.4</float>
+    <float>1672.69</float>
+    <float>948.99</float>
+    <float>1669.56</float>
+    <float>923.9</float>
+    <float>1666.42</float>
+    <float>898.81</float>
+    <float>1647.56</float>
+    <float>887.4</float>
    </coords>
   </Wire>
   <Wire>
    <id>155</id>
-   <from>78</from>
-   <to>85</to>
+   <from>133</from>
+   <to>42</to>
    <coords>
-    <float>1833.44</float>
-    <float>832</float>
-    <float>1819.53</float>
-    <float>830.59</float>
-    <float>1810.21</float>
-    <float>827.5</float>
-    <float>1800.9</float>
-    <float>824.41</float>
-    <float>1786.98</float>
-    <float>823</float>
+    <float>1545.96</float>
+    <float>878.4</float>
+    <float>1465.35</float>
+    <float>862.37</float>
+    <float>1408.85</float>
+    <float>820.12</float>
+    <float>1377.46</float>
+    <float>760.38</float>
+    <float>1372.22</float>
+    <float>691.9</float>
+    <float>1394.13</float>
+    <float>623.42</float>
+    <float>1444.24</float>
+    <float>563.68</float>
+    <float>1523.54</float>
+    <float>521.43</float>
+    <float>1633.07</float>
+    <float>505.4</float>
    </coords>
   </Wire>
   <Wire>
    <id>156</id>
-   <from>84</from>
-   <to>91</to>
+   <from>41</from>
+   <to>49</to>
+   <coords>
+    <float>1653.07</float>
+    <float>514.4</float>
+    <float>1669.97</float>
+    <float>512.99</float>
+    <float>1681.36</float>
+    <float>509.9</float>
+    <float>1692.75</float>
+    <float>506.81</float>
+    <float>1709.64</float>
+    <float>505.4</float>
+   </coords>
   </Wire>
   <Wire>
    <id>157</id>
-   <from>90</from>
-   <to>95</to>
+   <from>48</from>
+   <to>56</to>
    <coords>
-    <float>1669.27</float>
-    <float>832</float>
-    <float>1656.75</float>
-    <float>833.41</float>
-    <float>1648.41</float>
-    <float>836.5</float>
-    <float>1640.07</float>
-    <float>839.59</float>
-    <float>1627.56</float>
-    <float>841</float>
+    <float>1729.64</float>
+    <float>514.4</float>
+    <float>1745.73</float>
+    <float>512.99</float>
+    <float>1756.56</float>
+    <float>509.9</float>
+    <float>1767.39</float>
+    <float>506.81</float>
+    <float>1783.47</float>
+    <float>505.4</float>
    </coords>
   </Wire>
   <Wire>
    <id>158</id>
-   <from>93</from>
-   <to>128</to>
-  </Wire>
-  <Wire>
-   <id>268</id>
-   <from>176</from>
-   <to>173</to>
+   <from>54</from>
+   <to>62</to>
    <coords>
-    <float>1489.27</float>
-    <float>1270.8</float>
-    <float>1504.23</float>
-    <float>1276.58</float>
-    <float>1511.27</float>
-    <float>1289.3</float>
-    <float>1518.31</float>
-    <float>1302.02</float>
-    <float>1533.27</float>
-    <float>1307.8</float>
+    <float>1846.47</float>
+    <float>514.4</float>
+    <float>1870.83</float>
+    <float>515.81</float>
+    <float>1887.38</float>
+    <float>518.9</float>
+    <float>1903.94</float>
+    <float>521.99</float>
+    <float>1928.3</float>
+    <float>523.4</float>
    </coords>
   </Wire>
   <Wire>
-   <id>269</id>
-   <from>182</from>
-   <to>180</to>
+   <id>159</id>
+   <from>60</from>
+   <to>82</to>
    <coords>
-    <float>1553.41</float>
-    <float>1380.8</float>
-    <float>1570.68</float>
-    <float>1372.21</float>
-    <float>1576.41</float>
-    <float>1353.3</float>
-    <float>1582.14</float>
-    <float>1334.39</float>
-    <float>1599.41</float>
-    <float>1325.8</float>
+    <float>1948.3</float>
+    <float>514.4</float>
+    <float>2027.55</float>
+    <float>530.04</float>
+    <float>2084.18</float>
+    <float>571.27</float>
+    <float>2118.2</float>
+    <float>629.57</float>
+    <float>2129.61</float>
+    <float>696.4</float>
+    <float>2118.44</float>
+    <float>763.23</float>
+    <float>2084.71</float>
+    <float>821.52</float>
+    <float>2028.42</float>
+    <float>862.76</float>
+    <float>1949.59</float>
+    <float>878.4</float>
    </coords>
   </Wire>
   <Wire>
-   <id>270</id>
-   <from>186</from>
-   <to>183</to>
+   <id>160</id>
+   <from>81</from>
+   <to>85</to>
    <coords>
-    <float>1501.41</float>
-    <float>1362.8</float>
-    <float>1511.08</float>
-    <float>1364.21</float>
-    <float>1517.41</float>
-    <float>1367.3</float>
-    <float>1523.74</float>
-    <float>1370.39</float>
-    <float>1533.41</float>
-    <float>1371.8</float>
+    <float>1915.15</float>
+    <float>878.4</float>
+    <float>1902.63</float>
+    <float>876.99</float>
+    <float>1894.3</float>
+    <float>873.9</float>
+    <float>1885.96</float>
+    <float>870.81</float>
+    <float>1873.44</float>
+    <float>869.4</float>
    </coords>
   </Wire>
   <Wire>
-   <id>271</id>
-   <from>188</from>
-   <to>184</to>
+   <id>161</id>
+   <from>84</from>
+   <to>91</to>
    <coords>
-    <float>1501.41</float>
-    <float>1398.8</float>
-    <float>1511.08</float>
-    <float>1397.39</float>
-    <float>1517.41</float>
-    <float>1394.3</float>
-    <float>1523.74</float>
-    <float>1391.21</float>
-    <float>1533.41</float>
-    <float>1389.8</float>
+    <float>1853.44</float>
+    <float>878.4</float>
+    <float>1839.53</float>
+    <float>876.99</float>
+    <float>1830.21</float>
+    <float>873.9</float>
+    <float>1820.9</float>
+    <float>870.81</float>
+    <float>1806.98</float>
+    <float>869.4</float>
    </coords>
   </Wire>
   <Wire>
-   <id>272</id>
-   <from>194</from>
-   <to>191</to>
+   <id>162</id>
+   <from>90</from>
+   <to>97</to>
+  </Wire>
+  <Wire>
+   <id>163</id>
+   <from>96</from>
+   <to>101</to>
    <coords>
-    <float>1621.55</float>
-    <float>1270.8</float>
-    <float>1636.51</float>
-    <float>1276.58</float>
-    <float>1643.55</float>
-    <float>1289.3</float>
-    <float>1650.59</float>
-    <float>1302.02</float>
-    <float>1665.55</float>
-    <float>1307.8</float>
+    <float>1689.27</float>
+    <float>878.4</float>
+    <float>1676.75</float>
+    <float>879.81</float>
+    <float>1668.41</float>
+    <float>882.9</float>
+    <float>1660.07</float>
+    <float>885.99</float>
+    <float>1647.56</float>
+    <float>887.4</float>
    </coords>
   </Wire>
   <Wire>
-   <id>273</id>
-   <from>203</from>
-   <to>201</to>
-   <coords>
-    <float>1765.27</float>
-    <float>1362.8</float>
-    <float>1780.23</float>
-    <float>1357.02</float>
-    <float>1787.27</float>
-    <float>1344.3</float>
-    <float>1794.31</float>
-    <float>1331.58</float>
-    <float>1809.27</float>
-    <float>1325.8</float>
-   </coords>
-  </Wire>
-  <Wire>
-   <id>274</id>
-   <from>209</from>
-   <to>207</to>
-   <coords>
-    <float>1833.29</float>
-    <float>1362.8</float>
-    <float>1848.25</float>
-    <float>1357.02</float>
-    <float>1855.29</float>
-    <float>1344.3</float>
-    <float>1862.33</float>
-    <float>1331.58</float>
-    <float>1877.29</float>
-    <float>1325.8</float>
-   </coords>
+   <id>164</id>
+   <from>99</from>
+   <to>134</to>
   </Wire>
   <Wire>
    <id>275</id>
-   <from>220</from>
-   <to>218</to>
+   <from>182</from>
+   <to>179</to>
    <coords>
-    <float>2294.85</float>
-    <float>1362.8</float>
-    <float>2309.81</float>
-    <float>1357.02</float>
-    <float>2316.85</float>
-    <float>1344.3</float>
-    <float>2323.89</float>
-    <float>1331.58</float>
-    <float>2338.85</float>
-    <float>1325.8</float>
+    <float>1509.27</float>
+    <float>1317.2</float>
+    <float>1524.23</float>
+    <float>1322.98</float>
+    <float>1531.27</float>
+    <float>1335.7</float>
+    <float>1538.31</float>
+    <float>1348.42</float>
+    <float>1553.27</float>
+    <float>1354.2</float>
    </coords>
   </Wire>
   <Wire>
    <id>276</id>
-   <from>229</from>
-   <to>227</to>
+   <from>188</from>
+   <to>186</to>
    <coords>
-    <float>2483.13</float>
-    <float>1582.8</float>
-    <float>2468.17</float>
-    <float>1577.02</float>
-    <float>2461.13</float>
-    <float>1564.3</float>
-    <float>2454.09</float>
-    <float>1551.58</float>
-    <float>2439.13</float>
-    <float>1545.8</float>
+    <float>1573.41</float>
+    <float>1427.2</float>
+    <float>1590.68</float>
+    <float>1418.61</float>
+    <float>1596.41</float>
+    <float>1399.7</float>
+    <float>1602.14</float>
+    <float>1380.79</float>
+    <float>1619.41</float>
+    <float>1372.2</float>
    </coords>
   </Wire>
   <Wire>
    <id>277</id>
-   <from>235</from>
-   <to>233</to>
+   <from>192</from>
+   <to>189</to>
    <coords>
-    <float>2349.13</float>
-    <float>1600.8</float>
-    <float>2331.86</float>
-    <float>1592.21</float>
-    <float>2326.13</float>
-    <float>1573.3</float>
-    <float>2320.4</float>
-    <float>1554.39</float>
-    <float>2303.13</float>
-    <float>1545.8</float>
+    <float>1521.41</float>
+    <float>1409.2</float>
+    <float>1531.08</float>
+    <float>1410.61</float>
+    <float>1537.41</float>
+    <float>1413.7</float>
+    <float>1543.74</float>
+    <float>1416.79</float>
+    <float>1553.41</float>
+    <float>1418.2</float>
    </coords>
   </Wire>
   <Wire>
    <id>278</id>
-   <from>239</from>
-   <to>236</to>
+   <from>195</from>
+   <to>190</to>
    <coords>
-    <float>2401.13</float>
-    <float>1582.8</float>
-    <float>2391.46</float>
-    <float>1584.21</float>
-    <float>2385.13</float>
-    <float>1587.3</float>
-    <float>2378.8</float>
-    <float>1590.39</float>
-    <float>2369.13</float>
-    <float>1591.8</float>
+    <float>1521.41</float>
+    <float>1445.2</float>
+    <float>1531.08</float>
+    <float>1443.79</float>
+    <float>1537.41</float>
+    <float>1440.7</float>
+    <float>1543.74</float>
+    <float>1437.61</float>
+    <float>1553.41</float>
+    <float>1436.2</float>
    </coords>
   </Wire>
   <Wire>
    <id>279</id>
-   <from>241</from>
-   <to>237</to>
+   <from>201</from>
+   <to>198</to>
    <coords>
-    <float>2401.13</float>
-    <float>1618.8</float>
-    <float>2391.46</float>
-    <float>1617.39</float>
-    <float>2385.13</float>
-    <float>1614.3</float>
-    <float>2378.8</float>
-    <float>1611.21</float>
-    <float>2369.13</float>
-    <float>1609.8</float>
+    <float>1641.55</float>
+    <float>1317.2</float>
+    <float>1656.51</float>
+    <float>1322.98</float>
+    <float>1663.55</float>
+    <float>1335.7</float>
+    <float>1670.59</float>
+    <float>1348.42</float>
+    <float>1685.55</float>
+    <float>1354.2</float>
    </coords>
   </Wire>
   <Wire>
    <id>280</id>
-   <from>250</from>
-   <to>248</to>
+   <from>210</from>
+   <to>208</to>
    <coords>
-    <float>2231.13</float>
-    <float>1582.8</float>
-    <float>2216.17</float>
-    <float>1577.02</float>
-    <float>2209.13</float>
-    <float>1564.3</float>
-    <float>2202.09</float>
-    <float>1551.58</float>
-    <float>2187.13</float>
-    <float>1545.8</float>
+    <float>1785.27</float>
+    <float>1409.2</float>
+    <float>1800.23</float>
+    <float>1403.42</float>
+    <float>1807.27</float>
+    <float>1390.7</float>
+    <float>1814.31</float>
+    <float>1377.98</float>
+    <float>1829.27</float>
+    <float>1372.2</float>
    </coords>
   </Wire>
   <Wire>
    <id>281</id>
-   <from>256</from>
-   <to>253</to>
+   <from>216</from>
+   <to>214</to>
    <coords>
-    <float>2173.13</float>
-    <float>1490.8</float>
-    <float>2158.17</float>
-    <float>1496.58</float>
-    <float>2151.13</float>
-    <float>1509.3</float>
-    <float>2144.09</float>
-    <float>1522.02</float>
-    <float>2129.13</float>
-    <float>1527.8</float>
+    <float>1853.29</float>
+    <float>1409.2</float>
+    <float>1868.25</float>
+    <float>1403.42</float>
+    <float>1875.29</float>
+    <float>1390.7</float>
+    <float>1882.33</float>
+    <float>1377.98</float>
+    <float>1897.29</float>
+    <float>1372.2</float>
    </coords>
   </Wire>
   <Wire>
    <id>282</id>
-   <from>264</from>
-   <to>174</to>
+   <from>227</from>
+   <to>225</to>
    <coords>
-    <float>1446.53</float>
-    <float>1536.8</float>
-    <float>1401</float>
-    <float>1527.73</float>
-    <float>1369.55</float>
-    <float>1503.83</float>
-    <float>1353.19</float>
-    <float>1470.04</float>
-    <float>1352.93</float>
-    <float>1431.3</float>
-    <float>1369.79</float>
-    <float>1392.56</float>
-    <float>1404.79</float>
-    <float>1358.77</float>
-    <float>1458.94</float>
-    <float>1334.87</float>
-    <float>1533.27</float>
-    <float>1325.8</float>
+    <float>2314.85</float>
+    <float>1409.2</float>
+    <float>2329.81</float>
+    <float>1403.42</float>
+    <float>2336.85</float>
+    <float>1390.7</float>
+    <float>2343.89</float>
+    <float>1377.98</float>
+    <float>2358.85</float>
+    <float>1372.2</float>
    </coords>
   </Wire>
   <Wire>
    <id>283</id>
-   <from>172</from>
-   <to>179</to>
+   <from>236</from>
+   <to>234</to>
    <coords>
-    <float>1553.27</float>
-    <float>1316.8</float>
-    <float>1567.09</float>
-    <float>1315.39</float>
-    <float>1576.34</float>
-    <float>1312.3</float>
-    <float>1585.59</float>
-    <float>1309.21</float>
-    <float>1599.41</float>
-    <float>1307.8</float>
+    <float>2503.13</float>
+    <float>1629.2</float>
+    <float>2488.17</float>
+    <float>1623.42</float>
+    <float>2481.13</float>
+    <float>1610.7</float>
+    <float>2474.09</float>
+    <float>1597.98</float>
+    <float>2459.13</float>
+    <float>1592.2</float>
    </coords>
   </Wire>
   <Wire>
    <id>284</id>
-   <from>178</from>
-   <to>192</to>
+   <from>242</from>
+   <to>240</to>
    <coords>
-    <float>1619.41</float>
-    <float>1316.8</float>
-    <float>1633.23</float>
-    <float>1318.21</float>
-    <float>1642.48</float>
-    <float>1321.3</float>
-    <float>1651.73</float>
-    <float>1324.39</float>
-    <float>1665.55</float>
-    <float>1325.8</float>
+    <float>2369.13</float>
+    <float>1647.2</float>
+    <float>2351.86</float>
+    <float>1638.61</float>
+    <float>2346.13</float>
+    <float>1619.7</float>
+    <float>2340.4</float>
+    <float>1600.79</float>
+    <float>2323.13</float>
+    <float>1592.2</float>
    </coords>
   </Wire>
   <Wire>
    <id>285</id>
-   <from>190</from>
-   <to>197</to>
+   <from>246</from>
+   <to>243</to>
+   <coords>
+    <float>2421.13</float>
+    <float>1629.2</float>
+    <float>2411.46</float>
+    <float>1630.61</float>
+    <float>2405.13</float>
+    <float>1633.7</float>
+    <float>2398.8</float>
+    <float>1636.79</float>
+    <float>2389.13</float>
+    <float>1638.2</float>
+   </coords>
   </Wire>
   <Wire>
    <id>286</id>
-   <from>196</from>
-   <to>200</to>
+   <from>248</from>
+   <to>244</to>
    <coords>
-    <float>1765.13</float>
-    <float>1316.8</float>
-    <float>1778.36</float>
-    <float>1315.39</float>
-    <float>1787.2</float>
-    <float>1312.3</float>
-    <float>1796.04</float>
-    <float>1309.21</float>
-    <float>1809.27</float>
-    <float>1307.8</float>
+    <float>2421.13</float>
+    <float>1665.2</float>
+    <float>2411.46</float>
+    <float>1663.79</float>
+    <float>2405.13</float>
+    <float>1660.7</float>
+    <float>2398.8</float>
+    <float>1657.61</float>
+    <float>2389.13</float>
+    <float>1656.2</float>
    </coords>
   </Wire>
   <Wire>
    <id>287</id>
-   <from>199</from>
-   <to>206</to>
+   <from>257</from>
+   <to>255</to>
    <coords>
-    <float>1829.27</float>
-    <float>1316.8</float>
-    <float>1843.64</float>
-    <float>1315.39</float>
-    <float>1853.28</float>
-    <float>1312.3</float>
-    <float>1862.92</float>
-    <float>1309.21</float>
-    <float>1877.29</float>
-    <float>1307.8</float>
+    <float>2251.13</float>
+    <float>1629.2</float>
+    <float>2236.17</float>
+    <float>1623.42</float>
+    <float>2229.13</float>
+    <float>1610.7</float>
+    <float>2222.09</float>
+    <float>1597.98</float>
+    <float>2207.13</float>
+    <float>1592.2</float>
    </coords>
   </Wire>
   <Wire>
    <id>288</id>
-   <from>205</from>
-   <to>212</to>
+   <from>263</from>
+   <to>260</to>
+   <coords>
+    <float>2193.13</float>
+    <float>1537.2</float>
+    <float>2178.17</float>
+    <float>1542.98</float>
+    <float>2171.13</float>
+    <float>1555.7</float>
+    <float>2164.09</float>
+    <float>1568.42</float>
+    <float>2149.13</float>
+    <float>1574.2</float>
+   </coords>
   </Wire>
   <Wire>
    <id>289</id>
-   <from>214</from>
-   <to>217</to>
+   <from>271</from>
+   <to>180</to>
    <coords>
-    <float>2294.71</float>
-    <float>1316.8</float>
-    <float>2307.94</float>
-    <float>1315.39</float>
-    <float>2316.78</float>
-    <float>1312.3</float>
-    <float>2325.62</float>
-    <float>1309.21</float>
-    <float>2338.85</float>
-    <float>1307.8</float>
+    <float>1466.53</float>
+    <float>1583.2</float>
+    <float>1421</float>
+    <float>1574.13</float>
+    <float>1389.55</float>
+    <float>1550.23</float>
+    <float>1373.19</float>
+    <float>1516.44</float>
+    <float>1372.93</float>
+    <float>1477.7</float>
+    <float>1389.79</float>
+    <float>1438.96</float>
+    <float>1424.79</float>
+    <float>1405.17</float>
+    <float>1478.94</float>
+    <float>1381.27</float>
+    <float>1553.27</float>
+    <float>1372.2</float>
    </coords>
   </Wire>
   <Wire>
    <id>290</id>
-   <from>216</from>
-   <to>223</to>
+   <from>178</from>
+   <to>185</to>
+   <coords>
+    <float>1573.27</float>
+    <float>1363.2</float>
+    <float>1587.09</float>
+    <float>1361.79</float>
+    <float>1596.34</float>
+    <float>1358.7</float>
+    <float>1605.59</float>
+    <float>1355.61</float>
+    <float>1619.41</float>
+    <float>1354.2</float>
+   </coords>
   </Wire>
   <Wire>
    <id>291</id>
-   <from>222</from>
-   <to>226</to>
+   <from>184</from>
+   <to>199</to>
    <coords>
-    <float>2462.99</float>
-    <float>1316.8</float>
-    <float>2508.64</float>
-    <float>1325.87</float>
-    <float>2540.95</float>
-    <float>1349.77</float>
-    <float>2559.65</float>
-    <float>1383.56</float>
-    <float>2564.45</float>
-    <float>1422.3</float>
-    <float>2555.08</float>
-    <float>1461.04</float>
-    <float>2531.26</float>
-    <float>1494.83</float>
-    <float>2492.7</float>
-    <float>1518.73</float>
-    <float>2439.13</float>
-    <float>1527.8</float>
+    <float>1639.41</float>
+    <float>1363.2</float>
+    <float>1653.23</float>
+    <float>1364.61</float>
+    <float>1662.48</float>
+    <float>1367.7</float>
+    <float>1671.73</float>
+    <float>1370.79</float>
+    <float>1685.55</float>
+    <float>1372.2</float>
    </coords>
   </Wire>
   <Wire>
    <id>292</id>
-   <from>225</from>
-   <to>232</to>
-   <coords>
-    <float>2419.13</float>
-    <float>1536.8</float>
-    <float>2384.64</float>
-    <float>1535.39</float>
-    <float>2361.13</float>
-    <float>1532.3</float>
-    <float>2337.62</float>
-    <float>1529.21</float>
-    <float>2303.13</float>
-    <float>1527.8</float>
-   </coords>
+   <from>197</from>
+   <to>204</to>
   </Wire>
   <Wire>
    <id>293</id>
-   <from>231</from>
-   <to>244</to>
+   <from>203</from>
+   <to>207</to>
+   <coords>
+    <float>1785.13</float>
+    <float>1363.2</float>
+    <float>1798.36</float>
+    <float>1361.79</float>
+    <float>1807.2</float>
+    <float>1358.7</float>
+    <float>1816.04</float>
+    <float>1355.61</float>
+    <float>1829.27</float>
+    <float>1354.2</float>
+   </coords>
   </Wire>
   <Wire>
    <id>294</id>
-   <from>243</from>
-   <to>247</to>
+   <from>206</from>
+   <to>213</to>
    <coords>
-    <float>2225.13</float>
-    <float>1536.8</float>
-    <float>2213.7</float>
-    <float>1535.39</float>
-    <float>2206.13</float>
-    <float>1532.3</float>
-    <float>2198.56</float>
-    <float>1529.21</float>
-    <float>2187.13</float>
-    <float>1527.8</float>
+    <float>1849.27</float>
+    <float>1363.2</float>
+    <float>1863.64</float>
+    <float>1361.79</float>
+    <float>1873.28</float>
+    <float>1358.7</float>
+    <float>1882.92</float>
+    <float>1355.61</float>
+    <float>1897.29</float>
+    <float>1354.2</float>
    </coords>
   </Wire>
   <Wire>
    <id>295</id>
-   <from>246</from>
-   <to>254</to>
-   <coords>
-    <float>2167.13</float>
-    <float>1536.8</float>
-    <float>2155.7</float>
-    <float>1538.21</float>
-    <float>2148.13</float>
-    <float>1541.3</float>
-    <float>2140.56</float>
-    <float>1544.39</float>
-    <float>2129.13</float>
-    <float>1545.8</float>
-   </coords>
+   <from>212</from>
+   <to>219</to>
   </Wire>
   <Wire>
    <id>296</id>
-   <from>252</from>
-   <to>259</to>
-  </Wire>
-  <Wire>
-   <id>350</id>
-   <from>316</from>
-   <to>313</to>
+   <from>221</from>
+   <to>224</to>
    <coords>
-    <float>1709.83</float>
-    <float>1825</float>
-    <float>1724.79</float>
-    <float>1830.78</float>
-    <float>1731.83</float>
-    <float>1843.5</float>
-    <float>1738.87</float>
-    <float>1856.22</float>
-    <float>1753.83</float>
-    <float>1862</float>
+    <float>2314.71</float>
+    <float>1363.2</float>
+    <float>2327.94</float>
+    <float>1361.79</float>
+    <float>2336.78</float>
+    <float>1358.7</float>
+    <float>2345.62</float>
+    <float>1355.61</float>
+    <float>2358.85</float>
+    <float>1354.2</float>
    </coords>
   </Wire>
   <Wire>
-   <id>351</id>
-   <from>322</from>
-   <to>319</to>
+   <id>297</id>
+   <from>223</from>
+   <to>230</to>
+  </Wire>
+  <Wire>
+   <id>298</id>
+   <from>229</from>
+   <to>233</to>
    <coords>
-    <float>2097.15</float>
-    <float>1825</float>
-    <float>2112.11</float>
-    <float>1830.78</float>
-    <float>2119.15</float>
-    <float>1843.5</float>
-    <float>2126.19</float>
-    <float>1856.22</float>
-    <float>2141.15</float>
-    <float>1862</float>
+    <float>2482.99</float>
+    <float>1363.2</float>
+    <float>2528.64</float>
+    <float>1372.27</float>
+    <float>2560.95</float>
+    <float>1396.17</float>
+    <float>2579.65</float>
+    <float>1429.96</float>
+    <float>2584.45</float>
+    <float>1468.7</float>
+    <float>2575.08</float>
+    <float>1507.44</float>
+    <float>2551.26</float>
+    <float>1541.23</float>
+    <float>2512.7</float>
+    <float>1565.13</float>
+    <float>2459.13</float>
+    <float>1574.2</float>
    </coords>
   </Wire>
   <Wire>
-   <id>352</id>
-   <from>328</from>
-   <to>325</to>
+   <id>299</id>
+   <from>232</from>
+   <to>239</to>
    <coords>
-    <float>2487.6</float>
-    <float>1825</float>
-    <float>2502.56</float>
-    <float>1830.78</float>
-    <float>2509.6</float>
-    <float>1843.5</float>
-    <float>2516.64</float>
-    <float>1856.22</float>
-    <float>2531.6</float>
-    <float>1862</float>
+    <float>2439.13</float>
+    <float>1583.2</float>
+    <float>2404.64</float>
+    <float>1581.79</float>
+    <float>2381.13</float>
+    <float>1578.7</float>
+    <float>2357.62</float>
+    <float>1575.61</float>
+    <float>2323.13</float>
+    <float>1574.2</float>
    </coords>
   </Wire>
   <Wire>
-   <id>353</id>
-   <from>343</from>
-   <to>314</to>
+   <id>300</id>
+   <from>238</from>
+   <to>251</to>
+  </Wire>
+  <Wire>
+   <id>301</id>
+   <from>250</from>
+   <to>254</to>
    <coords>
-    <float>1406.38</float>
-    <float>2035</float>
-    <float>1373.49</float>
-    <float>2028.34</float>
-    <float>1354.26</float>
-    <float>2010.78</float>
-    <float>1352.77</float>
-    <float>1985.96</float>
-    <float>1373.08</float>
-    <float>1957.5</float>
-    <float>1419.27</float>
-    <float>1929.04</float>
-    <float>1495.42</float>
-    <float>1904.22</float>
-    <float>1605.58</float>
-    <float>1886.66</float>
-    <float>1753.83</float>
-    <float>1880</float>
+    <float>2245.13</float>
+    <float>1583.2</float>
+    <float>2233.7</float>
+    <float>1581.79</float>
+    <float>2226.13</float>
+    <float>1578.7</float>
+    <float>2218.56</float>
+    <float>1575.61</float>
+    <float>2207.13</float>
+    <float>1574.2</float>
    </coords>
   </Wire>
   <Wire>
-   <id>354</id>
-   <from>312</from>
+   <id>302</id>
+   <from>253</from>
+   <to>261</to>
+   <coords>
+    <float>2187.13</float>
+    <float>1583.2</float>
+    <float>2175.7</float>
+    <float>1584.61</float>
+    <float>2168.13</float>
+    <float>1587.7</float>
+    <float>2160.56</float>
+    <float>1590.79</float>
+    <float>2149.13</float>
+    <float>1592.2</float>
+   </coords>
+  </Wire>
+  <Wire>
+   <id>303</id>
+   <from>259</from>
+   <to>266</to>
+  </Wire>
+  <Wire>
+   <id>358</id>
+   <from>323</from>
    <to>320</to>
    <coords>
+    <float>1729.83</float>
+    <float>1871.4</float>
+    <float>1744.79</float>
+    <float>1877.18</float>
+    <float>1751.83</float>
+    <float>1889.9</float>
+    <float>1758.87</float>
+    <float>1902.62</float>
     <float>1773.83</float>
-    <float>1871</float>
-    <float>1834.83</float>
-    <float>1871.39</float>
-    <float>1882.89</float>
-    <float>1872.41</float>
-    <float>1922.35</float>
-    <float>1873.85</float>
-    <float>1957.49</float>
-    <float>1875.5</float>
-    <float>1992.63</float>
-    <float>1877.15</float>
-    <float>2032.08</float>
-    <float>1878.59</float>
-    <float>2080.15</float>
-    <float>1879.61</float>
-    <float>2141.15</float>
-    <float>1880</float>
+    <float>1908.4</float>
    </coords>
   </Wire>
   <Wire>
-   <id>355</id>
-   <from>318</from>
+   <id>359</id>
+   <from>329</from>
    <to>326</to>
    <coords>
+    <float>2117.15</float>
+    <float>1871.4</float>
+    <float>2132.11</float>
+    <float>1877.18</float>
+    <float>2139.15</float>
+    <float>1889.9</float>
+    <float>2146.19</float>
+    <float>1902.62</float>
     <float>2161.15</float>
-    <float>1871</float>
-    <float>2222.66</float>
-    <float>1871.39</float>
-    <float>2271.14</float>
-    <float>1872.41</float>
-    <float>2310.93</float>
-    <float>1873.85</float>
-    <float>2346.37</float>
-    <float>1875.5</float>
-    <float>2381.82</float>
-    <float>1877.15</float>
-    <float>2421.61</float>
-    <float>1878.59</float>
-    <float>2470.09</float>
-    <float>1879.61</float>
-    <float>2531.6</float>
-    <float>1880</float>
+    <float>1908.4</float>
    </coords>
   </Wire>
   <Wire>
-   <id>356</id>
-   <from>324</from>
-   <to>331</to>
+   <id>360</id>
+   <from>336</from>
+   <to>333</to>
    <coords>
+    <float>2507.6</float>
+    <float>1871.4</float>
+    <float>2522.56</float>
+    <float>1877.18</float>
+    <float>2529.6</float>
+    <float>1889.9</float>
+    <float>2536.64</float>
+    <float>1902.62</float>
     <float>2551.6</float>
-    <float>1871</float>
-    <float>2694.58</float>
-    <float>1878.05</float>
-    <float>2800.71</float>
-    <float>1896.62</float>
-    <float>2873.8</float>
-    <float>1922.89</float>
-    <float>2917.66</float>
-    <float>1953</float>
-    <float>2936.11</float>
-    <float>1983.11</float>
-    <float>2932.97</float>
-    <float>2009.38</float>
-    <float>2912.06</float>
-    <float>2027.95</float>
-    <float>2877.18</float>
-    <float>2035</float>
+    <float>1908.4</float>
    </coords>
   </Wire>
   <Wire>
-   <id>377</id>
-   <from>369</from>
-   <to>375</to>
+   <id>361</id>
+   <from>351</from>
+   <to>321</to>
+   <coords>
+    <float>1426.38</float>
+    <float>2081.4</float>
+    <float>1393.49</float>
+    <float>2074.74</float>
+    <float>1374.26</float>
+    <float>2057.18</float>
+    <float>1372.77</float>
+    <float>2032.36</float>
+    <float>1393.08</float>
+    <float>2003.9</float>
+    <float>1439.27</float>
+    <float>1975.44</float>
+    <float>1515.42</float>
+    <float>1950.62</float>
+    <float>1625.58</float>
+    <float>1933.06</float>
+    <float>1773.83</float>
+    <float>1926.4</float>
+   </coords>
   </Wire>
   <Wire>
-   <id>378</id>
-   <from>371</from>
-   <to>376</to>
+   <id>362</id>
+   <from>319</from>
+   <to>327</to>
+   <coords>
+    <float>1793.83</float>
+    <float>1917.4</float>
+    <float>1854.83</float>
+    <float>1917.79</float>
+    <float>1902.89</float>
+    <float>1918.81</float>
+    <float>1942.35</float>
+    <float>1920.25</float>
+    <float>1977.49</float>
+    <float>1921.9</float>
+    <float>2012.63</float>
+    <float>1923.55</float>
+    <float>2052.08</float>
+    <float>1924.99</float>
+    <float>2100.15</float>
+    <float>1926.01</float>
+    <float>2161.15</float>
+    <float>1926.4</float>
+   </coords>
   </Wire>
   <Wire>
-   <id>382</id>
-   <from>374</from>
-   <to>381</to>
+   <id>363</id>
+   <from>325</from>
+   <to>334</to>
+   <coords>
+    <float>2181.15</float>
+    <float>1917.4</float>
+    <float>2242.66</float>
+    <float>1917.79</float>
+    <float>2291.14</float>
+    <float>1918.81</float>
+    <float>2330.93</float>
+    <float>1920.25</float>
+    <float>2366.37</float>
+    <float>1921.9</float>
+    <float>2401.82</float>
+    <float>1923.55</float>
+    <float>2441.61</float>
+    <float>1924.99</float>
+    <float>2490.09</float>
+    <float>1926.01</float>
+    <float>2551.6</float>
+    <float>1926.4</float>
+   </coords>
   </Wire>
   <Wire>
-   <id>392</id>
-   <from>385</from>
-   <to>390</to>
+   <id>364</id>
+   <from>332</from>
+   <to>339</to>
+   <coords>
+    <float>2571.6</float>
+    <float>1917.4</float>
+    <float>2714.58</float>
+    <float>1924.45</float>
+    <float>2820.71</float>
+    <float>1943.03</float>
+    <float>2893.8</float>
+    <float>1969.29</float>
+    <float>2937.66</float>
+    <float>1999.4</float>
+    <float>2956.11</float>
+    <float>2029.51</float>
+    <float>2952.97</float>
+    <float>2055.78</float>
+    <float>2932.06</float>
+    <float>2074.35</float>
+    <float>2897.18</float>
+    <float>2081.4</float>
+   </coords>
   </Wire>
   <Wire>
-   <id>393</id>
-   <from>387</from>
-   <to>391</to>
+   <id>385</id>
+   <from>377</from>
+   <to>383</to>
   </Wire>
   <Wire>
-   <id>397</id>
-   <from>389</from>
-   <to>396</to>
+   <id>386</id>
+   <from>379</from>
+   <to>384</to>
   </Wire>
   <Wire>
-   <id>412</id>
-   <from>400</from>
-   <to>410</to>
+   <id>390</id>
+   <from>382</from>
+   <to>389</to>
   </Wire>
   <Wire>
-   <id>413</id>
-   <from>403</from>
-   <to>410</to>
+   <id>400</id>
+   <from>393</from>
+   <to>398</to>
   </Wire>
   <Wire>
-   <id>414</id>
-   <from>406</from>
-   <to>411</to>
+   <id>401</id>
+   <from>395</from>
+   <to>399</to>
   </Wire>
   <Wire>
-   <id>418</id>
-   <from>409</from>
-   <to>417</to>
+   <id>405</id>
+   <from>397</from>
+   <to>404</to>
   </Wire>
   <Wire>
-   <id>433</id>
-   <from>421</from>
-   <to>431</to>
+   <id>420</id>
+   <from>408</from>
+   <to>418</to>
   </Wire>
   <Wire>
-   <id>434</id>
-   <from>424</from>
-   <to>431</to>
+   <id>421</id>
+   <from>411</from>
+   <to>418</to>
   </Wire>
   <Wire>
-   <id>435</id>
-   <from>427</from>
-   <to>432</to>
+   <id>422</id>
+   <from>414</from>
+   <to>419</to>
   </Wire>
   <Wire>
-   <id>439</id>
-   <from>430</from>
-   <to>438</to>
+   <id>426</id>
+   <from>417</from>
+   <to>425</to>
   </Wire>
   <Wire>
-   <id>449</id>
-   <from>442</from>
-   <to>447</to>
+   <id>441</id>
+   <from>429</from>
+   <to>439</to>
   </Wire>
   <Wire>
-   <id>450</id>
-   <from>444</from>
-   <to>448</to>
+   <id>442</id>
+   <from>432</from>
+   <to>439</to>
   </Wire>
   <Wire>
-   <id>454</id>
-   <from>446</from>
-   <to>453</to>
+   <id>443</id>
+   <from>435</from>
+   <to>440</to>
   </Wire>
   <Wire>
-   <id>465</id>
-   <from>457</from>
-   <to>463</to>
+   <id>447</id>
+   <from>438</from>
+   <to>446</to>
   </Wire>
   <Wire>
-   <id>466</id>
-   <from>460</from>
-   <to>464</to>
+   <id>457</id>
+   <from>450</from>
+   <to>455</to>
   </Wire>
   <Wire>
-   <id>470</id>
-   <from>462</from>
-   <to>469</to>
+   <id>458</id>
+   <from>452</from>
+   <to>456</to>
+  </Wire>
+  <Wire>
+   <id>462</id>
+   <from>454</from>
+   <to>461</to>
+  </Wire>
+  <Wire>
+   <id>473</id>
+   <from>465</from>
+   <to>471</to>
+  </Wire>
+  <Wire>
+   <id>474</id>
+   <from>468</from>
+   <to>472</to>
+  </Wire>
+  <Wire>
+   <id>478</id>
+   <from>470</from>
+   <to>477</to>
+  </Wire>
+  <Wire>
+   <id>496</id>
+   <from>483</from>
+   <to>492</to>
+  </Wire>
+  <Wire>
+   <id>497</id>
+   <from>485</from>
+   <to>493</to>
+  </Wire>
+  <Wire>
+   <id>498</id>
+   <from>487</from>
+   <to>494</to>
+  </Wire>
+  <Wire>
+   <id>499</id>
+   <from>489</from>
+   <to>495</to>
+  </Wire>
+  <Wire>
+   <id>503</id>
+   <from>491</from>
+   <to>502</to>
+  </Wire>
+  <Wire>
+   <id>517</id>
+   <from>506</from>
+   <to>513</to>
+  </Wire>
+  <Wire>
+   <id>518</id>
+   <from>508</from>
+   <to>514</to>
+  </Wire>
+  <Wire>
+   <id>519</id>
+   <from>508</from>
+   <to>515</to>
+  </Wire>
+  <Wire>
+   <id>520</id>
+   <from>510</from>
+   <to>516</to>
+  </Wire>
+  <Wire>
+   <id>524</id>
+   <from>512</from>
+   <to>523</to>
   </Wire>
   <Wire>
    <tooltip>Output</tooltip>
-   <id>498</id>
-   <from>496</from>
-   <to>479</to>
+   <id>552</id>
+   <from>550</from>
+   <to>533</to>
   </Wire>
   <Wire>
    <tooltip>Bank&#0032;loans</tooltip>
-   <id>525</id>
-   <from>524</from>
-   <to>507</to>
+   <id>579</id>
+   <from>578</from>
+   <to>561</to>
   </Wire>
   <Wire>
    <tooltip>Shadow&#0032;loans</tooltip>
-   <id>528</id>
-   <from>527</from>
-   <to>508</to>
+   <id>582</id>
+   <from>581</from>
+   <to>562</to>
   </Wire>
   <Wire>
    <tooltip>Public&#0032;debt</tooltip>
-   <id>531</id>
-   <from>530</from>
-   <to>509</to>
+   <id>585</id>
+   <from>584</from>
+   <to>563</to>
   </Wire>
   <Wire>
    <tooltip>Shadow&#0032;loans</tooltip>
-   <id>558</id>
-   <from>557</from>
-   <to>540</to>
+   <id>612</id>
+   <from>611</from>
+   <to>594</to>
   </Wire>
   <Wire>
-   <id>561</id>
-   <from>560</from>
-   <to>548</to>
+   <id>615</id>
+   <from>614</from>
+   <to>602</to>
   </Wire>
   <Wire>
    <tooltip>Lenders&#0032;afraid</tooltip>
-   <id>589</id>
-   <from>587</from>
-   <to>570</to>
+   <id>643</id>
+   <from>641</from>
+   <to>624</to>
   </Wire>
  </wires>
  <items>
@@ -1269,7 +1319,7 @@
   <Item>
    <id>2</id>
    <type>Variable:parameter</type>
-   <x>76.5</x>
+   <x>99</x>
    <y>178</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -1277,6 +1327,45 @@
    <height>0</height>
    <ports>
     <int>3</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>scenario</name>
+   <init>0</init>
+   <slider>
+    <stepRel>false</stepRel>
+    <visible>true</visible>
+    <min>0</min>
+    <max>2</max>
+    <step>1</step>
+   </slider>
+   <detailedText>0&#0032;baseline,&#0032;1&#0032;safe&#0032;debt&#0032;replaces&#0032;nothing,&#0032;2&#0032;no&#0032;fiscal&#0032;response</detailedText>
+   <tooltip>0&#0032;baseline,&#0032;1&#0032;safe&#0032;debt&#0032;replaces&#0032;nothing,&#0032;2&#0032;no&#0032;fiscal&#0032;&#0010;response</tooltip>
+  </Item>
+  <Item>
+   <id>4</id>
+   <type>Item</type>
+   <x>261</x>
+   <y>178</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>202</width>
+   <height>60</height>
+   <ports></ports>
+   <bookmark>false</bookmark>
+   <detailedText>0&#0032;baseline,&#0032;1&#0032;safe&#0032;debt&#0010;replaces&#0032;nothing,&#0032;2&#0032;no&#0032;fiscal&#0010;response&#0032;(0&#0032;to&#0032;2)</detailedText>
+   <tooltip>What&#0032;this&#0032;setting&#0032;does:&#0032;scenario</tooltip>
+  </Item>
+  <Item>
+   <id>5</id>
+   <type>Variable:parameter</type>
+   <x>99</x>
+   <y>242</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>6</int>
    </ports>
    <bookmark>false</bookmark>
    <name>cut</name>
@@ -1292,10 +1381,10 @@
    <tooltip>Size&#0032;of&#0032;a&#0032;fright:&#0032;Share&#0032;of&#0032;wanted&#0032;loans&#0032;that&#0032;goes&#0032;when&#0032;&#0010;everyone&#0032;is&#0032;afraid</tooltip>
   </Item>
   <Item>
-   <id>4</id>
+   <id>7</id>
    <type>Item</type>
-   <x>231</x>
-   <y>178</y>
+   <x>276</x>
+   <y>242</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>232</width>
@@ -1306,49 +1395,10 @@
    <tooltip>What&#0032;this&#0032;setting&#0032;does:&#0032;cut</tooltip>
   </Item>
   <Item>
-   <id>5</id>
-   <type>Variable:parameter</type>
-   <x>76.5</x>
-   <y>232</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>0</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>6</int>
-   </ports>
-   <bookmark>false</bookmark>
-   <name>s_B</name>
-   <init>0.5</init>
-   <slider>
-    <stepRel>false</stepRel>
-    <visible>true</visible>
-    <min>0</min>
-    <max>1</max>
-    <step>0.01</step>
-   </slider>
-   <detailedText>Shadow&#0032;loans&#0032;given&#0032;up&#0032;for&#0032;each&#0032;unit&#0032;of&#0032;public&#0032;debt</detailedText>
-   <tooltip>Safe&#0032;money&#0032;replaces&#0032;them:&#0032;Shadow&#0032;loans&#0032;given&#0032;up&#0032;for&#0032;each&#0032;&#0010;unit&#0032;of&#0032;public&#0032;debt</tooltip>
-  </Item>
-  <Item>
-   <id>7</id>
-   <type>Item</type>
-   <x>231</x>
-   <y>232</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>0</rotation>
-   <width>232</width>
-   <height>40</height>
-   <ports></ports>
-   <bookmark>false</bookmark>
-   <detailedText>Shadow&#0032;loans&#0032;given&#0032;up&#0032;for&#0032;each&#0010;unit&#0032;of&#0032;public&#0032;debt&#0032;(0&#0032;to&#0032;1)</detailedText>
-   <tooltip>What&#0032;this&#0032;setting&#0032;does:&#0032;s_B</tooltip>
-  </Item>
-  <Item>
    <id>8</id>
    <type>Variable:parameter</type>
-   <x>76.5</x>
-   <y>286</y>
+   <x>99</x>
+   <y>306</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
@@ -1357,7 +1407,46 @@
     <int>9</int>
    </ports>
    <bookmark>false</bookmark>
-   <name>g_Y</name>
+   <name>s_{B\_base}</name>
+   <init>0.5</init>
+   <slider>
+    <stepRel>false</stepRel>
+    <visible>true</visible>
+    <min>0</min>
+    <max>1</max>
+    <step>0.01</step>
+   </slider>
+   <detailedText>Baseline&#0032;value.&#0032;Shadow&#0032;loans&#0032;given&#0032;up&#0032;for&#0032;each&#0032;unit&#0032;of&#0032;public&#0032;debt</detailedText>
+   <tooltip>Baseline&#0032;value.&#0032;Safe&#0032;money&#0032;replaces&#0032;them:&#0032;Baseline&#0032;value.&#0032;&#0010;Shadow&#0032;loans&#0032;given&#0032;up&#0032;for&#0032;each&#0032;unit&#0032;of&#0032;public&#0032;debt</tooltip>
+  </Item>
+  <Item>
+   <id>10</id>
+   <type>Item</type>
+   <x>270</x>
+   <y>306</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>220</width>
+   <height>60</height>
+   <ports></ports>
+   <bookmark>false</bookmark>
+   <detailedText>Baseline&#0032;value.&#0032;Shadow&#0032;loans&#0010;given&#0032;up&#0032;for&#0032;each&#0032;unit&#0032;of&#0010;public&#0032;debt&#0032;(0&#0032;to&#0032;1)</detailedText>
+   <tooltip>What&#0032;this&#0032;setting&#0032;does:&#0032;s_{B\_base}</tooltip>
+  </Item>
+  <Item>
+   <id>11</id>
+   <type>Variable:parameter</type>
+   <x>99</x>
+   <y>380</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>12</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>g_{Y\_base}</name>
    <init>0.3</init>
    <slider>
     <stepRel>false</stepRel>
@@ -1366,34 +1455,34 @@
     <max>1</max>
     <step>0.01</step>
    </slider>
-   <detailedText>Extra&#0032;public&#0032;spending&#0032;for&#0032;each&#0032;unit&#0032;that&#0032;output&#0032;falls&#0032;below&#0032;normal</detailedText>
-   <tooltip>Fiscal&#0032;response:&#0032;Extra&#0032;public&#0032;spending&#0032;for&#0032;each&#0032;unit&#0032;that&#0032;&#0010;output&#0032;falls&#0032;below&#0032;normal</tooltip>
+   <detailedText>Baseline&#0032;value.&#0032;Extra&#0032;public&#0032;spending&#0032;for&#0032;each&#0032;unit&#0032;that&#0032;output&#0032;falls&#0032;below&#0032;normal</detailedText>
+   <tooltip>Baseline&#0032;value.&#0032;Fiscal&#0032;response:&#0032;Baseline&#0032;value.&#0032;Extra&#0032;&#0010;public&#0032;spending&#0032;for&#0032;each&#0032;unit&#0032;that&#0032;output&#0032;falls&#0032;below&#0032;normal</tooltip>
   </Item>
   <Item>
-   <id>10</id>
+   <id>13</id>
    <type>Item</type>
-   <x>224.5</x>
-   <y>286</y>
+   <x>261</x>
+   <y>380</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>219</width>
-   <height>60</height>
+   <width>202</width>
+   <height>80</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>Extra&#0032;public&#0032;spending&#0032;for&#0032;each&#0010;unit&#0032;that&#0032;output&#0032;falls&#0032;below&#0010;normal&#0032;(0&#0032;to&#0032;1)</detailedText>
-   <tooltip>What&#0032;this&#0032;setting&#0032;does:&#0032;g_Y</tooltip>
+   <detailedText>Baseline&#0032;value.&#0032;Extra&#0032;public&#0010;spending&#0032;for&#0032;each&#0032;unit&#0032;that&#0010;output&#0032;falls&#0032;below&#0032;normal&#0010;(0&#0032;to&#0032;1)</detailedText>
+   <tooltip>What&#0032;this&#0032;setting&#0032;does:&#0032;g_{Y\_base}</tooltip>
   </Item>
   <Item>
-   <id>11</id>
+   <id>14</id>
    <type>Variable:parameter</type>
-   <x>76.5</x>
-   <y>340</y>
+   <x>99</x>
+   <y>444</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>12</int>
+    <int>15</int>
    </ports>
    <bookmark>false</bookmark>
    <name>s_L</name>
@@ -1409,10 +1498,10 @@
    <tooltip>Shadow&#0032;banks&#0032;follow&#0032;credit:&#0032;Shadow&#0032;loans&#0032;wanted&#0032;for&#0032;each&#0032;&#0010;unit&#0032;of&#0032;bank&#0032;loans</tooltip>
   </Item>
   <Item>
-   <id>13</id>
+   <id>16</id>
    <type>Item</type>
-   <x>226.5</x>
-   <y>340</y>
+   <x>271.5</x>
+   <y>444</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>223</width>
@@ -1423,10 +1512,10 @@
    <tooltip>What&#0032;this&#0032;setting&#0032;does:&#0032;s_L</tooltip>
   </Item>
   <Item>
-   <id>14</id>
+   <id>17</id>
    <type>Item</type>
    <x>100.3</x>
-   <y>408</y>
+   <y>512</y>
    <scaleFactor>1.4</scaleFactor>
    <rotation>0</rotation>
    <width>100.59999999999998</width>
@@ -1437,10 +1526,10 @@
    <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model</tooltip>
   </Item>
   <Item>
-   <id>15</id>
+   <id>18</id>
    <type>Item</type>
    <x>197.5</x>
-   <y>500</y>
+   <y>604</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>295</width>
@@ -1451,10 +1540,10 @@
    <tooltip>What&#0032;this&#0032;model&#0032;is&#0032;about</tooltip>
   </Item>
   <Item>
-   <id>16</id>
+   <id>19</id>
    <type>Item</type>
    <x>189</x>
-   <y>608</y>
+   <y>712</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>278</width>
@@ -1465,80 +1554,108 @@
    <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
-   <id>17</id>
+   <id>20</id>
+   <type>Item</type>
+   <x>207</x>
+   <y>780</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>314</width>
+   <height>60</height>
+   <ports></ports>
+   <bookmark>false</bookmark>
+   <detailedText>2.&#0032;Read&#0032;the&#0032;2&#0032;sections&#0032;in&#0032;order:&#0032;down&#0032;each&#0010;column,&#0032;then&#0032;on&#0032;to&#0032;the&#0032;next.&#0032;The&#0032;Bookmarks&#0010;menu&#0032;jumps&#0032;to&#0032;each&#0032;one.</detailedText>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
+  </Item>
+  <Item>
+   <id>21</id>
    <type>Item</type>
    <x>204.5</x>
-   <y>676</y>
+   <y>848</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>309</width>
    <height>60</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>2.&#0032;The&#0032;Dashboard&#0032;tab&#0032;has&#0032;the&#0032;plots&#0032;and&#0032;the&#0010;main&#0032;settings&#0032;again,&#0032;on&#0032;a&#0032;page&#0032;of&#0032;their&#0010;own.</detailedText>
+   <detailedText>3.&#0032;The&#0032;Dashboard&#0032;tab&#0032;has&#0032;the&#0032;plots&#0032;and&#0032;the&#0010;main&#0032;settings&#0032;again,&#0032;on&#0032;a&#0032;page&#0032;of&#0032;their&#0010;own.</detailedText>
    <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
-   <id>18</id>
+   <id>22</id>
    <type>Item</type>
    <x>211</x>
-   <y>754</y>
+   <y>926</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>322</width>
    <height>80</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>3.&#0032;A&#0032;blue&#0032;box&#0032;with&#0032;a&#0032;dot&#0032;is&#0032;a&#0032;setting.&#0010;Drag&#0032;the&#0032;dot,&#0032;then&#0032;press&#0032;Reset&#0032;and&#0032;Play&#0032;to&#0010;see&#0032;what&#0032;changes.&#0032;The&#0032;main&#0032;ones&#0032;are&#0032;above&#0010;this&#0032;note.</detailedText>
+   <detailedText>4.&#0032;A&#0032;blue&#0032;box&#0032;with&#0032;a&#0032;dot&#0032;is&#0032;a&#0032;setting.&#0010;Drag&#0032;the&#0032;dot,&#0032;then&#0032;press&#0032;Reset&#0032;and&#0032;Play&#0032;to&#0010;see&#0032;what&#0032;changes.&#0032;The&#0032;main&#0032;ones&#0032;are&#0032;above&#0010;this&#0032;note.</detailedText>
    <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
-   <id>19</id>
+   <id>23</id>
+   <type>Item</type>
+   <x>199.5</x>
+   <y>1014</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>299</width>
+   <height>80</height>
+   <ports></ports>
+   <bookmark>false</bookmark>
+   <detailedText>5.&#0032;The&#0032;setting&#0032;scenario&#0032;picks&#0032;what&#0010;happens:&#0032;0&#0032;baseline,&#0032;1&#0032;safe&#0032;debt&#0032;replaces&#0010;nothing,&#0032;2&#0032;no&#0032;fiscal&#0032;response.&#0032;It&#0032;can&#0032;also&#0010;be&#0032;changed&#0032;while&#0032;the&#0032;model&#0032;runs.</detailedText>
+   <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
+  </Item>
+  <Item>
+   <id>24</id>
    <type>Item</type>
    <x>185.5</x>
-   <y>832</y>
+   <y>1092</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>271</width>
    <height>60</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>4.&#0032;A&#0032;red&#0032;box&#0032;is&#0032;calculated.&#0032;A&#0032;name&#0032;that&#0010;appears&#0032;in&#0032;several&#0032;places&#0032;is&#0032;the&#0032;same&#0010;variable&#0032;everywhere.</detailedText>
+   <detailedText>6.&#0032;A&#0032;red&#0032;box&#0032;is&#0032;calculated.&#0032;A&#0032;name&#0032;that&#0010;appears&#0032;in&#0032;several&#0032;places&#0032;is&#0032;the&#0032;same&#0010;variable&#0032;everywhere.</detailedText>
    <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
-   <id>20</id>
+   <id>25</id>
    <type>Item</type>
    <x>202.5</x>
-   <y>900</y>
+   <y>1160</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>305</width>
    <height>60</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>5.&#0032;In&#0032;a&#0032;table,&#0032;each&#0032;column&#0032;is&#0032;a&#0032;balance&#0010;and&#0032;each&#0032;row&#0032;is&#0032;something&#0032;that&#0032;changes&#0032;it.&#0010;A&#0032;row&#0032;balances&#0032;when&#0032;its&#0032;last&#0032;cell&#0032;is&#0032;0.</detailedText>
+   <detailedText>7.&#0032;In&#0032;a&#0032;table,&#0032;each&#0032;column&#0032;is&#0032;a&#0032;balance&#0010;and&#0032;each&#0032;row&#0032;is&#0032;something&#0032;that&#0032;changes&#0032;it.&#0010;A&#0032;row&#0032;balances&#0032;when&#0032;its&#0032;last&#0032;cell&#0032;is&#0032;0.</detailedText>
    <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
-   <id>21</id>
+   <id>26</id>
    <type>Item</type>
    <x>203.5</x>
-   <y>958</y>
+   <y>1218</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>307</width>
    <height>40</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>6.&#0032;A&#0032;reinforcing&#0032;loop&#0032;makes&#0032;a&#0032;change&#0032;grow.&#0010;A&#0032;balancing&#0032;loop&#0032;works&#0032;against&#0032;it.</detailedText>
+   <detailedText>8.&#0032;A&#0032;reinforcing&#0032;loop&#0032;makes&#0032;a&#0032;change&#0032;grow.&#0010;A&#0032;balancing&#0032;loop&#0032;works&#0032;against&#0032;it.</detailedText>
    <tooltip>How&#0032;to&#0032;use&#0032;this&#0032;model,&#0032;step&#0032;by&#0032;step</tooltip>
   </Item>
   <Item>
-   <id>22</id>
+   <id>27</id>
    <type>Item</type>
    <x>156.7</x>
-   <y>1017</y>
+   <y>1277</y>
    <scaleFactor>1.3</scaleFactor>
    <rotation>0</rotation>
    <width>213.3</width>
@@ -1549,10 +1666,10 @@
    <tooltip>Feedback&#0032;loop</tooltip>
   </Item>
   <Item>
-   <id>23</id>
+   <id>28</id>
    <type>Item</type>
    <x>206</x>
-   <y>1068</y>
+   <y>1328</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>312</width>
@@ -1563,10 +1680,10 @@
    <tooltip>Feedback&#0032;loop</tooltip>
   </Item>
   <Item>
-   <id>24</id>
+   <id>29</id>
    <type>Item</type>
    <x>207</x>
-   <y>1146</y>
+   <y>1406</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>314</width>
@@ -1577,9 +1694,9 @@
    <tooltip>Feedback&#0032;loop</tooltip>
   </Item>
   <Item>
-   <id>25</id>
+   <id>30</id>
    <type>Item</type>
-   <x>426.2</x>
+   <x>446.2</x>
    <y>130</y>
    <scaleFactor>1.4</scaleFactor>
    <rotation>0</rotation>
@@ -1591,10 +1708,24 @@
    <tooltip>What&#0032;the&#0032;model&#0032;does&#0032;over&#0032;time</tooltip>
   </Item>
   <Item>
-   <id>26</id>
+   <id>31</id>
    <type>Item</type>
-   <x>1578</x>
-   <y>70</y>
+   <x>1401.6</x>
+   <y>63</y>
+   <scaleFactor>1.3</scaleFactor>
+   <rotation>0</rotation>
+   <width>61.2</width>
+   <height>26</height>
+   <ports></ports>
+   <bookmark>false</bookmark>
+   <detailedText>Model</detailedText>
+   <tooltip>A&#0032;part&#0032;of&#0032;the&#0032;model</tooltip>
+  </Item>
+  <Item>
+   <id>32</id>
+   <type>Item</type>
+   <x>1598</x>
+   <y>116.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>454</width>
@@ -1605,16 +1736,16 @@
    <tooltip>What&#0032;this&#0032;table&#0032;shows:&#0032;Government</tooltip>
   </Item>
   <Item>
-   <id>27</id>
+   <id>33</id>
    <type>GodleyIcon</type>
-   <x>1577</x>
-   <y>186.5</y>
+   <x>1597</x>
+   <y>232.9</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>452</width>
    <height>165</height>
    <ports>
-    <int>591</int>
+    <int>645</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Government</name>
@@ -1656,10 +1787,10 @@
    <variableDisplay>false</variableDisplay>
   </Item>
   <Item>
-   <id>28</id>
+   <id>34</id>
    <type>Item</type>
-   <x>2168</x>
-   <y>60</y>
+   <x>2188</x>
+   <y>106.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>510</width>
@@ -1670,16 +1801,16 @@
    <tooltip>What&#0032;this&#0032;table&#0032;shows:&#0032;Banks</tooltip>
   </Item>
   <Item>
-   <id>29</id>
+   <id>35</id>
    <type>GodleyIcon</type>
-   <x>2171.5</x>
-   <y>210.5</y>
+   <x>2191.5</x>
+   <y>256.9</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>517</width>
    <height>253</height>
    <ports>
-    <int>593</int>
+    <int>647</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Banks</name>
@@ -1761,10 +1892,10 @@
    <variableDisplay>false</variableDisplay>
   </Item>
   <Item>
-   <id>30</id>
+   <id>36</id>
    <type>Item</type>
-   <x>2771.5</x>
-   <y>70</y>
+   <x>2791.5</x>
+   <y>116.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>463</width>
@@ -1775,17 +1906,17 @@
    <tooltip>What&#0032;this&#0032;table&#0032;shows:&#0032;Shadow&#0032;banks</tooltip>
   </Item>
   <Item>
-   <id>31</id>
+   <id>37</id>
    <type>GodleyIcon</type>
-   <x>2766</x>
-   <y>164.5</y>
+   <x>2786</x>
+   <y>210.9</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>452</width>
    <height>121</height>
    <ports>
-    <int>595</int>
-    <int>597</int>
+    <int>649</int>
+    <int>651</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Shadow&#0032;banks</name>
@@ -1821,10 +1952,10 @@
    <variableDisplay>false</variableDisplay>
   </Item>
   <Item>
-   <id>32</id>
+   <id>38</id>
    <type>Item</type>
-   <x>3375</x>
-   <y>60</y>
+   <x>3395</x>
+   <y>106.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>546</width>
@@ -1835,16 +1966,16 @@
    <tooltip>What&#0032;this&#0032;table&#0032;shows:&#0032;People&#0032;and&#0032;firms</tooltip>
   </Item>
   <Item>
-   <id>33</id>
+   <id>39</id>
    <type>GodleyIcon</type>
-   <x>3393</x>
-   <y>210.5</y>
+   <x>3413</x>
+   <y>256.9</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>582</width>
    <height>253</height>
    <ports>
-    <int>599</int>
+    <int>653</int>
    </ports>
    <bookmark>false</bookmark>
    <name>People&#0032;and&#0032;firms</name>
@@ -1936,33 +2067,33 @@
    <variableDisplay>false</variableDisplay>
   </Item>
   <Item>
-   <id>34</id>
+   <id>40</id>
    <type>Operation:subtract</type>
-   <x>1621.1</x>
-   <y>468</y>
+   <x>1641.1</x>
+   <y>514.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>35</int>
-    <int>36</int>
-    <int>37</int>
+    <int>41</int>
+    <int>42</int>
+    <int>43</int>
    </ports>
    <bookmark>false</bookmark>
   </Item>
   <Item>
-   <id>38</id>
+   <id>44</id>
    <type>Variable:integral</type>
-   <x>1552.6</x>
-   <y>514</y>
+   <x>1572.6</x>
+   <y>560.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>39</int>
-    <int>40</int>
+    <int>45</int>
+    <int>46</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Y</name>
@@ -1971,32 +2102,32 @@
    <tooltip>Output:&#0032;What&#0032;the&#0032;economy&#0032;produces&#0032;in&#0032;a&#0032;year</tooltip>
   </Item>
   <Item>
-   <id>41</id>
+   <id>47</id>
    <type>Operation:divide</type>
-   <x>1697.6</x>
-   <y>468</y>
+   <x>1717.6</x>
+   <y>514.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>42</int>
-    <int>43</int>
-    <int>44</int>
+    <int>48</int>
+    <int>49</int>
+    <int>50</int>
    </ports>
    <bookmark>false</bookmark>
   </Item>
   <Item>
-   <id>45</id>
+   <id>51</id>
    <type>Variable:parameter</type>
-   <x>1626.3</x>
-   <y>514</y>
+   <x>1646.3</x>
+   <y>560.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>46</int>
+    <int>52</int>
    </ports>
    <bookmark>false</bookmark>
    <name>\tau_Y</name>
@@ -2012,45 +2143,10 @@
    <tooltip>Output&#0032;adjustment&#0032;time:&#0032;Years&#0032;for&#0032;output&#0032;to&#0032;follow&#0032;demand</tooltip>
   </Item>
   <Item>
-   <id>47</id>
-   <type>Variable:integral</type>
-   <x>1808</x>
-   <y>468</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>0</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>48</int>
-    <int>49</int>
-   </ports>
-   <bookmark>false</bookmark>
-   <name>Y</name>
-   <init>100</init>
-  </Item>
-  <Item>
-   <id>52</id>
-   <type>IntOp</type>
-   <x>1771.5</x>
-   <y>468</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>0</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>48</int>
-    <int>50</int>
-    <int>51</int>
-   </ports>
-   <bookmark>false</bookmark>
-   <tooltip>Output:&#0032;What&#0032;the&#0032;economy&#0032;produces&#0032;in&#0032;a&#0032;year&#0010;d&#0032;Y&#0032;/&#0032;dt&#0032;=&#0032;(Y_d&#0032;-&#0032;Y)&#0032;/&#0032;\tau_Y</tooltip>
-   <intVar>47</intVar>
-  </Item>
-  <Item>
    <id>53</id>
-   <type>Operation:multiply</type>
-   <x>1916.3</x>
-   <y>468</y>
+   <type>Variable:integral</type>
+   <x>1828</x>
+   <y>514.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
@@ -2058,21 +2154,56 @@
    <ports>
     <int>54</int>
     <int>55</int>
-    <int>56</int>
    </ports>
    <bookmark>false</bookmark>
+   <name>Y</name>
+   <init>100</init>
   </Item>
   <Item>
-   <id>57</id>
-   <type>Variable:parameter</type>
-   <x>1840.3</x>
-   <y>422</y>
+   <id>58</id>
+   <type>IntOp</type>
+   <x>1791.5</x>
+   <y>514.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>58</int>
+    <int>54</int>
+    <int>56</int>
+    <int>57</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <tooltip>Output:&#0032;What&#0032;the&#0032;economy&#0032;produces&#0032;in&#0032;a&#0032;year&#0010;d&#0032;Y&#0032;/&#0032;dt&#0032;=&#0032;(Y_d&#0032;-&#0032;Y)&#0032;/&#0032;\tau_Y</tooltip>
+   <intVar>53</intVar>
+  </Item>
+  <Item>
+   <id>59</id>
+   <type>Operation:multiply</type>
+   <x>1936.3</x>
+   <y>514.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>60</int>
+    <int>61</int>
+    <int>62</int>
+   </ports>
+   <bookmark>false</bookmark>
+  </Item>
+  <Item>
+   <id>63</id>
+   <type>Variable:parameter</type>
+   <x>1860.3</x>
+   <y>468.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>64</int>
    </ports>
    <bookmark>false</bookmark>
    <name>lam</name>
@@ -2088,41 +2219,10 @@
    <tooltip>Calm&#0032;lending:&#0032;Bank&#0032;loans&#0032;that&#0032;lenders&#0032;and&#0032;borrowers&#0032;want&#0032;as&#0032;&#0010;a&#0032;share&#0032;of&#0032;output&#0032;when&#0032;nobody&#0032;is&#0032;afraid</tooltip>
   </Item>
   <Item>
-   <id>59</id>
-   <type>Operation:subtract</type>
-   <x>1850.3</x>
-   <y>541</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>0</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>60</int>
-    <int>61</int>
-    <int>62</int>
-   </ports>
-   <bookmark>false</bookmark>
-  </Item>
-  <Item>
-   <id>63</id>
-   <type>VarConstant</type>
-   <x>1794.3</x>
-   <y>514</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>0</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>64</int>
-   </ports>
-   <bookmark>false</bookmark>
-   <init>1</init>
-  </Item>
-  <Item>
    <id>65</id>
-   <type>Operation:multiply</type>
-   <x>1796.3</x>
-   <y>568</y>
+   <type>Operation:subtract</type>
+   <x>1870.3</x>
+   <y>587.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
@@ -2136,15 +2236,46 @@
   </Item>
   <Item>
    <id>69</id>
-   <type>Variable:parameter</type>
-   <x>1726.8</x>
-   <y>550</y>
+   <type>VarConstant</type>
+   <x>1814.3</x>
+   <y>560.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
     <int>70</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <init>1</init>
+  </Item>
+  <Item>
+   <id>71</id>
+   <type>Operation:multiply</type>
+   <x>1816.3</x>
+   <y>614.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>72</int>
+    <int>73</int>
+    <int>74</int>
+   </ports>
+   <bookmark>false</bookmark>
+  </Item>
+  <Item>
+   <id>75</id>
+   <type>Variable:parameter</type>
+   <x>1746.8</x>
+   <y>596.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>76</int>
    </ports>
    <bookmark>false</bookmark>
    <name>cut</name>
@@ -2158,33 +2289,33 @@
    </slider>
   </Item>
   <Item>
-   <id>71</id>
+   <id>77</id>
    <type>Variable:flow</type>
-   <x>1723.8</x>
-   <y>586</y>
+   <x>1743.8</x>
+   <y>632.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>72</int>
-    <int>73</int>
+    <int>78</int>
+    <int>79</int>
    </ports>
    <bookmark>false</bookmark>
    <name>fear</name>
   </Item>
   <Item>
-   <id>74</id>
+   <id>80</id>
    <type>Variable:flow</type>
-   <x>1913.4</x>
-   <y>832</y>
+   <x>1933.4</x>
+   <y>878.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>75</int>
-    <int>76</int>
+    <int>81</int>
+    <int>82</int>
    </ports>
    <bookmark>false</bookmark>
    <name>L_t</name>
@@ -2192,44 +2323,10 @@
    <tooltip>Bank&#0032;loans&#0032;wanted:&#0032;More&#0032;when&#0032;output&#0032;is&#0032;high,&#0032;less&#0032;when&#0032;&#0010;lenders&#0032;are&#0032;afraid</tooltip>
   </Item>
   <Item>
-   <id>77</id>
-   <type>Operation:subtract</type>
-   <x>1845.4</x>
-   <y>832</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>180</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>78</int>
-    <int>79</int>
-    <int>80</int>
-   </ports>
-   <bookmark>false</bookmark>
-  </Item>
-  <Item>
-   <id>81</id>
-   <type>Variable:stock</type>
-   <x>1913.9</x>
-   <y>878</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>180</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>82</int>
-   </ports>
-   <bookmark>false</bookmark>
-   <name>L</name>
-   <init>70</init>
-   <detailedText>What&#0032;people&#0032;and&#0032;firms&#0032;owe&#0032;to&#0032;banks</detailedText>
-   <tooltip>Bank&#0032;loans:&#0032;What&#0032;people&#0032;and&#0032;firms&#0032;owe&#0032;to&#0032;banks</tooltip>
-  </Item>
-  <Item>
    <id>83</id>
-   <type>Operation:divide</type>
-   <x>1779</x>
-   <y>832</y>
+   <type>Operation:subtract</type>
+   <x>1865.4</x>
+   <y>878.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
@@ -2243,15 +2340,49 @@
   </Item>
   <Item>
    <id>87</id>
-   <type>Variable:parameter</type>
-   <x>1850.4</x>
-   <y>878</y>
+   <type>Variable:stock</type>
+   <x>1933.9</x>
+   <y>924.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
     <int>88</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>L</name>
+   <init>70</init>
+   <detailedText>What&#0032;people&#0032;and&#0032;firms&#0032;owe&#0032;to&#0032;banks</detailedText>
+   <tooltip>Bank&#0032;loans:&#0032;What&#0032;people&#0032;and&#0032;firms&#0032;owe&#0032;to&#0032;banks</tooltip>
+  </Item>
+  <Item>
+   <id>89</id>
+   <type>Operation:divide</type>
+   <x>1799</x>
+   <y>878.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>180</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>90</int>
+    <int>91</int>
+    <int>92</int>
+   </ports>
+   <bookmark>false</bookmark>
+  </Item>
+  <Item>
+   <id>93</id>
+   <type>Variable:parameter</type>
+   <x>1870.4</x>
+   <y>924.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>180</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>94</int>
    </ports>
    <bookmark>false</bookmark>
    <name>\tau_L</name>
@@ -2267,17 +2398,17 @@
    <tooltip>Loan&#0032;adjustment&#0032;time:&#0032;Years&#0032;for&#0032;bank&#0032;loans&#0032;to&#0032;reach&#0032;what&#0032;is&#0032;&#0010;wanted</tooltip>
   </Item>
   <Item>
-   <id>89</id>
+   <id>95</id>
    <type>Variable:flow</type>
-   <x>1697.3</x>
-   <y>832</y>
+   <x>1717.3</x>
+   <y>878.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>90</int>
-    <int>91</int>
+    <int>96</int>
+    <int>97</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Lend</name>
@@ -2285,33 +2416,33 @@
    <tooltip>New&#0032;bank&#0032;loans:&#0032;Bank&#0032;loans&#0032;each&#0032;year&#0032;less&#0032;repayments.&#0032;They&#0032;&#0010;create&#0032;money,&#0032;and&#0032;repayments&#0032;destroy&#0032;it</tooltip>
   </Item>
   <Item>
-   <id>92</id>
+   <id>98</id>
    <type>Operation:add</type>
-   <x>1619.6</x>
-   <y>832</y>
+   <x>1639.6</x>
+   <y>878.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>93</int>
-    <int>94</int>
-    <int>95</int>
+    <int>99</int>
+    <int>100</int>
+    <int>101</int>
    </ports>
    <bookmark>false</bookmark>
   </Item>
   <Item>
-   <id>96</id>
+   <id>102</id>
    <type>Variable:flow</type>
-   <x>1700.1</x>
-   <y>732</y>
+   <x>1720.1</x>
+   <y>778.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>97</int>
-    <int>98</int>
+    <int>103</int>
+    <int>104</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Cons</name>
@@ -2319,48 +2450,48 @@
    <tooltip>Spending&#0032;from&#0032;income&#0032;and&#0032;money:&#0032;What&#0032;people&#0032;would&#0032;spend&#0032;&#0010;without&#0032;new&#0032;loans</tooltip>
   </Item>
   <Item>
-   <id>99</id>
+   <id>105</id>
    <type>Operation:add</type>
-   <x>1772.6</x>
-   <y>732</y>
+   <x>1792.6</x>
+   <y>778.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>100</int>
-    <int>101</int>
-    <int>102</int>
-   </ports>
-   <bookmark>false</bookmark>
-  </Item>
-  <Item>
-   <id>103</id>
-   <type>Operation:multiply</type>
-   <x>1826.6</x>
-   <y>696</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>180</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>104</int>
-    <int>105</int>
     <int>106</int>
+    <int>107</int>
+    <int>108</int>
    </ports>
    <bookmark>false</bookmark>
   </Item>
   <Item>
-   <id>107</id>
-   <type>Variable:parameter</type>
-   <x>1890.2</x>
-   <y>678</y>
+   <id>109</id>
+   <type>Operation:multiply</type>
+   <x>1846.6</x>
+   <y>742.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>108</int>
+    <int>110</int>
+    <int>111</int>
+    <int>112</int>
+   </ports>
+   <bookmark>false</bookmark>
+  </Item>
+  <Item>
+   <id>113</id>
+   <type>Variable:parameter</type>
+   <x>1910.2</x>
+   <y>724.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>180</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>114</int>
    </ports>
    <bookmark>false</bookmark>
    <name>c_{inc}</name>
@@ -2376,48 +2507,48 @@
    <tooltip>Spending&#0032;out&#0032;of&#0032;income:&#0032;Share&#0032;of&#0032;income&#0032;that&#0032;people&#0032;spend</tooltip>
   </Item>
   <Item>
-   <id>109</id>
+   <id>115</id>
    <type>Variable:flow</type>
-   <x>1888.6</x>
-   <y>714</y>
+   <x>1908.6</x>
+   <y>760.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>110</int>
-    <int>111</int>
+    <int>116</int>
+    <int>117</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Inc</name>
   </Item>
   <Item>
-   <id>112</id>
+   <id>118</id>
    <type>Operation:multiply</type>
-   <x>1826.6</x>
-   <y>768</y>
+   <x>1846.6</x>
+   <y>814.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>113</int>
-    <int>114</int>
-    <int>115</int>
+    <int>119</int>
+    <int>120</int>
+    <int>121</int>
    </ports>
    <bookmark>false</bookmark>
   </Item>
   <Item>
-   <id>116</id>
+   <id>122</id>
    <type>Variable:parameter</type>
-   <x>1891.9</x>
-   <y>750</y>
+   <x>1911.9</x>
+   <y>796.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>117</int>
+    <int>123</int>
    </ports>
    <bookmark>false</bookmark>
    <name>c_{dep}</name>
@@ -2433,16 +2564,16 @@
    <tooltip>Spending&#0032;out&#0032;of&#0032;money:&#0032;Share&#0032;of&#0032;deposits&#0032;that&#0032;people&#0032;spend&#0032;&#0010;each&#0032;year</tooltip>
   </Item>
   <Item>
-   <id>118</id>
+   <id>124</id>
    <type>Variable:stock</type>
-   <x>1892.1</x>
-   <y>786</y>
+   <x>1912.1</x>
+   <y>832.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>119</int>
+    <int>125</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Dep</name>
@@ -2451,42 +2582,10 @@
    <tooltip>Deposits:&#0032;Money&#0032;of&#0032;people&#0032;and&#0032;firms</tooltip>
   </Item>
   <Item>
-   <id>120</id>
-   <type>Variable:flow</type>
-   <x>1689.6</x>
-   <y>878</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>180</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>121</int>
-    <int>122</int>
-   </ports>
-   <bookmark>false</bookmark>
-   <name>G</name>
-  </Item>
-  <Item>
-   <id>123</id>
-   <type>Variable:flow</type>
-   <x>1703.6</x>
-   <y>914</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>180</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>124</int>
-    <int>125</int>
-   </ports>
-   <bookmark>false</bookmark>
-   <name>LendS</name>
-  </Item>
-  <Item>
    <id>126</id>
    <type>Variable:flow</type>
-   <x>1545.9</x>
-   <y>832</y>
+   <x>1709.6</x>
+   <y>924.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
@@ -2496,15 +2595,47 @@
     <int>128</int>
    </ports>
    <bookmark>false</bookmark>
+   <name>G</name>
+  </Item>
+  <Item>
+   <id>129</id>
+   <type>Variable:flow</type>
+   <x>1723.6</x>
+   <y>960.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>180</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>130</int>
+    <int>131</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>LendS</name>
+  </Item>
+  <Item>
+   <id>132</id>
+   <type>Variable:flow</type>
+   <x>1565.9</x>
+   <y>878.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>180</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>133</int>
+    <int>134</int>
+   </ports>
+   <bookmark>false</bookmark>
    <name>Y_d</name>
    <detailedText>Spending&#0032;from&#0032;income&#0032;and&#0032;money,&#0032;by&#0032;the&#0032;government&#0032;and&#0032;from&#0032;new&#0032;loans</detailedText>
    <tooltip>Demand:&#0032;Spending&#0032;from&#0032;income&#0032;and&#0032;money,&#0032;by&#0032;the&#0032;government&#0032;&#0010;and&#0032;from&#0032;new&#0032;loans</tooltip>
   </Item>
   <Item>
-   <id>159</id>
+   <id>165</id>
    <type>Item</type>
-   <x>1495.6</x>
-   <y>627</y>
+   <x>1515.6</x>
+   <y>673.4</y>
    <scaleFactor>1.3</scaleFactor>
    <rotation>0</rotation>
    <width>238</width>
@@ -2515,10 +2646,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;output&#0032;→&#0032;bank&#0032;loans&#0032;wanted&#0032;→&#0032;new&#0032;bank&#0032;loans&#0032;→&#0032;&#0010;demand&#0032;→&#0032;output</tooltip>
   </Item>
   <Item>
-   <id>160</id>
+   <id>166</id>
    <type>Item</type>
-   <x>1507.6</x>
-   <y>653</y>
+   <x>1527.6</x>
+   <y>699.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>262</width>
@@ -2529,10 +2660,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;output&#0032;→&#0032;bank&#0032;loans&#0032;wanted&#0032;→&#0032;new&#0032;bank&#0032;loans&#0032;→&#0032;&#0010;demand&#0032;→&#0032;output</tooltip>
   </Item>
   <Item>
-   <id>161</id>
+   <id>167</id>
    <type>Item</type>
-   <x>1571.1</x>
-   <y>686</y>
+   <x>1591.1</x>
+   <y>732.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>389</width>
@@ -2543,10 +2674,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;output&#0032;→&#0032;bank&#0032;loans&#0032;wanted&#0032;→&#0032;new&#0032;bank&#0032;loans&#0032;→&#0032;&#0010;demand&#0032;→&#0032;output</tooltip>
   </Item>
   <Item>
-   <id>162</id>
+   <id>168</id>
    <type>Item</type>
-   <x>1808</x>
-   <y>445</y>
+   <x>1828</x>
+   <y>491.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>54</width>
@@ -2557,10 +2688,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
-   <id>163</id>
+   <id>169</id>
    <type>Item</type>
-   <x>1913.4</x>
-   <y>809</y>
+   <x>1933.4</x>
+   <y>855.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>20</width>
@@ -2571,10 +2702,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
-   <id>164</id>
+   <id>170</id>
    <type>Item</type>
-   <x>1697.3</x>
-   <y>809</y>
+   <x>1717.3</x>
+   <y>855.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>20</width>
@@ -2585,10 +2716,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
-   <id>165</id>
+   <id>171</id>
    <type>Item</type>
-   <x>1545.9</x>
-   <y>809</y>
+   <x>1565.9</x>
+   <y>855.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>20</width>
@@ -2599,10 +2730,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
-   <id>166</id>
+   <id>172</id>
    <type>Item</type>
-   <x>1486.5</x>
-   <y>962</y>
+   <x>1506.5</x>
+   <y>1008.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>271</width>
@@ -2613,10 +2744,10 @@
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Y</tooltip>
   </Item>
   <Item>
-   <id>167</id>
+   <id>173</id>
    <type>Item</type>
-   <x>1546</x>
-   <y>1012.2</y>
+   <x>1566</x>
+   <y>1058.6</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>390</width>
@@ -2627,10 +2758,10 @@
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;L_t</tooltip>
   </Item>
   <Item>
-   <id>168</id>
+   <id>174</id>
    <type>Item</type>
-   <x>1579</x>
-   <y>1072.4</y>
+   <x>1599</x>
+   <y>1118.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>456</width>
@@ -2641,10 +2772,10 @@
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Lend</tooltip>
   </Item>
   <Item>
-   <id>169</id>
+   <id>175</id>
    <type>Item</type>
-   <x>1511.5</x>
-   <y>1132.6</y>
+   <x>1531.5</x>
+   <y>1179</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>321</width>
@@ -2655,10 +2786,10 @@
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Cons</tooltip>
   </Item>
   <Item>
-   <id>170</id>
+   <id>176</id>
    <type>Item</type>
-   <x>1576.5</x>
-   <y>1192.8</y>
+   <x>1596.5</x>
+   <y>1239.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>451</width>
@@ -2669,49 +2800,10 @@
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Y_d</tooltip>
   </Item>
   <Item>
-   <id>171</id>
-   <type>Operation:multiply</type>
-   <x>1541.3</x>
-   <y>1316.8</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>0</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>172</int>
-    <int>173</int>
-    <int>174</int>
-   </ports>
-   <bookmark>false</bookmark>
-  </Item>
-  <Item>
-   <id>175</id>
-   <type>Variable:parameter</type>
-   <x>1470.4</x>
-   <y>1270.8</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>0</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>176</int>
-   </ports>
-   <bookmark>false</bookmark>
-   <name>s_L</name>
-   <init>0.9</init>
-   <slider>
-    <stepRel>false</stepRel>
-    <visible>true</visible>
-    <min>0</min>
-    <max>1.5</max>
-    <step>0.015</step>
-   </slider>
-  </Item>
-  <Item>
    <id>177</id>
-   <type>Operation:subtract</type>
-   <x>1607.4</x>
-   <y>1316.8</y>
+   <type>Operation:multiply</type>
+   <x>1561.3</x>
+   <y>1363.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
@@ -2725,54 +2817,86 @@
   </Item>
   <Item>
    <id>181</id>
-   <type>Operation:multiply</type>
-   <x>1541.4</x>
-   <y>1380.8</y>
+   <type>Variable:parameter</type>
+   <x>1490.4</x>
+   <y>1317.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
     <int>182</int>
-    <int>183</int>
-    <int>184</int>
    </ports>
    <bookmark>false</bookmark>
+   <name>s_L</name>
+   <init>0.9</init>
+   <slider>
+    <stepRel>false</stepRel>
+    <visible>true</visible>
+    <min>0</min>
+    <max>1.5</max>
+    <step>0.015</step>
+   </slider>
   </Item>
   <Item>
-   <id>185</id>
-   <type>Variable:parameter</type>
-   <x>1482.1</x>
-   <y>1362.8</y>
+   <id>183</id>
+   <type>Operation:subtract</type>
+   <x>1627.4</x>
+   <y>1363.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
+    <int>184</int>
+    <int>185</int>
     <int>186</int>
    </ports>
    <bookmark>false</bookmark>
-   <name>s_B</name>
-   <init>0.5</init>
-   <slider>
-    <stepRel>false</stepRel>
-    <visible>true</visible>
-    <min>0</min>
-    <max>1</max>
-    <step>0.01</step>
-   </slider>
   </Item>
   <Item>
    <id>187</id>
-   <type>Variable:stock</type>
-   <x>1484.4</x>
-   <y>1398.8</y>
+   <type>Operation:multiply</type>
+   <x>1561.4</x>
+   <y>1427.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
     <int>188</int>
+    <int>189</int>
+    <int>190</int>
+   </ports>
+   <bookmark>false</bookmark>
+  </Item>
+  <Item>
+   <id>191</id>
+   <type>Variable:flow</type>
+   <x>1502.1</x>
+   <y>1409.2</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>192</int>
+    <int>193</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>s_B</name>
+  </Item>
+  <Item>
+   <id>194</id>
+   <type>Variable:stock</type>
+   <x>1504.4</x>
+   <y>1445.2</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>195</int>
    </ports>
    <bookmark>false</bookmark>
    <name>B</name>
@@ -2781,48 +2905,48 @@
    <tooltip>Public&#0032;debt:&#0032;What&#0032;the&#0032;government&#0032;owes.&#0032;Banks&#0032;hold&#0032;it</tooltip>
   </Item>
   <Item>
-   <id>189</id>
+   <id>196</id>
    <type>Operation:max</type>
-   <x>1673.6</x>
-   <y>1316.8</y>
+   <x>1693.6</x>
+   <y>1363.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>190</int>
-    <int>191</int>
-    <int>192</int>
+    <int>197</int>
+    <int>198</int>
+    <int>199</int>
    </ports>
    <bookmark>false</bookmark>
   </Item>
   <Item>
-   <id>193</id>
+   <id>200</id>
    <type>VarConstant</type>
-   <x>1605.6</x>
-   <y>1270.8</y>
+   <x>1625.6</x>
+   <y>1317.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>194</int>
+    <int>201</int>
    </ports>
    <bookmark>false</bookmark>
    <init>0</init>
   </Item>
   <Item>
-   <id>195</id>
+   <id>202</id>
    <type>Variable:flow</type>
-   <x>1747.4</x>
-   <y>1316.8</y>
+   <x>1767.4</x>
+   <y>1363.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>196</int>
-    <int>197</int>
+    <int>203</int>
+    <int>204</int>
    </ports>
    <bookmark>false</bookmark>
    <name>S_t</name>
@@ -2830,32 +2954,32 @@
    <tooltip>Shadow&#0032;loans&#0032;wanted:&#0032;More&#0032;when&#0032;bank&#0032;credit&#0032;is&#0032;high,&#0032;less&#0032;&#0010;when&#0032;there&#0032;is&#0032;safe&#0032;public&#0032;debt</tooltip>
   </Item>
   <Item>
-   <id>198</id>
+   <id>205</id>
    <type>Operation:subtract</type>
-   <x>1817.3</x>
-   <y>1316.8</y>
+   <x>1837.3</x>
+   <y>1363.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>199</int>
-    <int>200</int>
-    <int>201</int>
+    <int>206</int>
+    <int>207</int>
+    <int>208</int>
    </ports>
    <bookmark>false</bookmark>
   </Item>
   <Item>
-   <id>202</id>
+   <id>209</id>
    <type>Variable:stock</type>
-   <x>1749.3</x>
-   <y>1362.8</y>
+   <x>1769.3</x>
+   <y>1409.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>203</int>
+    <int>210</int>
    </ports>
    <bookmark>false</bookmark>
    <name>S</name>
@@ -2864,32 +2988,32 @@
    <tooltip>Shadow&#0032;loans:&#0032;What&#0032;people&#0032;and&#0032;firms&#0032;owe&#0032;to&#0032;shadow&#0032;banks</tooltip>
   </Item>
   <Item>
-   <id>204</id>
+   <id>211</id>
    <type>Operation:divide</type>
-   <x>1885.3</x>
-   <y>1316.8</y>
+   <x>1905.3</x>
+   <y>1363.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>205</int>
-    <int>206</int>
-    <int>207</int>
+    <int>212</int>
+    <int>213</int>
+    <int>214</int>
    </ports>
    <bookmark>false</bookmark>
   </Item>
   <Item>
-   <id>208</id>
+   <id>215</id>
    <type>Variable:parameter</type>
-   <x>1814.4</x>
-   <y>1362.8</y>
+   <x>1834.4</x>
+   <y>1409.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>209</int>
+    <int>216</int>
    </ports>
    <bookmark>false</bookmark>
    <name>\tau_S</name>
@@ -2905,17 +3029,17 @@
    <tooltip>Shadow&#0032;adjustment&#0032;time:&#0032;Years&#0032;for&#0032;shadow&#0032;loans&#0032;to&#0032;reach&#0032;what&#0032;&#0010;is&#0032;wanted</tooltip>
   </Item>
   <Item>
-   <id>210</id>
+   <id>217</id>
    <type>Variable:flow</type>
-   <x>1973.4</x>
-   <y>1316.8</y>
+   <x>1993.4</x>
+   <y>1363.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>211</int>
-    <int>212</int>
+    <int>218</int>
+    <int>219</int>
    </ports>
    <bookmark>false</bookmark>
    <name>LendS</name>
@@ -2923,65 +3047,65 @@
    <tooltip>New&#0032;shadow&#0032;loans:&#0032;Shadow&#0032;loans&#0032;each&#0032;year&#0032;less&#0032;repayments.&#0032;&#0010;They&#0032;move&#0032;money&#0032;that&#0032;exists</tooltip>
   </Item>
   <Item>
-   <id>213</id>
+   <id>220</id>
    <type>Variable:stock</type>
-   <x>2278.7</x>
-   <y>1316.8</y>
+   <x>2298.7</x>
+   <y>1363.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>214</int>
+    <int>221</int>
    </ports>
    <bookmark>false</bookmark>
    <name>S</name>
    <init>30</init>
   </Item>
   <Item>
-   <id>215</id>
+   <id>222</id>
    <type>Operation:divide</type>
-   <x>2346.9</x>
-   <y>1316.8</y>
+   <x>2366.9</x>
+   <y>1363.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>216</int>
-    <int>217</int>
-    <int>218</int>
+    <int>223</int>
+    <int>224</int>
+    <int>225</int>
    </ports>
    <bookmark>false</bookmark>
   </Item>
   <Item>
-   <id>219</id>
+   <id>226</id>
    <type>Variable:stock</type>
-   <x>2269.4</x>
-   <y>1362.8</y>
+   <x>2289.4</x>
+   <y>1409.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>220</int>
+    <int>227</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Dep</name>
    <init>130</init>
   </Item>
   <Item>
-   <id>221</id>
+   <id>228</id>
    <type>Variable:flow</type>
-   <x>2433</x>
-   <y>1316.8</y>
+   <x>2453</x>
+   <y>1363.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>222</int>
-    <int>223</int>
+    <int>229</int>
+    <int>230</int>
    </ports>
    <bookmark>false</bookmark>
    <name>strain</name>
@@ -2989,32 +3113,32 @@
    <tooltip>Fragility:&#0032;Claims&#0032;of&#0032;shadow&#0032;banks&#0032;on&#0032;each&#0032;unit&#0032;of&#0032;money</tooltip>
   </Item>
   <Item>
-   <id>224</id>
+   <id>231</id>
    <type>Operation:subtract</type>
-   <x>2431.1</x>
-   <y>1536.8</y>
+   <x>2451.1</x>
+   <y>1583.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>225</int>
-    <int>226</int>
-    <int>227</int>
+    <int>232</int>
+    <int>233</int>
+    <int>234</int>
    </ports>
    <bookmark>false</bookmark>
   </Item>
   <Item>
-   <id>228</id>
+   <id>235</id>
    <type>Variable:parameter</type>
-   <x>2508.1</x>
-   <y>1582.8</y>
+   <x>2528.1</x>
+   <y>1629.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>229</int>
+    <int>236</int>
    </ports>
    <bookmark>false</bookmark>
    <name>frail</name>
@@ -3030,63 +3154,63 @@
    <tooltip>Point&#0032;of&#0032;fright:&#0032;Shadow&#0032;loans&#0032;for&#0032;each&#0032;unit&#0032;of&#0032;deposits&#0032;at&#0032;&#0010;which&#0032;half&#0032;of&#0032;lenders&#0032;are&#0032;afraid</tooltip>
   </Item>
   <Item>
-   <id>230</id>
+   <id>237</id>
    <type>Operation:multiply</type>
-   <x>2295.1</x>
-   <y>1536.8</y>
+   <x>2315.1</x>
+   <y>1583.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>231</int>
-    <int>232</int>
-    <int>233</int>
-   </ports>
-   <bookmark>false</bookmark>
-  </Item>
-  <Item>
-   <id>234</id>
-   <type>Operation:multiply</type>
-   <x>2361.1</x>
-   <y>1600.8</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>180</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>235</int>
-    <int>236</int>
-    <int>237</int>
-   </ports>
-   <bookmark>false</bookmark>
-  </Item>
-  <Item>
-   <id>238</id>
-   <type>VarConstant</type>
-   <x>2417.1</x>
-   <y>1582.8</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>180</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
+    <int>238</int>
     <int>239</int>
+    <int>240</int>
+   </ports>
+   <bookmark>false</bookmark>
+  </Item>
+  <Item>
+   <id>241</id>
+   <type>Operation:multiply</type>
+   <x>2381.1</x>
+   <y>1647.2</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>180</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>242</int>
+    <int>243</int>
+    <int>244</int>
+   </ports>
+   <bookmark>false</bookmark>
+  </Item>
+  <Item>
+   <id>245</id>
+   <type>VarConstant</type>
+   <x>2437.1</x>
+   <y>1629.2</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>180</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>246</int>
    </ports>
    <bookmark>false</bookmark>
    <init>-1</init>
   </Item>
   <Item>
-   <id>240</id>
+   <id>247</id>
    <type>Variable:parameter</type>
-   <x>2431.1</x>
-   <y>1618.8</y>
+   <x>2451.1</x>
+   <y>1665.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>241</int>
+    <int>248</int>
    </ports>
    <bookmark>false</bookmark>
    <name>sharp</name>
@@ -3102,94 +3226,94 @@
    <tooltip>Suddenness:&#0032;How&#0032;fast&#0032;fear&#0032;spreads&#0032;around&#0032;that&#0032;point</tooltip>
   </Item>
   <Item>
-   <id>242</id>
-   <type>Operation:exp</type>
-   <x>2237.1</x>
-   <y>1536.8</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>180</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>243</int>
-    <int>244</int>
-   </ports>
-   <bookmark>false</bookmark>
-  </Item>
-  <Item>
-   <id>245</id>
-   <type>Operation:add</type>
-   <x>2179.1</x>
-   <y>1536.8</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>180</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>246</int>
-    <int>247</int>
-    <int>248</int>
-   </ports>
-   <bookmark>false</bookmark>
-  </Item>
-  <Item>
    <id>249</id>
-   <type>VarConstant</type>
-   <x>2247.1</x>
-   <y>1582.8</y>
+   <type>Operation:exp</type>
+   <x>2257.1</x>
+   <y>1583.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
     <int>250</int>
+    <int>251</int>
    </ports>
    <bookmark>false</bookmark>
-   <init>1</init>
   </Item>
   <Item>
-   <id>251</id>
-   <type>Operation:divide</type>
-   <x>2121.1</x>
-   <y>1536.8</y>
+   <id>252</id>
+   <type>Operation:add</type>
+   <x>2199.1</x>
+   <y>1583.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>252</int>
     <int>253</int>
     <int>254</int>
+    <int>255</int>
    </ports>
    <bookmark>false</bookmark>
   </Item>
   <Item>
-   <id>255</id>
+   <id>256</id>
    <type>VarConstant</type>
-   <x>2189.1</x>
-   <y>1490.8</y>
+   <x>2267.1</x>
+   <y>1629.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>256</int>
+    <int>257</int>
    </ports>
    <bookmark>false</bookmark>
    <init>1</init>
   </Item>
   <Item>
-   <id>257</id>
-   <type>Variable:flow</type>
-   <x>2048.6</x>
-   <y>1536.8</y>
+   <id>258</id>
+   <type>Operation:divide</type>
+   <x>2141.1</x>
+   <y>1583.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>258</int>
     <int>259</int>
+    <int>260</int>
+    <int>261</int>
+   </ports>
+   <bookmark>false</bookmark>
+  </Item>
+  <Item>
+   <id>262</id>
+   <type>VarConstant</type>
+   <x>2209.1</x>
+   <y>1537.2</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>180</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>263</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <init>1</init>
+  </Item>
+  <Item>
+   <id>264</id>
+   <type>Variable:flow</type>
+   <x>2068.6</x>
+   <y>1583.2</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>180</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>265</int>
+    <int>266</int>
    </ports>
    <bookmark>false</bookmark>
    <name>fear</name>
@@ -3197,42 +3321,42 @@
    <tooltip>Fear:&#0032;Share&#0032;of&#0032;lenders&#0032;who&#0032;are&#0032;afraid.&#0032;It&#0032;jumps&#0032;when&#0032;&#0010;fragility&#0032;passes&#0032;a&#0032;point</tooltip>
   </Item>
   <Item>
-   <id>260</id>
+   <id>267</id>
    <type>Variable:flow</type>
-   <x>1748.5</x>
-   <y>1536.8</y>
+   <x>1768.5</x>
+   <y>1583.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>261</int>
-    <int>262</int>
+    <int>268</int>
+    <int>269</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Lend</name>
   </Item>
   <Item>
-   <id>263</id>
+   <id>270</id>
    <type>Variable:stock</type>
-   <x>1463</x>
-   <y>1536.8</y>
+   <x>1483</x>
+   <y>1583.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>264</int>
+    <int>271</int>
    </ports>
    <bookmark>false</bookmark>
    <name>L</name>
    <init>70</init>
   </Item>
   <Item>
-   <id>265</id>
+   <id>272</id>
    <type>Item</type>
-   <x>2134.1</x>
-   <y>1316.8</y>
+   <x>2154.1</x>
+   <y>1363.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>173</width>
@@ -3243,10 +3367,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;how&#0032;the&#0032;change&#0032;is&#0032;passed&#0032;on</tooltip>
   </Item>
   <Item>
-   <id>266</id>
+   <id>273</id>
    <type>Item</type>
-   <x>1900.3</x>
-   <y>1536.8</y>
+   <x>1920.3</x>
+   <y>1583.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>179.6</width>
@@ -3257,10 +3381,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;how&#0032;the&#0032;change&#0032;is&#0032;passed&#0032;on</tooltip>
   </Item>
   <Item>
-   <id>267</id>
+   <id>274</id>
    <type>Item</type>
-   <x>1600</x>
-   <y>1536.8</y>
+   <x>1620</x>
+   <y>1583.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>173</width>
@@ -3271,10 +3395,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;how&#0032;the&#0032;change&#0032;is&#0032;passed&#0032;on</tooltip>
   </Item>
   <Item>
-   <id>297</id>
+   <id>304</id>
    <type>Item</type>
-   <x>1898.6</x>
-   <y>1403.8</y>
+   <x>1918.6</x>
+   <y>1450.2</y>
    <scaleFactor>1.3</scaleFactor>
    <rotation>0</rotation>
    <width>347.2</width>
@@ -3285,10 +3409,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;bank&#0032;loans&#0032;→&#0032;shadow&#0032;loans&#0032;wanted&#0032;→&#0032;new&#0032;shadow&#0032;&#0010;loans&#0032;→&#0032;shadow&#0032;loans&#0032;→&#0032;fragility&#0032;→&#0032;fear&#0032;→&#0032;bank&#0032;loans&#0032;wanted&#0032;&#0010;→&#0032;new&#0032;bank&#0032;loans&#0032;→&#0032;bank&#0032;loans</tooltip>
   </Item>
   <Item>
-   <id>298</id>
+   <id>305</id>
    <type>Item</type>
-   <x>1855.5</x>
-   <y>1429.8</y>
+   <x>1875.5</x>
+   <y>1476.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>261</width>
@@ -3299,10 +3423,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;bank&#0032;loans&#0032;→&#0032;shadow&#0032;loans&#0032;wanted&#0032;→&#0032;new&#0032;shadow&#0032;&#0010;loans&#0032;→&#0032;shadow&#0032;loans&#0032;→&#0032;fragility&#0032;→&#0032;fear&#0032;→&#0032;bank&#0032;loans&#0032;wanted&#0032;&#0010;→&#0032;new&#0032;bank&#0032;loans&#0032;→&#0032;bank&#0032;loans</tooltip>
   </Item>
   <Item>
-   <id>299</id>
+   <id>306</id>
    <type>Item</type>
-   <x>1928</x>
-   <y>1472.8</y>
+   <x>1948</x>
+   <y>1519.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>406</width>
@@ -3313,10 +3437,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;bank&#0032;loans&#0032;→&#0032;shadow&#0032;loans&#0032;wanted&#0032;→&#0032;new&#0032;shadow&#0032;&#0010;loans&#0032;→&#0032;shadow&#0032;loans&#0032;→&#0032;fragility&#0032;→&#0032;fear&#0032;→&#0032;bank&#0032;loans&#0032;wanted&#0032;&#0010;→&#0032;new&#0032;bank&#0032;loans&#0032;→&#0032;bank&#0032;loans</tooltip>
   </Item>
   <Item>
-   <id>300</id>
+   <id>307</id>
    <type>Item</type>
-   <x>1747.4</x>
-   <y>1293.8</y>
+   <x>1767.4</x>
+   <y>1340.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>20</width>
@@ -3327,10 +3451,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
-   <id>301</id>
+   <id>308</id>
    <type>Item</type>
-   <x>1973.4</x>
-   <y>1293.8</y>
+   <x>1993.4</x>
+   <y>1340.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>20</width>
@@ -3341,10 +3465,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
-   <id>302</id>
+   <id>309</id>
    <type>Item</type>
-   <x>2278.7</x>
-   <y>1293.8</y>
+   <x>2298.7</x>
+   <y>1340.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>20</width>
@@ -3355,10 +3479,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
-   <id>303</id>
+   <id>310</id>
    <type>Item</type>
-   <x>2433</x>
-   <y>1293.8</y>
+   <x>2453</x>
+   <y>1340.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>20</width>
@@ -3369,10 +3493,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
-   <id>304</id>
+   <id>311</id>
    <type>Item</type>
-   <x>2048.6</x>
-   <y>1513.8</y>
+   <x>2068.6</x>
+   <y>1560.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>20</width>
@@ -3383,10 +3507,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
-   <id>305</id>
+   <id>312</id>
    <type>Item</type>
-   <x>1748.5</x>
-   <y>1513.8</y>
+   <x>1768.5</x>
+   <y>1560.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>20</width>
@@ -3397,10 +3521,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
-   <id>306</id>
+   <id>313</id>
    <type>Item</type>
-   <x>1463</x>
-   <y>1513.8</y>
+   <x>1483</x>
+   <y>1560.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>54</width>
@@ -3411,10 +3535,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
-   <id>307</id>
+   <id>314</id>
    <type>Item</type>
-   <x>1544</x>
-   <y>1676.8</y>
+   <x>1564</x>
+   <y>1723.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>386</width>
@@ -3425,10 +3549,10 @@
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;S_t</tooltip>
   </Item>
   <Item>
-   <id>308</id>
+   <id>315</id>
    <type>Item</type>
-   <x>1585.5</x>
-   <y>1747</y>
+   <x>1605.5</x>
+   <y>1793.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>469</width>
@@ -3439,10 +3563,10 @@
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;LendS</tooltip>
   </Item>
   <Item>
-   <id>309</id>
+   <id>316</id>
    <type>Item</type>
-   <x>2016</x>
-   <y>1666.8</y>
+   <x>2036</x>
+   <y>1713.2</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>338</width>
@@ -3453,10 +3577,10 @@
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;strain</tooltip>
   </Item>
   <Item>
-   <id>310</id>
+   <id>317</id>
    <type>Item</type>
-   <x>2040.5</x>
-   <y>1727</y>
+   <x>2060.5</x>
+   <y>1773.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>387</width>
@@ -3467,32 +3591,32 @@
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;fear</tooltip>
   </Item>
   <Item>
-   <id>311</id>
+   <id>318</id>
    <type>Operation:subtract</type>
-   <x>1761.8</x>
-   <y>1871</y>
+   <x>1781.8</x>
+   <y>1917.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>312</int>
-    <int>313</int>
-    <int>314</int>
+    <int>319</int>
+    <int>320</int>
+    <int>321</int>
    </ports>
    <bookmark>false</bookmark>
   </Item>
   <Item>
-   <id>315</id>
+   <id>322</id>
    <type>Variable:parameter</type>
-   <x>1689.9</x>
-   <y>1825</y>
+   <x>1709.9</x>
+   <y>1871.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>316</int>
+    <int>323</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Y_n</name>
@@ -3508,71 +3632,64 @@
    <tooltip>Normal&#0032;output:&#0032;Output&#0032;that&#0032;the&#0032;government&#0032;aims&#0032;at</tooltip>
   </Item>
   <Item>
-   <id>317</id>
+   <id>324</id>
    <type>Operation:multiply</type>
-   <x>2149.1</x>
-   <y>1871</y>
+   <x>2169.1</x>
+   <y>1917.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>318</int>
-    <int>319</int>
-    <int>320</int>
+    <int>325</int>
+    <int>326</int>
+    <int>327</int>
    </ports>
    <bookmark>false</bookmark>
   </Item>
   <Item>
-   <id>321</id>
-   <type>Variable:parameter</type>
-   <x>2077.3</x>
-   <y>1825</y>
+   <id>328</id>
+   <type>Variable:flow</type>
+   <x>2097.3</x>
+   <y>1871.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>322</int>
+    <int>329</int>
+    <int>330</int>
    </ports>
    <bookmark>false</bookmark>
    <name>g_Y</name>
-   <init>0.3</init>
-   <slider>
-    <stepRel>false</stepRel>
-    <visible>true</visible>
-    <min>0</min>
-    <max>1</max>
-    <step>0.01</step>
-   </slider>
   </Item>
   <Item>
-   <id>323</id>
+   <id>331</id>
    <type>Operation:add</type>
-   <x>2539.6</x>
-   <y>1871</y>
+   <x>2559.6</x>
+   <y>1917.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>324</int>
-    <int>325</int>
-    <int>326</int>
+    <int>332</int>
+    <int>333</int>
+    <int>334</int>
    </ports>
    <bookmark>false</bookmark>
   </Item>
   <Item>
-   <id>327</id>
+   <id>335</id>
    <type>Variable:parameter</type>
-   <x>2466.2</x>
-   <y>1825</y>
+   <x>2486.2</x>
+   <y>1871.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>328</int>
+    <int>336</int>
    </ports>
    <bookmark>false</bookmark>
    <name>G_n</name>
@@ -3588,17 +3705,17 @@
    <tooltip>Normal&#0032;public&#0032;spending:&#0032;Public&#0032;spending&#0032;each&#0032;year&#0032;when&#0032;&#0010;output&#0032;is&#0032;normal</tooltip>
   </Item>
   <Item>
-   <id>329</id>
+   <id>337</id>
    <type>Variable:flow</type>
-   <x>2861.2</x>
-   <y>2035</y>
+   <x>2881.2</x>
+   <y>2081.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>330</int>
-    <int>331</int>
+    <int>338</int>
+    <int>339</int>
    </ports>
    <bookmark>false</bookmark>
    <name>G</name>
@@ -3606,74 +3723,26 @@
    <tooltip>Public&#0032;spending:&#0032;Raised&#0032;when&#0032;output&#0032;is&#0032;low</tooltip>
   </Item>
   <Item>
-   <id>332</id>
+   <id>340</id>
    <type>Variable:stock</type>
-   <x>2585.2</x>
-   <y>2035</y>
+   <x>2605.2</x>
+   <y>2081.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>333</int>
+    <int>341</int>
    </ports>
    <bookmark>false</bookmark>
    <name>B</name>
    <init>60</init>
   </Item>
   <Item>
-   <id>334</id>
-   <type>Variable:flow</type>
-   <x>2288.6</x>
-   <y>2035</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>180</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>335</int>
-    <int>336</int>
-   </ports>
-   <bookmark>false</bookmark>
-   <name>LendS</name>
-  </Item>
-  <Item>
-   <id>337</id>
-   <type>Variable:stock</type>
-   <x>1999.6</x>
-   <y>2035</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>180</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>338</int>
-   </ports>
-   <bookmark>false</bookmark>
-   <name>S</name>
-   <init>30</init>
-  </Item>
-  <Item>
-   <id>339</id>
-   <type>Variable:flow</type>
-   <x>1711.5</x>
-   <y>2035</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>180</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>340</int>
-    <int>341</int>
-   </ports>
-   <bookmark>false</bookmark>
-   <name>fear</name>
-  </Item>
-  <Item>
    <id>342</id>
-   <type>Variable:integral</type>
-   <x>1422.9</x>
-   <y>2035</y>
+   <type>Variable:flow</type>
+   <x>2308.6</x>
+   <y>2081.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>180</rotation>
    <width>0</width>
@@ -3683,14 +3752,62 @@
     <int>344</int>
    </ports>
    <bookmark>false</bookmark>
+   <name>LendS</name>
+  </Item>
+  <Item>
+   <id>345</id>
+   <type>Variable:stock</type>
+   <x>2019.6</x>
+   <y>2081.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>180</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>346</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>S</name>
+   <init>30</init>
+  </Item>
+  <Item>
+   <id>347</id>
+   <type>Variable:flow</type>
+   <x>1731.5</x>
+   <y>2081.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>180</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>348</int>
+    <int>349</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>fear</name>
+  </Item>
+  <Item>
+   <id>350</id>
+   <type>Variable:integral</type>
+   <x>1442.9</x>
+   <y>2081.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>180</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>351</int>
+    <int>352</int>
+   </ports>
+   <bookmark>false</bookmark>
    <name>Y</name>
    <init>100</init>
   </Item>
   <Item>
-   <id>345</id>
+   <id>353</id>
    <type>Item</type>
-   <x>2722.7</x>
-   <y>2035</y>
+   <x>2742.7</x>
+   <y>2081.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>173</width>
@@ -3701,10 +3818,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;how&#0032;the&#0032;change&#0032;is&#0032;passed&#0032;on</tooltip>
   </Item>
   <Item>
-   <id>346</id>
+   <id>354</id>
    <type>Item</type>
-   <x>2444.4</x>
-   <y>2035</y>
+   <x>2464.4</x>
+   <y>2081.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>179.6</width>
@@ -3715,10 +3832,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;how&#0032;the&#0032;change&#0032;is&#0032;passed&#0032;on</tooltip>
   </Item>
   <Item>
-   <id>347</id>
+   <id>355</id>
    <type>Item</type>
-   <x>2136.1</x>
-   <y>2035</y>
+   <x>2156.1</x>
+   <y>2081.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>173</width>
@@ -3729,10 +3846,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;how&#0032;the&#0032;change&#0032;is&#0032;passed&#0032;on</tooltip>
   </Item>
   <Item>
-   <id>348</id>
+   <id>356</id>
    <type>Item</type>
-   <x>1859.8</x>
-   <y>2035</y>
+   <x>1879.8</x>
+   <y>2081.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>179.6</width>
@@ -3743,10 +3860,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;how&#0032;the&#0032;change&#0032;is&#0032;passed&#0032;on</tooltip>
   </Item>
   <Item>
-   <id>349</id>
+   <id>357</id>
    <type>Item</type>
-   <x>1563.2</x>
-   <y>2035</y>
+   <x>1583.2</x>
+   <y>2081.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>179.6</width>
@@ -3757,10 +3874,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;how&#0032;the&#0032;change&#0032;is&#0032;passed&#0032;on</tooltip>
   </Item>
   <Item>
-   <id>357</id>
+   <id>365</id>
    <type>Item</type>
-   <x>2105.7</x>
-   <y>1910</y>
+   <x>2125.7</x>
+   <y>1956.4</y>
    <scaleFactor>1.3</scaleFactor>
    <rotation>0</rotation>
    <width>304.3</width>
@@ -3771,10 +3888,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;output&#0032;→&#0032;public&#0032;spending&#0032;→&#0032;public&#0032;debt&#0032;→&#0032;&#0010;shadow&#0032;loans&#0032;wanted&#0032;→&#0032;new&#0032;shadow&#0032;loans&#0032;→&#0032;shadow&#0032;loans&#0032;→&#0032;&#0010;fragility&#0032;→&#0032;fear&#0032;→&#0032;bank&#0032;loans&#0032;wanted&#0032;→&#0032;new&#0032;bank&#0032;loans&#0032;→&#0032;&#0010;demand&#0032;→&#0032;output</tooltip>
   </Item>
   <Item>
-   <id>358</id>
+   <id>366</id>
    <type>Item</type>
-   <x>2084</x>
-   <y>1936</y>
+   <x>2104</x>
+   <y>1982.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>261</width>
@@ -3785,10 +3902,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;output&#0032;→&#0032;public&#0032;spending&#0032;→&#0032;public&#0032;debt&#0032;→&#0032;&#0010;shadow&#0032;loans&#0032;wanted&#0032;→&#0032;new&#0032;shadow&#0032;loans&#0032;→&#0032;shadow&#0032;loans&#0032;→&#0032;&#0010;fragility&#0032;→&#0032;fear&#0032;→&#0032;bank&#0032;loans&#0032;wanted&#0032;→&#0032;new&#0032;bank&#0032;loans&#0032;→&#0032;&#0010;demand&#0032;→&#0032;output</tooltip>
   </Item>
   <Item>
-   <id>359</id>
+   <id>367</id>
    <type>Item</type>
-   <x>2142</x>
-   <y>1979</y>
+   <x>2162</x>
+   <y>2025.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>377</width>
@@ -3799,10 +3916,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;output&#0032;→&#0032;public&#0032;spending&#0032;→&#0032;public&#0032;debt&#0032;→&#0032;&#0010;shadow&#0032;loans&#0032;wanted&#0032;→&#0032;new&#0032;shadow&#0032;loans&#0032;→&#0032;shadow&#0032;loans&#0032;→&#0032;&#0010;fragility&#0032;→&#0032;fear&#0032;→&#0032;bank&#0032;loans&#0032;wanted&#0032;→&#0032;new&#0032;bank&#0032;loans&#0032;→&#0032;&#0010;demand&#0032;→&#0032;output</tooltip>
   </Item>
   <Item>
-   <id>360</id>
+   <id>368</id>
    <type>Item</type>
-   <x>2861.2</x>
-   <y>2012</y>
+   <x>2881.2</x>
+   <y>2058.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>20</width>
@@ -3813,10 +3930,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
-   <id>361</id>
+   <id>369</id>
    <type>Item</type>
-   <x>2585.2</x>
-   <y>2012</y>
+   <x>2605.2</x>
+   <y>2058.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>20</width>
@@ -3827,10 +3944,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
-   <id>362</id>
+   <id>370</id>
    <type>Item</type>
-   <x>2288.6</x>
-   <y>2058</y>
+   <x>2308.6</x>
+   <y>2104.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>20</width>
@@ -3841,10 +3958,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
-   <id>363</id>
+   <id>371</id>
    <type>Item</type>
-   <x>1999.6</x>
-   <y>2058</y>
+   <x>2019.6</x>
+   <y>2104.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>20</width>
@@ -3855,10 +3972,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
-   <id>364</id>
+   <id>372</id>
    <type>Item</type>
-   <x>1711.5</x>
-   <y>2012</y>
+   <x>1731.5</x>
+   <y>2058.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>20</width>
@@ -3869,10 +3986,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
-   <id>365</id>
+   <id>373</id>
    <type>Item</type>
-   <x>1422.9</x>
-   <y>2012</y>
+   <x>1442.9</x>
+   <y>2058.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>54</width>
@@ -3883,10 +4000,10 @@
    <tooltip>Feedback&#0032;loop:&#0032;which&#0032;way&#0032;this&#0032;moves&#0032;when&#0032;the&#0032;start&#0032;rises</tooltip>
   </Item>
   <Item>
-   <id>366</id>
+   <id>374</id>
    <type>Item</type>
-   <x>1446.5</x>
-   <y>2099</y>
+   <x>1466.5</x>
+   <y>2145.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>191</width>
@@ -3897,10 +4014,10 @@
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;G</tooltip>
   </Item>
   <Item>
-   <id>367</id>
+   <id>375</id>
    <type>Item</type>
-   <x>1412.5</x>
-   <y>2173</y>
+   <x>1432.5</x>
+   <y>2219.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>123</width>
@@ -3911,16 +4028,16 @@
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Tax</tooltip>
   </Item>
   <Item>
-   <id>368</id>
+   <id>376</id>
    <type>Variable:parameter</type>
-   <x>1377.5</x>
-   <y>2221</y>
+   <x>1397.5</x>
+   <y>2267.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>369</int>
+    <int>377</int>
    </ports>
    <bookmark>false</bookmark>
    <name>tax</name>
@@ -3936,50 +4053,50 @@
    <tooltip>Tax&#0032;share:&#0032;Taxes&#0032;as&#0032;a&#0032;share&#0032;of&#0032;output</tooltip>
   </Item>
   <Item>
-   <id>370</id>
+   <id>378</id>
    <type>Variable:integral</type>
-   <x>1386.5</x>
-   <y>2261</y>
+   <x>1406.5</x>
+   <y>2307.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>371</int>
-    <int>372</int>
+    <int>379</int>
+    <int>380</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Y</name>
    <init>100</init>
   </Item>
   <Item>
-   <id>373</id>
+   <id>381</id>
    <type>Operation:multiply</type>
-   <x>1471</x>
-   <y>2241</y>
+   <x>1491</x>
+   <y>2287.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>374</int>
-    <int>375</int>
-    <int>376</int>
+    <int>382</int>
+    <int>383</int>
+    <int>384</int>
    </ports>
    <bookmark>false</bookmark>
   </Item>
   <Item>
-   <id>379</id>
+   <id>387</id>
    <type>Variable:flow</type>
-   <x>1564.5</x>
-   <y>2241</y>
+   <x>1584.5</x>
+   <y>2287.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>380</int>
-    <int>381</int>
+    <int>388</int>
+    <int>389</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Tax</name>
@@ -3987,10 +4104,10 @@
    <tooltip>Taxes:&#0032;A&#0032;share&#0032;of&#0032;output</tooltip>
   </Item>
   <Item>
-   <id>383</id>
+   <id>391</id>
    <type>Item</type>
-   <x>1809.5</x>
-   <y>2173</y>
+   <x>1829.5</x>
+   <y>2219.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>257</width>
@@ -4001,16 +4118,16 @@
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Int_G</tooltip>
   </Item>
   <Item>
-   <id>384</id>
+   <id>392</id>
    <type>Variable:parameter</type>
-   <x>1703</x>
-   <y>2221</y>
+   <x>1723</x>
+   <y>2267.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>385</int>
+    <int>393</int>
    </ports>
    <bookmark>false</bookmark>
    <name>r_B</name>
@@ -4026,90 +4143,42 @@
    <tooltip>Bond&#0032;yield:&#0032;Yearly&#0032;interest&#0032;on&#0032;public&#0032;debt</tooltip>
   </Item>
   <Item>
-   <id>386</id>
-   <type>Variable:stock</type>
-   <x>1707.5</x>
-   <y>2261</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>0</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>387</int>
-   </ports>
-   <bookmark>false</bookmark>
-   <name>B</name>
-   <init>60</init>
-  </Item>
-  <Item>
-   <id>388</id>
-   <type>Operation:multiply</type>
-   <x>1792</x>
-   <y>2241</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>0</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>389</int>
-    <int>390</int>
-    <int>391</int>
-   </ports>
-   <bookmark>false</bookmark>
-  </Item>
-  <Item>
    <id>394</id>
-   <type>Variable:flow</type>
-   <x>1890</x>
-   <y>2241</y>
+   <type>Variable:stock</type>
+   <x>1727.5</x>
+   <y>2307.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
     <int>395</int>
-    <int>396</int>
    </ports>
    <bookmark>false</bookmark>
-   <name>Int_G</name>
-   <detailedText>What&#0032;the&#0032;government&#0032;pays&#0032;to&#0032;banks</detailedText>
-   <tooltip>Interest&#0032;on&#0032;public&#0032;debt:&#0032;What&#0032;the&#0032;government&#0032;pays&#0032;to&#0032;banks</tooltip>
+   <name>B</name>
+   <init>60</init>
   </Item>
   <Item>
-   <id>398</id>
-   <type>Item</type>
-   <x>2168.5</x>
-   <y>2173</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>0</rotation>
-   <width>281</width>
-   <height>40</height>
-   <ports></ports>
-   <bookmark>false</bookmark>
-   <detailedText>Def&#0032;=&#0032;G&#0032;+&#0032;Int_G&#0032;-&#0032;Tax&#0010;Public&#0032;spending&#0032;and&#0032;interest&#0032;less&#0032;taxes</detailedText>
-   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Def</tooltip>
-  </Item>
-  <Item>
-   <id>399</id>
-   <type>Variable:flow</type>
-   <x>2072.5</x>
-   <y>2221</y>
+   <id>396</id>
+   <type>Operation:multiply</type>
+   <x>1812</x>
+   <y>2287.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>400</int>
-    <int>401</int>
+    <int>397</int>
+    <int>398</int>
+    <int>399</int>
    </ports>
    <bookmark>false</bookmark>
-   <name>G</name>
   </Item>
   <Item>
    <id>402</id>
    <type>Variable:flow</type>
-   <x>2059</x>
-   <y>2261</y>
+   <x>1910</x>
+   <y>2287.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
@@ -4120,51 +4189,99 @@
    </ports>
    <bookmark>false</bookmark>
    <name>Int_G</name>
+   <detailedText>What&#0032;the&#0032;government&#0032;pays&#0032;to&#0032;banks</detailedText>
+   <tooltip>Interest&#0032;on&#0032;public&#0032;debt:&#0032;What&#0032;the&#0032;government&#0032;pays&#0032;to&#0032;banks</tooltip>
   </Item>
   <Item>
-   <id>405</id>
+   <id>406</id>
+   <type>Item</type>
+   <x>2188.5</x>
+   <y>2219.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>281</width>
+   <height>40</height>
+   <ports></ports>
+   <bookmark>false</bookmark>
+   <detailedText>Def&#0032;=&#0032;G&#0032;+&#0032;Int_G&#0032;-&#0032;Tax&#0010;Public&#0032;spending&#0032;and&#0032;interest&#0032;less&#0032;taxes</detailedText>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Def</tooltip>
+  </Item>
+  <Item>
+   <id>407</id>
    <type>Variable:flow</type>
-   <x>2063.5</x>
-   <y>2301</y>
+   <x>2092.5</x>
+   <y>2267.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>406</int>
-    <int>407</int>
+    <int>408</int>
+    <int>409</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>G</name>
+  </Item>
+  <Item>
+   <id>410</id>
+   <type>Variable:flow</type>
+   <x>2079</x>
+   <y>2307.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>411</int>
+    <int>412</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>Int_G</name>
+  </Item>
+  <Item>
+   <id>413</id>
+   <type>Variable:flow</type>
+   <x>2083.5</x>
+   <y>2347.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>414</int>
+    <int>415</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Tax</name>
   </Item>
   <Item>
-   <id>408</id>
+   <id>416</id>
    <type>Operation:subtract</type>
-   <x>2157</x>
-   <y>2261</y>
+   <x>2177</x>
+   <y>2307.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>409</int>
-    <int>410</int>
-    <int>411</int>
+    <int>417</int>
+    <int>418</int>
+    <int>419</int>
    </ports>
    <bookmark>false</bookmark>
   </Item>
   <Item>
-   <id>415</id>
+   <id>423</id>
    <type>Variable:flow</type>
-   <x>2250.5</x>
-   <y>2261</y>
+   <x>2270.5</x>
+   <y>2307.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>416</int>
-    <int>417</int>
+    <int>424</int>
+    <int>425</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Def</name>
@@ -4172,10 +4289,10 @@
    <tooltip>Deficit:&#0032;Public&#0032;spending&#0032;and&#0032;interest&#0032;less&#0032;taxes</tooltip>
   </Item>
   <Item>
-   <id>419</id>
+   <id>427</id>
    <type>Item</type>
-   <x>2574.5</x>
-   <y>2183</y>
+   <x>2594.5</x>
+   <y>2229.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>351</width>
@@ -4186,82 +4303,82 @@
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Inc</tooltip>
   </Item>
   <Item>
-   <id>420</id>
+   <id>428</id>
    <type>Variable:integral</type>
-   <x>2443.5</x>
-   <y>2241</y>
+   <x>2463.5</x>
+   <y>2287.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>421</int>
-    <int>422</int>
+    <int>429</int>
+    <int>430</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Y</name>
    <init>100</init>
   </Item>
   <Item>
-   <id>423</id>
+   <id>431</id>
    <type>Variable:flow</type>
-   <x>2430</x>
-   <y>2281</y>
+   <x>2450</x>
+   <y>2327.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>424</int>
-    <int>425</int>
+    <int>432</int>
+    <int>433</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Int_G</name>
   </Item>
   <Item>
-   <id>426</id>
+   <id>434</id>
    <type>Variable:flow</type>
-   <x>2434.5</x>
-   <y>2321</y>
+   <x>2454.5</x>
+   <y>2367.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>427</int>
-    <int>428</int>
+    <int>435</int>
+    <int>436</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Tax</name>
   </Item>
   <Item>
-   <id>429</id>
+   <id>437</id>
    <type>Operation:subtract</type>
-   <x>2528</x>
-   <y>2281</y>
+   <x>2548</x>
+   <y>2327.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>430</int>
-    <int>431</int>
-    <int>432</int>
+    <int>438</int>
+    <int>439</int>
+    <int>440</int>
    </ports>
    <bookmark>false</bookmark>
   </Item>
   <Item>
-   <id>436</id>
+   <id>444</id>
    <type>Variable:flow</type>
-   <x>2621.5</x>
-   <y>2281</y>
+   <x>2641.5</x>
+   <y>2327.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>437</int>
-    <int>438</int>
+    <int>445</int>
+    <int>446</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Inc</name>
@@ -4269,10 +4386,10 @@
    <tooltip>Income&#0032;after&#0032;tax:&#0032;What&#0032;people&#0032;earn&#0032;from&#0032;output&#0032;and&#0032;banks.&#0032;&#0010;Interest&#0032;they&#0032;pay&#0032;each&#0032;other&#0032;drops&#0032;out</tooltip>
   </Item>
   <Item>
-   <id>440</id>
+   <id>448</id>
    <type>Item</type>
-   <x>1499.5</x>
-   <y>2335</y>
+   <x>1519.5</x>
+   <y>2381.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>297</width>
@@ -4283,16 +4400,16 @@
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;Int_L</tooltip>
   </Item>
   <Item>
-   <id>441</id>
+   <id>449</id>
    <type>Variable:parameter</type>
-   <x>1373</x>
-   <y>2383</y>
+   <x>1393</x>
+   <y>2429.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>442</int>
+    <int>450</int>
    </ports>
    <bookmark>false</bookmark>
    <name>r_L</name>
@@ -4308,49 +4425,49 @@
    <tooltip>Loan&#0032;rate:&#0032;Yearly&#0032;interest&#0032;on&#0032;bank&#0032;loans</tooltip>
   </Item>
   <Item>
-   <id>443</id>
-   <type>Variable:stock</type>
-   <x>1377.5</x>
-   <y>2423</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>0</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>444</int>
-   </ports>
-   <bookmark>false</bookmark>
-   <name>L</name>
-   <init>70</init>
-  </Item>
-  <Item>
-   <id>445</id>
-   <type>Operation:multiply</type>
-   <x>1462</x>
-   <y>2403</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>0</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>446</int>
-    <int>447</int>
-    <int>448</int>
-   </ports>
-   <bookmark>false</bookmark>
-  </Item>
-  <Item>
    <id>451</id>
-   <type>Variable:flow</type>
-   <x>1560</x>
-   <y>2403</y>
+   <type>Variable:stock</type>
+   <x>1397.5</x>
+   <y>2469.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
     <int>452</int>
-    <int>453</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>L</name>
+   <init>70</init>
+  </Item>
+  <Item>
+   <id>453</id>
+   <type>Operation:multiply</type>
+   <x>1482</x>
+   <y>2449.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>454</int>
+    <int>455</int>
+    <int>456</int>
+   </ports>
+   <bookmark>false</bookmark>
+  </Item>
+  <Item>
+   <id>459</id>
+   <type>Variable:flow</type>
+   <x>1580</x>
+   <y>2449.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>460</int>
+    <int>461</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Int_L</name>
@@ -4358,10 +4475,10 @@
    <tooltip>Interest&#0032;to&#0032;banks:&#0032;What&#0032;people&#0032;and&#0032;firms&#0032;pay&#0032;on&#0032;bank&#0032;loans</tooltip>
   </Item>
   <Item>
-   <id>455</id>
+   <id>463</id>
    <type>Item</type>
-   <x>1909.5</x>
-   <y>2385</y>
+   <x>1929.5</x>
+   <y>2431.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>343</width>
@@ -4372,66 +4489,66 @@
    <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;vel</tooltip>
   </Item>
   <Item>
-   <id>456</id>
+   <id>464</id>
    <type>Variable:integral</type>
-   <x>1773.5</x>
-   <y>2443</y>
+   <x>1793.5</x>
+   <y>2489.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>457</int>
-    <int>458</int>
+    <int>465</int>
+    <int>466</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Y</name>
    <init>100</init>
   </Item>
   <Item>
-   <id>459</id>
-   <type>Variable:stock</type>
-   <x>1764.5</x>
-   <y>2483</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>0</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>460</int>
-   </ports>
-   <bookmark>false</bookmark>
-   <name>Dep</name>
-   <init>130</init>
-  </Item>
-  <Item>
-   <id>461</id>
-   <type>Operation:divide</type>
-   <x>1858</x>
-   <y>2463</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>0</rotation>
-   <width>0</width>
-   <height>0</height>
-   <ports>
-    <int>462</int>
-    <int>463</int>
-    <int>464</int>
-   </ports>
-   <bookmark>false</bookmark>
-  </Item>
-  <Item>
    <id>467</id>
-   <type>Variable:flow</type>
-   <x>1951.5</x>
-   <y>2463</y>
+   <type>Variable:stock</type>
+   <x>1784.5</x>
+   <y>2529.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
     <int>468</int>
-    <int>469</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>Dep</name>
+   <init>130</init>
+  </Item>
+  <Item>
+   <id>469</id>
+   <type>Operation:divide</type>
+   <x>1878</x>
+   <y>2509.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>470</int>
+    <int>471</int>
+    <int>472</int>
+   </ports>
+   <bookmark>false</bookmark>
+  </Item>
+  <Item>
+   <id>475</id>
+   <type>Variable:flow</type>
+   <x>1971.5</x>
+   <y>2509.4</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>476</int>
+    <int>477</int>
    </ports>
    <bookmark>false</bookmark>
    <name>vel</name>
@@ -4439,9 +4556,282 @@
    <tooltip>Velocity:&#0032;Times&#0032;a&#0032;year&#0032;that&#0032;each&#0032;unit&#0032;of&#0032;money&#0032;is&#0032;spent&#0032;on&#0032;&#0010;output</tooltip>
   </Item>
   <Item>
-   <id>471</id>
+   <id>479</id>
    <type>Item</type>
-   <x>600</x>
+   <x>3907.8</x>
+   <y>63</y>
+   <scaleFactor>1.3</scaleFactor>
+   <rotation>0</rotation>
+   <width>97.60000000000001</width>
+   <height>26</height>
+   <ports></ports>
+   <bookmark>false</bookmark>
+   <detailedText>Scenarios</detailedText>
+   <tooltip>A&#0032;part&#0032;of&#0032;the&#0032;model</tooltip>
+  </Item>
+  <Item>
+   <id>480</id>
+   <type>Item</type>
+   <x>4149</x>
+   <y>112.8</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>580</width>
+   <height>60</height>
+   <ports></ports>
+   <bookmark>false</bookmark>
+   <detailedText>0&#0032;baseline:&#0032;the&#0032;model&#0032;as&#0032;written&#0010;1&#0032;safe&#0032;debt&#0032;replaces&#0032;nothing:&#0032;Public&#0032;debt&#0032;does&#0032;not&#0032;take&#0032;the&#0032;place&#0032;of&#0032;shadow&#0032;loans&#0010;2&#0032;no&#0032;fiscal&#0032;response:&#0032;Public&#0032;spending&#0032;stays&#0032;the&#0032;same&#0032;when&#0032;output&#0032;falls</detailedText>
+   <tooltip>What&#0032;this&#0032;part&#0032;of&#0032;the&#0032;model&#0032;does</tooltip>
+  </Item>
+  <Item>
+   <id>481</id>
+   <type>Item</type>
+   <x>4022</x>
+   <y>193.2</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>326</width>
+   <height>60</height>
+   <ports></ports>
+   <bookmark>false</bookmark>
+   <detailedText>s_B&#0032;=&#0032;0&#0032;if&#0032;scenario&#0032;is&#0032;1,&#0032;otherwise&#0032;s_{B\_base}&#0010;Shadow&#0032;loans&#0032;given&#0032;up&#0032;for&#0032;each&#0032;unit&#0032;of&#0032;public&#0010;debt</detailedText>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;s_B</tooltip>
+  </Item>
+  <Item>
+   <id>482</id>
+   <type>Variable:parameter</type>
+   <x>3908</x>
+   <y>251.2</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>483</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>scenario</name>
+   <init>0</init>
+   <slider>
+    <stepRel>false</stepRel>
+    <visible>true</visible>
+    <min>0</min>
+    <max>2</max>
+    <step>1</step>
+   </slider>
+  </Item>
+  <Item>
+   <id>484</id>
+   <type>Variable:parameter</type>
+   <x>3917</x>
+   <y>291.2</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>485</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>s_{B\_base}</name>
+   <init>0.5</init>
+   <slider>
+    <stepRel>false</stepRel>
+    <visible>true</visible>
+    <min>0</min>
+    <max>1</max>
+    <step>0.01</step>
+   </slider>
+  </Item>
+  <Item>
+   <id>486</id>
+   <type>VarConstant</type>
+   <x>3939.5</x>
+   <y>331.2</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>487</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <init>0</init>
+  </Item>
+  <Item>
+   <id>488</id>
+   <type>Variable:parameter</type>
+   <x>3917</x>
+   <y>371.2</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>489</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>s_{B\_base}</name>
+   <init>0.5</init>
+   <slider>
+    <stepRel>false</stepRel>
+    <visible>true</visible>
+    <min>0</min>
+    <max>1</max>
+    <step>0.01</step>
+   </slider>
+  </Item>
+  <Item>
+   <id>490</id>
+   <type>SwitchIcon</type>
+   <x>4032</x>
+   <y>331.2</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>32</width>
+   <height>32</height>
+   <ports>
+    <int>491</int>
+    <int>492</int>
+    <int>493</int>
+    <int>494</int>
+    <int>495</int>
+   </ports>
+   <bookmark>false</bookmark>
+  </Item>
+  <Item>
+   <id>500</id>
+   <type>Variable:flow</type>
+   <x>4129</x>
+   <y>331.2</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>501</int>
+    <int>502</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>s_B</name>
+   <detailedText>Shadow&#0032;loans&#0032;given&#0032;up&#0032;for&#0032;each&#0032;unit&#0032;of&#0032;public&#0032;debt</detailedText>
+   <tooltip>Safe&#0032;money&#0032;replaces&#0032;them:&#0032;Shadow&#0032;loans&#0032;given&#0032;up&#0032;for&#0032;each&#0032;&#0010;unit&#0032;of&#0032;public&#0032;debt</tooltip>
+  </Item>
+  <Item>
+   <id>504</id>
+   <type>Item</type>
+   <x>4438.5</x>
+   <y>193.2</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>327</width>
+   <height>60</height>
+   <ports></ports>
+   <bookmark>false</bookmark>
+   <detailedText>g_Y&#0032;=&#0032;0&#0032;if&#0032;scenario&#0032;is&#0032;2,&#0032;otherwise&#0032;g_{Y\_base}&#0010;Extra&#0032;public&#0032;spending&#0032;for&#0032;each&#0032;unit&#0032;that&#0032;output&#0010;falls&#0032;below&#0032;normal</detailedText>
+   <tooltip>How&#0032;this&#0032;is&#0032;worked&#0032;out:&#0032;g_Y</tooltip>
+  </Item>
+  <Item>
+   <id>505</id>
+   <type>Variable:parameter</type>
+   <x>4324</x>
+   <y>251.2</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>506</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>scenario</name>
+   <init>0</init>
+   <slider>
+    <stepRel>false</stepRel>
+    <visible>true</visible>
+    <min>0</min>
+    <max>2</max>
+    <step>1</step>
+   </slider>
+  </Item>
+  <Item>
+   <id>507</id>
+   <type>Variable:parameter</type>
+   <x>4333</x>
+   <y>291.2</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>508</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>g_{Y\_base}</name>
+   <init>0.3</init>
+   <slider>
+    <stepRel>false</stepRel>
+    <visible>true</visible>
+    <min>0</min>
+    <max>1</max>
+    <step>0.01</step>
+   </slider>
+  </Item>
+  <Item>
+   <id>509</id>
+   <type>VarConstant</type>
+   <x>4355.5</x>
+   <y>331.2</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>510</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <init>0</init>
+  </Item>
+  <Item>
+   <id>511</id>
+   <type>SwitchIcon</type>
+   <x>4448</x>
+   <y>311.2</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>32</width>
+   <height>32</height>
+   <ports>
+    <int>512</int>
+    <int>513</int>
+    <int>514</int>
+    <int>515</int>
+    <int>516</int>
+   </ports>
+   <bookmark>false</bookmark>
+  </Item>
+  <Item>
+   <id>521</id>
+   <type>Variable:flow</type>
+   <x>4545</x>
+   <y>311.2</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>0</width>
+   <height>0</height>
+   <ports>
+    <int>522</int>
+    <int>523</int>
+   </ports>
+   <bookmark>false</bookmark>
+   <name>g_Y</name>
+   <detailedText>Extra&#0032;public&#0032;spending&#0032;for&#0032;each&#0032;unit&#0032;that&#0032;output&#0032;falls&#0032;below&#0032;normal</detailedText>
+   <tooltip>Fiscal&#0032;response:&#0032;Extra&#0032;public&#0032;spending&#0032;for&#0032;each&#0032;unit&#0032;that&#0032;&#0010;output&#0032;falls&#0032;below&#0032;normal</tooltip>
+  </Item>
+  <Item>
+   <id>525</id>
+   <type>Item</type>
+   <x>620</x>
    <y>174</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -4453,46 +4843,47 @@
    <tooltip>What&#0032;this&#0032;plot&#0032;shows:&#0032;Output</tooltip>
   </Item>
   <Item>
-   <id>472</id>
+   <id>526</id>
    <type>PlotWidget</type>
-   <x>620</x>
-   <y>302</y>
+   <x>640</x>
+   <y>341.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>300</width>
    <height>200</height>
    <ports>
-    <int>473</int>
-    <int>474</int>
-    <int>475</int>
-    <int>476</int>
-    <int>477</int>
-    <int>478</int>
-    <int>479</int>
-    <int>480</int>
-    <int>481</int>
-    <int>482</int>
-    <int>483</int>
-    <int>484</int>
-    <int>485</int>
-    <int>486</int>
-    <int>487</int>
-    <int>488</int>
-    <int>489</int>
-    <int>490</int>
-    <int>491</int>
-    <int>492</int>
-    <int>493</int>
-    <int>494</int>
+    <int>527</int>
+    <int>528</int>
+    <int>529</int>
+    <int>530</int>
+    <int>531</int>
+    <int>532</int>
+    <int>533</int>
+    <int>534</int>
+    <int>535</int>
+    <int>536</int>
+    <int>537</int>
+    <int>538</int>
+    <int>539</int>
+    <int>540</int>
+    <int>541</int>
+    <int>542</int>
+    <int>543</int>
+    <int>544</int>
+    <int>545</int>
+    <int>546</int>
+    <int>547</int>
+    <int>548</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Output</name>
    <tooltip>Booms&#0032;and&#0032;slumps&#0032;of&#0032;about&#0032;the&#0032;same&#0032;size&#0032;go&#0032;on&#0032;without&#0032;any&#0032;&#0010;shock.</tooltip>
    <grid>true</grid>
+   <legend>boundingBox</legend>
    <plotType>line</plotType>
    <legendGeometry>
-    <legendLeft>0.1</legendLeft>
-    <legendTop>0.95</legendTop>
+    <legendLeft>0</legendLeft>
+    <legendTop>1.3017</legendTop>
     <legendFontSz>0.03</legendFontSz>
    </legendGeometry>
    <palette>
@@ -4579,26 +4970,26 @@
    </palette>
   </Item>
   <Item>
-   <id>495</id>
+   <id>549</id>
    <type>Variable:integral</type>
-   <x>417.5</x>
-   <y>227</y>
+   <x>437.5</x>
+   <y>266.8</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>496</int>
-    <int>497</int>
+    <int>550</int>
+    <int>551</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Y</name>
    <init>100</init>
   </Item>
   <Item>
-   <id>499</id>
+   <id>553</id>
    <type>Item</type>
-   <x>1022</x>
+   <x>1042</x>
    <y>174</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -4610,37 +5001,37 @@
    <tooltip>What&#0032;this&#0032;plot&#0032;shows:&#0032;Three&#0032;kinds&#0032;of&#0032;debt</tooltip>
   </Item>
   <Item>
-   <id>500</id>
+   <id>554</id>
    <type>PlotWidget</type>
-   <x>1050</x>
+   <x>1070</x>
    <y>357.7</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>300</width>
    <height>200</height>
    <ports>
-    <int>501</int>
-    <int>502</int>
-    <int>503</int>
-    <int>504</int>
-    <int>505</int>
-    <int>506</int>
-    <int>507</int>
-    <int>508</int>
-    <int>509</int>
-    <int>510</int>
-    <int>511</int>
-    <int>512</int>
-    <int>513</int>
-    <int>514</int>
-    <int>515</int>
-    <int>516</int>
-    <int>517</int>
-    <int>518</int>
-    <int>519</int>
-    <int>520</int>
-    <int>521</int>
-    <int>522</int>
+    <int>555</int>
+    <int>556</int>
+    <int>557</int>
+    <int>558</int>
+    <int>559</int>
+    <int>560</int>
+    <int>561</int>
+    <int>562</int>
+    <int>563</int>
+    <int>564</int>
+    <int>565</int>
+    <int>566</int>
+    <int>567</int>
+    <int>568</int>
+    <int>569</int>
+    <int>570</int>
+    <int>571</int>
+    <int>572</int>
+    <int>573</int>
+    <int>574</int>
+    <int>575</int>
+    <int>576</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Three&#0032;kinds&#0032;of&#0032;debt</name>
@@ -4737,57 +5128,57 @@
    </palette>
   </Item>
   <Item>
-   <id>523</id>
+   <id>577</id>
    <type>Variable:stock</type>
-   <x>847.5</x>
+   <x>867.5</x>
    <y>282.7</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>524</int>
+    <int>578</int>
    </ports>
    <bookmark>false</bookmark>
    <name>L</name>
    <init>70</init>
   </Item>
   <Item>
-   <id>526</id>
+   <id>580</id>
    <type>Variable:stock</type>
-   <x>848</x>
+   <x>868</x>
    <y>332.7</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>527</int>
+    <int>581</int>
    </ports>
    <bookmark>false</bookmark>
    <name>S</name>
    <init>30</init>
   </Item>
   <Item>
-   <id>529</id>
+   <id>583</id>
    <type>Variable:stock</type>
-   <x>847</x>
+   <x>867</x>
    <y>382.7</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>530</int>
+    <int>584</int>
    </ports>
    <bookmark>false</bookmark>
    <name>B</name>
    <init>60</init>
   </Item>
   <Item>
-   <id>532</id>
+   <id>586</id>
    <type>Item</type>
-   <x>581</x>
+   <x>601</x>
    <y>494.7</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -4799,48 +5190,49 @@
    <tooltip>What&#0032;this&#0032;plot&#0032;shows:&#0032;Shadow&#0032;loans&#0032;and&#0032;public&#0032;debt</tooltip>
   </Item>
   <Item>
-   <id>533</id>
+   <id>587</id>
    <type>PlotWidget</type>
-   <x>619</x>
-   <y>622.7</y>
+   <x>639</x>
+   <y>662.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>300</width>
    <height>200</height>
    <ports>
-    <int>534</int>
-    <int>535</int>
-    <int>536</int>
-    <int>537</int>
-    <int>538</int>
-    <int>539</int>
-    <int>540</int>
-    <int>541</int>
-    <int>542</int>
-    <int>543</int>
-    <int>544</int>
-    <int>545</int>
-    <int>546</int>
-    <int>547</int>
-    <int>548</int>
-    <int>549</int>
-    <int>550</int>
-    <int>551</int>
-    <int>552</int>
-    <int>553</int>
-    <int>554</int>
-    <int>555</int>
+    <int>588</int>
+    <int>589</int>
+    <int>590</int>
+    <int>591</int>
+    <int>592</int>
+    <int>593</int>
+    <int>594</int>
+    <int>595</int>
+    <int>596</int>
+    <int>597</int>
+    <int>598</int>
+    <int>599</int>
+    <int>600</int>
+    <int>601</int>
+    <int>602</int>
+    <int>603</int>
+    <int>604</int>
+    <int>605</int>
+    <int>606</int>
+    <int>607</int>
+    <int>608</int>
+    <int>609</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Shadow&#0032;loans&#0032;and&#0032;public&#0032;debt</name>
    <tooltip>Round&#0032;and&#0032;round.&#0032;When&#0032;one&#0032;is&#0032;high&#0032;the&#0032;other&#0032;is&#0032;on&#0032;its&#0032;way&#0032;&#0010;back.</tooltip>
    <grid>true</grid>
+   <legend>boundingBox</legend>
    <plotType>line</plotType>
    <xlabel>Public&#0032;debt</xlabel>
    <ylabel>Shadow&#0032;loans</ylabel>
    <legendGeometry>
-    <legendLeft>0.1</legendLeft>
-    <legendTop>0.95</legendTop>
+    <legendLeft>0</legendLeft>
+    <legendTop>1.3017</legendTop>
     <legendFontSz>0.03</legendFontSz>
    </legendGeometry>
    <palette>
@@ -4927,41 +5319,41 @@
    </palette>
   </Item>
   <Item>
-   <id>556</id>
+   <id>610</id>
    <type>Variable:stock</type>
-   <x>417</x>
-   <y>547.7</y>
+   <x>437</x>
+   <y>587.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>557</int>
+    <int>611</int>
    </ports>
    <bookmark>false</bookmark>
    <name>S</name>
    <init>30</init>
   </Item>
   <Item>
-   <id>559</id>
+   <id>613</id>
    <type>Variable:stock</type>
-   <x>619</x>
-   <y>758.7</y>
+   <x>639</x>
+   <y>798.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>560</int>
+    <int>614</int>
    </ports>
    <bookmark>false</bookmark>
    <name>B</name>
    <init>60</init>
   </Item>
   <Item>
-   <id>562</id>
+   <id>616</id>
    <type>Item</type>
-   <x>995.5</x>
+   <x>1015.5</x>
    <y>494.7</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
@@ -4973,37 +5365,37 @@
    <tooltip>What&#0032;this&#0032;plot&#0032;shows:&#0032;Fear</tooltip>
   </Item>
   <Item>
-   <id>563</id>
+   <id>617</id>
    <type>PlotWidget</type>
-   <x>1065</x>
-   <y>646.5</y>
+   <x>1085</x>
+   <y>662.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>300</width>
    <height>200</height>
    <ports>
-    <int>564</int>
-    <int>565</int>
-    <int>566</int>
-    <int>567</int>
-    <int>568</int>
-    <int>569</int>
-    <int>570</int>
-    <int>571</int>
-    <int>572</int>
-    <int>573</int>
-    <int>574</int>
-    <int>575</int>
-    <int>576</int>
-    <int>577</int>
-    <int>578</int>
-    <int>579</int>
-    <int>580</int>
-    <int>581</int>
-    <int>582</int>
-    <int>583</int>
-    <int>584</int>
-    <int>585</int>
+    <int>618</int>
+    <int>619</int>
+    <int>620</int>
+    <int>621</int>
+    <int>622</int>
+    <int>623</int>
+    <int>624</int>
+    <int>625</int>
+    <int>626</int>
+    <int>627</int>
+    <int>628</int>
+    <int>629</int>
+    <int>630</int>
+    <int>631</int>
+    <int>632</int>
+    <int>633</int>
+    <int>634</int>
+    <int>635</int>
+    <int>636</int>
+    <int>637</int>
+    <int>638</int>
+    <int>639</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Fear</name>
@@ -5013,7 +5405,7 @@
    <plotType>line</plotType>
    <legendGeometry>
     <legendLeft>0</legendLeft>
-    <legendTop>1.2117</legendTop>
+    <legendTop>1.3017</legendTop>
     <legendFontSz>0.03</legendFontSz>
    </legendGeometry>
    <palette>
@@ -5100,32 +5492,32 @@
    </palette>
   </Item>
   <Item>
-   <id>586</id>
+   <id>640</id>
    <type>Variable:flow</type>
-   <x>854.5</x>
-   <y>571.5</y>
+   <x>874.5</x>
+   <y>587.4</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>587</int>
-    <int>588</int>
+    <int>641</int>
+    <int>642</int>
    </ports>
    <bookmark>false</bookmark>
    <name>fear</name>
   </Item>
   <Item>
-   <id>590</id>
+   <id>644</id>
    <type>Variable:stock</type>
-   <x>1577</x>
-   <y>186.5</y>
+   <x>1597</x>
+   <y>232.9</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>591</int>
+    <int>645</int>
    </ports>
    <bookmark>false</bookmark>
    <name>E_G</name>
@@ -5134,16 +5526,16 @@
    <tooltip>Government&#0032;net&#0032;worth:&#0032;Public&#0032;debt&#0032;as&#0032;a&#0032;minus</tooltip>
   </Item>
   <Item>
-   <id>592</id>
+   <id>646</id>
    <type>Variable:stock</type>
-   <x>2171.5</x>
-   <y>210.5</y>
+   <x>2191.5</x>
+   <y>256.9</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>593</int>
+    <int>647</int>
    </ports>
    <bookmark>false</bookmark>
    <name>E_B</name>
@@ -5152,16 +5544,16 @@
    <tooltip>Banks&#0039;&#0032;net&#0032;worth:&#0032;Loans&#0032;and&#0032;bonds&#0032;less&#0032;deposits.&#0032;Banks&#0032;pay&#0032;&#0010;out&#0032;all&#0032;they&#0032;earn,&#0032;so&#0032;it&#0032;stays&#0032;at&#0032;zero</tooltip>
   </Item>
   <Item>
-   <id>594</id>
+   <id>648</id>
    <type>Variable:stock</type>
-   <x>2766</x>
-   <y>164.5</y>
+   <x>2786</x>
+   <y>210.9</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>595</int>
+    <int>649</int>
    </ports>
    <bookmark>false</bookmark>
    <name>Fund</name>
@@ -5170,16 +5562,16 @@
    <tooltip>Fund&#0032;shares:&#0032;What&#0032;savers&#0032;have&#0032;in&#0032;shadow&#0032;banks</tooltip>
   </Item>
   <Item>
-   <id>596</id>
+   <id>650</id>
    <type>Variable:stock</type>
-   <x>2766</x>
-   <y>164.5</y>
+   <x>2786</x>
+   <y>210.9</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>597</int>
+    <int>651</int>
    </ports>
    <bookmark>false</bookmark>
    <name>E_S</name>
@@ -5188,16 +5580,16 @@
    <tooltip>Shadow&#0032;banks&#0039;&#0032;net&#0032;worth:&#0032;Their&#0032;loans&#0032;less&#0032;the&#0032;shares&#0032;of&#0032;&#0010;savers,&#0032;which&#0032;are&#0032;always&#0032;equal</tooltip>
   </Item>
   <Item>
-   <id>598</id>
+   <id>652</id>
    <type>Variable:stock</type>
-   <x>3393</x>
-   <y>210.5</y>
+   <x>3413</x>
+   <y>256.9</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>0</width>
    <height>0</height>
    <ports>
-    <int>599</int>
+    <int>653</int>
    </ports>
    <bookmark>false</bookmark>
    <name>E_P</name>
@@ -5224,13 +5616,25 @@
  <bookmarks>
   <Bookmark>
    <name>00&#0032;Whole&#0032;model</name>
-   <x>-6.8</x>
-   <y>-6.8</y>
-   <zoom>0.3382</zoom>
+   <x>-6.1</x>
+   <y>-6.1</y>
+   <zoom>0.3035</zoom>
   </Bookmark>
   <Bookmark>
    <name>01&#0032;Dashboard</name>
    <x>-20</x>
+   <y>-20</y>
+   <zoom>1</zoom>
+  </Bookmark>
+  <Bookmark>
+   <name>02&#0032;Model</name>
+   <x>-804.6</x>
+   <y>-12</y>
+   <zoom>0.6</zoom>
+  </Bookmark>
+  <Bookmark>
+   <name>03&#0032;Scenarios</name>
+   <x>-3829</x>
    <y>-20</y>
    <zoom>1</zoom>
   </Bookmark>
@@ -5239,7 +5643,7 @@
  <conversions></conversions>
  <publicationItems>
   <Item>
-   <id>600</id>
+   <id>654</id>
    <type>Item</type>
    <x>272</x>
    <y>46</y>
@@ -5253,7 +5657,7 @@
    <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;it&#0032;shows</tooltip>
   </Item>
   <Item>
-   <id>601</id>
+   <id>655</id>
    <type>Item</type>
    <x>386.5</x>
    <y>78</y>
@@ -5267,7 +5671,7 @@
    <tooltip>On&#0032;this&#0032;tab:&#0032;how&#0032;to&#0032;use&#0032;it</tooltip>
   </Item>
   <Item>
-   <id>602</id>
+   <id>656</id>
    <type>Item</type>
    <x>218</x>
    <y>160</y>
@@ -5281,7 +5685,7 @@
    <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;the&#0032;model&#0032;is&#0032;about</tooltip>
   </Item>
   <Item>
-   <id>603</id>
+   <id>657</id>
    <type>Item</type>
    <x>66.8</x>
    <y>244</y>
@@ -5295,10 +5699,24 @@
    <tooltip>On&#0032;this&#0032;tab:&#0032;settings</tooltip>
   </Item>
   <Item>
-   <id>604</id>
+   <id>658</id>
    <type>Item</type>
-   <x>232.5</x>
+   <x>285</x>
    <y>280</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>290</width>
+   <height>40</height>
+   <ports></ports>
+   <bookmark>false</bookmark>
+   <detailedText>0&#0032;baseline,&#0032;1&#0032;safe&#0032;debt&#0032;replaces&#0032;nothing,&#0010;2&#0032;no&#0032;fiscal&#0032;response&#0032;(0&#0032;to&#0032;2)</detailedText>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;this&#0032;setting&#0032;does:&#0032;scenario</tooltip>
+  </Item>
+  <Item>
+   <id>659</id>
+   <type>Item</type>
+   <x>277.5</x>
+   <y>324</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>275</width>
@@ -5309,38 +5727,38 @@
    <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;this&#0032;setting&#0032;does:&#0032;cut</tooltip>
   </Item>
   <Item>
-   <id>605</id>
+   <id>660</id>
    <type>Item</type>
-   <x>234.5</x>
-   <y>324</y>
-   <scaleFactor>1</scaleFactor>
-   <rotation>0</rotation>
-   <width>279</width>
-   <height>40</height>
-   <ports></ports>
-   <bookmark>false</bookmark>
-   <detailedText>Shadow&#0032;loans&#0032;given&#0032;up&#0032;for&#0032;each&#0032;unit&#0032;of&#0010;public&#0032;debt&#0032;(0&#0032;to&#0032;1)</detailedText>
-   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;this&#0032;setting&#0032;does:&#0032;s_B</tooltip>
-  </Item>
-  <Item>
-   <id>606</id>
-   <type>Item</type>
-   <x>234.5</x>
+   <x>293.5</x>
    <y>368</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>279</width>
+   <width>307</width>
    <height>40</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>Extra&#0032;public&#0032;spending&#0032;for&#0032;each&#0032;unit&#0032;that&#0010;output&#0032;falls&#0032;below&#0032;normal&#0032;(0&#0032;to&#0032;1)</detailedText>
-   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;this&#0032;setting&#0032;does:&#0032;g_Y</tooltip>
+   <detailedText>Baseline&#0032;value.&#0032;Shadow&#0032;loans&#0032;given&#0032;up&#0032;for&#0010;each&#0032;unit&#0032;of&#0032;public&#0032;debt&#0032;(0&#0032;to&#0032;1)</detailedText>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;this&#0032;setting&#0032;does:&#0032;s_{B\_base}</tooltip>
   </Item>
   <Item>
-   <id>607</id>
+   <id>661</id>
    <type>Item</type>
-   <x>249.5</x>
-   <y>412</y>
+   <x>287</x>
+   <y>422</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>294</width>
+   <height>60</height>
+   <ports></ports>
+   <bookmark>false</bookmark>
+   <detailedText>Baseline&#0032;value.&#0032;Extra&#0032;public&#0032;spending&#0032;for&#0010;each&#0032;unit&#0032;that&#0032;output&#0032;falls&#0032;below&#0032;normal&#0010;(0&#0032;to&#0032;1)</detailedText>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;this&#0032;setting&#0032;does:&#0032;g_{Y\_base}</tooltip>
+  </Item>
+  <Item>
+   <id>662</id>
+   <type>Item</type>
+   <x>294.5</x>
+   <y>476</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>309</width>
@@ -5350,6 +5768,62 @@
    <detailedText>Shadow&#0032;loans&#0032;wanted&#0032;for&#0032;each&#0032;unit&#0032;of&#0032;bank&#0010;loans&#0032;(0&#0032;to&#0032;1.5)</detailedText>
    <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;this&#0032;setting&#0032;does:&#0032;s_L</tooltip>
   </Item>
+  <Item>
+   <id>663</id>
+   <type>Item</type>
+   <x>140</x>
+   <y>530</y>
+   <scaleFactor>1.2</scaleFactor>
+   <rotation>0</rotation>
+   <width>220</width>
+   <height>24</height>
+   <ports></ports>
+   <bookmark>false</bookmark>
+   <detailedText>What&#0032;each&#0032;scenario&#0032;does</detailedText>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;each&#0032;scenario&#0032;does</tooltip>
+  </Item>
+  <Item>
+   <id>664</id>
+   <type>Item</type>
+   <x>144</x>
+   <y>558</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>228</width>
+   <height>20</height>
+   <ports></ports>
+   <bookmark>false</bookmark>
+   <detailedText>0&#0032;baseline:&#0032;the&#0032;model&#0032;as&#0032;written</detailedText>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;this&#0032;scenario&#0032;changes</tooltip>
+  </Item>
+  <Item>
+   <id>665</id>
+   <type>Item</type>
+   <x>208.5</x>
+   <y>594</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>357</width>
+   <height>40</height>
+   <ports></ports>
+   <bookmark>false</bookmark>
+   <detailedText>1&#0032;safe&#0032;debt&#0032;replaces&#0032;nothing:&#0032;Public&#0032;debt&#0032;does&#0032;not&#0010;take&#0032;the&#0032;place&#0032;of&#0032;shadow&#0032;loans</detailedText>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;this&#0032;scenario&#0032;changes</tooltip>
+  </Item>
+  <Item>
+   <id>666</id>
+   <type>Item</type>
+   <x>219.5</x>
+   <y>640</y>
+   <scaleFactor>1</scaleFactor>
+   <rotation>0</rotation>
+   <width>379</width>
+   <height>40</height>
+   <ports></ports>
+   <bookmark>false</bookmark>
+   <detailedText>2&#0032;no&#0032;fiscal&#0032;response:&#0032;Public&#0032;spending&#0032;stays&#0032;the&#0032;same&#0010;when&#0032;output&#0032;falls</detailedText>
+   <tooltip>On&#0032;this&#0032;tab:&#0032;what&#0032;this&#0032;scenario&#0032;changes</tooltip>
+  </Item>
  </publicationItems>
  <publicationTabs>
   <PublicationTab>
@@ -5357,7 +5831,7 @@
    <items>
     <PublicationItem>
      <item>2</item>
-     <x>56.5</x>
+     <x>79</x>
      <y>280</y>
      <zoomX>1</zoomX>
      <zoomY>1</zoomY>
@@ -5366,7 +5840,7 @@
     </PublicationItem>
     <PublicationItem>
      <item>5</item>
-     <x>56.5</x>
+     <x>79</x>
      <y>324</y>
      <zoomX>1</zoomX>
      <zoomY>1</zoomY>
@@ -5375,7 +5849,7 @@
     </PublicationItem>
     <PublicationItem>
      <item>8</item>
-     <x>56.5</x>
+     <x>79</x>
      <y>368</y>
      <zoomX>1</zoomX>
      <zoomY>1</zoomY>
@@ -5384,51 +5858,60 @@
     </PublicationItem>
     <PublicationItem>
      <item>11</item>
-     <x>56.5</x>
-     <y>412</y>
+     <x>79</x>
+     <y>422</y>
      <zoomX>1</zoomX>
      <zoomY>1</zoomY>
      <rotation>0</rotation>
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>472</item>
-     <x>656</x>
-     <y>325.7</y>
-     <zoomX>1.4</zoomX>
-     <zoomY>1.4</zoomY>
+     <item>14</item>
+     <x>79</x>
+     <y>476</y>
+     <zoomX>1</zoomX>
+     <zoomY>1</zoomY>
      <rotation>0</rotation>
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>500</item>
-     <x>1100</x>
-     <y>325.7</y>
-     <zoomX>1.4</zoomX>
-     <zoomY>1.4</zoomY>
+     <item>526</item>
+     <x>691.5</x>
+     <y>318.2</y>
+     <zoomX>1.35</zoomX>
+     <zoomY>1.35</zoomY>
      <rotation>0</rotation>
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>533</item>
-     <x>656</x>
-     <y>660.3</y>
-     <zoomX>1.4</zoomX>
-     <zoomY>1.4</zoomY>
+     <item>554</item>
+     <x>1120.5</x>
+     <y>318.2</y>
+     <zoomX>1.35</zoomX>
+     <zoomY>1.35</zoomY>
      <rotation>0</rotation>
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>563</item>
-     <x>1100</x>
-     <y>660.3</y>
-     <zoomX>1.4</zoomX>
-     <zoomY>1.4</zoomY>
+     <item>587</item>
+     <x>691.5</x>
+     <y>663.7</y>
+     <zoomX>1.35</zoomX>
+     <zoomY>1.35</zoomY>
      <rotation>0</rotation>
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>600</item>
+     <item>617</item>
+     <x>1120.5</x>
+     <y>663.7</y>
+     <zoomX>1.35</zoomX>
+     <zoomY>1.35</zoomY>
+     <rotation>0</rotation>
+     <editorMode>false</editorMode>
+    </PublicationItem>
+    <PublicationItem>
+     <item>654</item>
      <x>272</x>
      <y>46</y>
      <zoomX>1</zoomX>
@@ -5437,7 +5920,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>601</item>
+     <item>655</item>
      <x>386.5</x>
      <y>78</y>
      <zoomX>1</zoomX>
@@ -5446,7 +5929,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>602</item>
+     <item>656</item>
      <x>218</x>
      <y>160</y>
      <zoomX>1</zoomX>
@@ -5455,7 +5938,7 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>603</item>
+     <item>657</item>
      <x>66.8</x>
      <y>244</y>
      <zoomX>1</zoomX>
@@ -5464,8 +5947,8 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>604</item>
-     <x>232.5</x>
+     <item>658</item>
+     <x>285</x>
      <y>280</y>
      <zoomX>1</zoomX>
      <zoomY>1</zoomY>
@@ -5473,8 +5956,8 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>605</item>
-     <x>234.5</x>
+     <item>659</item>
+     <x>277.5</x>
      <y>324</y>
      <zoomX>1</zoomX>
      <zoomY>1</zoomY>
@@ -5482,8 +5965,8 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>606</item>
-     <x>234.5</x>
+     <item>660</item>
+     <x>293.5</x>
      <y>368</y>
      <zoomX>1</zoomX>
      <zoomY>1</zoomY>
@@ -5491,9 +5974,54 @@
      <editorMode>false</editorMode>
     </PublicationItem>
     <PublicationItem>
-     <item>607</item>
-     <x>249.5</x>
-     <y>412</y>
+     <item>661</item>
+     <x>287</x>
+     <y>422</y>
+     <zoomX>1</zoomX>
+     <zoomY>1</zoomY>
+     <rotation>0</rotation>
+     <editorMode>false</editorMode>
+    </PublicationItem>
+    <PublicationItem>
+     <item>662</item>
+     <x>294.5</x>
+     <y>476</y>
+     <zoomX>1</zoomX>
+     <zoomY>1</zoomY>
+     <rotation>0</rotation>
+     <editorMode>false</editorMode>
+    </PublicationItem>
+    <PublicationItem>
+     <item>663</item>
+     <x>140</x>
+     <y>530</y>
+     <zoomX>1</zoomX>
+     <zoomY>1</zoomY>
+     <rotation>0</rotation>
+     <editorMode>false</editorMode>
+    </PublicationItem>
+    <PublicationItem>
+     <item>664</item>
+     <x>144</x>
+     <y>558</y>
+     <zoomX>1</zoomX>
+     <zoomY>1</zoomY>
+     <rotation>0</rotation>
+     <editorMode>false</editorMode>
+    </PublicationItem>
+    <PublicationItem>
+     <item>665</item>
+     <x>208.5</x>
+     <y>594</y>
+     <zoomX>1</zoomX>
+     <zoomY>1</zoomY>
+     <rotation>0</rotation>
+     <editorMode>false</editorMode>
+    </PublicationItem>
+    <PublicationItem>
+     <item>666</item>
+     <x>219.5</x>
+     <y>640</y>
      <zoomX>1</zoomX>
      <zoomY>1</zoomY>
      <rotation>0</rotation>

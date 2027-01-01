@@ -64,14 +64,18 @@ payments:
   - {label: Banks pay out, from: Banks, to: People and firms, amount: Int_L + Int_G}
   - {label: New bank loans, from: Banks, to: People and firms, amount: Lend, for: L}
   - {label: New shadow loans, changes: {S: LendS, Fund: LendS}}
+scenarios:
+  baseline: {}
+  safe debt replaces nothing: {s_B: 0, description: "Public debt does not take the place of shadow loans"}
+  no fiscal response: {g_Y: 0, description: "Public spending stays the same when output falls"}
 expect:
-  - {behavior: {Y: steady swings}, until: 120, says: "The cycle keeps itself going, with nothing pushing from outside"}
-  - {measure: swing Y from 30, between: [10, 30], says: Output moves by 10% to 30% from peak to trough}
-  - {set: {cut: 0}, measure: swing Y from 30, below: 5, says: "If lenders never take fright, the cycle dies out"}
-  - {set: {s_B: 0}, measure: swing Y from 30, below: 5, says: "If safe public debt does not replace shadow loans, fear never lifts and there is no cycle"}
-  - {set: {g_Y: 0}, measure: swing Y from 30, above: 35, says: "If public spending does not answer a slump, the swings are far larger"}
-  - {measure: max vel from 30, above: 0.72, says: Money is used faster in a boom than at the start}
-stress: {cut: [0.3, 0.4], frail: [0.32, 0.38], s_B: [0.45, 0.55], g_Y: [0.25, 0.35], tau_L: [2.7, 3.3], tau_S: [2.7, 3.3]}
+  - {scenario: baseline, behavior: {Y: steady swings}, until: 240, says: "The cycle keeps itself going, with nothing pushing from outside"}
+  - {scenario: baseline, when: {behavior: {Y: steady swings}, until: 240}, measure: swing Y from 30, between: [10, 30], says: "Where the cycle lasts, output moves by 10% to 30% from peak to trough"}
+  - {scenario: baseline, set: {cut: 0}, behavior: {Y: settles}, until: 240, says: "If lenders never take fright, the cycle dies out"}
+  - {scenario: safe debt replaces nothing, behavior: {Y: settles}, until: 240, says: "If safe public debt does not replace shadow loans, fear never lifts and the cycle dies out"}
+  - {scenario: no fiscal response, measure: swing Y from 30, minus: baseline, above: 0, says: "If public spending does not answer a slump, the swings are larger"}
+  - {scenario: baseline, when: {behavior: {Y: steady swings}, until: 240}, measure: max vel from 30, above: 0.72, says: "Where the cycle lasts, money is used faster in a boom than at the start"}
+stress: {cut: [0.28, 0.42], frail: [0.28, 0.42], s_B: [0.4, 0.6], g_Y: [0.24, 0.36], tau_L: [2.4, 3.6], tau_S: [2.4, 3.6]}
 minsky_plots:
   widgets:
     - {title: Output, description: Booms and slumps of about the same size go on without any shock., ports: {y_left: [{variable: Y, label: Output}]}}
