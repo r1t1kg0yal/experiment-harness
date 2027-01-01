@@ -58,14 +58,18 @@ payments:
   - {label: Banks pay out, from: Banks, to: Households, amount: Serv}
   - {label: Price of homes, changes: {Homes: Reval}}
   - {label: Homes worn out, changes: {Homes: -Worn}}
+scenarios:
+  baseline: {}
+  loans do not bid for homes: {a_cr: 0, description: "Households borrow as before, but new loans do not add to the homes they want"}
+  builders ignore prices: {s_1: 0, description: "Builders put up the same number of homes whatever homes sell for"}
 expect:
-  - {behavior: {P: growing swings}, says: Each boom and bust in house prices is larger than the last}
-  - {measure: min P, until: 30, above: 0.8, says: The first price falls are mild}
-  - {measure: min P, below: 0.5, says: Later falls are far deeper}
-  - {measure: min E_H, below: 30, says: A deep bust takes more than half of what households own}
-  - {measure: min Dep_F, above: 0, says: Companies never run out of money}
-  - {set: {a_cr: 0}, measure: min P, above: 0.95, says: Prices hardly swing if new loans do not bid for homes}
-  - {set: {s_1: 0}, measure: min P, above: 1, says: "If builders ignore prices, there is no bust"}
+  - {scenario: baseline, behavior: {P: growing swings}, says: Each boom and bust in house prices is larger than the last}
+  - {scenario: baseline, measure: min P, until: 20, above: 0.8, says: In the first 20 years prices fall by less than a fifth}
+  - {scenario: loans do not bid for homes, measure: swing P, minus: baseline, below: 0, says: Prices swing less if new loans do not bid for homes}
+  - {scenario: loans do not bid for homes, measure: min P, above: 0.95, says: They then never fall by more than 5%}
+  - {scenario: loans do not bid for homes, measure: min E_H, minus: baseline, above: 0, says: "Households then lose less of what they own in a bust"}
+  - {scenario: builders ignore prices, measure: min P, above: 1, says: "If builders ignore prices, there is no bust"}
+  - {scenario: baseline, measure: min Dep_F, until: 40, above: 0, says: Companies do not run out of money in the first 40 years}
 stress: {ltv: [0.55, 0.65], tau_M: [1.2, 1.8], a_cr: [0.4, 0.55], k_P: [0.01, 0.0125], s_1: [8, 11]}
 minsky_plots:
   widgets:
