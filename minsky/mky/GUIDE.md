@@ -414,6 +414,8 @@ simulation:
 The values shown are the defaults, apart from `tmax` and `time_unit`. **Always give `tmax`, unless data set it.** A discrete model uses only
 `t0`, `tmax` and `time_unit`. Order 1 needs `implicit: true`; without it Minsky adds each flow once per step, which is what `type: discrete` is for.
 
+**Let Play run for 30 seconds to a minute**, so the user can think through each behavior as it appears: set `tmax` in the hundreds, not at 10 or 20, or lower `step_max` if a run that long would squeeze the main event into a corner of the plots.
+
 ### notes
 
 ```yaml
