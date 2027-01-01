@@ -54,12 +54,12 @@ An agent with `mky.py`, `GUIDE.md` and Python can do all of this without Minsky:
 
 | Area | Covered | Not covered |
 |---|---|---|
-| Models | SFC with Godley tables, filled in from a list of payments written once each, system dynamics; continuous or discrete time; conditions, switches between versions of a model, and named scenarios with a start and an end | Agent-based models, arrays |
+| Models | SFC with Godley tables, filled in from a list of payments written once each, system dynamics; continuous or discrete time; conditions, switches between versions of a model, and named scenarios with a start and an end; agent-based models with thousands of people, firms or banks, who line up, choose, meet at random, fail and are replaced, with balance sheets that hold their totals | A number of agents that changes; networks that change shape; arrays of your own |
 | Data | CSV series inside the model, history then forecast, scenarios, one set of equations for several countries | Fetching data |
 | Checking | Every mistake in one message; books, opening balances, units, unused parameters, accounts that run out; results the model must show, listed under `expect` for all or part of a run, tested at one set of values or at hundreds drawn at random, only where a condition holds if the claim has one; how a variable behaves, such as settling, swinging or running away, and the value of a setting that divides two behaviors; what each variable does in a run and on which loop, with a warning if one runs away or swings wider with no claim about it; a baseline at rest worked out from what must hold still | Whether the economics is right |
-| Estimation | Ordinary least squares, once or again every period with `forget` or `window` | Instruments, systems, Bayesian methods |
+| Estimation | Ordinary least squares, once or again every period with `forget` or `window`; settings of any model, agents or not, found from what they must match, with how sure that makes us of each, and a test of the method on the model's own runs | Instruments, systems |
 | Drawing | Positions, sections, plots, joined equations, feedback loops and how strong each is, equations of a loop in one box with a plot on it, functions written once and used many times, a Start here panel, main settings, each equation written out beside its wiring, a canvas shaped like a screen or to any ratio; bookmarks for each section and for views you name; tabs, with every plot, the settings and the scenarios on one Dashboard | Changing the layout of an existing file |
-| Pictures | The canvas, a tab or a bookmark as Minsky shows it before or after a run, with the plots filled in, as PNG or SVG; several runs or scenarios in the same plots | Bar plots after a run; log axes, groups inside groups, sheets, ravels, tables shown as icons |
+| Pictures | The canvas, a tab or a bookmark as Minsky shows it before or after a run, with the plots filled in, as PNG or SVG; several runs or scenarios in the same plots; sweeps and how something is spread over agents, as a `.mky` in which Minsky draws them | Bar plots after a run; log axes, groups inside groups, sheets, ravels, tables shown as icons |
 | Existing `.mky` files | 146 of 170 gave the same results after `edit` with no changes; the rest were refused with a reason | Files older than Minsky 2.19 |
 
 ## Where it stands
@@ -87,7 +87,7 @@ Still open:
 
 ## The models
 
-Ten large models for demos and regression. Each asks one question, has full balance sheets and states under `expect` what it must show:
+Twelve large models for demos and regression. Each asks one question, has full balance sheets and states under `expect` what it must show:
 
 | Model | Question |
 |---|---|
@@ -99,10 +99,12 @@ Ten large models for demos and regression. Each asks one question, has full bala
 | `dollar_debt` | When does a falling currency correct itself, and when does foreign debt make it a crisis? |
 | `shadow_banks` | How do public spending, bank credit and shadow banks drive each other round? |
 | `wealth_classes` | Where do new public money and higher interest end up, among three classes of households? |
+| `agent_economy` | Why do firms fail and people lose work with no shock from outside? 400 people, 40 firms and 4 banks |
+| `failing_firms` | When does one bank's loss become every bank's loss? 2,000 firms and 20 banks |
 | `us_quarterly` | How far do four estimated equations follow the United States? Discrete time; in the proof |
 | `euro_panel` | How different are four euro countries under one set of equations? In the proof |
 
-Ten small ones in `models/unit/`, each for one part of the compiler:
+Fifteen small ones in `models/unit/`, each for one part of the compiler:
 
 | Model | Tests | Also |
 |---|---|---|
@@ -116,8 +118,13 @@ Ten small ones in `models/unit/`, each for one part of the compiler:
 | `us_annual` | Data and estimates | Printed in the guide |
 | `logistic` | How the shape of a path is told, at known tipping points | |
 | `boxes` | Boxes on loops, and functions | |
+| `town` | Agents whose accounts match the tables | Printed in the guide |
+| `fair_coin` | Meetings at random, and `quantile`, with 2,000 households | |
+| `shoppers` | Choice among shops, with 2,000 shoppers | |
+| `inflation_views` | Estimation inside Minsky: 1,000 tries of 100 people each against US inflation | |
+| `inflation_learning` | The same with tries that die and are copied, for settings that drift | |
 
-`qa.py quick` compares the large models, `qa.py full` all twenty. A model added to either folder is picked up by itself. The
+`qa.py quick` compares the large models, `qa.py full` all twenty-seven. A model added to either folder is picked up by itself. The
 tests check that every `.mky` is up to date, that every model shows what it claims, and that what the guide prints is the same
 as the file here. Every picture is exported by Minsky 3.34.2 from the built files: the canvas and its bookmarks as the file opens,
 the tabs after a run. Two versions that build the same file get no pictures. `quick` takes about 10 seconds, or 50 if every
@@ -189,6 +196,9 @@ Models that name a CSV file are built from the folder it is in:
     python mky/mky.py baseline model.yml --steady debt_ratio --free alpha -o steady.yml    # settings at which it starts at rest
     python mky/mky.py run model.yml --set hike=0.05
     python mky/mky.py sweep model.yml --vary hike=0:0.05:6
+    python mky/mky.py sweep model.yml --vary tax=0:0.4:5 --seeds 8 -o sweep.mky     # averages over luck, drawn by Minsky
+    python mky/mky.py distribution model.yml --show M --at 0 60 -o spread.mky       # who has how much
+    python mky/mky.py fit model.yml --workers 8                  # which settings match the data?
     python mky/mky.py compare model.yml --measure "min Y"          # its scenarios side by side
     python mky/mky.py estimates model.yml                        # its estimated equations
     python mky/mky.py layouts model.yml                          # ways to connect its equations
@@ -347,7 +357,7 @@ An agent is assumed to have one way to run code: a Python script in a sandbox.
 
 | Piece | Edits `.mky` | Runs models | Could work in a Python sandbox |
 |---|---|---|---|
-| `mky/mky.py`: one file that builds, reads, edits, checks, runs and draws `.mky`, in continuous or discrete time, with data and estimation | Yes | Yes, without Minsky | Yes, an agent has used it in one; continuous runs also need scipy, and a PNG needs numpy |
+| `mky/mky.py`: one file that builds, reads, edits, checks, runs and draws `.mky`, in continuous or discrete time, with data, estimation and agents | Yes | Yes, without Minsky | Yes, an agent has used it in one; continuous runs also need scipy, and a PNG needs numpy |
 | `pyminsky`: Minsky's own engine, called from Python | Loads and saves | Yes, with no window | Only if built for the sandbox's system |
 | `../../agent-minsky/minsky_engine`: scipy solver for `model.yml` | No | Yes | Yes, with sympy and PyYAML |
 | `../../agent-minsky/minsky_dsl`: sends commands to the open Minsky app | Yes | Yes | No, it needs the app open |
@@ -355,8 +365,21 @@ An agent is assumed to have one way to run code: a Python script in a sandbox.
 
 Minsky itself runs discrete-time and empirical models, as the next section shows,
 and `mky.py` writes them from a `model.yml`; its `GUIDE.md` section 17 explains how.
-Minsky Web handles discrete time too, and agent-based models, which Minsky has no
-way to express.
+It runs agent-based models too, as arrays with one number for each agent (section 18).
+What its formulas lack, the compiler builds from what they have:
+
+| Missing in Minsky | What `mky.py` writes instead | Cost |
+|---|---|---|
+| Random numbers | A formula of the date and a seed, which gives the same numbers in Minsky and in Python | One equation for each kind of chance |
+| Sorting | Halving the range 18 times to find a quantile | 20 equations; 4 ms a period for 2,000 agents |
+| A line in random order | Two shuffles by multiplication, and a running sum | 8 equations; 5 ms |
+| Conditions for each agent | Sums of cases times 0 or 1 | None |
+| Agents who enter or leave | A new one takes the place of one that failed | The number of agents is fixed |
+| Two lists of the same people | A second set of labels, since Minsky takes axes with equal labels for one | None |
+
+Minsky searches the whole model for each name when it opens a file, so loading takes four times as long with twice the equations,
+while agents cost little up to some tens of thousands. A quarter of `agent_economy` with 20,000 people and 2,000 firms takes 0.27 s in Minsky and 0.007 s in
+`run`; with 100,000 and 10,000 it is 1.75 and 0.046 s. Minsky Web handles agents as well.
 
 ## Proof: empirical and discrete-time models in unmodified Minsky
 
