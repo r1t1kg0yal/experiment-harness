@@ -2309,20 +2309,173 @@ In continuous time agents can differ and pull at each other, but they cannot lin
 | `survive(weight, tries)` | For each try, the number of the one that takes its place, so that each gets copies in proportion to its weight |
 | `relabel(x, firms)` | The values of one kind given to another of the same number: the first to the first, the second to the second |
 
-**Rationing** takes two of these. `work` in the town above gives out `Y` hours along a random line: each person gets what is left when his turn comes, and not
-more than he wants. The same pattern shares out goods among buyers, loans among firms and workers among employers.
+### Recipes
 
-**Groups:** give each agent the number of his group, then `sum(x * (group == groups), people)` adds up by group and `gather(y, group)` hands something back.
+`town` is the model above, and `economy` the one under "A complete economy", where each of these works beside the others.
 
-**Entry and exit:** Minsky cannot change how many agents there are. Let a new one take the place of one that fails: with `failed` at 1 for those that do, a
-stock changes by `failed * (start - x(-1)) + (1 - failed) * ...`. Write off what was owed in the accounts.
+| Want | Write | In |
+|---|---|---|
+| Share out what is short | `Max(0, Min(hours, Y - turns(hours, people)))`: each gets what is left when his turn comes, and not more than he wants. The same goes for goods, loans and jobs | `town` |
+| Some go first | `line: stay * turns(stay, people) + (1 - stay) * (sum(stay) + turns(1 - stay, people))`, with `stay` at 1 for those who keep their place | `economy` |
+| Add up by group | Give each agent the number of its group. `sum(x * (bank == banks), firms)` is the total of each bank, and `gather(y, bank)` hands something of the bank back to its firms | `economy` |
+| Banks that ration credit | `room` is what their capital allows less what they have lent, `grant` is `Min(1, room / what their firms ask for)`, and a firm gets `ask * gather(grant, bank)` | `economy` |
+| Losses that spread | A loan written off takes capital from the bank, and its other firms find less `room`. Or the bank raises its rate: `r_b: r_0 + react * Max(0, rule - E(-1) / L_b)`, and firms pay `gather(r_b, bank)` | `economy` |
+| Shoppers who compare prices | `pull: exp(-look * P(-1) / mean(P(-1)))`, and each firm gets `sum(want) * pull / sum(pull)`. To send each person to one shop use `pick(pull, shops, people)` | `economy` |
+| Owners | `owner: {each: firms, default: "floor(size(people) * uniform(firms))"}`, and each person gets `sum(div_f * (owner == people), firms)` | `economy` |
+| Who knows whom | In the same way each agent holds the number of a friend: `gather(x(-1), friend)` is what the friend did. Two friends take two parameters | |
 
-**Who meets whom:** in a fixed network each agent holds the numbers of those he knows, such as `friend: {each: people, default: "floor(size(people) * uniform(people))"}`.
+**Entry and exit:** Minsky cannot change how many agents there are, so a new firm takes the place of one that fails. With `failed` at 1 for those:
+
+- its loan goes: `bad: L(-1) * failed`, which also leaves the capital of its bank, and the tables by a payment with only `changes: {Loans: -sum(bad)}`
+- what it planned starts afresh: a stock changes by `failed * (start - x(-1)) + (1 - failed) * ...`
+- money for the new firm comes from somebody: `start * failed` is added to `F`, and a payment of `sum(start * failed)` goes from People to Firms
+- it does nothing else in that period: `target`, interest, repayment and dividends are all times `(1 - failed)`
 
 ### Agents and balance sheets
 
-Tables hold one number in each cell, so they get totals: `Tax: "sum(tax * wage * work)"`. The stocks of the agents move by `derivatives`, and the totals by
-`payments`. Both must tell the same story, which one equation and one claim keep true: `apart: Abs(Dep - sum(M))`, and `max apart` close to 0 under `expect`.
+Tables hold one number in each cell, so they get totals, which can stand in the payment itself: `amount: tax * sum(earned)`. The stocks of the agents move
+by `derivatives`, and the totals by `payments`. Both must tell the same story, so go through them side by side: each payment is a `sum` of something that
+also stands in the derivative of the one who pays and of the one who is paid. One equation and one claim keep it true: `apart: Abs(Dep - sum(M))`, and `max apart`
+close to 0 under `expect`. If it is not, run the first period alone and see which
+total moved by something else than the sum of its agents.
+
+### A complete economy
+
+Three kinds of agents, four balance sheets, and two loops that meet: wages are spent and give others work, and failures make banks lend less.
+
+```yaml
+name: People, firms and banks
+type: discrete
+description: >-
+  Two hundred people work for and buy from twenty firms, which borrow from four banks. A firm that owes more than it has fails, its bank loses the
+  loan, and a bank short of capital lends less to its other firms. Every account is kept for each of them, and the balance sheets hold the totals.
+agents: {people: 200, firms: 20, banks: 4}
+parameters:
+  rule:   {default: 0.1, range: [0.03, 0.3], short_description: Capital rule, description: Bank capital needed for each unit of loans}
+  tax:    {default: 0.2, range: [0.1, 0.4], short_description: Tax rate, description: Share of wages and dividends}
+  dole:   {default: 0.5, range: [0.2, 0.8], short_description: Unemployment pay, description: As a share of the wage}
+  look:   {default: 4, range: [0, 10], short_description: Hunt for bargains, description: "At 0 price does not matter. The higher this is, the more shoppers go to cheap firms"}
+  quit:   {default: 0.1, range: [0, 0.5], short_description: Workers who leave, description: Share of those with a job who go back to the line}
+  r_L:    {default: 0.02, range: [0, 0.05], short_description: Loan rate, description: Each quarter}
+  repay:  {default: 0.1, range: [0.05, 0.5], short_description: Repayment, description: Share of a loan paid back each quarter}
+  payout: {default: 0.5, range: [0, 1], short_description: Share paid out, description: Of the money a firm does not need for wages}
+  c_Y:    {default: 0.8, range: [0.5, 1], short_description: Spending from income, description: Share of last quarter's income}
+  c_M:    {default: 0.2, range: [0.05, 0.5], short_description: Spending from savings, description: Share of money held}
+  wage:   {default: 1, short_description: Wage, description: "The same everywhere, and the measure of all prices"}
+  bank:   {each: firms, default: "firms - size(banks) * floor(firms / size(banks))", short_description: My bank, description: "Number of each firm's bank: 0, 1, 2, 3, 0, 1 and so on"}
+  owner:  {each: firms, default: "floor(size(people) * uniform(firms))", short_description: My owner, description: Number of the person who gets the dividends}
+state_variables:
+  M:     {each: people, initial: 1.5, short_description: Money of each person, description: In the bank}
+  F:     {each: firms, initial: 6, short_description: Money of each firm, description: In the bank}
+  L:     {each: firms, initial: 5, short_description: Loan of each firm, description: What it owes its bank}
+  P:     {each: firms, initial: "1.2 + 0.1 * uniform(firms)", short_description: Price of each firm, description: For the next quarter}
+  S_e:   {each: firms, initial: "8 + 2 * uniform(firms)", short_description: Expected sales, description: "Of each firm, in goods. One worker makes one"}
+  E:     {each: banks, initial: "0.6 * size(firms) / size(banks)", short_description: Capital of each bank, description: Its own money}
+  Loans: {initial: sum(L), short_description: All loans, description: What firms owe}
+  Dep_P: {initial: sum(M), short_description: Deposits of people, description: All their money}
+  Dep_F: {initial: sum(F), short_description: Deposits of firms, description: All their money}
+  Res:   {initial: "sum(M) + sum(F) + sum(E) - sum(L)", short_description: Public debt, description: Held by banks as reserves}
+  E_B:   {short_description: Net worth of banks, description: Their capital}
+  E_F:   {short_description: Net worth of firms, description: Money less loans}
+  E_P:   {short_description: Net worth of people, description: Their money}
+  E_G:   {short_description: Net worth of government, description: Its debt as a minus}
+equations:
+  # credit
+  failed: {formula: "L(-1) > F(-1)", short_description: Is the firm broke, description: "1 if it owes more than it has. The loan is written off, and a new firm goes on with the money that is left"}
+  target: {formula: "S_e(-1) * (1 - failed)", short_description: Planned output, description: What a firm expects to sell}
+  ask:    {formula: "Max(0, wage * target - F(-1))", short_description: Loan wanted, description: Wages that a firm cannot pay from its own money}
+  client: {formula: bank == banks, short_description: Who banks where, description: 1 where a firm is a client of a bank}
+  L_b:    {formula: "sum(L(-1) * client, firms)", short_description: Loans of each bank, description: To all its firms}
+  room:   {formula: "Max(0, E(-1) / rule - L_b)", short_description: Room to lend, description: What the capital rule still allows each bank}
+  grant:  {formula: "Min(1, room / Max(0.000001, sum(ask * client, firms)))", short_description: Share granted, description: Of what its firms ask for}
+  lend:   {formula: "ask * gather(grant, bank)", short_description: New loan, description: What a firm asked for times what its bank grants}
+  # work
+  hire:   {formula: "Min(target, (F(-1) + lend) / wage)", short_description: Workers wanted, description: As many as the firm can pay}
+  staff:  {formula: "Max(0, Min(hire, size(people) - turns(hire, firms)))", short_description: Workers of each firm, description: Firms hire in random order until nobody is left}
+  stay:   {formula: "And(work(-1) > 0.5, uniform(people) > quit)", short_description: Keeps the job, description: 1 for those who worked and do not leave}
+  line:   {formula: "stay * turns(stay, people) + (1 - stay) * (sum(stay) + turns(1 - stay, people))", short_description: Workers before me, description: "Those who keep their job come first, then everyone else in random order"}
+  work:   {formula: "Max(0, Min(1, sum(staff) - line))", initial: 1, short_description: Has a job, description: As long as there are jobs for those in line}
+  # shopping
+  want:   {formula: "Min(M(-1), c_Y * income(-1) + c_M * M(-1))", short_description: Spending planned, description: By each person}
+  pull:   {formula: "exp(-look * P(-1) / mean(P(-1)) + 0.2 * normal(firms))", short_description: Pull of each firm, description: "Strong for a cheap firm, with some luck"}
+  asked:  {formula: "sum(want) * pull / sum(pull)", short_description: Money of its shoppers, description: What they would spend at each firm}
+  sales:  {formula: "Min(asked, P(-1) * staff)", short_description: Sales of each firm, description: No more than it made}
+  spend:  {formula: "Max(0, Min(want, sum(sales) - turns(want, people)))", short_description: Spending of each person, description: The last in line find the shops empty}
+  # paying
+  cash:   {formula: "F(-1) + lend - wage * staff + sales", short_description: Money before interest, description: Of each firm}
+  int_f:  {formula: "Min(r_L * L(-1) * (1 - failed), cash)", short_description: Interest of each firm, description: No more than it has}
+  back:   {formula: "Min(repay * L(-1) * (1 - failed), cash - int_f)", short_description: Loan paid back, description: By each firm}
+  div_f:  {formula: "payout * Max(0, cash - int_f - back - wage * S_e(-1)) * (1 - failed)", short_description: Dividend of each firm, description: From money it does not need for wages}
+  bad:    {formula: "L(-1) * failed", short_description: Loan written off, description: The whole loan of a firm that is broke}
+  left_b: {formula: "E(-1) + sum((int_f - bad) * client, firms)", short_description: Capital left, description: "Of each bank, after interest and losses"}
+  help_b: {formula: "Max(0, 0.2 * size(firms) / size(banks) - left_b)", short_description: Rescue of each bank, description: The government tops it up when too little is left}
+  div_b:  {formula: "0.2 * Max(0, left_b - 1.5 * rule * L_b)", short_description: Dividend of each bank, description: From capital it does not need}
+  earned: {formula: "wage * work + sum(div_f * (owner == people), firms) + sum(div_b) / size(people)", short_description: Income before tax, description: "Wage, dividends of the firms I own, and my share of what banks pay out"}
+  income: {formula: "(1 - tax) * earned + dole * wage * (1 - work)", initial: 1, short_description: Income of each person, description: After tax}
+  # what to watch
+  jobless: {formula: "1 - mean(work)", short_description: Unemployment, description: Share of people without work}
+  fails:   {formula: sum(failed), short_description: Firms that fail, description: This quarter}
+  refused: {formula: "1 - sum(lend) / Max(0.000001, sum(ask))", short_description: Loans refused, description: Share of what firms asked for}
+  Rescue:  {formula: sum(help_b), short_description: Bank rescues, description: Paid by the government}
+  apart:   {formula: "Abs(Dep_P - sum(M)) + Abs(Dep_F - sum(F)) + Abs(Loans - sum(L)) + Abs(E_B - sum(E))", short_description: Accounts that differ, description: The balance sheets against the sums over everyone}
+derivatives:
+  - {state_for: M, formula: income - spend}
+  - {state_for: F, formula: cash - int_f - back - div_f - F(-1)}
+  - {state_for: L, formula: lend - back - bad}
+  - {state_for: E, formula: left_b - div_b + help_b - E(-1)}
+  - {state_for: P, formula: "0.04 * uniform(firms) * P(-1) * ((asked > sales) * (P(-1) < mean(P(-1))) - (asked < 0.95 * P(-1) * staff) * (P(-1) > 1.05 * wage))"}
+  - {state_for: S_e, formula: "failed * (0.5 * size(people) / size(firms) - S_e(-1)) + (1 - failed) * 0.4 * (asked / P(-1) - S_e(-1))"}
+godley_tables:
+  tables:
+    - {name: Banks, description: Four banks as one., asset_columns: [Loans, Res], liability_columns: [Dep_P, Dep_F], equity_column: E_B}
+    - {name: Firms, description: Twenty firms as one., account: Dep_F, asset_columns: [Dep_F], liability_columns: [Loans], equity_column: E_F}
+    - {name: People, description: Everyone., account: Dep_P, asset_columns: [Dep_P], equity_column: E_P}
+    - {name: Government, description: It pays by adding to the reserves of banks., account: Res, liability_columns: [Res], equity_column: E_G}
+payments:
+  - {label: Wages, from: Firms, to: People, amount: wage * sum(staff)}
+  - {label: Spending, from: People, to: Firms, amount: sum(spend)}
+  - {label: New loans, from: Banks, to: Firms, amount: sum(lend), for: Loans}
+  - {label: Loans paid back, from: Firms, to: Banks, amount: sum(back), for: Loans}
+  - {label: Interest, from: Firms, to: Banks, amount: sum(int_f)}
+  - {label: Dividends of firms, from: Firms, to: People, amount: sum(div_f)}
+  - {label: Dividends of banks, from: Banks, to: People, amount: sum(div_b)}
+  - {label: Taxes, from: People, to: Government, amount: tax * sum(earned)}
+  - {label: Unemployment pay, from: Government, to: People, amount: dole * wage * sum(1 - work)}
+  - {label: Bank rescues, from: Government, to: Banks, amount: Rescue}
+  - {label: Loans written off, changes: {Loans: -sum(bad)}}
+scenarios:
+  baseline: {}
+  low capital rule: {rule: 0.05, description: Banks may lend twice as much for the same capital}
+expect:
+  - {scenario: baseline, measure: max apart, below: 0.000001, says: The balance sheets match the sums over everyone}
+  - {scenario: baseline, measure: sd jobless from 50, above: 0.02, says: "Unemployment goes up and down, with no shock from outside"}
+  - {scenario: low capital rule, measure: mean refused from 50, minus: baseline, below: -0.1, says: Fewer loans are refused}
+  - {scenario: low capital rule, measure: mean Rescue from 50, minus: baseline, above: 1, says: "But more of them go bad, and the government pays for it by rescuing banks"}
+stress: {seed: [1, 1000], tax: [0.1, 0.3], look: [0, 8], payout: [0.2, 1], quit: [0, 0.3]}
+minsky_plots:
+  widgets:
+    - {title: Work and credit, description: "No shock comes from outside.", ports: {y_left: [{variable: jobless, label: Unemployment}, {variable: refused, label: Loans refused}]}}
+    - {title: Failures and rescues, description: "Banks lose the loans of firms that fail.", ports: {y_left: [{variable: fails, label: Firms that fail}], y_right: [{variable: Rescue, label: Bank rescues}]}}
+    - {title: Capital of each bank, description: "Losses pull it down, and a bank without room lends nothing.", ports: {y_left: [{variable: E, label: Bank, agents: [0, 1, 2, 3]}]}}
+canvas:
+  loops:
+    - {title: Jobs pay for what keeps jobs, through: [hire, staff, work, earned, income, want, asked, S_e, target], says: "Wages are spent, sales tell firms what to plan, and plans decide who works."}
+    - {title: Losses tighten credit, through: [E, room, grant, lend, L, failed, bad, left_b], says: "A failed firm takes capital from its bank, which then lends less to others."}
+  controls: [rule, tax, payout, look]
+  start_here:
+    - "Press Play. Unemployment rises and falls, though nothing hits the economy from outside."
+    - "Set scenario to 1, then Reset and Play. Fewer loans are refused, but the government rescues banks more often."
+  sections:
+    - {title: Credit, equations: [failed, target, ask, client, L_b, room, grant, lend]}
+    - {title: Work, equations: [hire, staff, stay, line, work]}
+    - {title: Shopping, equations: [want, pull, asked, sales, spend]}
+    - {title: Paying, equations: [cash, int_f, back, div_f, bad, left_b, help_b, div_b, earned, income]}
+    - {title: What to watch, equations: [jobless, fails, refused, Rescue, apart]}
+simulation: {t0: 0, tmax: 200, time_unit: quarter}
+```
+
+To build one like it, start with people and firms alone and get `apart` to 0. Then add banks, then failures, and check `apart` after each. Look at the
+averages over several seeds before you explain anything.
 
 ### Random numbers
 
@@ -2384,7 +2537,26 @@ luck of one history is added to `give`.
   `high`. It should be near 0.68.
 - A good match shows that the model can do what the data did. It does not show that the model is right. Keep some facts back and check them afterwards.
 
-**Inside Minsky:** agents can also be tries. Give each of 1,000 `tries` settings of its own, let all live through the data side by side, add up how far each
-misses, and weigh them by `exp(-0.5 * n * ln(S / infimum(S)))`, with `S` the squared misses and `n` the periods so far. The weighted average of a setting
-is then its estimate, and the plot shows how each year of data changes it. With settings that may drift, `survive` replaces the tries that miss most by copies of those that
-fit, and a little noise keeps the copies apart.
+**Inside Minsky:** agents can also be tries, 500 or more, so that the plot shows how each year of data changes the estimate. Each try has settings of its own, all live
+through the data side by side, and those that miss die out. Here `x` and `y` come from the data, and the model looks for `b` in `y = b * x`:
+
+```yaml
+state_variables:
+  b: {each: tries, initial: "4 * uniform(tries)"}                       # anything from 0 to 4
+equations:
+  alive: {formula: "sum(w(-1))**2 / sum(w(-1)**2)"}                     # how many tries carry the weight
+  renew: {formula: "alive < size(tries) / 2"}
+  from:  {formula: "renew * survive(w(-1), tries) + (1 - renew) * tries"}
+  guess: {formula: "gather(b(-1), from) + drift * normal(tries)"}
+  fit:   {formula: "exp(-0.5 * ((y - guess * x) / noise)**2) + 0.000001"}
+  w:     {formula: "(renew + (1 - renew) * w(-1) / mean(w(-1))) * fit", initial: 1}
+  b_m:   {formula: "sum(w * guess) / sum(w)"}                           # the estimate
+  b_s:   {formula: "sqrt(Max(0, sum(w * guess**2) / sum(w) - b_m**2))"}   # the doubt
+derivatives:
+  - {state_for: b, formula: "guess - b(-1)"}
+```
+
+- **`drift` must be above 0.** At 0 the copies stay alike, the doubt shrinks to nothing, and the estimate cannot follow when people change their ways.
+- Whatever else a try remembers, such as its own share of optimists, comes along with `gather(..., from)` as well.
+- **One run is one draw of luck here too.** Run several seeds. If the estimates differ by more than `b_s`, use more tries or estimate less at once.
+- Compare the misses with those of a simple guess, such as "as last year". If they are no smaller, the data do not speak for the model.

@@ -1162,6 +1162,9 @@ class Model:
             if self.sure:
                 break
             self.sure = not grown
+        for n in self.order if not self.bad.found else ():
+            with self.bad:
+                self.eqs[n] = _rewrite(self.eqs[n], lambda a: self.spread(n, a))
         for n in self.states:
             has, gets = self.over.get(n, ()), self.kinds_of(self.rate(n))
             if gets != has and {*gets} < {*has} and n in self.derivs:       # the same change for all of them, which Minsky needs written out for each
@@ -1178,6 +1181,19 @@ class Model:
         self.whole |= {n for n, k in self.over.items() if k}
         self._totals_apart()
         self._read_by_tables()
+
+    def spread(self, n, a):
+        """Minsky stops at a gather or relabel of one number. In a line where everyone counts the same, that number is written out for each of them."""
+        op, _, axis = a[1].partition(' ') if a[0] == 'fn' else ('', '', '')
+        if op not in ('gather', 'relabel') or self.is_series(a[2][0]):
+            return None
+        each = lambda x, kinds: total((x, *(ratio((('num', 0.0), ('var', k)), ()) for k in kinds)), ())
+        if op == 'relabel':
+            return each(a[2][0], [axis])
+        if n not in self.added:
+            raise MkyError(f'{n}: gather(x, i) needs an x that differs over one kind of agent, and {show(a[2][0])} is one number')
+        x, line = a[2]
+        return ('fn', 'gather', (each(x, self.kinds_of(line)), line))
 
     def _totals_apart(self):
         """
@@ -1223,7 +1239,7 @@ class Model:
         for flow in dict.fromkeys(f for t in self.tables for _, f in t['rows']):
             a = self.eqs.get(flow, ('', ''))
             copied = a[:2] == ('fn', 'sum') and a[2][0][0] == 'var' and not self.over.get(a[2][0][1]) and a[2][0][1] not in self.whole      # read from a file that has them
-            if not copied and any(n in self.from_series or self.over.get(n) for n in self._needed([('var', flow)])):
+            if not copied and any(n in self.from_series or self.over.get(n) or self.whole & {*names_in(self.eqs[n])} for n in self._needed([('var', flow)])):
                 twin = identifier(f'{flow}_T', {*self.info})
                 self.read[flow], self.eqs[twin], self.over[twin] = twin, ('fn', 'sum', (('var', flow),)), ()
                 self.info[twin] = {**self.info[flow], 'label': in_table(self.info[flow]['label']), 'tip': f"{self.info[flow]['tip'] or flow}, for the table",
@@ -1245,10 +1261,10 @@ class Model:
                 return (axis,)
             if op == 'gather':
                 found = {*below[1]}
-            elif axis and not op.startswith('running'):
+            elif axis:
                 if axis not in found and self.sure:
                     raise MkyError(f'{op}(..., {axis}): what is inside does not differ over {axis}')
-                found -= {axis}
+                found -= set() if op.startswith('running') else {axis}
             elif op in TO_NUMBER:
                 found = set()
         return tuple(k for k in self.agents if k in found)
@@ -2261,6 +2277,10 @@ def linear(a):
     if a[0] == 'sum':
         return [p for x in a[1] for p in linear(x)] + [(-k, x) for y in a[2] for k, x in linear(y)]
     if a[0] == 'prod':
+        minus = lambda x: x[0] == 'sum' and not x[1] and len(x[2]) == 1         # -tax * Y is read as (-tax) * Y
+        if any(map(minus, (*a[1], *a[2]))):
+            k = math.prod(-1 for x in (*a[1], *a[2]) if minus(x))
+            return [(k * c, x) for c, x in linear(ratio(*(tuple(x[2][0] if minus(x) else x for x in side) for side in a[1:])))]
         k = math.prod(x[1] for x in a[1] if x[0] == 'num')
         rest = tuple(x for x in a[1] if x[0] != 'num')
         if len(rest) < len(a[1]) and rest:
@@ -2556,6 +2576,13 @@ def with_payments(spec, bad):
     if not isinstance(given, list) or not all(isinstance(p, dict) for p in given):
         bad.found.append('payments is a list, with entries such as {label: Wages, from: Firms, to: Households, amount: Wages}')
         return spec
+    lots = re.compile(r'(?<!\w)(' + '|'.join((*DRAWS, 'turns', 'pick', 'survive')) + r')\s*\(')
+    for i, p in enumerate(given):                       # drawn once, or each account it touches would get a number of its own
+        if lots.search(str(p.get('amount'))):
+            n = identifier(str(p.get('label') or 'Payment'), names)
+            names.add(n)
+            spec['equations'] = {**dict(entries('equations', spec)), n: {'formula': p['amount'], 'short_description': str(p.get('label') or n)}}
+            given = [*given[:i], {**p, 'amount': n}, *given[i + 1:]]
     accounts, lacking = {str(t['name']): t['account'] for t in tables if t.get('account')}, {}
     for t, a in list(accounts.items()):
         if cols[t].get(a) in (None, 'equity'):
@@ -3907,6 +3934,8 @@ def with_agents(spec):
     that adds up such things. Also the seed, where a formula asks for random numbers.
     """
     formulas = [d.get('formula') if isinstance(d, dict) else d for k in ('equations', 'derivatives', 'functions') for v in [spec.get(k) or []] for d in (v.values() if isinstance(v, dict) else v)]
+    formulas += [p.get('amount') for p in spec.get('payments') or [] if isinstance(p, dict)]
+    formulas += [a for t in (spec.get('godley_tables') or {}).get('tables') or [] for f in t.get('flows') or [] for a in (f.get('entries') or {}).values()]
     if any(re.search(r'(?<!\w)(' + '|'.join((*DRAWS, 'turns', 'pick', 'survive')) + r')\s*\(', str(f)) for f in formulas) and 'seed' not in dict(entries('parameters', spec)):
         spec = {**spec, 'parameters': {**dict(entries('parameters', spec)), 'seed': {'default': 1, 'range': [1, 100], 'short_description': 'Which random numbers',
                                        'description': 'Each whole number gives another series of random numbers, the same one every time.'}}}
@@ -5653,7 +5682,7 @@ def clashes(icons, wires, texts):
 
 def called(m, n):
     """A variable in a sentence: its short description, or its symbol as it is written."""
-    tip, about = m.info[n]['tip'], m.info[n]['about']
+    tip, about = m.info[n]['tip'], m.info[n].get('about', '')
     tip = tip or (about.rstrip('.') if 0 < len(about.split()) <= 4 else '')
     return (tip[:1].lower() + tip[1:] if tip[1:2].islower() else tip) or m.info[n]['label']
 

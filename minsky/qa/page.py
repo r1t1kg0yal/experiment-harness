@@ -152,6 +152,9 @@ def printed(mky, command, spec, files):
         except SystemExit as e:
             failed = e.code not in (None, 0)
             said.write(f'{e.code}\n' if isinstance(e.code, str) else '')
+        except Exception as e:                          # a crash is what it printed, which is the point of a page on a fault
+            failed = True
+            said.write(f'{type(e).__name__}: {e}\n')
         finally:
             os.chdir(kept)
             sys.argv = args

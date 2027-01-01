@@ -1,0 +1,214 @@
+title: Recipes for an economy of people, firms and banks
+why: >-
+  The guide named every function for agents but left the patterns of a whole economy to be worked out. It now has them, with a complete example. Two faults are gone:
+  fit stopped with an error from a terminal, and a payment such as tax * sum(wages) did not balance.
+before: 44ba34d
+demos:
+  - title: Who goes first in the line for work
+    look: >-
+      Both towns have work for the same number of people. On the left everyone lines up afresh each month, so bad luck is soon over. On the right those who have a job keep it,
+      and the same people stay out for long. Raise quit to 1 and the two become alike.
+    before_model: |
+      name: Everyone lines up afresh
+      type: discrete
+      agents: {people: 400}
+      parameters:
+        jobs: {default: 340, range: [200, 400], short_description: Jobs}
+        quit: {default: 0.05, range: [0.02, 1], short_description: Workers who leave}
+      state_variables:
+        out: {each: people, initial: 0, short_description: Months without work}
+      equations:
+        seek: {formula: "1 + 0 * people", short_description: Looks for work}
+        line: {formula: "turns(seek, people)", short_description: People before me}
+        work: {formula: "line < jobs", initial: 1, short_description: Has a job}
+        none: {formula: "1 - mean(work)", short_description: Without work}
+        long: {formula: "mean(out >= 6)", short_description: Without work for half a year}
+      derivatives:
+        - {state_for: out, formula: "(1 - work) * (out(-1) + 1) - out(-1)"}
+      minsky_plots:
+        widgets:
+          - {title: Who is out of work, ports: {y_left: [none, long]}, options: {ymin: 0, ymax: 0.25}}
+      simulation: {tmax: 60, time_unit: month}
+    model: |
+      name: Those with a job go first
+      type: discrete
+      agents: {people: 400}
+      parameters:
+        jobs: {default: 340, range: [200, 400], short_description: Jobs}
+        quit: {default: 0.05, range: [0.02, 1], short_description: Workers who leave}
+      state_variables:
+        out: {each: people, initial: 0, short_description: Months without work}
+      equations:
+        stay: {formula: "And(work(-1) > 0.5, uniform(people) > quit)", short_description: Keeps the job}
+        line: {formula: "stay * turns(stay, people) + (1 - stay) * (sum(stay) + turns(1 - stay, people))", short_description: People before me}
+        work: {formula: "line < jobs", initial: 1, short_description: Has a job}
+        none: {formula: "1 - mean(work)", short_description: Without work}
+        long: {formula: "mean(out >= 6)", short_description: Without work for half a year}
+      derivatives:
+        - {state_for: out, formula: "(1 - work) * (out(-1) + 1) - out(-1)"}
+      minsky_plots:
+        widgets:
+          - {title: Who is out of work, ports: {y_left: [none, long]}, options: {ymin: 0, ymax: 0.25}}
+      simulation: {tmax: 60, time_unit: month}
+    try: {quit: [0.05, 0.1, 0.3, 1], jobs: [320, 340, 360]}
+    charts: true
+  - title: One bank's loss is not everyone's loss
+    look: >-
+      In month 12 the firms of bank 0 fail to pay back part of what they owe. On the left there is one pool of capital, which swallows the loss: even at 0.6 credit falls by half at most and
+      soon returns. On the right the other clients of bank 0 lose over half of their credit at 0.2 and all of it, for good, from 0.3, while the clients of other banks notice nothing.
+    before_model: |
+      name: One pool of bank capital
+      type: discrete
+      agents: {firms: 40, banks: 4}
+      parameters:
+        loss: {default: 0.2, range: [0, 0.6], short_description: Share of loans lost}
+        rule: {default: 0.13, range: [0.05, 0.2], short_description: Capital rule}
+        bank: {each: firms, default: "floor(firms / 10)", short_description: My bank}
+      state_variables:
+        E: {initial: 16, short_description: Capital of all banks}
+      equations:
+        bad:   {formula: "loss * (t >= 12) * (t < 13) * 2 * 10", short_description: Loss}
+        grant: {formula: "Min(1, Max(0, E(-1) / rule) / (40 * 3))", short_description: Share granted}
+        lend:  {formula: "3 * grant * (firms >= 0)", short_description: Loan of each firm}
+      derivatives:
+        - {state_for: E, formula: "0.005 * sum(lend) - bad - 0.05 * Max(0, E(-1) - 16)"}
+      minsky_plots:
+        widgets:
+          - {title: Loans of one firm at each bank, ports: {y_left: [{variable: lend, label: Firm, agents: [0, 10, 20, 30]}]}, options: {ymin: 0, ymax: 3.5}}
+      simulation: {tmax: 80, time_unit: month}
+    model: |
+      name: Capital of each bank
+      type: discrete
+      agents: {firms: 40, banks: 4}
+      parameters:
+        loss: {default: 0.2, range: [0, 0.6], short_description: Share of loans lost}
+        rule: {default: 0.13, range: [0.05, 0.2], short_description: Capital rule}
+        bank: {each: firms, default: "floor(firms / 10)", short_description: My bank}
+      state_variables:
+        E: {each: banks, initial: 4, short_description: Capital of each bank}
+      equations:
+        bad:    {formula: "loss * (t >= 12) * (t < 13) * 2 * (bank == 0)", short_description: Loss on each firm}
+        client: {formula: "bank == banks", short_description: Who banks where}
+        grant:  {formula: "Min(1, Max(0, E(-1) / rule) / sum(3 * client, firms))", short_description: Share granted}
+        lend:   {formula: "3 * gather(grant, bank)", short_description: Loan of each firm}
+      derivatives:
+        - {state_for: E, formula: "sum((0.005 * lend - bad) * client, firms) - 0.05 * Max(0, E(-1) - 4)"}
+      minsky_plots:
+        widgets:
+          - {title: Loans of one firm at each bank, ports: {y_left: [{variable: lend, label: Firm, agents: [0, 10, 20, 30]}]}, options: {ymin: 0, ymax: 3.5}}
+      simulation: {tmax: 80, time_unit: month}
+    try: {loss: [0.1, 0.15, 0.2, 0.3, 0.6], rule: [0.1, 0.13]}
+    charts: true
+  - title: An estimate that can change its mind
+    look: >-
+      500 tries look for the link between two series, which doubles in period 100. On the left, as the guide had it, all periods count alike, and the estimate creeps along between
+      the old link and the new one while its doubt stays near 0. On the right the tries that miss die out, and the estimate moves to 2. Set drift to 0 to see why it has to be above 0.
+    before_model: |
+      name: All periods count alike
+      type: discrete
+      agents: {tries: 500}
+      parameters:
+        drift: {default: 0.05, range: [0, 0.2], short_description: Drift}
+        seed:  {default: 1, range: [1, 1000], short_description: Luck}
+        b:     {each: tries, default: "4 * uniform(tries)", short_description: Link in each try}
+      state_variables:
+        S: {each: tries, initial: 0.01, short_description: Squared misses}
+      equations:
+        truth: {formula: "Piecewise((1, t < 100), (2, True))", short_description: True link}
+        x:     {formula: "2 * normal()", short_description: Cause}
+        y:     {formula: "truth * x + 0.5 * normal()", short_description: Effect}
+        w:     {formula: "exp(-0.5 * t * ln(S / infimum(S)))", short_description: Weight}
+        b_m:   {formula: "sum(w * b) / sum(w)", short_description: Estimate}
+        b_s:   {formula: "sqrt(Max(0, sum(w * b**2) / sum(w) - b_m**2))", short_description: Doubt}
+      derivatives:
+        - {state_for: S, formula: "(y - b * x)**2"}
+      minsky_plots:
+        widgets:
+          - {title: The link, ports: {y_left: [truth, b_m, b_s]}, options: {ymin: 0, ymax: 3}}
+      simulation: {tmax: 200}
+    model: |
+      name: A link that changes
+      type: discrete
+      agents: {tries: 500}
+      parameters:
+        drift: {default: 0.05, range: [0, 0.2], short_description: Drift}
+        seed:  {default: 1, range: [1, 1000], short_description: Luck}
+      state_variables:
+        b: {each: tries, initial: "4 * uniform(tries)", short_description: Link in each try}
+      equations:
+        truth: {formula: "Piecewise((1, t < 100), (2, True))", short_description: True link}
+        x:     {formula: "2 * normal()", short_description: Cause}
+        y:     {formula: "truth * x + 0.5 * normal()", short_description: Effect}
+        alive: {formula: "sum(w(-1))**2 / sum(w(-1)**2)", short_description: Tries alive}
+        renew: {formula: "alive < size(tries) / 2", short_description: Time to renew}
+        from:  {formula: "renew * survive(w(-1), tries) + (1 - renew) * tries", short_description: Which try goes on here}
+        guess: {formula: "gather(b(-1), from) + drift * normal(tries)", short_description: Link this period}
+        fit:   {formula: "exp(-0.5 * ((y - guess * x) / 0.5)**2) + 0.000001", short_description: How well it did}
+        w:     {formula: "(renew + (1 - renew) * w(-1) / mean(w(-1))) * fit", initial: 1, short_description: Weight}
+        b_m:   {formula: "sum(w * guess) / sum(w)", short_description: Estimate}
+        b_s:   {formula: "sqrt(Max(0, sum(w * guess**2) / sum(w) - b_m**2))", short_description: Doubt}
+      derivatives:
+        - {state_for: b, formula: "guess - b(-1)"}
+      minsky_plots:
+        widgets:
+          - {title: The link, ports: {y_left: [truth, b_m, b_s]}, options: {ymin: 0, ymax: 3}}
+      simulation: {tmax: 200}
+    try: {drift: [0, 0.02, 0.05, 0.1], seed: [1, 2, 3]}
+    charts: true
+  - title: Totals written in the payment itself
+    look: >-
+      Taxes are tax * sum(wages), written straight into the payment. Before, the row of taxes did not balance and the model failed its check. Now it holds.
+    model: |
+      name: A tax on all wages
+      type: discrete
+      agents: {people: 50}
+      parameters:
+        tax:  {default: 0.2, range: [0, 0.5], short_description: Tax rate}
+        wage: {each: people, default: "1 + uniform(people)", short_description: Wage}
+        G:    {default: 15, range: [5, 30], short_description: Public spending}
+      state_variables:
+        M:   {each: people, initial: 1, short_description: Money of each person}
+        Dep: {initial: sum(M), short_description: Money of all}
+        E_P: {short_description: Net worth of people}
+        E_G: {short_description: Net worth of government}
+      equations:
+        apart: {formula: "Abs(Dep - sum(M))", short_description: Accounts that differ}
+      derivatives:
+        - {state_for: M, formula: "G / size(people) - tax * wage"}
+      godley_tables:
+        tables:
+          - {name: People, account: Dep, asset_columns: [Dep], equity_column: E_P}
+          - {name: Government, account: Dep, liability_columns: [Dep], equity_column: E_G}
+      payments:
+        - {label: Public spending, from: Government, to: People, amount: G}
+        - {label: Taxes, from: People, to: Government, amount: tax * sum(wage)}
+      expect:
+        - {measure: max apart, below: 0.000001, says: The balance sheets match the sum over everyone}
+      minsky_plots:
+        widgets:
+          - {title: Money of all, ports: {y_left: [Dep]}}
+      simulation: {tmax: 20}
+    commands: [verify model.yml]
+  - title: fit from a terminal
+    look: >-
+      fit looks for the share spent at which people hold 20 on average. Before, the command stopped with an error. Now it finds 0.5 and says how sure that is.
+    model: |
+      name: Money and spending
+      type: discrete
+      parameters:
+        c: {default: 0.3, range: [0.1, 0.9], short_description: Share spent}
+      state_variables:
+        M: {initial: 20, short_description: Money}
+      equations:
+        spend: {formula: "c * M(-1)", short_description: Spending}
+      derivatives:
+        - {state_for: M, formula: "10 - spend"}
+      minsky_plots:
+        widgets:
+          - {title: Money, ports: {y_left: [M]}}
+      simulation: {tmax: 60}
+      fit:
+        free: {c: [0.1, 0.9]}
+        match:
+          - {measure: mean M from 30, value: 20, give: 0.5}
+    commands: [fit model.yml --cases 60 --rounds 3]

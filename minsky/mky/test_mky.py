@@ -188,7 +188,7 @@ def choice(command):
 
 class Guide(unittest.TestCase):
     def test_models_compile_without_warnings(self):
-        self.assertEqual(len(MODELS), 6)
+        self.assertEqual(len(MODELS), 7)
         for name, spec in MODELS.items():
             with self.subTest(name):
                 self.assertEqual(mky.check(spec, FILES), [])
@@ -2740,12 +2740,43 @@ class Agents(unittest.TestCase):
     def test_accounts_of_agents_match_the_tables(self):
         self.assertLess(max(mky.run(self.TOWN)['apart']), 1e-9)
         self.same_in_minsky(self.TOWN, tolerance=1e-7)
-        for name in ('agent_economy', 'failing_firms'):
+        for name in ('agent_economy', 'failing_firms', 'people_firms_banks'):
             with self.subTest(name):
                 self.same_in_minsky({**kept(name), 'simulation': {**kept(name)['simulation'], 'tmax': 15}}, tolerance=1e-6)
 
+    def test_one_number_for_everyone(self):
+        """Minsky stops at a look-up in one number, so where everyone counts the same it is written out for each."""
+        weigh = lambda a: f'sum(({a}) * (1 + people))'
+        got = self.same_in_minsky(self.small({'one': weigh('turns(1, people)'), 'two': weigh('turns(h * (1 + t), people)'), 'three': weigh('rank(h, people)'), 'four': weigh('ahead(1, people, people)'),
+                                              'places': 'sum(turns(1, people))'}, parameters={'h': {'default': 2}}), tolerance=1e-7)
+        self.assertEqual({*got['places']}, {30 * 29 / 2})
+        for formula in ('gather(h, people)', 'runningSum(h, people)', 'sum(h, people)'):
+            with self.subTest(formula), self.assertRaisesRegex(mky.MkyError, 'differs? over'):
+                mky.build(self.small({'x': formula}, parameters={'h': {'default': 2}}))
+
+    def test_a_payment_may_be_a_formula_with_totals(self):
+        for amount in ('tax * sum(wage)', '-tax * sum(wage)', '-(tax * sum(wage)) / size(people)', 'tax * Dep(-1)', 'sum(wage) * (1 - tax)', 'uniform() * mean(wage * (people > 3))', 'sum(turns(wage, people) < 9) / 10'):
+            with self.subTest(amount):
+                spec = self.small({'apart': 'Dep + Dep_G'}, parameters={'tax': {'default': 0.2}, 'wage': {'each': 'people', 'default': '1 + uniform(people)'}},
+                                  state_variables={'Dep': {'initial': 30}, 'Dep_G': {'initial': -30}, 'E_P': {}, 'E_G': {}},
+                                  godley_tables={'tables': [{'name': 'People', 'account': 'Dep', 'asset_columns': ['Dep'], 'equity_column': 'E_P'},
+                                                            {'name': 'Government', 'account': 'Dep_G', 'asset_columns': ['Dep_G'], 'equity_column': 'E_G'}]},
+                                  payments=[{'label': 'Taxes', 'from': 'People', 'to': 'Government', 'amount': amount}])
+                got = self.same_in_minsky(spec, tolerance=1e-7)
+                self.assertLess(max(map(abs, got['apart'])), 1e-9)
+                self.assertEqual(got['Dep'][-1] > 30, amount.startswith('-'))
+
+    def test_tries_in_the_guide_follow_a_link_that_changes(self):
+        part = next(b for b in BLOCKS if 'guess' in (b.get('equations') or {}))
+        spec = {**self.small({'truth': 'Piecewise((1, t < 100), (2, True))', 'x': '2 * normal()', 'y': 'truth * x + 0.5 * normal()', **part['equations']}, {'tries': 500}, 200),
+                **{k: part[k] for k in ('state_variables', 'derivatives')}}
+        for drift, misses in ((0.05, lambda m: m < 0.15), (0, lambda m: m > 0.5)):
+            got = mky.run({**spec, 'parameters': {'drift': {'default': drift}, 'noise': {'default': 0.5}}})
+            self.assertLess(abs(got['b_m'][99] - 1), 0.2)
+            self.assertTrue(misses(abs(sum(got['b_m'][130:]) / len(got['b_m'][130:]) - 2)), drift)
+
     def test_what_is_read_back_runs_the_same(self):
-        for name in ('fair_coin', 'shoppers', 'failing_firms', 'agent_economy', 'inflation_views', 'inflation_learning', 'town'):
+        for name in ('fair_coin', 'shoppers', 'failing_firms', 'agent_economy', 'inflation_views', 'inflation_learning', 'town', 'people_firms_banks'):
             with self.subTest(name):
                 spec = kept(name)
                 text = mky.build(spec, FILES)
