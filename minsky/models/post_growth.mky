@@ -53243,6 +53243,7 @@
    <legend>boundingBox</legend>
    <plotType>line</plotType>
    <ymin>0</ymin>
+   <ymax>3500000</ymax>
    <legendGeometry>
     <legendLeft>0</legendLeft>
     <legendTop>1.6617</legendTop>
@@ -53417,6 +53418,7 @@
    <legend>boundingBox</legend>
    <plotType>line</plotType>
    <ymin>0</ymin>
+   <ymax>2000000</ymax>
    <legendGeometry>
     <legendLeft>0</legendLeft>
     <legendTop>1.6617</legendTop>
@@ -53591,6 +53593,7 @@
    <legend>boundingBox</legend>
    <plotType>line</plotType>
    <ymin>0</ymin>
+   <ymax>1000</ymax>
    <legendGeometry>
     <legendLeft>0</legendLeft>
     <legendTop>1.6617</legendTop>
@@ -53765,6 +53768,7 @@
    <legend>boundingBox</legend>
    <plotType>line</plotType>
    <ymin>0</ymin>
+   <ymax>0.5</ymax>
    <legendGeometry>
     <legendLeft>0</legendLeft>
     <legendTop>1.6617</legendTop>
@@ -53939,6 +53943,7 @@
    <legend>boundingBox</legend>
    <plotType>line</plotType>
    <ymin>0</ymin>
+   <ymax>0.5</ymax>
    <legendGeometry>
     <legendLeft>0</legendLeft>
     <legendTop>1.6617</legendTop>
@@ -54113,6 +54118,7 @@
    <legend>boundingBox</legend>
    <plotType>line</plotType>
    <ymin>0</ymin>
+   <ymax>0.5</ymax>
    <legendGeometry>
     <legendLeft>0</legendLeft>
     <legendTop>1.6617</legendTop>
@@ -54245,7 +54251,7 @@
    <ports></ports>
    <bookmark>false</bookmark>
    <detailedText>Spending&#0032;of&#0032;a&#0032;household&#0032;in&#0032;each&#0032;class,&#0032;a&#0032;month.</detailedText>
-   <tooltip>What&#0032;this&#0032;plot&#0032;shows:&#0032;Who&#0032;earns&#0032;what</tooltip>
+   <tooltip>What&#0032;this&#0032;plot&#0032;shows:&#0032;Who&#0032;spends&#0032;what</tooltip>
   </Item>
   <Item>
    <id>8961</id>
@@ -54281,7 +54287,7 @@
     <int>8983</int>
    </ports>
    <bookmark>false</bookmark>
-   <name>Who&#0032;earns&#0032;what</name>
+   <name>Who&#0032;spends&#0032;what</name>
    <tooltip>Spending&#0032;of&#0032;a&#0032;household&#0032;in&#0032;each&#0032;class,&#0032;a&#0032;month.</tooltip>
    <grid>true</grid>
    <legend>boundingBox</legend>

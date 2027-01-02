@@ -280,13 +280,13 @@ expect:
 stress: {seed: [1, 1000], c_v: [0.5, 1], G: [600000, 800000], dole: [0.12, 0.25], gamma: [0.0002, 0.002], tau_w: [0, 0.1], tau_m: [0.08, 0.2], tau_r: [0.35, 0.5], r_m: [0.005, 0.02], quit: [0.05, 0.3], chi_2: [0, 0.25], a_10: [0.5, 0.65]}
 minsky_plots:
   widgets:
-    - {title: "Output, figure 4", description: "A month, in euros, for 1,000 households.", ports: {y_left: [{variable: Y, label: Model}, {variable: Y_paper, label: Paper, dash: dash}]}, options: {ymin: 0}}
-    - {title: "Public spending, figure 5", description: "Planned purchases and transfers. The paper's G and Tr.", ports: {y_left: [{variable: Pub, label: Model}, {variable: Pub_paper, label: Paper, dash: dash}]}, options: {ymin: 0}}
-    - {title: "Jobs, figure 6", description: "Of 1,000 households.", ports: {y_left: [{variable: N, label: Model}, {variable: N_paper, label: Paper, dash: dash}]}, options: {ymin: 0}}
-    - {title: "Theil of income, figure 7", description: "After taxes and transfers.", ports: {y_left: [{variable: Theil, label: Model}, {variable: Theil_paper, label: Paper, dash: dash}]}, options: {ymin: 0}}
-    - {title: "Gini of income, figure 8", description: "After taxes and transfers. 0 if all have the same.", ports: {y_left: [{variable: Gini, label: Model}, {variable: Gini_paper, label: Paper, dash: dash}]}, options: {ymin: 0}}
-    - {title: "Mean log deviation between classes, figure 9", description: "On spending. 0 where nobody can buy anything, which the paper leaves blank.", ports: {y_left: [{variable: MLD, label: Model}, {variable: MLD_paper, label: Paper, dash: dash}]}, options: {ymin: 0}}
-    - {title: Who earns what, description: "Spending of a household in each class, a month.", ports: {y_left: [{variable: c_w, label: Worker}, {variable: c_m, label: Middle class}, {variable: c_r, label: Rentier}]}}
+    - {title: "Output, figure 4", description: "A month, in euros, for 1,000 households.", ports: {y_left: [{variable: Y, label: Model}, {variable: Y_paper, label: Paper, dash: dash}]}, options: {ymin: 0, ymax: 3500000}}
+    - {title: "Public spending, figure 5", description: "Planned purchases and transfers. The paper's G and Tr.", ports: {y_left: [{variable: Pub, label: Model}, {variable: Pub_paper, label: Paper, dash: dash}]}, options: {ymin: 0, ymax: 2000000}}
+    - {title: "Jobs, figure 6", description: "Of 1,000 households.", ports: {y_left: [{variable: N, label: Model}, {variable: N_paper, label: Paper, dash: dash}]}, options: {ymin: 0, ymax: 1000}}
+    - {title: "Theil of income, figure 7", description: "After taxes and transfers.", ports: {y_left: [{variable: Theil, label: Model}, {variable: Theil_paper, label: Paper, dash: dash}]}, options: {ymin: 0, ymax: 0.5}}
+    - {title: "Gini of income, figure 8", description: "After taxes and transfers. 0 if all have the same.", ports: {y_left: [{variable: Gini, label: Model}, {variable: Gini_paper, label: Paper, dash: dash}]}, options: {ymin: 0, ymax: 0.5}}
+    - {title: "Mean log deviation between classes, figure 9", description: "On spending. 0 where nobody can buy anything, which the paper leaves blank.", ports: {y_left: [{variable: MLD, label: Model}, {variable: MLD_paper, label: Paper, dash: dash}]}, options: {ymin: 0, ymax: 0.5}}
+    - {title: Who spends what, description: "Spending of a household in each class, a month.", ports: {y_left: [{variable: c_w, label: Worker}, {variable: c_m, label: Middle class}, {variable: c_r, label: Rentier}]}}
     - {title: Public debt, description: "In years of output. The paper does not show it.", ports: {y_left: [{variable: debt_Y, label: Debt}]}}
 canvas:
   opens_with: wages 0.7 level limit

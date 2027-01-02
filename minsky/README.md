@@ -15,8 +15,8 @@ minsky/
 │   ├── mky.py        the compiler: one file; only some commands need a library
 │   ├── GUIDE.md      all the agent reads: how to choose a model's parts, model.yml, every function and command, what each returns
 │   └── test_mky.py   226 tests, run in real Minsky
-├── models/           ten large models, one economic question each; every .yml has its .mky beside it
-│   ├── unit/         ten small models, one part of the compiler each
+├── models/           thirteen large models, one economic question each; every .yml has its .mky beside it
+│   ├── unit/         sixteen small models, one part of the compiler each
 │   └── data/         the CSV files that the US and euro models read
 ├── qa/               what a change does to the models
 │   ├── qa.py         before and after pictures, exported by Minsky, and numbers: quick, full, two versions of a model, answers of fresh agents
@@ -84,12 +84,12 @@ Still open:
 | Guide | The shorter version has not been tried by a fresh agent. It has no patterns for exchange rates and foreign debt, though `dollar_debt` now shows one way. `Sum` has not been tried by a fresh agent either |
 | Checking | `growing swings` can depend on where the run stops. About 1 in 20 runs cut short gets a wrong shape. `rate_hike` and `velocity` have no ranges for `stress` |
 | Agents | Two fresh agents used the guide's section on them, each on one question. The number of agents is fixed, so a new firm takes the place of a failed one. A network is a full table of who deals with whom, which limits it to some hundreds of agents. Tables of accounts show totals over agents one step late in discrete time, though the model uses them in time. In Minsky, moving `seed` leaves what agents open with as it was built. Units cannot be checked, because Minsky does not add up agents that have one. A setting far from rest can keep a run in continuous time going without end, and gives no message |
-| Models | `baseline` and loop strength work in continuous time only. In `housing` companies can run out of money in a deep bust, because they pay out the same income whatever they sell. In `wealth_classes` the opening values rest only at the model's own settings |
+| Models | `baseline` and loop strength work in continuous time only. In `housing` companies can run out of money in a deep bust, because they pay out the same income whatever they sell. In `wealth_classes` the opening values rest only at the model's own settings. In `post_growth` the runs with a falling limit keep two to four times as many jobs as the paper's, spending differs less between classes than in its Figure 9, and the file takes 18 seconds to open in Minsky |
 | Not yet tried by hand in the Minsky app | Zooming into a box, the bookmarks and tabs, and the latest drawing of loop 2 in `doom_loop` |
 
 ## The models
 
-Twelve large models for demos and regression. Each asks one question, has full balance sheets and states under `expect` what it must show:
+Thirteen large models for demos and regression. Each asks one question, has full balance sheets and states under `expect` what it must show:
 
 | Model | Question |
 |---|---|
@@ -103,6 +103,7 @@ Twelve large models for demos and regression. Each asks one question, has full b
 | `wealth_classes` | Where do new public money and higher interest end up, among three classes of households? |
 | `agent_economy` | Why do firms fail and people lose work with no shock from outside? 400 people, 40 firms and 4 banks |
 | `failing_firms` | When does one bank's loss become every bank's loss? 2,000 firms and 20 banks |
+| `post_growth` | What happens to inequality when output stops growing or falls? 1,000 households in three classes, after Rey (2026), with the paper's own curves beside the model's |
 | `us_quarterly` | How far do four estimated equations follow the United States? Discrete time; in the proof |
 | `euro_panel` | How different are four euro countries under one set of equations? In the proof |
 
@@ -127,11 +128,11 @@ Sixteen small ones in `models/unit/`, each for one part of the compiler:
 | `inflation_views` | Estimation inside Minsky: 1,000 tries of 100 people each against US inflation | |
 | `inflation_learning` | The same with tries that die and are copied, for settings that drift | |
 
-`qa.py quick` compares the large models, `qa.py full` all twenty-seven. A model added to either folder is picked up by itself. The
+`qa.py quick` compares the large models, `qa.py full` all twenty-nine. A model added to either folder is picked up by itself. The
 tests check that every `.mky` is up to date, that every model shows what it claims, and that what the guide prints is the same
 as the file here. Every picture is exported by Minsky 3.34.2 from the built files: the canvas and its bookmarks as the file opens,
 the tabs after a run. Two versions that build the same file get no pictures. `quick` takes about 10 seconds, or 50 if every
-model is drawn differently, most of it for the two estimated models.
+other model is drawn differently, most of it for the two estimated models; `post_growth` alone takes 100.
 
 Models that name a CSV file are built from the folder it is in:
 
@@ -189,6 +190,7 @@ Models that name a CSV file are built from the folder it is in:
 | 2026-12-31 | The guide puts running a model and explaining what it does at its center: a section on reading a run against the feedback loops, and `verify` and `run` say what each variable does and on which loop. `verify` warns when something runs away or swings wider with no claim about it, but not of swings that are a rounding error. Four fresh agents, one with the old and one with the new guide on each of two questions, came to the same conclusions. Their claims survived random settings in 67% with the old guide and 72% with the new one for the doom loop, and 68% and 58% for housing, so one agent on each side shows no gain. They did show what was missing: `tipping` finds the value at which a result changes, alone or along a second setting, and says when the run was too short to be sure; the guide covers the run length of a model that runs away and a policy that changes an opening value. Every change now gets an interactive page of toy demos (`qa/page.py`). All charts and canvases on it, and all pictures of `qa.py`, are exported by Minsky. Before, `qa.py` used our own drawing and stopped with an error at a log axis |
 | 2026-12-31 | Models of many agents: every person, firm or bank can have numbers of its own, with matching, random draws, failure and replacement, inside accounts that balance. They build, run, verify, sweep, draw and read back like other models. `fit` finds the settings that match data and how sure that makes us, `distribution` shows how something is spread over agents, and `sweep` averages over seeds. Seven new models, two of which estimate from US data inside Minsky. Results of the earlier models are unchanged |
 | 2027-01-01 | The guide has what it takes to build an economy of people, firms and banks: recipes for the patterns that recur, a complete model (`people_firms_banks`), loans between banks, entry and exit, and estimates that follow a link that changes. A seed now draws other people too, and not only other luck, so claims are tested on more than one town; seed 1 gives what it gave before. Fixed: in continuous time the balance sheets in Minsky used the flows of agents from the last step and drifted away from them, which neither `run` nor `verify` could show; `fit` stopped from a terminal; payments such as `tax * sum(wages)` did not balance, and one with a random number drew it anew for each account. Loops that would make Minsky stop with "wiring loop detected" are each drawn on their own. Two fresh agents answered from the two files alone; what stopped them is in the guide. Two claims about doubt in the inflation models held for some seeds only and now say what holds for all 40 tried. Results of the large models are unchanged |
+| 2027-01-01 | A new large model, `post_growth`, rebuilds Rey (2026): 1,000 households in three classes, firms, banks and a government over 30 years, in business as usual and the paper's nine scenarios, with the curves of its Figures 4 to 9 dashed beside the model's. Three things the paper leaves out were read from its figures: output may be at most beta times last month's, the limit stops falling at a share of the first emissions, and production gets cleaner by 0.36% a month. Tax rates, interest rates, public purchases and support for the jobless are not in the paper and were fitted. With output held level or left free, output, public spending, jobs and the Gini are on average 2 to 4% from the paper's. With a falling limit output is 12% off and jobs are two to four times too many at the end, and Figure 9 is not matched in any run. Of its 11 claims, 10 held in all of 100 random cases and one in 99. `mky.py` and all other models unchanged |
 
 ## Using the compiler
 

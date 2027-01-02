@@ -1,0 +1,147 @@
+title: Three gaps in Rey (2026) that had to be closed to rebuild it
+why: >-
+  The paper's equations do not give its figures when they are typed in as printed. Each demo is a toy with one of the gaps: before, the equation as printed;
+  after, as it is in models/post_growth.yml. The last two readings come from the shape of the paper's own figures, not from its text.
+before: 85f0884
+demos:
+  - title: Does the wage share change the wage share?
+    look: >-
+      Move r_0 from 0.6 to 0.8. With equation 21 as printed, the price is a markup on the wage bill, so higher wages raise the price by as much and wages stay
+      74% of output whatever r_0 is. With the price set to 1 at the start, r_0 is the share of wages, as the paper's Table 5 means it, and output differs too.
+    before_model: |
+      name: A markup on wages
+      type: discrete
+      parameters:
+        r_0: {default: 0.6, range: [0.4, 0.9], unit: share, description: Wages per unit of output}
+        mu:  {default: 0.35, range: [0, 1], unit: share, description: Markup over wages}
+        a:   {default: 0.8, range: [0, 1], unit: share, description: Share of wages spent}
+        G:   {default: 50, range: [0, 100], description: Other spending}
+      state_variables:
+        M: {initial: 0, short_description: Savings}
+      equations:
+        W: {formula: r_0 * Y(-1), initial: 60, short_description: Wages}
+        P: {formula: (1 + mu) * r_0, initial: 1, short_description: Price}
+        Y: {formula: (a * W + G) / P, initial: 100, short_description: Output}
+        share: {formula: W / (P * Y), short_description: Share of wages}
+      derivatives:
+        - {state_for: M, formula: (1 - a) * W}
+      minsky_plots:
+        widgets:
+          - {title: Share of wages in output, ports: {y_left: [share]}, options: {ymin: 0, ymax: 1}}
+          - {title: Output, ports: {y_left: [Y]}, options: {ymin: 0, ymax: 200}}
+      simulation: {tmax: 40, time_unit: month}
+    model: |
+      name: A markup on wages
+      type: discrete
+      parameters:
+        r_0: {default: 0.6, range: [0.4, 0.9], unit: share, description: Wages per unit of output}
+        mu:  {default: 0.35, range: [0, 1], unit: share, description: Markup over wages}
+        a:   {default: 0.8, range: [0, 1], unit: share, description: Share of wages spent}
+        G:   {default: 50, range: [0, 100], description: Other spending}
+      state_variables:
+        M: {initial: 0, short_description: Savings}
+      equations:
+        W: {formula: r_0 * Y(-1), initial: 60, short_description: Wages}
+        P: {formula: (1 + mu) * r_0 / ((1 + mu) * r_0), initial: 1, short_description: Price}
+        Y: {formula: (a * W + G) / P, initial: 100, short_description: Output}
+        share: {formula: W / (P * Y), short_description: Share of wages}
+      derivatives:
+        - {state_for: M, formula: (1 - a) * W}
+      minsky_plots:
+        widgets:
+          - {title: Share of wages in output, ports: {y_left: [share]}, options: {ymin: 0, ymax: 1}}
+          - {title: Output, ports: {y_left: [Y]}, options: {ymin: 0, ymax: 200}}
+      simulation: {tmax: 40, time_unit: month}
+    try: {r_0: [0.6, 0.7, 0.8]}
+    charts: true
+
+  - title: What does a limit on emissions do to output?
+    look: >-
+      Move beta. As printed, equations 43 to 45 only count emissions, so output is the same at any beta. Figure 4 shows output falling by 2.5% a month at 0.975,
+      perfectly flat at 1 and free at 1.05. That is what comes out if output may be at most beta times last month's.
+    before_model: |
+      name: Counting emissions
+      type: discrete
+      parameters:
+        beta: {default: 0.975, range: [0.95, 1.1], unit: ratio, description: Path of emissions}
+        e:    {default: 0.15, range: [0, 1], description: Emissions per unit of output}
+        g:    {default: 0.001, range: [0, 0.01], description: Growth of demand}
+      state_variables:
+        D: {initial: 100, short_description: Demand}
+      equations:
+        Y:   {formula: D(-1), initial: 100, short_description: Output}
+        GHG: {formula: e * Y, short_description: Emissions}
+        Built: {formula: beta * Built(-1) + GHG, initial: 15, short_description: Emissions built up}
+      derivatives:
+        - {state_for: D, formula: g * D(-1)}
+      minsky_plots:
+        widgets:
+          - {title: Output, ports: {y_left: [Y]}, options: {ymin: 0, ymax: 150}}
+          - {title: Emissions, ports: {y_left: [GHG]}, options: {ymin: 0, ymax: 25}}
+      simulation: {tmax: 200, time_unit: month}
+    model: |
+      name: Counting emissions
+      type: discrete
+      parameters:
+        beta: {default: 0.975, range: [0.95, 1.1], unit: ratio, description: Path of emissions}
+        e:    {default: 0.15, range: [0, 1], description: Emissions per unit of output}
+        g:    {default: 0.001, range: [0, 0.01], description: Growth of demand}
+      state_variables:
+        D: {initial: 100, short_description: Demand}
+      equations:
+        Y:   {formula: "Min(D(-1), beta * Y(-1))", initial: 100, short_description: Output}
+        GHG: {formula: e * Y, short_description: Emissions}
+        Built: {formula: beta * Built(-1) + GHG, initial: 15, short_description: Emissions built up}
+      derivatives:
+        - {state_for: D, formula: g * D(-1)}
+      minsky_plots:
+        widgets:
+          - {title: Output, ports: {y_left: [Y]}, options: {ymin: 0, ymax: 150}}
+          - {title: Emissions, ports: {y_left: [GHG]}, options: {ymin: 0, ymax: 25}}
+      simulation: {tmax: 200, time_unit: month}
+    try: {beta: [0.975, 1, 1.05]}
+    charts: true
+
+  - title: Why does output come back?
+    look: >-
+      In Figure 4 output falls by nine tenths and then grows by about 0.36% a month. A limit that only falls takes output to nothing. If it stops at a share of
+      the first emissions, and each unit of output gets cleaner, output turns and grows at just that pace. Move g_min: it sets where output turns.
+    before_model: |
+      name: A limit that falls
+      type: discrete
+      parameters:
+        beta:  {default: 0.975, range: [0.95, 1], unit: ratio, description: Fall of the limit}
+        g_min: {default: 0.1, range: [0, 0.5], unit: share, description: Emissions allowed in the end}
+      state_variables:
+        e: {initial: 0.15, short_description: Emissions per unit of output}
+      equations:
+        Y:   {formula: beta * Y(-1), initial: 100, short_description: Output}
+        GHG: {formula: e(-1) * Y, short_description: Emissions}
+      derivatives:
+        - {state_for: e, formula: 0}
+      minsky_plots:
+        widgets:
+          - {title: Output, ports: {y_left: [Y]}, options: {ymin: 0, ymax: 100}}
+          - {title: Emissions, ports: {y_left: [GHG]}, options: {ymin: 0, ymax: 15}}
+      simulation: {tmax: 360, time_unit: month}
+    model: |
+      name: A limit that falls
+      type: discrete
+      parameters:
+        beta:  {default: 0.975, range: [0.95, 1], unit: ratio, description: Fall of the limit}
+        g_min: {default: 0.1, range: [0, 0.5], unit: share, description: Emissions allowed in the end}
+        psi:   {default: 0.0036, range: [0, 0.01], description: Cleaner production each month}
+      state_variables:
+        e: {initial: 0.15, short_description: Emissions per unit of output}
+      equations:
+        Y:   {formula: "Max(beta * Y(-1), g_min * 15 / e(-1))", initial: 100, short_description: Output}
+        GHG: {formula: e(-1) * Y, short_description: Emissions}
+      derivatives:
+        - {state_for: e, formula: -psi * e(-1)}
+      minsky_plots:
+        widgets:
+          - {title: Output, ports: {y_left: [Y]}, options: {ymin: 0, ymax: 100}}
+          - {title: Emissions, ports: {y_left: [GHG]}, options: {ymin: 0, ymax: 15}}
+      simulation: {tmax: 360, time_unit: month}
+    try: {g_min: [0.05, 0.1, 0.2]}
+    charts: true
