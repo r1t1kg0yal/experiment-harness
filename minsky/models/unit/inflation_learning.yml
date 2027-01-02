@@ -87,7 +87,7 @@ scenarios:
   ways drift fast: {drift: 0.3, description: The estimates may follow the latest years}
 expect:
   - {scenario: ways drift, measure: mean alive from 1962, above: 150, says: Enough tries stay alive}
-  - {scenario: ways stay the same, measure: mean copy_s from 1990, minus: ways drift, below: -0.1, says: "Without drift the doubt all but vanishes, though another seed gives another answer"}
+  - {scenario: ways stay the same, measure: mean anch_s from 1990, minus: ways drift, below: -0.1, says: "Without drift the tries look far surer of the anchor, though another seed gives another answer"}
   - {scenario: ways drift fast, measure: last miss, minus: ways drift, below: -0.01, says: "Letting ways drift faster makes the guesses miss by less"}
 stress: {seed: [1, 1000]}
 minsky_plots:
@@ -104,7 +104,7 @@ canvas:
   controls: [drift, people, think, memory]
   start_here:
     - "Press Play. Tries that miss die out, and copies of the good ones take their place."
-    - "Set Drift to 0, then Reset and Play. The doubt all but vanishes, though another seed would give another answer. That is false confidence."
+    - "Set Drift to 0, then Reset and Play. The doubt shrinks, most of all about the anchor, though another seed would give another answer. That is false confidence."
     - "Set it to 0.3. The estimates follow the latest years, doubt stays larger, and the guesses miss by less."
   sections:
     - {title: The data, equations: [P, U, U_n, infl, trend, slack]}

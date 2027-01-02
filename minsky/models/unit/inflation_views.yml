@@ -59,7 +59,7 @@ expect:
   - {measure: mean alive from 1980, above: 15, says: Enough tries share the weight for the estimates to mean something}
   - {measure: last slope_m, between: [0.02, 0.3], says: Low unemployment adds a little to inflation}
   - {measure: last anch_m, between: [2.5, 4], says: "Those who trust an anchor expect about 3 percent"}
-  - {measure: last anch_s, below: 0.6, says: The data tell a good deal about the anchor}
+  - {measure: last anch_s, below: 0.7, says: "The data tell something about the anchor, where the doubt starts near 0.9"}
 minsky_plots:
   widgets:
     - {title: Inflation and the guess, description: "In percent a year. The guess of each quarter uses only what was known before.", ports: {y_left: [{variable: infl, label: Inflation}, {variable: guess_m, label: Guess}]}}

@@ -1617,6 +1617,7 @@ mistakes, such as an algebraic loop, can only be looked for once the names are r
 | `expectations do not hold` | The model compiles but does not show what you said it would. Find out why before changing either |
 | `is TOO CLOSE to call` | The value is within the `margin`. Say so in your answer, or claim something the model shows more clearly |
 | `canvas.loops ... there is no link from A to B` | The formula of B does not use A. Correct the order under `through`, or name the step between them |
+| `too many equations lead from the stocks of agents to this total` | Only in continuous time with tables. Use `type: discrete`, or let part of the way there be a stock that adjusts |
 | `each loop is drawn on its own` | Minsky follows wires back to check units and gives up after the third time round, which joined loops through several stocks can need. Nothing is wrong with the model. List the two or three loops that matter most, and they may fit in one figure |
 | `canvas.loops ... is left out` | Its equations are already drawn on the loops the message names. Move it up the list or drop it. If it has an equation of its own, `join_loops: false` draws it too |
 | `canvas section ... is not drawn` | Loops carry all its equations to other sections. Leave the section out, or list most of a loop's equations in it, which puts the loop there |
@@ -2284,11 +2285,34 @@ simulation: {t0: 0, tmax: 120, time_unit: month}
 |---|---|
 | `agents: {people: 500, firms: 40}` | The kinds of agents, and how many of each there are. `people` is then also their numbers, 0 to 499, in a formula |
 | `each: people` | On a parameter or stock: every one of them has a value of its own. `each: [people, firms]` has one for each pair |
-| `default`, `initial` | The same number for all, or a formula such as `"1 + uniform(people)"`, worked out once and saved in the file. It can use every function below but `match` and `survive`, and what stands above it. A parameter without `each` is always a plain number |
+| `default`, `initial` | The same number for all, or a formula such as `"1 + uniform(people)"`, worked out once and saved in the file. It can use numbers, what stands above it and every function below but `match` and `survive`, but none of your own under `functions`. A parameter without `each` is always a plain number |
 | `values: [0.1, 0.5, 0.9]` | In place of `default` or `initial`: one number for each agent, in order |
 
 Equations need no `each`. One that uses a value of each person gives a value for each person, and one that uses people and firms gives a value for each pair.
 In continuous time agents can differ and pull at each other, but they cannot line up or draw random numbers once the run has started. Those need `type: discrete`.
+Leave `check_units` off: Minsky does not let `sum` and its like add up anything that has a unit.
+
+The same few lines, with payments that agents decide on, in continuous time:
+
+```yaml
+type: continuous
+agents: {people: 500}
+parameters:
+  pace: {each: people, default: "0.5 + uniform(people)"}        # a year, how fast each closes the gap
+  goal: {default: 2, range: [0, 5]}
+state_variables:
+  M: {each: people, initial: 1}
+  Dep: {initial: sum(M)}
+equations:
+  save: {formula: "pace * (goal - M)"}                          # no (-1) and no = M(-1) + ...: these are rates
+  Saving: {formula: sum(save)}
+derivatives:
+  - {state_for: M, formula: save}
+payments:
+  - {label: Saving, from: Bank, to: People, amount: Saving}     # the tables are those of any other model
+```
+
+Minsky works out the flows of a table before all else, so here the file also holds copies of the totals, named `Saving_0` and `Saving_T`, under "For the balance sheets".
 
 ### Functions over agents
 
@@ -2340,6 +2364,11 @@ by `derivatives`, and the totals by `payments`. Both must tell the same story, s
 also stands in the derivative of the one who pays and of the one who is paid. One equation and one claim keep it true: `apart: Abs(Dep - sum(M))`, and `max apart`
 close to 0 under `expect`. If it is not, run the first period alone and see which
 total moved by something else than the sum of its agents. A random number in an amount is drawn once for the whole payment.
+What agents of one kind pay each other changes no table, so it stands in their derivatives only.
+
+**Opening at rest:** nobody can work out by hand what thousands of agents hold in the long run. Open near it with a formula, such as savings in proportion to income, let the run
+settle, and start the scenario after that: `t_shock: 60`, and `from 60` in every measure. If settling takes too long, run once to the end, take what the agents hold there from
+`distribution`, and give it under `values`.
 
 ### A complete economy
 
@@ -2508,7 +2537,8 @@ python mky.py sweep model.yml --vary tax=0.1:0.4:7 --seeds 8 --workers 4 --measu
 ### Speed
 
 - The number of agents hardly matters: 20,000 people and 2,000 firms take a quarter of a second for each period in Minsky, and 500 people no time at all.
-- The number of equations does. Minsky takes a few seconds to open a model with several hundred of them, and twice as many take four times as long.
+- In continuous time a run takes many small steps: 1 to 6 seconds with 2,000 agents, where discrete time takes a tenth of a second. For hundreds of cases use fewer agents, or `workers`.
+- The number of equations matters. Minsky takes a few seconds to open a model with several hundred of them, and twice as many take four times as long.
 - `quantile` adds 20 equations. Ask for several shares in one call.
 - `rank`, `ahead` with a price, `match` and anything for each pair compare everyone with everyone. Keep them below a few hundred agents a side.
 

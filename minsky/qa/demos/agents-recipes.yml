@@ -1,9 +1,69 @@
 title: Recipes for an economy of people, firms and banks
 why: >-
-  The guide named every function for agents but left the patterns of a whole economy to be worked out. It now has them, with a complete example. Two faults are gone:
-  fit stopped with an error from a terminal, and a payment such as tax * sum(wages) did not balance.
+  The guide named every function for agents but left the patterns of a whole economy to be worked out. It now has them, with a complete example. Three faults are gone:
+  in continuous time the balance sheets in Minsky drifted away from the agents, fit stopped with an error from a terminal, and a payment such as tax * sum(wages) did not balance.
 before: 44ba34d
 demos:
+  - title: Balance sheets that keep up with the agents
+    look: >-
+      200 people save toward a goal, which drops in year 5. The bank's books should always equal what the people hold, so the gap should be 0. Before, Minsky took the saving of the last
+      step for the whole of the next, and the gap opened at once. Move jump: the bigger the change, the bigger the gap was. Nothing in verify had shown it.
+    model: |
+      name: Savers and their bank
+      type: continuous
+      agents: {people: 200}
+      parameters:
+        aim:  {default: 2, range: [1, 4], short_description: Goal}
+        jump: {default: 1, range: [0, 2], short_description: Drop in the goal}
+        pace: {each: people, default: "0.5 + uniform(people)", short_description: Speed of each person}
+      state_variables:
+        M:   {each: people, initial: 1, short_description: Money of each person}
+        Dep: {initial: sum(M), short_description: Money in the books}
+        E_P: {short_description: Net worth of people}
+        E_B: {short_description: Net worth of the bank}
+      equations:
+        goal:   {formula: "aim - jump * (t > 5)", short_description: Goal now}
+        save:   {formula: "pace * (goal - M)", short_description: Saving of each}
+        Saving: {formula: sum(save), short_description: Saving of all}
+        held:   {formula: sum(M), short_description: Money of all people}
+        gap:    {formula: Dep - held, short_description: Books less people}
+      derivatives:
+        - {state_for: M, formula: save}
+      godley_tables:
+        tables:
+          - {name: People, account: Dep, asset_columns: [Dep], equity_column: E_P}
+          - {name: Bank, account: Dep, liability_columns: [Dep], equity_column: E_B}
+      payments:
+        - {label: Saving, from: Bank, to: People, amount: Saving}
+      minsky_plots:
+        widgets:
+          - {title: Gap between the books and the people, ports: {y_left: [gap]}, options: {ymin: -20, ymax: 20}}
+          - {title: Money, ports: {y_left: [Dep, held]}}
+      simulation: {tmax: 12, time_unit: year, step_max: 0.05}
+    try: {jump: [0, 0.5, 1, 2], aim: [1, 2, 4]}
+    charts: true
+  - title: Another seed is other people
+    look: >-
+      Luck only decides who opens with how much: nothing is drawn after that. Before, every seed gave the same people, so a claim tested over 20 seeds was tested on one town. Now
+      the poorest tenth, the richest tenth and the gap between them differ from seed to seed.
+    model: |
+      name: Who opens with what
+      type: discrete
+      agents: {people: 60}
+      parameters:
+        seed: {default: 1, range: [1, 1000], short_description: Luck}
+        g:    {default: 0.02, range: [0, 0.05], short_description: Growth}
+      state_variables:
+        M: {each: people, initial: "exp(normal(people))", short_description: Money of each person}
+      equations:
+        top: {formula: "supremum(M) / sum(M)", short_description: Share of the richest}
+      derivatives:
+        - {state_for: M, formula: "g * M(-1)"}
+      minsky_plots:
+        widgets:
+          - {title: Share of the richest, ports: {y_left: [top]}, options: {ymin: 0, ymax: 0.4}}
+      simulation: {tmax: 20}
+    commands: ["sweep model.yml --vary seed=1,2,3,4,5 --measure 'last top'"]
   - title: Who goes first in the line for work
     look: >-
       Both towns have work for the same number of people. On the left everyone lines up afresh each month, so bad luck is soon over. On the right those who have a job keep it,

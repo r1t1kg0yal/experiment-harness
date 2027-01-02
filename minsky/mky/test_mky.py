@@ -2682,6 +2682,21 @@ class Agents(unittest.TestCase):
         self.assertTrue(here['sync'][0] < 0.2 and here['sync'][-1] > 0.9)                       # cycles that pull at each other fall into step
         self.assertLess(min(abs(v - here['sync'][-1]) for v in got.values() if v is not None), 1e-6)
 
+    def test_tables_keep_up_with_agents_in_continuous_time(self):
+        spec = {'name': 'Savers', 'type': 'continuous', 'agents': {'people': 200}, 'parameters': {
+                    'aim': {'default': 0.2}, 'jump': {'default': 0.5}, 'pace': {'each': 'people', 'default': '0.5 + uniform(people)'}, 'off': {'each': 'people', 'default': 'uniform(people) - 0.5'}},
+                'state_variables': {'N': {'each': 'people', 'initial': 1}, 'Dep': {'initial': 'sum(N)'}, 'E_H': {}, 'E_B': {}},
+                'equations': {'goal': 'aim - jump * (t > 5)', 'mood': '0.1 * mean(N) + goal', 'save': 'pace * (mood + off - N)', 'Flow': 'sum(save)', 'apart': 'Dep - sum(N)'},
+                'derivatives': [{'state_for': 'N', 'formula': 'save'}], 'simulation': {'tmax': 20, 'step_max': 0.05},
+                'godley_tables': {'tables': [{'name': 'People', 'account': 'Dep', 'asset_columns': ['Dep'], 'equity_column': 'E_H'},
+                                             {'name': 'Bank', 'account': 'Dep', 'liability_columns': ['Dep'], 'equity_column': 'E_B'}]},
+                'payments': [{'label': 'Saving', 'from': 'Bank', 'to': 'People', 'amount': 'Flow'}]}
+        for version in VERSIONS:
+            t, got = in_minsky(mky.build(spec), 8, version)
+            got = {plain(k): v for k, v in got.items()}
+            self.assertLess(abs(got['apart']), 1e-9)                                            # it was 3 when a table took the flow of the last step
+            self.assertLess(abs(got['Dep'] - mky.run(spec, until=t)['Dep'][-1]), 1e-4)
+
     def test_an_edit_reaches_every_agent(self):
         """What opens with a number for each agent is changed in place, and nothing else moves."""
         town = kept('town')

@@ -841,7 +841,7 @@ class Model:
         if not all(isinstance(d, dict) for d in spec.get('derivatives') or []):
             raise MkyError('derivatives is a list, with entries such as {state_for: K, formula: I - delta * K}')
         spec = with_agents(repeat(spec))
-        self.agents, self.read, self.totals = spec.get('agents') or {}, {}, {}           # read: {flow: the copy that a table reads}; totals: {name: the formula it was in}
+        self.agents, self.read, self.totals, self.early = spec.get('agents') or {}, {}, {}, []           # read: {flow: the copy that a table reads}; totals: {name: the formula it was in}
         self.files, self.warnings, self.unbalanced, self.bad = files or {}, unused_keys(spec), [], Gather()
         spec = with_functions(spec, self.bad)
         written = spec                                                  # as its author wrote it
@@ -1234,19 +1234,64 @@ class Model:
     def _read_by_tables(self):
         """
         Minsky works out the flows of a table before the arrays they add up, so they, and all that uses them, would come a step late. Here the
-        table reads a copy of each. Minsky works everything out twice in a step, so the copy is right by the time the stocks change. The copy
-        is a sum of one number, because for anything simpler Minsky would work out the flow itself early again.
+        table reads a copy of each. In discrete time Minsky works everything out twice in a step, so the copy is right by the time the stocks
+        change. The copy is a sum of one number, because for anything simpler Minsky would work out the flow itself early again. In continuous
+        time it works everything out once, so there the totals get copies of their own, in order.
         """
-        for flow in dict.fromkeys(f for t in self.tables for _, f in t['rows']):
+        flows = [*dict.fromkeys(f for t in self.tables for _, f in t['rows'])]
+        if self.spec.get('type', 'continuous') == 'continuous':
+            return self._in_order([f for f in flows if self._waits(f)])
+        for flow in flows:
             a = self.eqs.get(flow, ('', ''))
             copied = a[:2] == ('fn', 'sum') and a[2][0][0] == 'var' and not self.over.get(a[2][0][1]) and a[2][0][1] not in self.whole      # read from a file that has them
             if not copied and any(n in self.from_series or self.over.get(n) or self.whole & {*names_in(self.eqs[n])} for n in self._needed([('var', flow)])):
-                twin = identifier(f'{flow}_T', {*self.info})
-                self.read[flow], self.eqs[twin], self.over[twin] = twin, ('fn', 'sum', (('var', flow),)), ()
-                self.info[twin] = {**self.info[flow], 'label': in_table(self.info[flow]['label']), 'tip': f"{self.info[flow]['tip'] or flow}, for the table",
-                                   'text': f'{flow} as the balance sheets read it. Minsky shows it one step late, but uses it on time.', 'about': '', 'own': ''}
-                self.order.append(twin)
-                self.added.add(twin)
+                self.read[flow] = self._copy(flow, ('fn', 'sum', (('var', flow),)), f'{flow} as the balance sheets read it. Minsky shows it one step late, but uses it on time.')
+
+    def _copy(self, n, formula, text, mark='T'):
+        twin = identifier(f'{n}_{mark}', {*self.info})
+        self.eqs[twin], self.over[twin] = formula, ()
+        self.info[twin] = {**self.info[n], 'label': in_table(self.info[n]['label'], mark), 'tip': f"{self.info[n]['tip'] or n}, for the table", 'text': text, 'about': '', 'own': ''}
+        self.order.append(twin)
+        self.added.add(twin)
+        return twin
+
+    def _waits(self, n):
+        """Whether an array operation on the way to n reads another equation. Minsky takes what it finds there, and does not work it out first."""
+        return any(self.whole & {*names_in(self.eqs[k])} and {*names_in(self.eqs[k])} & {*self.eqs} - {*self.states} for k in self._needed([('var', n)]))
+
+    def _in_order(self, flows, longest=4000):
+        """
+        Copies for tables in continuous time. Minsky works out the terms of a plain sum from left to right, each with all that leads to it, so a
+        sum of x < x over every total, in the order in which they need each other, has each ready for the next. It adds 0 and has no unit. What
+        agents have one each of is written out within the totals. A total is never written out within another, for it would be added up again for every agent.
+        """
+        totals, twin = [n for n in self._needed([('var', f) for f in flows]) if not self.over.get(n) and n not in self.whole and n not in self.states], {}
+        for n in totals:
+            if not self._waits(n):
+                continue
+            count = [0]
+
+            def put(x):
+                count[0] += 1
+                if count[0] > longest:
+                    raise MkyError(f'{n}: too many equations lead from the stocks of agents to this total for a table in continuous time, where Minsky works out '
+                                   'the flows of tables first. Use type: discrete, or put a stock in between')
+                if x[0] == 'var' and x[1] in twin:
+                    return ('var', twin[x[1]])
+                if x[0] == 'var' and x[1] in self.eqs and x[1] in self.whole and x[1] not in self.states:
+                    return _rewrite(self.eqs[x[1]], put)
+            twin[n] = self._copy(n, _rewrite(self.eqs[n], put), f'{n} straight from the stocks, for the balance sheets. Minsky works out the flows of a table before anything else.', '0')
+        if not flows:
+            return
+        ready = identifier('ready', {*self.info})
+        self.info[ready] = {**self.info[flows[0]], 'label': 'ready', 'tip': 'Always 1. Has Minsky work out the totals in order', 'unit': '', 'about': '', 'own': '',
+                            'text': 'Always 1. Minsky works out the terms of a sum from left to right, so each total is ready for the next, and all of them for the tables.'}
+        self.eqs[ready], self.over[ready] = ('sum', (('num', 1.0), *(comparison('<', x, x) for x in (('var', twin.get(n, n)) for n in totals))), ()), ()
+        self.order.append(ready)
+        self.added.add(ready)
+        for f in flows:
+            self.read[f] = self._copy(f, ratio((('var', ready), ('var', twin[f])), ()), f'{f} as the balance sheets read it.')
+        self.early = [*twin.values(), ready]
 
     def kinds_of(self, a):
         """The kinds of agents over which a formula differs, in the order of the agents section."""
@@ -1508,7 +1553,7 @@ class Model:
         self._boxes(c.get('boxes'))
         self.sections, taken = [], {}
         known = {'equations': set(self.nodes), 'tables': {t['name'] for t in self.tables}, 'plots': {p['title'] for p in self.plots}}
-        for s in [*(c.get('sections') or []), *([{'title': 'For the balance sheets', 'made': True, 'equations': [*self.read.values()],
+        for s in [*(c.get('sections') or []), *([{'title': 'For the balance sheets', 'made': True, 'equations': [*self.early, *self.read.values()],
                                                   'note': 'Copies of totals over agents, which the tables read in place of the totals themselves. Nothing else uses them.'}] if self.read else [])]:
             section = {'title': str(s.get('title') or ''), 'note': str(s.get('note') or '').strip(), 'made': bool(s.get('made')), 'rest': bool(s.get('rest'))}
             for kind, names in known.items():
@@ -2665,7 +2710,9 @@ def with_payments(spec, bad):
                 add(stock, text, 1)
             changes = {c: {x: n for x, n in row.items() if abs(n) > 1e-12} for c, row in changes.items()}
             if not any(changes.values()):
-                raise MkyError(f'{where} changes nothing: what is paid with is also what is bought')
+                raise MkyError(f'{where} changes nothing: what is paid with is also what is bought' if payer != payee else
+                               f'{where} stays inside {payer}, whose table holds them all as one, so it changes nothing there. Between agents of one kind only their derivatives move '
+                               'money: leave the payment out, or send it through somebody else, such as banks')
             for turn in range(len(tables) + 1):         # one sector's net worth can be another's asset, so go round until all balance
                 over = False
                 for t, own in cols.items():
@@ -3861,8 +3908,8 @@ QUEUES = ('rank', 'ahead', 'match', 'turns', 'pick', 'survive', 'quantile')
 twin_of = lambda kind: f'{kind}_too'
 
 
-def in_table(label):
-    return f'{label}^T' if '^' not in label else f'{label}T'
+def in_table(label, mark='T'):
+    return f'{label}^{mark}' if '^' not in label else f'{label}{mark}'
 
 
 fn_size = lambda kind: ('fn', 'size', (('var', kind),))

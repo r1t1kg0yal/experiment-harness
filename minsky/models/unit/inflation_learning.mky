@@ -5664,15 +5664,15 @@
   <Item>
    <id>27</id>
    <type>Item</type>
-   <x>203</x>
+   <x>197</x>
    <y>1386</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>306</width>
+   <width>294</width>
    <height>80</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>9.&#0032;Set&#0032;Drift&#0032;to&#0032;0,&#0032;then&#0032;Reset&#0032;and&#0032;Play.&#0010;The&#0032;doubt&#0032;all&#0032;but&#0032;vanishes,&#0032;though&#0032;another&#0010;seed&#0032;would&#0032;give&#0032;another&#0032;answer.&#0032;That&#0032;is&#0010;false&#0032;confidence.</detailedText>
+   <detailedText>9.&#0032;Set&#0032;Drift&#0032;to&#0032;0,&#0032;then&#0032;Reset&#0032;and&#0032;Play.&#0010;The&#0032;doubt&#0032;shrinks,&#0032;most&#0032;of&#0032;all&#0032;about&#0032;the&#0010;anchor,&#0032;though&#0032;another&#0032;seed&#0032;would&#0032;give&#0010;another&#0032;answer.&#0032;That&#0032;is&#0032;false&#0032;confidence.</detailedText>
    <tooltip>Something&#0032;to&#0032;try</tooltip>
   </Item>
   <Item>
@@ -24025,22 +24025,22 @@
   <Item>
    <id>4234</id>
    <type>Item</type>
-   <x>685.5</x>
-   <y>442</y>
+   <x>687.5</x>
+   <y>452</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
-   <width>369</width>
-   <height>60</height>
+   <width>373</width>
+   <height>80</height>
    <ports></ports>
    <bookmark>false</bookmark>
-   <detailedText>Set&#0032;Drift&#0032;to&#0032;0,&#0032;then&#0032;Reset&#0032;and&#0032;Play.&#0032;The&#0032;doubt&#0032;all&#0032;but&#0010;vanishes,&#0032;though&#0032;another&#0032;seed&#0032;would&#0032;give&#0032;another&#0010;answer.&#0032;That&#0032;is&#0032;false&#0032;confidence.</detailedText>
+   <detailedText>Set&#0032;Drift&#0032;to&#0032;0,&#0032;then&#0032;Reset&#0032;and&#0032;Play.&#0032;The&#0032;doubt&#0010;shrinks,&#0032;most&#0032;of&#0032;all&#0032;about&#0032;the&#0032;anchor,&#0032;though&#0032;another&#0010;seed&#0032;would&#0032;give&#0032;another&#0032;answer.&#0032;That&#0032;is&#0032;false&#0010;confidence.</detailedText>
    <tooltip>On&#0032;this&#0032;tab:&#0032;something&#0032;to&#0032;try</tooltip>
   </Item>
   <Item>
    <id>4235</id>
    <type>Item</type>
    <x>677</x>
-   <y>498</y>
+   <y>518</y>
    <scaleFactor>1</scaleFactor>
    <rotation>0</rotation>
    <width>352</width>
@@ -24291,8 +24291,8 @@
     </PublicationItem>
     <PublicationItem>
      <item>4234</item>
-     <x>685.5</x>
-     <y>442</y>
+     <x>687.5</x>
+     <y>452</y>
      <zoomX>1</zoomX>
      <zoomY>1</zoomY>
      <rotation>0</rotation>
@@ -24301,7 +24301,7 @@
     <PublicationItem>
      <item>4235</item>
      <x>677</x>
-     <y>498</y>
+     <y>518</y>
      <zoomX>1</zoomX>
      <zoomY>1</zoomY>
      <rotation>0</rotation>
