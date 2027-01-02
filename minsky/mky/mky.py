@@ -867,6 +867,7 @@ class Model:
         self.stepped = spec.get('type') == 'stepped'                    # Minsky adds each flow once per step
         self.name, self.description = str(spec.get('name') or ''), str(spec.get('description') or '').strip()
         self.info, self.params, self.states, self.eqs, self.derivs, self.opens_each, self.over = {}, {}, {}, {}, {}, {}, {}
+        self.whole, self.from_series = set(), set()                     # left empty if something above is wrong, so that the rest can still be checked
         self._variables()
         self._tables()
         self._exact_openings()

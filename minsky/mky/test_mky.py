@@ -2682,6 +2682,12 @@ class Agents(unittest.TestCase):
         self.assertTrue(here['sync'][0] < 0.2 and here['sync'][-1] > 0.9)                       # cycles that pull at each other fall into step
         self.assertLess(min(abs(v - here['sync'][-1]) for v in got.values() if v is not None), 1e-6)
 
+    def test_a_payment_within_one_sector(self):
+        spec = kept('town')
+        spec = spec | {'payments': [*spec['payments'], {'label': 'Gifts', 'from': 'People', 'to': 'People', 'amount': 'Tax'}]}
+        with self.assertRaisesRegex(mky.MkyError, 'stays inside People'):
+            mky.build(spec)
+
     def test_tables_keep_up_with_agents_in_continuous_time(self):
         spec = {'name': 'Savers', 'type': 'continuous', 'agents': {'people': 200}, 'parameters': {
                     'aim': {'default': 0.2}, 'jump': {'default': 0.5}, 'pace': {'each': 'people', 'default': '0.5 + uniform(people)'}, 'off': {'each': 'people', 'default': 'uniform(people) - 0.5'}},
