@@ -3,7 +3,7 @@ why: >-
   The guide named every function for agents but left the patterns of a whole economy to be worked out. It now has them, with a complete example. Three faults are gone:
   in continuous time the balance sheets in Minsky drifted away from the agents, fit stopped with an error from a terminal, and a payment such as tax * sum(wages) did not balance.
 before: 44ba34d
-after: 7200455
+after: 2e2fde7
 demos:
   - title: Balance sheets that keep up with the agents
     look: >-
